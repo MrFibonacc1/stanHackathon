@@ -12,6 +12,7 @@ import { LARGE_WEB } from '@/components/web3d/shared';
 import { fixtureSource, type ExplorerSource } from './dev-fixture';
 import { CompaniesPanel } from './CompaniesPanel';
 import { GapsPanel } from './GapsPanel';
+import { NicheSummary } from '@/components/niche/NicheSummary';
 import { IconClose, IconRetry, IconSpark, IconUpload } from './icons';
 import { IntroModal, type DraftCandidate, type DraftSpec } from './IntroModal';
 import { LeftPanel } from './LeftPanel';
@@ -825,6 +826,15 @@ export function Explorer() {
             />
           </div>
         )}
+        {visited.includes('niche') && (
+          <div className="wx-mode" hidden={panelMode !== 'niche'}>
+            <header className="wx-mode-head">
+              <h2>Your niche</h2>
+              <p className="wx-note">What your content is about, read from your posts.</p>
+            </header>
+            <NicheSummary viewerId={viewerId} />
+          </div>
+        )}
       </LeftPanel>
 
       {panelHidden ? null : selectedIsHub && selectedNode ? (
@@ -911,7 +921,7 @@ export function Explorer() {
               <IconClose />
             </button>
           </header>
-          <p className="wx-note px-4 pb-2">Coach: ask who to meet, who can introduce you, or how to reach someone. Answers light up in your web.</p>
+          <p className="wx-note px-4 pb-2">Ask who to meet, how to reach them, or about your gaps and niche.</p>
           <div className="wx-ask-body">
             <AgentChatPanel viewerId={viewerId} onShowInWeb={showFromAgent} onDraft={draftFromAgent} />
           </div>

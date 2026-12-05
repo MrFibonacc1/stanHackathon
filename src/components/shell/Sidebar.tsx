@@ -1,18 +1,15 @@
 "use client";
 
 import {
-  Compass,
   Gift,
   Handshake,
   House,
   Megaphone,
-  MessageCircle,
   PanelLeft,
   Route,
   Send,
   Settings,
   Sparkles,
-  Target,
   TrendingUp,
   Upload,
   Users,
@@ -43,12 +40,6 @@ const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon; hin
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "viral", href: "/viral", label: "Trending", Icon: TrendingUp },
   { id: "web", href: "/explore?mode=outreach", label: "Outreach", Icon: Send },
-  { id: "niche", href: "/niche", label: "Your niche", Icon: Target, hint: "What your content is about, read from your posts" },
-];
-
-const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?: ShellActive; hint?: string }[] = [
-  { mode: "gaps", label: "Gaps", Icon: Compass, hint: "Where your network is thin, and who can bridge you there" },
-  { mode: "coach", label: "Coach", Icon: MessageCircle, hint: "Ask Stan for advice while you look at your web" },
 ];
 
 /** Settings opens a small menu: Settings, Rewards and Add your data. */
@@ -200,31 +191,13 @@ function NavLinks({
             active={
               n.href === "/explore?mode=outreach"
                 ? active === "web" && mode === "outreach"
-                : active === n.id && !(n.id === "web" && mode && (mode === "outreach" || VIEWS.some((v) => v.mode === mode)))
+                : active === n.id && !(n.id === "web" && mode === "outreach")
             }
             rail={rail}
             onNavigate={onNavigate}
           />
         ))}
       </nav>
-      <div className="mt-6">
-        <p className={cn("label-caps mb-1.5 px-3", rail && "rail:hidden")}>Views</p>
-        <div aria-hidden className={cn("mx-3 mb-2 hidden h-px bg-border", rail && "rail:block")} />
-        <nav aria-label="Views" className="flex flex-col gap-1">
-          {VIEWS.map((v) => (
-            <NavRow
-              key={v.mode}
-              href={withViewer(v.href ?? `/explore?mode=${v.mode}`)}
-              label={v.label}
-              hint={v.hint}
-              Icon={v.Icon}
-              active={v.id ? active === v.id : active === "web" && mode === v.mode}
-              rail={rail}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </nav>
-      </div>
     </>
   );
 }
@@ -309,7 +282,7 @@ export function SidebarContent({
         <Suspense fallback={<NavLinks active={active} rail={rail} onNavigate={onNavigate} sp={null} pathname={null} />}>
           <NavLinksWithParams active={active} rail={rail} onNavigate={onNavigate} />
         </Suspense>
-        {/* In the scroll area, so on short screens (phones) it never covers the Views links. */}
+        {/* In the scroll area, so on short screens (phones) it never covers the nav links. */}
         <InviteCard className={cn("mt-6", rail && "rail:hidden")} />
       </div>
 

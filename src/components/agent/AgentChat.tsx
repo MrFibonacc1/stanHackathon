@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Building2, Gamepad2, HeartHandshake, Palette, RotateCw, Sparkles, Square, type LucideIcon } from "lucide-react";
+import { ArrowUp, Building2, Compass, Gamepad2, HeartHandshake, Palette, RotateCw, Sparkles, Square, Target, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { AGENT_MAX_CHARS, AGENT_MAX_MESSAGES, api, type AgentChatMessage, type AgentEvent, type AgentPerson, type AgentRequest } from "@/lib/api-client";
@@ -10,6 +10,7 @@ import { AlertIcon } from "@/components/ui/icons";
 import { Markdown } from "./Markdown";
 import { mockAgentStream } from "./mock";
 import { DraftDialog, PersonCard, ToolSteps, type ToolStep } from "./parts";
+import { TopicCard, detectTopics, type Topic } from "./TopicCards";
 import { useAgentViewer } from "./useAgentViewer";
 
 /**
@@ -50,6 +51,8 @@ type AssistantTurn = {
   suggestions: string[];
   source?: "ai" | "basic";
   error?: string;
+  /** Rich cards for this answer, when the question was about gaps or the niche. */
+  topics: Topic[];
 };
 type Turn = UserTurn | AssistantTurn;
 type Part = { kind: "text"; text: string } | { kind: "tools"; steps: ToolStep[] };
@@ -84,6 +87,8 @@ const STARTERS: { label: string; Icon: LucideIcon }[] = [
   { label: "Someone at Shopify", Icon: Building2 },
   { label: "Creators who make game videos", Icon: Gamepad2 },
   { label: "Who should I reconnect with?", Icon: HeartHandshake },
+  { label: "What are my gaps?", Icon: Compass },
+  { label: "What's my niche?", Icon: Target },
 ];
 
 const noSubscribe = () => () => {};
@@ -152,7 +157,7 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
       const messages = toMessages(prior, content);
       const uid = `u${++idRef.current}`;
       const aid = `a${++idRef.current}`;
-      const fresh: AssistantTurn = { id: aid, role: "assistant", status: "streaming", text: "", parts: [], people: [], suggestions: [] };
+      const fresh: AssistantTurn = { id: aid, role: "assistant", status: "streaming", text: "", parts: [], people: [], suggestions: [], topics: detectTopics(content) };
       setChat({ viewer: viewerId, turns: [...prior, { id: uid, role: "user", content }, fresh] });
       setInput("");
       stickRef.current = true;
@@ -428,6 +433,13 @@ function AssistantMessage({
         const text = turn.source === "basic" ? p.text.replace(BASIC_NOTE, "") : p.text;
         return text.trim() ? <Markdown key={i} text={text} className="mb-3 break-words text-[15px] leading-[24px] text-text last:mb-0" /> : null;
       })}
+      {turn.topics.length > 0 && turn.status !== "error" && (
+        <div className="mt-3 flex flex-col gap-3">
+          {turn.topics.map((tp) => (
+            <TopicCard key={tp} topic={tp} viewerId={viewerId} />
+          ))}
+        </div>
+      )}
       {thinking && (
         <p className="flex items-center gap-2 text-[14px] text-muted">
           <Spinner size={14} label="Thinking" /> {usedTools ? "Writing the answer" : "Thinking"}
