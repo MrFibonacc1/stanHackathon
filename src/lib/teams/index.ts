@@ -17,8 +17,9 @@ import { getViralStore } from '../viral/store';
 import { creditSource, safeBoost, safeScores, type CreditSource } from './credit';
 import { campaignCategory, pairCompat, reachPhrase, selectTeam, teamCandidates } from './select';
 import { decideTeamSize, type TeamSizeDecision } from './size';
-import { evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
+import { effectivePayout, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
 import { MAX_TEAMS, newTeamId, readTeams, withTeamsLock, writeTeams, type TeamRecord } from './store';
+import { allRecords } from '../credit';
 
 export { decideTeamSize, multiPersonCues } from './size';
 export { evenParts, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
@@ -233,9 +234,31 @@ export async function teamView(campaign: Campaign, viewerRaw: unknown, deps: Tea
 const BUDGET_FULL = 'This campaign\'s budget is fully promised to other teams, so a new team cannot form right now.';
 
 /** True when forming one more team of `size` would promise more than the campaign's budget. */
+/**
+ * Per-1,000-views campaigns: what the views the brand recorded have earned so far (rate x views / 1000), the part
+ * of the budget already used up. 0 for fixed payouts (their teams hold the money up front).
+ */
+export function viewsCostUsd(campaign: Campaign): number {
+  const p = effectivePayout(campaign);
+  if (p.kind !== 'per_1k_views') return 0;
+  let views = 0;
+  try {
+    const best = new Map<string, number>();
+    for (const o of allRecords().outcomes) {
+      if (o.campaignId !== campaign.id || typeof o.views !== 'number') continue;
+      best.set(o.creator, Math.max(best.get(o.creator) ?? 0, o.views)); // latest/biggest per creator, not summed twice
+    }
+    for (const v of best.values()) views += v;
+  } catch { return 0; }
+  return Math.round((views / 1000) * p.ratePer1k * 100) / 100;
+}
+
 function overBudget(campaign: Campaign, teams: TeamRecord[], size: number): boolean {
+  if (typeof campaign.budget !== 'number') return false;
+  // Per-views: once recorded views have used the whole budget, no new teams.
+  if (effectivePayout(campaign).kind === 'per_1k_views') return viewsCostUsd(campaign) >= campaign.budget - 1e-9;
   const extra = teamPayoutUsd(campaign, size);
-  return typeof campaign.budget === 'number' && extra > 0 && promisedUsd(campaign, teams) + extra > campaign.budget + 1e-9;
+  return extra > 0 && promisedUsd(campaign, teams) + extra > campaign.budget + 1e-9;
 }
 
 /**
@@ -259,6 +282,13 @@ export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: un
   const deadline = campaign.deadline ? Date.parse(campaign.deadline) : NaN;
   if (Number.isFinite(deadline) && deadline <= (deps.now ?? new Date()).getTime()) {
     throw new TeamError('This campaign\'s deadline has passed, so it is not taking new creators.', 409);
+  }
+
+  if (typeof campaign.minCreditScore === 'number') {
+    const mine = (await safeScores(credit, [vid])).get(vid) ?? 600;
+    if (mine < campaign.minCreditScore) {
+      throw new TeamError(`This campaign needs a credit score of at least ${campaign.minCreditScore}; yours is ${mine}. Finish more campaigns or collect vouches to raise it.`, 403);
+    }
   }
 
   const p = deps.teamId ? null : await plan(campaign, viewer, index, credit, deps, before);
@@ -327,7 +357,9 @@ export async function teamsForCampaign(campaignId: string, deps: TeamDeps & { ca
  */
 export async function allocatedUsd(campaignId: string, campaign?: Campaign): Promise<number> {
   const c = campaign ?? (await getCampaign(campaignId));
-  return c ? promisedUsd(c, readTeams()) : 0;
+  if (!c) return 0;
+  const used = promisedUsd(c, readTeams()) + viewsCostUsd(c);
+  return typeof c.budget === 'number' ? Math.min(c.budget, Math.round(used * 100) / 100) : used;
 }
 
 /** How many creators joined teams for a campaign. */

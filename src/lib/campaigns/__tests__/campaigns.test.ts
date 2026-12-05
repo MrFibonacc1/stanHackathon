@@ -256,11 +256,20 @@ describe('campaign store', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('a fixed payout must fit one whole team in the budget', () => {
+    const base = { ...valid, payoutModel: 'fixed_per_creator', fixedPerCreator: 60, ratePer1k: undefined };
+    expect(() => validateNewCampaign({ ...base, budget: 100, teamSize: 2 }, { advertiserId: 'adv:0123456789abcdef' })).toThrow(/costs more than/);
+    expect(() => validateNewCampaign({ ...base, budget: undefined, teamSize: 1 }, { advertiserId: 'adv:0123456789abcdef' })).toThrow(/budget/);
+    expect(validateNewCampaign({ ...base, budget: 120, teamSize: 2 }, { advertiserId: 'adv:0123456789abcdef' }).fixedPerCreator).toBe(60);
+  });
+
   it('validates and tidies a new campaign', () => {
-    const c = validateNewCampaign({ ...valid, title: '  Teach   it back ', referenceUrl: 'https://example.com/v/1', createdBy: 'LI:Vera', id: 'x', isSeed: true });
+    const c = validateNewCampaign({ ...valid, title: '  Teach   it back ', referenceUrl: 'https://example.com/v/1', createdBy: 'LI:Maya-Chen-TO', id: 'x', isSeed: true });
     expect(c.title).toBe('Teach it back');
     expect(c.referenceUrl).toBe('https://example.com/v/1');
-    expect(c.createdBy).toBe('li:vera');
+    expect(c.createdBy).toBe('li:maya-chen-to');
+    // posting as a real member needs their token
+    expect(() => validateNewCampaign({ ...valid, createdBy: 'li:not-a-member-zz' })).toThrow(/token/);
     expect(c).not.toHaveProperty('id');
     expect(c).not.toHaveProperty('isSeed');
   });
@@ -516,7 +525,7 @@ describe('brand campaign fields', () => {
       [{ fixedPerCreator: 10 }, /fixed payout model/],
       [{ teamSize: 0 }, /Team size/], [{ teamSize: 6 }, /Team size/], [{ teamSize: 1.5 }, /Team size/], [{ teamSize: 'many' }, /Team size/],
       [{ deadline: '2026-12-04' }, /future/], [{ deadline: '2028-12-04' }, /too far/], [{ deadline: 'next week' }, /date/],
-      [{ status: 'deleted' }, /Status/],
+      [{ status: 'deleted' }, /status/i],
       [{ minCreditScore: 299 }, /credit score/], [{ minCreditScore: 851 }, /credit score/], [{ minCreditScore: 600.5 }, /credit score/],
       [{ advertiserId: 'adv:abc123' }, /brand account/],
     ];

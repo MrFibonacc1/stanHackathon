@@ -4,6 +4,7 @@ import { getCampaign } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId } from '@/lib/store/http';
 import { teamView } from '@/lib/teams';
+import { resolveId } from '@/lib/graph/traverse';
 import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
@@ -14,7 +15,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     const campaign = await getCampaign(id);
     if (!campaign) return fail('That campaign does not exist.', 404);
     const store = getStore();
-    const viewerId = await store.resolveViewer(parseId(request.nextUrl.searchParams.get('viewer')));
+    const asked = parseId(request.nextUrl.searchParams.get('viewer'));
+    // A named viewer must exist (no silent fallback to the demo viewer); no viewer means the demo default.
+    if (asked && !resolveId(await store.getIndex(), asked)) return fail('That person is not in the web.', 404);
+    const viewerId = await store.resolveViewer(asked);
     if (!viewerId) return fail('No webs have been uploaded yet.', 404);
     return json(await teamView(campaign, viewerId, { index: await store.getIndex() }));
   } catch (err) {

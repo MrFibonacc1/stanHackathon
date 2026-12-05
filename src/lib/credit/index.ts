@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CampaignOutcome, CreditScore, Rating } from '../api-client';
 import { requireAdvertiser } from '../advertisers/store';
+import { isSeedAdvertiserId } from '../advertisers/seed';
 import { getCampaign } from '../campaigns/store';
 import { StoreError, checkMember } from '../store';
 import { readTeams } from '../teams/store';
@@ -248,6 +249,20 @@ export function campaignParticipants(campaignId: string, advertiserId: string | 
   return out;
 }
 
+/**
+ * The demo brand acts without a token, so it may only write records about the demo personas; a real creator's
+ * score can only be changed by a brand that proves itself.
+ */
+function guardDemoBrand(actor: string, token: string | undefined, subject: string) {
+  if (!isAdvertiserId(actor) || !isSeedAdvertiserId(actor)) return;
+  if (checkMember(subject)?.isSeed) return;
+  throw new CreditError('The demo brand can only record results and ratings for the demo creators.', 403);
+}
+/** Teammates: both joined the same team for this campaign. */
+function sameTeam(campaignId: string, a: string, b: string): boolean {
+  return readTeams().some((t) => t.campaignId === campaignId && t.joined.some((j) => j.person === a) && t.joined.some((j) => j.person === b));
+}
+
 /** A person or brand acting on a request: brands by their token, members by their delete token (seed ones need none). */
 function authenticate(id: string, token: string | undefined): string {
   if (isAdvertiserId(id)) return requireAdvertiser(id, token).id;
@@ -285,6 +300,7 @@ export async function recordOutcome(campaignIdRaw: string, body: unknown, now: n
   if (isAdvertiserId(creatorRaw)) throw new CreditError('Outcomes are recorded for creators.');
   const creator = checkMember(creatorRaw)?.id;
   if (!creator) throw new CreditError('That creator is not a Stan Campaigns member.', 404);
+  guardDemoBrand(advertiserId, tokenOf(body), creator);
   if (!campaignParticipants(campaign.id, undefined).has(creator)) {
     throw new CreditError('That creator has not joined this campaign.', 403);
   }
@@ -336,6 +352,11 @@ export async function recordRating(campaignIdRaw: string, body: unknown, now: nu
   const people = campaignParticipants(campaign.id, campaign.advertiserId);
   if (!people.has(from)) throw new CreditError('Only people who worked on this campaign can rate.', 403);
   if (!people.has(to)) throw new CreditError('You can only rate someone who worked on this campaign with you.', 403);
+  // Creators rate their own teammates; brands and creators rate each other.
+  if (!isAdvertiserId(from) && !isAdvertiserId(to) && !sameTeam(campaign.id, from, to)) {
+    throw new CreditError('You can only rate people who were on your team for this campaign.', 403);
+  }
+  guardDemoBrand(from, tokenOf(body), to);
 
   return locked(() => {
     const data = loadCredit();

@@ -11,6 +11,7 @@ import { promisedUsd } from '../teams/split';
 import { readTeams, type TeamRecord } from '../teams/store';
 import type { FieldId } from '../types';
 import { mirrorWrite } from '../data/files';
+import { checkMember } from '../store';
 
 export class CampaignError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'CampaignError'; }
@@ -147,7 +148,13 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     referenceUrl = url.toString();
   }
   const createdByRaw = optional(raw.createdBy, 'Posted by', 300);
-  const createdBy = createdByRaw && /^(li|ig):\S+$/i.test(createdByRaw) ? createdByRaw.toLowerCase() : undefined;
+  let createdBy = createdByRaw && /^(li|ig):\S+$/i.test(createdByRaw) ? createdByRaw.toLowerCase() : undefined;
+  // "Posted by" a member must be proven with that member's token on a new post (seed personas: demo).
+  if (createdBy && !opts.stored) {
+    const m = checkMember(createdBy, typeof raw.token === 'string' ? raw.token : null);
+    if (!m || (!m.isSeed && !m.tokenOk)) throw new CampaignError('To post as a member, send that member\'s token.', 403);
+    createdBy = m.id;
+  }
   const brandFields = validateBrandFields(raw, { budget, ratePer1k }, opts);
   return {
     title, brand, brief, niche, reward, introBonus,
@@ -215,6 +222,15 @@ function validateBrandFields(
     }
   }
 
+  // A fixed payout must fit at least one whole team in the budget (one creator for "auto"), and needs a budget.
+  if (out.payoutModel === 'fixed_per_creator' && fixedPerCreator !== undefined && !opts.stored) {
+    if (money_.budget === undefined) throw new CampaignError('Set a total budget for a fixed payout.');
+    const minTeam = out.teamSize === 'auto' || out.teamSize === undefined ? 1 : out.teamSize;
+    if (fixedPerCreator * minTeam > money_.budget) {
+      throw new CampaignError(`One team of ${minTeam} at $${fixedPerCreator} each costs more than the $${money_.budget} budget. Raise the budget or lower the team size or amount.`);
+    }
+  }
+
   if (present(raw.deadline)) {
     const d = raw.deadline;
     const ms = typeof d === 'string' && d.length <= 40 && /^\d{4}-\d{2}-\d{2}/.test(d.trim()) ? Date.parse(d.trim()) : NaN;
@@ -227,6 +243,9 @@ function validateBrandFields(
     out.deadline = new Date(ms).toISOString();
   }
 
+  if (present(raw.status) && !opts.stored && opts.advertiserId === undefined) {
+    throw new CampaignError('A new campaign starts active; the brand changes its status later.');
+  }
   if (present(raw.status)) {
     if (!(CAMPAIGN_STATUSES as readonly unknown[]).includes(raw.status)) throw new CampaignError('Status must be active, paused or completed.');
     out.status = raw.status as CampaignStatus;

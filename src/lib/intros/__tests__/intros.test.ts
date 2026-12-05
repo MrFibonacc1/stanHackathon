@@ -89,6 +89,8 @@ describe('intro requests', () => {
     expect(after).toBeGreaterThan(before);
     const inbox = await introInbox(memberTarget.introducer, null);
     expect(inbox.earned.earnedUsd).toBeGreaterThan(0);
+    // asking again after being introduced is refused
+    await expect(requestIntro({ viewer: MAYA, target: memberTarget.id })).rejects.toMatchObject({ status: 409 });
   });
 
   it('rejects unknown people, self intros and strangers acting on a request', async () => {

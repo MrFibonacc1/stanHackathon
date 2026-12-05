@@ -422,6 +422,8 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
   } else {
     rungs = nearbyRungs(index, viewerId, t, new Set());
   }
+  // Already directly connected: no ladder to climb; the plan is to share work and message them.
+  if (route && route.hops === 1 && route.steps[0].via !== 'attr') rungs = [];
   rungs = rungs.slice(0, LADDER_MAX);
   const directOnes = rungs.filter((r) => r.direct);
 

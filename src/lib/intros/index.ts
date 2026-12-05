@@ -179,6 +179,9 @@ export async function requestIntro(body: unknown, now = new Date()): Promise<Int
     const t = now.getTime();
     const open = data.requests.find((r) => OPEN.includes(r.status) && r.requester.id === requester.id && r.target.id === target.id);
     if (open) return view(open, requester.id);
+    if (data.requests.some((r) => r.status === 'accepted' && r.target.id === target.id && r.requester.id === requester.id)) {
+      throw new IntroError(`You've already been introduced to ${target.name}. Message them directly.`, 409);
+    }
     const today = data.requests.filter((r) => r.requester.id === requester.id && t - Date.parse(r.createdAt) < DAY_MS).length;
     if (today >= INTRO_LIMITS.perDay) throw new IntroError(`You can ask for ${INTRO_LIMITS.perDay} intros a day. Try again tomorrow.`, 429);
     if (data.requests.length >= INTRO_LIMITS.maxRecords) throw new IntroError('Intro requests are full for now. Try again later.', 429);
