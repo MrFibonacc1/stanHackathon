@@ -2,7 +2,7 @@
 
 import type { GapAnalysis } from '@/lib/api-client';
 import type { NetworkRole, PersonId } from '@/lib/types';
-import { ROLE_COLORS } from '@/components/web3d/palette';
+import { ROLE_CSS } from '@/components/web3d/palette';
 import type { ExplorerSource } from './dev-fixture';
 import { PanelState } from './bits';
 import { ROLE_HINTS, plural } from './meta';
@@ -79,7 +79,7 @@ export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, hig
                 onClick={() => onRole?.(highlightKey === `role-${r.role}` ? null : r.role)}
               >
                 <span className="wx-mono">{(totals[r.key] ?? 0).toLocaleString()}</span>
-                <span><i className="wx-dot" style={{ background: ROLE_COLORS[r.role] }} /> {r.label}</span>
+                <span><i className="wx-dot" style={{ background: ROLE_CSS[r.role] }} /> {r.label}</span>
               </button>
             </li>
           ))}

@@ -2,10 +2,10 @@
 
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
-import { hopColor, LAYER_COLORS, hubLayer } from '@/components/web3d/palette';
+import { HOP_CSS, LAYER_VARS, hubLayer } from '@/components/web3d/palette';
 import { ConfDot, RoleChip, TieChip } from './bits';
 import { IconClose, IconExternal, IconRetry, IconSend } from './icons';
-import { CONFIDENCE_HINTS, CONFIDENCE_LABELS, ROLE_HINTS, WEB_OPTIONS, hopBadgeStyle, initials, plural, roleLine, webOption } from './meta';
+import { CONFIDENCE_HINTS, CONFIDENCE_LABELS, ROLE_HINTS, WEB_OPTIONS, avatarStyle, hopBadgeStyle, initials, plural, roleLine, webOption } from './meta';
 
 export type PathMode = 'warmest' | 'shortest';
 
@@ -43,7 +43,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
   return (
     <aside className="wx-right wx-glass" aria-label={`Details for ${name}`}>
       <header className="wx-person-head">
-        <span className="wx-avatar" style={{ background: hopColor(hops), color: hops !== null && hops <= 2 ? '#0B0E13' : '#E8ECF1' }}>
+        <span className="wx-avatar" style={avatarStyle(hops)}>
           {initials(name)}
         </span>
         <div className="wx-person-id">
@@ -150,7 +150,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
                       </span>
                     )}
                     <button type="button" className="wx-step" onClick={() => onPick(p.id, p.name)} aria-current={i === path.people.length - 1 ? 'true' : undefined}>
-                      <span className="wx-step-node" data-you={i === 0 || undefined} style={i === 0 ? undefined : { background: hopColor(i) }} />
+                      <span className="wx-step-node" data-you={i === 0 || undefined} style={i === 0 ? undefined : { background: HOP_CSS[Math.min(i, 3)] }} />
                       <span className="wx-step-text">
                         <span>{i === 0 ? 'You' : p.name}</span>
                         {i > 0 && roleLine(p) && <span>{roleLine(p)}</span>}
@@ -225,7 +225,7 @@ interface HubProps {
 }
 
 export function HubPanel({ hub, members, onPick, onClose }: HubProps) {
-  const color = LAYER_COLORS[hubLayer(hub.hubKind)];
+  const color = `var(${LAYER_VARS[hubLayer(hub.hubKind)]})`;
   return (
     <aside className="wx-right wx-glass" aria-label={`Details for ${hub.label}`}>
       <header className="wx-person-head">
@@ -237,7 +237,7 @@ export function HubPanel({ hub, members, onPick, onClose }: HubProps) {
         <div className="wx-person-id">
           <h2>{hub.label}</h2>
           <p>
-            Shared {hub.hubKind ?? 'group'}
+            {hub.hubKind === 'follows' ? 'An account you both follow' : `Shared ${hub.hubKind ?? 'group'}`}
             {hub.size ? ` · ${plural(hub.size, 'person', 'people')}` : ''}
           </p>
         </div>

@@ -9,7 +9,7 @@ export type { Web3DProps } from './Web3DCanvas';
 
 const Canvas = dynamic(() => import('./Web3DCanvas'), {
   ssr: false,
-  loading: () => <div style={{ width: '100%', height: '100%', background: '#07090D' }} />,
+  loading: () => <div style={{ width: '100%', height: '100%', background: 'var(--panel, var(--bg))' }} />,
 });
 
 export function Web3D(props: Web3DProps) {

@@ -3,7 +3,7 @@
 // Small shared pieces for the closeness signals: confidence dot, role and tie chips, copy button.
 import { useEffect, useRef, useState } from 'react';
 import type { Confidence, NetworkRole, TieCategory } from '@/lib/types';
-import { ROLE_COLORS } from '@/components/web3d/palette';
+import { ROLE_CSS } from '@/components/web3d/palette';
 import { IconCheck, IconCopy, IconRetry } from './icons';
 import { CONFIDENCE_HINTS, CONFIDENCE_LABELS, ROLE_HINTS, ROLE_LABELS, TIE_LABELS } from './meta';
 
@@ -18,7 +18,7 @@ export function RoleChip({ role }: { role?: NetworkRole }) {
   if (!role) return null;
   return (
     <span className="wx-tag" title={ROLE_HINTS[role]}>
-      <i className="wx-dot" style={{ background: ROLE_COLORS[role] }} />
+      <i className="wx-dot" style={{ background: ROLE_CSS[role] }} />
       {ROLE_LABELS[role]}
     </span>
   );

@@ -1,6 +1,5 @@
 // Static labels and small helpers for the explorer UI.
 import type { Confidence, FieldId, GraphNode, NetworkRole, TieCategory, WebId } from '@/lib/types';
-import { LAYER_COLORS, hopColor } from '@/components/web3d/palette';
 
 export const FIELD_LABELS: Record<FieldId, string> = {
   software: 'Software',
@@ -20,16 +19,19 @@ export const FIELD_IDS = Object.keys(FIELD_LABELS) as FieldId[];
 
 export interface WebOption { id: WebId; label: string; long: string; cssVar: string; hex: string }
 
-/** The webs offered in the switcher, in display order. */
+/** The webs offered in the switcher, in display order. "Follows" stays out of "all" (shared taste, not a way in). */
 export const WEB_OPTIONS: WebOption[] = [
-  { id: 'all', label: 'All', long: 'all webs combined', cssVar: '--text', hex: '#E8ECF1' },
-  { id: 'direct', label: 'LinkedIn', long: 'LinkedIn connections', cssVar: '--l-linkedin', hex: LAYER_COLORS.linkedin },
-  { id: 'followers', label: 'Followers', long: 'Instagram followers', cssVar: '--l-ig-followers', hex: LAYER_COLORS.igFollowers },
-  { id: 'following', label: 'Following', long: 'Instagram following', cssVar: '--l-ig-following', hex: LAYER_COLORS.igFollowing },
-  { id: 'school', label: 'School', long: 'shared schools', cssVar: '--l-school', hex: LAYER_COLORS.school },
-  { id: 'company', label: 'Company', long: 'shared companies', cssVar: '--l-company', hex: LAYER_COLORS.company },
-  { id: 'field', label: 'Field', long: 'shared fields', cssVar: '--l-field', hex: LAYER_COLORS.field },
+  { id: 'all', label: 'All', long: 'all webs combined', cssVar: '--text', hex: '#141414' },
+  { id: 'direct', label: 'LinkedIn', long: 'LinkedIn connections', cssVar: '--l-linkedin', hex: '#0A66C2' },
+  { id: 'followers', label: 'Followers', long: 'Instagram followers', cssVar: '--l-ig-followers', hex: '#D6337A' },
+  { id: 'following', label: 'Following', long: 'Instagram following', cssVar: '--l-ig-following', hex: '#D9661F' },
+  { id: 'school', label: 'School', long: 'shared schools', cssVar: '--l-school', hex: '#0F9488' },
+  { id: 'company', label: 'Company', long: 'shared companies', cssVar: '--l-company', hex: '#6D4FD8' },
+  { id: 'field', label: 'Field', long: 'shared fields', cssVar: '--l-field', hex: '#B58900' },
+  { id: 'follows', label: 'Follows', long: 'accounts you both follow', cssVar: '--l-follows', hex: '#C2410C' },
 ];
+/** The layers drawn when "all" is on. */
+export const ALL_LAYERS = WEB_OPTIONS.filter((w) => w.id !== 'all' && w.id !== 'follows');
 export const webOption = (id: WebId): WebOption => WEB_OPTIONS.find((w) => w.id === id) ?? WEB_OPTIONS[0];
 export const webColor = (id: WebId): string => {
   const w = webOption(id);
@@ -50,11 +52,15 @@ export const firstName = (name: string): string => name.trim().split(/\s+/)[0] |
 export function ordinal(hop: number): string {
   return hop === 1 ? '1st' : hop === 2 ? '2nd' : hop === 3 ? '3rd' : `${hop}th`;
 }
-export function hopBadgeStyle(hop: number | null | undefined): { background: string; color: string } {
-  if (hop === 0) return { background: 'var(--accent, #D7FF3E)', color: 'var(--accent-ink, #0B0E06)' };
-  const bg = hopColor(hop);
-  return { background: bg, color: hop !== null && hop !== undefined && hop <= 2 ? '#0B0E13' : '#E8ECF1' };
+/** Hop badge: the accent for you, solid primary for 1st, then quieter fills. Theme-safe in both modes. */
+export function hopBadgeStyle(hop: number | null | undefined): { background: string; color: string; boxShadow?: string } {
+  if (hop === 0) return { background: 'var(--accent)', color: '#FFFFFF' };
+  if (hop === 1) return { background: 'var(--primary, var(--text))', color: 'var(--primary-ink, var(--bg))' };
+  if (hop === 2) return { background: 'var(--surface-3, var(--surface-2))', color: 'var(--text)' };
+  return { background: 'var(--surface-2)', color: 'var(--muted)', boxShadow: 'inset 0 0 0 1px var(--border)' };
 }
+/** Avatar fill by distance (same scheme as the hop badge). */
+export const avatarStyle = hopBadgeStyle;
 export function roleLine(p: { position?: string; company?: string; headline?: string }): string {
   if (p.position && p.company) return `${p.position} at ${p.company}`;
   return p.position || p.company || p.headline || '';
@@ -70,6 +76,10 @@ export const PANEL_MODES: { id: PanelMode; label: string; hint: string }[] = [
   { id: 'companies', label: 'Companies', hint: 'Who can get you in' },
   { id: 'gaps', label: 'Gaps', hint: 'Where your web is thin' },
 ];
+/** `?mode=` from the URL: a panel mode, or "coach" (opens the coach over the web view). */
+export function parseUrlMode(raw: string | null): PanelMode | 'coach' {
+  return raw === 'coach' ? 'coach' : parseMode(raw);
+}
 export function parseMode(raw: string | null): PanelMode {
   return PANEL_MODES.some((m) => m.id === raw) ? (raw as PanelMode) : 'web';
 }

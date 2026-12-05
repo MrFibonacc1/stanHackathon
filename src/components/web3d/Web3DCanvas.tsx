@@ -15,10 +15,10 @@ import {
 } from 'react';
 import ForceGraph3D, { type ForceGraphMethods } from 'react-force-graph-3d';
 import * as THREE from 'three';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { forceRadial } from 'd3-force-3d';
 import type { GraphData, GraphNode } from '@/lib/types';
-import { COLORS, DORMANT_HOP, LAYER_COLORS, ROLE_COLORS, ROLE_NONE, hopColor, hubLayer, linkLayer, withAlpha, type LayerKey } from './palette';
+import { hopColor, hubLayer, linkLayer, withAlpha, type LayerKey, type ThemePalette } from './palette';
+import { useThemePalette } from './useThemePalette';
 
 export interface Web3DProps {
   data: GraphData;
@@ -35,7 +35,7 @@ export interface Web3DProps {
   onBackgroundClick?: () => void;
   /** Decorative mode: no interaction, no labels, slow auto-rotate. */
   ambient?: boolean;
-  /** Bloom post-processing. Default true. */
+  /** @deprecated Bloom was removed (it washes the charcoal panel out); kept so callers still compile. */
   glow?: boolean;
   /** Idle auto-rotate (stops on input, resumes after 8s, never while something is selected). Default true. */
   autoRotate?: boolean;
@@ -74,16 +74,12 @@ interface SimGraph {
   custom: SimNode[];
   viewerId: string | null;
   maxRadius: number;
-  /** Sphere size multiplier and bloom strength, both eased off as the web gets denser. */
+  /** Sphere size multiplier, eased off as the web gets denser. */
   relSize: number;
-  bloom: number;
   linkAlpha: number;
 }
 
 const SHELL = 150;
-// Spec starting point was 0.9 / 0.55 / 0.2; with ~100 near-white 1st-degree nodes that washed the
-// centre out, so the threshold sits above the 2nd-degree grey and only You, 1st degree and the path glow.
-const BLOOM = { strength: 0.5, radius: 0.4, threshold: 0.7 };
 const REL_SIZE = 3.2;
 const EMPTY_IDS: string[] = [];
 
@@ -152,7 +148,7 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
     neighbours.get(l.target)!.add(l.source);
   }
 
-  // Denser webs get wider shells, smaller spheres and less bloom so the centre never washes out.
+  // Denser webs get wider shells and smaller spheres so the centre never clogs.
   const perHop = [0, 0, 0, 0];
   let people = 0;
   for (const n of data.nodes) {
@@ -163,7 +159,6 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
   const crowd = Math.max(perHop[1] / 160, perHop[2] / 640, perHop[3] / 1440);
   const shell = SHELL * Math.max(1, Math.min(1.7, Math.sqrt(crowd)));
   const relSize = REL_SIZE * Math.max(0.8, Math.min(1, Math.sqrt(400 / Math.max(people, 1))));
-  const bloom = BLOOM.strength * Math.max(0.4, Math.min(1, 180 / Math.max(perHop[1], 1)));
 
   let viewerId: string | null = null;
   const fresh: SimNode[] = [];
@@ -233,7 +228,6 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
     viewerId,
     maxRadius,
     relSize,
-    bloom,
     linkAlpha: Math.max(0.45, Math.min(1, Math.sqrt(1400 / Math.max(links.length, 1)))),
   };
 }
@@ -257,46 +251,68 @@ function getHaloTexture(): THREE.Texture {
 }
 const noRaycast = () => {};
 
-function makeViewerObject(): THREE.Object3D {
+type ThemeFn = (pal: ThemePalette) => void;
+
+function makeViewerObject(pal: ThemePalette): THREE.Object3D {
   const group = new THREE.Group();
-  const core = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(12.5, 0.5, 8, 72),
-    new THREE.MeshBasicMaterial({ color: COLORS.accent }),
-  );
-  const halo = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: getHaloTexture(), color: COLORS.accent, transparent: true, opacity: 0.32,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-    }),
-  );
+  const coreMat = new THREE.MeshBasicMaterial();
+  const ringMat = new THREE.MeshBasicMaterial();
+  const haloMat = new THREE.SpriteMaterial({ map: getHaloTexture(), transparent: true, depthWrite: false });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 24), coreMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(12.5, 0.5, 8, 72), ringMat);
+  const halo = new THREE.Sprite(haloMat);
   halo.scale.set(64, 64, 1);
   halo.raycast = noRaycast;
   group.add(core, ring, halo);
+  const theme: ThemeFn = (p) => {
+    // Dark: a white core inside an accent ring and an additive glow. Light: an accent core with a
+    // soft, normally blended halo (additive blending vanishes on white).
+    coreMat.color.set(p.mode === 'dark' ? '#FFFFFF' : p.accent);
+    ringMat.color.set(p.accent);
+    haloMat.color.set(p.accent);
+    haloMat.blending = p.mode === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending;
+    haloMat.opacity = p.mode === 'dark' ? 0.32 : 0.22;
+    haloMat.needsUpdate = true;
+  };
+  theme(pal);
   group.userData.ring = ring;
+  group.userData.theme = theme;
   return group;
 }
 
-function makeHubObject(node: GraphNode): THREE.Object3D {
-  const color = new THREE.Color(LAYER_COLORS[hubLayer(node.hubKind)]);
-  const dim = new THREE.Color(COLORS.dimNode);
+function makeHubObject(node: GraphNode, pal: ThemePalette): THREE.Object3D {
+  const layer = hubLayer(node.hubKind);
+  let color = new THREE.Color(pal.layers[layer]);
+  let dim = new THREE.Color(pal.dimNode);
+  let dimmed = false;
   const r = hubRadius(node);
   const group = new THREE.Group();
   const cageMat = new THREE.MeshBasicMaterial({ color, wireframe: true });
   const coreMat = new THREE.MeshBasicMaterial({ color });
   group.add(new THREE.Mesh(new THREE.OctahedronGeometry(r), cageMat));
   group.add(new THREE.Mesh(new THREE.OctahedronGeometry(r * 0.28), coreMat));
+  const paint = () => {
+    cageMat.color.copy(dimmed ? dim : color);
+    coreMat.color.copy(dimmed ? dim : color);
+  };
   group.userData.spin = 0.12 + hash01(node.id, 7) * 0.1;
   group.userData.setDim = (d: boolean) => {
-    cageMat.color.copy(d ? dim : color);
-    coreMat.color.copy(d ? dim : color);
+    if (d === dimmed) return;
+    dimmed = d;
+    paint();
   };
+  group.userData.theme = ((p) => {
+    color = new THREE.Color(p.layers[layer]);
+    dim = new THREE.Color(p.dimNode);
+    paint();
+  }) satisfies ThemeFn;
   return group;
 }
 
-function makeClusterObject(node: GraphNode): THREE.Object3D {
-  const base = new THREE.Color('#9FB0C6');
-  const dim = new THREE.Color(COLORS.dimNode);
+function makeClusterObject(node: GraphNode, pal: ThemePalette): THREE.Object3D {
+  let base = new THREE.Color(pal.cluster);
+  let dim = new THREE.Color(pal.dimNode);
+  let dimmed = false;
   const group = new THREE.Group();
   const size = clusterRadius(node);
   const count = 64;
@@ -317,13 +333,24 @@ function makeClusterObject(node: GraphNode): THREE.Object3D {
   });
   const dots = new THREE.Points(geo, dotMat);
   dots.raycast = noRaycast;
-  const cageMat = new THREE.MeshBasicMaterial({ color: COLORS.muted, wireframe: true, transparent: true, opacity: 0.32 });
+  const cageMat = new THREE.MeshBasicMaterial({ color: pal.muted, wireframe: true, transparent: true, opacity: 0.32 });
   group.add(dots, new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), cageMat));
+  const paint = () => {
+    dotMat.color.copy(dimmed ? dim : base);
+    cageMat.opacity = dimmed ? 0.1 : 0.32;
+  };
   group.userData.spin = -0.08;
   group.userData.setDim = (d: boolean) => {
-    dotMat.color.copy(d ? dim : base);
-    cageMat.opacity = d ? 0.1 : 0.32;
+    if (d === dimmed) return;
+    dimmed = d;
+    paint();
   };
+  group.userData.theme = ((p) => {
+    base = new THREE.Color(p.cluster);
+    dim = new THREE.Color(p.dimNode);
+    cageMat.color.set(p.muted);
+    paint();
+  }) satisfies ThemeFn;
   return group;
 }
 
@@ -386,7 +413,6 @@ export default function Web3DCanvas({
   onHover,
   onBackgroundClick,
   ambient = false,
-  glow = true,
   autoRotate = true,
   recenterKey = 0,
   inset,
@@ -403,6 +429,8 @@ export default function Web3DCanvas({
   const [crashed, setCrashed] = useState(false);
   const [localHover, setLocalHover] = useState<string | null>(null);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, getReducedServer);
+  const pal = useThemePalette();
+  const dark = pal.mode === 'dark';
   const mounted = size !== null && webglOk && !crashed;
 
   // Long-lived node objects, keyed by id. Mutated on purpose: the simulation owns x/y/z on them.
@@ -441,9 +469,9 @@ export default function Web3DCanvas({
   }, [selectedId, pathKey, sim, cache, highlight]);
 
   // Latest values for the animation loop and event handlers, without re-subscribing them.
-  const live = useRef({ sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset });
+  const live = useRef({ sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal });
   useEffect(() => {
-    live.current = { sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset };
+    live.current = { sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal };
   });
 
   // ---- sizing
@@ -475,47 +503,55 @@ export default function Web3DCanvas({
   const nodeColor = useCallback(
     (n: object) => {
       const node = n as SimNode;
-      if (relevant && !relevant.has(node.id)) return COLORS.dimNode;
-      if (node.id === selectedId) return '#FFFFFF';
+      if (relevant && !relevant.has(node.id)) return pal.dimNode;
+      if (node.id === selectedId) return pal.text;
       if (node.kind === 'person') {
         const dormant = node.role === 'dormant' || node.tie === 'dormant';
         if (colorBy === 'role') {
-          if (node.role) return ROLE_COLORS[node.role];
-          if (dormant) return ROLE_COLORS.dormant;
-          if (node.hop === 1) return ROLE_NONE;
-        } else if (dormant && node.hop === 1) return DORMANT_HOP;
+          if (node.role) return pal.roles[node.role];
+          if (dormant) return pal.roles.dormant;
+          if (node.hop === 1) return pal.roleNone;
+        } else if (dormant && node.hop === 1) return pal.dormantHop;
       }
-      return hopColor(node.hop);
+      return hopColor(pal, node.hop);
     },
-    [relevant, selectedId, colorBy],
+    [relevant, selectedId, colorBy, pal],
   );
   const linkColor = useCallback(
     (l: object) => {
       const link = l as SimLink;
-      const base = LAYER_COLORS[link.layerKey];
+      const base = pal.layers[link.layerKey];
       if (relevant) {
         const s = endId(link.source), t = endId(link.target);
         const lit =
           (selectedId !== null && (s === selectedId || t === selectedId) && relevant.has(s) && relevant.has(t)) ||
           (highlight !== null && highlight.has(s) && highlight.has(t));
-        return lit ? withAlpha(base, 0.62) : withAlpha(COLORS.dimLink, 0.35);
+        return lit ? withAlpha(base, dark ? 0.62 : 0.7) : withAlpha(pal.dimLink, dark ? 0.35 : 0.5);
       }
-      // Three alpha steps by strength keeps the material cache tiny.
-      const a = link.strength >= 0.66 ? 0.62 : link.strength >= 0.33 ? 0.44 : 0.3;
+      // Three alpha steps by strength keeps the material cache tiny. Light theme: thinner, softer threads.
+      const a = dark
+        ? link.strength >= 0.66 ? 0.62 : link.strength >= 0.33 ? 0.44 : 0.3
+        : link.strength >= 0.66 ? 0.5 : link.strength >= 0.33 ? 0.4 : 0.3;
       return withAlpha(base, Math.round(a * linkAlpha * 100) / 100);
     },
-    [relevant, selectedId, linkAlpha, highlight],
+    [relevant, selectedId, linkAlpha, highlight, pal, dark],
   );
   const nodeVal = useCallback((n: object) => personVal(n as SimNode), []);
   const nodeThreeObject = useCallback((n: object) => {
     const node = n as SimNode;
+    const p = live.current.pal;
     let obj: THREE.Object3D | null = null;
-    if (node.__you) obj = makeViewerObject();
-    else if (node.kind === 'hub') obj = makeHubObject(node);
-    else if (node.kind === 'cluster') obj = makeClusterObject(node);
+    if (node.__you) obj = makeViewerObject(p);
+    else if (node.kind === 'hub') obj = makeHubObject(node, p);
+    else if (node.kind === 'cluster') obj = makeClusterObject(node, p);
     // Falsy -> the library draws its default sphere.
     return obj as unknown as THREE.Object3D;
   }, []);
+
+  // ---- theme switch: recolour the custom objects in place (positions and the simulation are untouched)
+  useEffect(() => {
+    for (const n of sim.custom) (n.__threeObj?.userData.theme as ThemeFn | undefined)?.(pal);
+  }, [pal, sim]);
 
   // ---- events
   const handleNodeClick = useCallback((n: object) => live.current.onSelect?.(n as SimNode), []);
@@ -570,7 +606,7 @@ export default function Web3DCanvas({
     link?.strength?.(0.05);
 
     // Flat, colour-true lighting: the hop ramp is a brightness code, so shading must not push
-    // 1st-degree nodes past white (the library default lights overexpose them under bloom).
+    // 1st-degree nodes past white (the library default lights overexpose them).
     const key = new THREE.DirectionalLight(0xffffff, 0.16 * Math.PI);
     key.position.set(0.4, 1, 0.6);
     fg.lights([new THREE.AmbientLight(0xffffff, 0.76 * Math.PI), key]);
@@ -593,27 +629,8 @@ export default function Web3DCanvas({
     };
   }, [mounted, reportUnavailable]);
 
-  // ---- bloom. Added in an effect with cleanup, so React strict mode's double pass leaves exactly one.
-  const bloomRef = useRef<UnrealBloomPass | null>(null);
-  useEffect(() => {
-    const fg = fgRef.current;
-    if (!mounted || !fg) return;
-    const composer = fg.postProcessingComposer();
-    const s = live.current.size;
-    const pass = new UnrealBloomPass(new THREE.Vector2(s?.w ?? 800, s?.h ?? 600), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
-    composer.addPass(pass);
-    bloomRef.current = pass;
-    return () => {
-      composer.removePass(pass);
-      pass.dispose();
-      bloomRef.current = null;
-    };
-  }, [mounted]);
-  useEffect(() => {
-    if (!bloomRef.current) return;
-    bloomRef.current.enabled = glow;
-    bloomRef.current.strength = sim.bloom;
-  }, [glow, mounted, sim.bloom]);
+  // ---- no bloom: through the library's composer it washes a charcoal (non-black) panel out to grey,
+  // even with an OutputPass. The dark theme's glow comes from the viewer halo and bright nodes instead.
 
   // ---- intro camera move (once, when the first people arrive)
   const introDone = useRef(false);
@@ -799,9 +816,14 @@ export default function Web3DCanvas({
     };
   }, [mounted]);
 
-  // ---- highlighted path: lime tubes drawn outward from the viewer, with particles flowing along them
+  // ---- highlighted path: accent tubes drawn outward from the viewer, with particles flowing along them
   const segments = useRef<PathSegment[]>([]);
   const pathStart = useRef(0);
+  const pathMats = useRef<{ tube: THREE.MeshBasicMaterial; dot: THREE.MeshBasicMaterial } | null>(null);
+  useEffect(() => {
+    pathMats.current?.tube.color.set(pal.accent);
+    pathMats.current?.dot.color.set(pal.pathDot);
+  }, [pal]);
   useEffect(() => {
     const fg = fgRef.current;
     if (!mounted || !fg) return;
@@ -812,8 +834,9 @@ export default function Web3DCanvas({
     tubeGeo.translate(0, 0.5, 0);
     tubeGeo.rotateX(Math.PI / 2);
     const dotGeo = new THREE.SphereGeometry(1.9, 10, 10);
-    const tubeMat = new THREE.MeshBasicMaterial({ color: COLORS.accent });
-    const dotMat = new THREE.MeshBasicMaterial({ color: '#F4FFC2' });
+    const tubeMat = new THREE.MeshBasicMaterial({ color: live.current.pal.accent });
+    const dotMat = new THREE.MeshBasicMaterial({ color: live.current.pal.pathDot });
+    pathMats.current = { tube: tubeMat, dot: dotMat };
     const segs: PathSegment[] = [];
     for (let i = 0; i < nodes.length - 1; i++) {
       const tube = new THREE.Mesh(tubeGeo, tubeMat);
@@ -837,6 +860,7 @@ export default function Web3DCanvas({
     pathStart.current = performance.now();
     return () => {
       segments.current = [];
+      pathMats.current = null;
       fg.scene().remove(group);
       tubeGeo.dispose();
       dotGeo.dispose();
@@ -1016,7 +1040,7 @@ export default function Web3DCanvas({
       className={className}
       role="img"
       aria-label={ariaLabel ?? `3D web of ${nodeCount.toLocaleString()} people and groups around you`}
-      style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: COLORS.bg, ...style }}
+      style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: pal.bg, ...style }}
     >
       {mounted && (
         <CanvasBoundary
@@ -1030,7 +1054,7 @@ export default function Web3DCanvas({
             width={size.w}
             height={size.h}
             graphData={sim.graph}
-            backgroundColor={COLORS.bg}
+            backgroundColor={pal.bg}
             showNavInfo={false}
             controlType="orbit"
             enableNodeDrag={false}
@@ -1045,7 +1069,7 @@ export default function Web3DCanvas({
             nodeLabel={noLabel}
             linkColor={linkColor}
             linkWidth={0}
-            linkOpacity={0.55}
+            linkOpacity={dark ? 0.55 : 0.6}
             linkHoverPrecision={0}
             warmupTicks={reduced ? 80 : 20}
             cooldownTicks={reduced ? 0 : 140}
@@ -1063,7 +1087,7 @@ export default function Web3DCanvas({
         aria-hidden
         style={{
           position: 'absolute', inset: 0, pointerEvents: 'none',
-          background: `radial-gradient(ellipse at center, transparent 55%, ${COLORS.bg} 100%)`,
+          background: `radial-gradient(ellipse at center, transparent ${dark ? 55 : 70}%, ${pal.bg} 100%)`,
         }}
       />
       <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
@@ -1080,25 +1104,32 @@ export default function Web3DCanvas({
 
 const noLabel = () => '';
 
+// Labels are HTML, so they read the theme tokens directly.
 const labelBase: CSSProperties = {
   position: 'absolute', left: 0, top: 0, opacity: 0, willChange: 'transform',
   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
-  padding: '3px 8px', borderRadius: 6, whiteSpace: 'nowrap', maxWidth: 240,
+  padding: '3px 8px', borderRadius: 8, whiteSpace: 'nowrap', maxWidth: 240,
   font: '500 12px/16px var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif)',
-  color: COLORS.text, background: 'rgba(16,20,27,0.78)', border: `1px solid ${COLORS.border}`,
+  color: 'var(--text)', background: 'color-mix(in srgb, var(--surface) 88%, transparent)', border: '1px solid var(--border)',
+  boxShadow: 'var(--shadow-sm, none)',
   transition: 'opacity 160ms cubic-bezier(.2,.8,.2,1)',
 };
-const labelSubStyle: CSSProperties = { fontWeight: 400, fontSize: 11, lineHeight: '14px', color: COLORS.muted, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 };
+const labelSubStyle: CSSProperties = { fontWeight: 400, fontSize: 11, lineHeight: '14px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 };
 function labelStyle(tone: LabelSpec['tone']): CSSProperties {
   if (tone === 'you') {
     return {
       ...labelBase,
-      font: '500 11px/14px var(--font-geist-mono, ui-monospace, monospace)',
-      letterSpacing: '0.08em', textTransform: 'uppercase', color: COLORS.accent,
-      background: 'rgba(7,9,13,0.6)', border: '1px solid rgba(215,255,62,0.35)', zIndex: 2,
+      font: '600 11px/14px var(--font-geist-mono, ui-monospace, monospace)',
+      letterSpacing: '0.06em', textTransform: 'uppercase', color: '#FFFFFF',
+      background: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: 999, zIndex: 2,
     };
   }
-  if (tone === 'selected') return { ...labelBase, zIndex: 3, fontWeight: 600, color: '#FFFFFF', border: '1px solid rgba(215,255,62,0.55)' };
-  if (tone === 'uploader') return { ...labelBase, color: '#C5CCD6', background: 'rgba(7,9,13,0.62)', border: '1px solid transparent', padding: '2px 6px' };
+  if (tone === 'selected') {
+    return { ...labelBase, zIndex: 3, fontWeight: 600, background: 'var(--primary, var(--text))', color: 'var(--primary-ink, var(--bg))', border: '1px solid var(--primary, var(--text))' };
+  }
+  if (tone === 'uploader') {
+    return { ...labelBase, color: 'var(--muted)', background: 'color-mix(in srgb, var(--panel, var(--bg)) 70%, transparent)', border: '1px solid transparent', boxShadow: 'none', padding: '2px 6px' };
+  }
+  if (tone === 'path') return { ...labelBase, zIndex: 1, border: '1px solid color-mix(in srgb, var(--accent) 45%, var(--border))' };
   return { ...labelBase, zIndex: tone === 'hover' ? 4 : 1 };
 }

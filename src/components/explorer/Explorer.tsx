@@ -18,7 +18,7 @@ import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { TopBar } from './TopBar';
-import { ROLE_LABELS, errText, parseMode, parseWeb, plural, webOption, type PanelMode } from './meta';
+import { ROLE_LABELS, errText, parseUrlMode, parseWeb, plural, webOption, type PanelMode } from './meta';
 import { useLoad } from './useLoad';
 import './explorer.css';
 
@@ -28,7 +28,6 @@ type Boot =
   | { status: 'empty' }
   | { status: 'error'; message: string };
 
-const NARROW_QUERY = '(max-width: 767px)';
 const SHEET_QUERY = '(max-width: 900px)';
 const subscribeSheet = (cb: () => void) => {
   const mq = window.matchMedia(SHEET_QUERY);
@@ -36,13 +35,7 @@ const subscribeSheet = (cb: () => void) => {
   return () => mq.removeEventListener('change', cb);
 };
 const getSheet = () => window.matchMedia(SHEET_QUERY).matches;
-const subscribeNarrow = (cb: () => void) => {
-  const mq = window.matchMedia(NARROW_QUERY);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-};
-const getNarrow = () => window.matchMedia(NARROW_QUERY).matches;
-const getNarrowServer = () => false;
+const getSheetServer = () => false;
 
 interface Highlight { key: string; label: string; ids: string[] }
 const NO_IDS: string[] = [];
@@ -82,7 +75,7 @@ export function Explorer() {
     viewer: sp.get('viewer'),
     focus: sp.get('focus'),
     web: parseWeb(sp.get('web')),
-    mode: parseMode(sp.get('mode')),
+    mode: parseUrlMode(sp.get('mode')),
   }));
   const source: ExplorerSource = init.fixture ? fixtureSource : api;
 
@@ -216,19 +209,18 @@ export function Explorer() {
   const [view, setView] = useState<'3d' | 'list'>('3d');
   const [canUse3d, setCanUse3d] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
-  const [glow, setGlow] = useState(true);
   const [recenterKey, setRecenterKey] = useState(0);
   const [listHover, setListHover] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftSpec | null>(null);
-  const [panelMode, setPanelMode] = useState<PanelMode>(init.mode);
-  const [visited, setVisited] = useState<PanelMode[]>([init.mode]);
+  const [panelMode, setPanelMode] = useState<PanelMode>(init.mode === 'coach' ? 'web' : init.mode);
+  const [visited, setVisited] = useState<PanelMode[]>([init.mode === 'coach' ? 'web' : init.mode]);
+  const [coachOpen, setCoachOpen] = useState(init.mode === 'coach');
   const [colorBy, setColorBy] = useState<'hop' | 'role'>('hop');
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const ai = useLoad(boot.status === 'ready' ? 'ai' : '', () => source.aiStatus());
   const aiEnabled = ai.data ? !!ai.data.enabled : null;
   const [expanding, setExpanding] = useState(false);
-  const narrow = useSyncExternalStore(subscribeNarrow, getNarrow, getNarrowServer);
-  const sheet = useSyncExternalStore(subscribeSheet, getSheet, getNarrowServer);
+  const sheet = useSyncExternalStore(subscribeSheet, getSheet, getSheetServer);
 
   // ---- keep web, viewer and focus in the URL
   useEffect(() => {
@@ -240,11 +232,13 @@ export function Explorer() {
     if (web !== 'all') q.set('web', web);
     if (selectedPersonId) q.set('focus', selectedPersonId);
     if (panelMode !== 'web') q.set('mode', panelMode);
+    else if (coachOpen) q.set('mode', 'coach');
     const fixtureAi = init.fixture && new URLSearchParams(window.location.search).get('ai');
     if (fixtureAi) q.set('ai', fixtureAi);
     const next = `${window.location.pathname}?${q.toString()}`;
     if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
-  }, [init, viewerId, web, selectedPersonId, panelMode]);
+    // sp: a sidebar link can replace the query (e.g. /explore?mode=gaps); put the rest back.
+  }, [init, viewerId, web, selectedPersonId, panelMode, coachOpen, sp]);
 
   // ---- actions
   const clearSelection = useCallback(() => {
@@ -281,6 +275,19 @@ export function Explorer() {
     setVisited((v) => (v.includes(m) ? v : [...v, m]));
     setHighlight(null);
   };
+  // The sidebar's "Views" links change ?mode= while the explorer stays mounted.
+  const urlMode = parseUrlMode(sp.get('mode'));
+  const [seenUrlMode, setSeenUrlMode] = useState(urlMode);
+  if (urlMode !== seenUrlMode) {
+    setSeenUrlMode(urlMode);
+    if (urlMode === 'coach') setCoachOpen(true);
+    else if (urlMode !== panelMode) {
+      setPanelMode(urlMode);
+      setVisited((v) => (v.includes(urlMode) ? v : [...v, urlMode]));
+      setHighlight(null);
+    }
+  }
+
   const changeColorBy = (c: 'hop' | 'role') => {
     setColorBy(c);
     if (c === 'hop' && highlight?.key.startsWith('role-')) setHighlight(null);
@@ -373,6 +380,20 @@ export function Explorer() {
     setNotice(`${reason} Showing the 2D list instead.`);
   }, []);
 
+  // The shell's "view as" switcher announces a new viewer.
+  const changeViewerRef = useRef(changeViewer);
+  useEffect(() => {
+    changeViewerRef.current = changeViewer;
+  });
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (id) changeViewerRef.current(id);
+    };
+    window.addEventListener('weft:viewer', on);
+    return () => window.removeEventListener('weft:viewer', on);
+  }, []);
+
   // Esc clears the selection (the intro modal handles its own Esc first).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -398,7 +419,7 @@ export function Explorer() {
   }, [graph, selectedIsHub, selectedId, nodeById]);
 
   const announce = useMemo(() => {
-    if (selectedIsHub && selectedNode) return `${selectedNode.label}, shared ${selectedNode.hubKind ?? 'group'}, ${plural(hubMembers.length, 'person', 'people')} in your web.`;
+    if (selectedIsHub && selectedNode) return `${selectedNode.label}, ${selectedNode.hubKind === 'follows' ? 'an account you both follow' : `shared ${selectedNode.hubKind ?? 'group'}`}, ${plural(hubMembers.length, 'person', 'people')} in your web.`;
     if (!detailFresh || !path) return '';
     if (!path.found) return `${detailFresh.person.name}: not linked in this web.`;
     return `${detailFresh.person.name}, ${plural(path.hops, 'step')} away: ${path.people.map((p, i) => (i === 0 ? 'You' : p.name)).join(', ')}.`;
@@ -418,7 +439,7 @@ export function Explorer() {
     return () => window.removeEventListener('resize', on);
   }, []);
   const inset = useMemo(
-    () => (sheet ? { top: 104, bottom: panelOpen ? Math.round(vh * 0.55) + 60 : 68 } : { top: 64, bottom: 56, left: 320, right: panelOpen ? 352 : 0 }),
+    () => (sheet ? { top: 60, bottom: panelOpen ? Math.round(vh * 0.55) + 60 : 68 } : { top: 64, bottom: 56, left: 328, right: panelOpen ? 360 : 0 }),
     [sheet, panelOpen, vh],
   );
 
@@ -426,7 +447,7 @@ export function Explorer() {
   if (boot.status === 'error' || (graphError && !graph)) {
     const message = boot.status === 'error' ? boot.message : graphError;
     return (
-      <main className="wx">
+      <div className="wx">
         <div className="wx-center">
           <div className="wx-card" role="alert">
             <p className="wx-wordmark">Weft</p>
@@ -440,12 +461,12 @@ export function Explorer() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
   if (boot.status === 'empty') {
     return (
-      <main className="wx">
+      <div className="wx">
         <div className="wx-center">
           <div className="wx-card">
             <p className="wx-wordmark">Weft</p>
@@ -457,12 +478,12 @@ export function Explorer() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="wx" data-panel={panelOpen || undefined} data-view={view} data-sheet={sheet || undefined}>
+    <div className="wx" data-panel={panelOpen || undefined} data-view={view} data-sheet={sheet || undefined}>
       <div className="wx-canvas">
         {graph && view === '3d' && (
           <Web3D
@@ -474,7 +495,6 @@ export function Explorer() {
             colorBy={colorBy}
             onSelect={handleSelect}
             onBackgroundClick={clearSelection}
-            glow={glow && !narrow}
             recenterKey={recenterKey}
             inset={inset}
             onUnavailable={handleUnavailable}
@@ -507,14 +527,9 @@ export function Explorer() {
       <TopBar
         web={web}
         onWeb={changeWeb}
-        uploaders={uploaders}
-        viewerId={viewerId}
-        onViewer={changeViewer}
         view={view}
         onView={setView}
         canUse3d={canUse3d}
-        glow={glow}
-        onGlow={setGlow}
         onRecenter={() => setRecenterKey((k) => k + 1)}
         busy={graphLoading || expanding}
       />
@@ -621,7 +636,7 @@ export function Explorer() {
         </div>
       )}
 
-      <Coach source={source} viewerId={viewerId} aiEnabled={aiEnabled} nodes={graph?.nodes ?? NO_NODES} onPick={pickPerson} />
+      <Coach source={source} viewerId={viewerId} aiEnabled={aiEnabled} nodes={graph?.nodes ?? NO_NODES} onPick={pickPerson} open={coachOpen} onOpenChange={setCoachOpen} />
 
       {(graphError || (notice && view === '3d')) && (
         <div className="wx-toast" role="status">
@@ -639,7 +654,7 @@ export function Explorer() {
       )}
 
       <p className="wx-sr" aria-live="polite">{announce}</p>
-    </main>
+    </div>
   );
 }
 
@@ -656,10 +671,10 @@ export function ExplorerSkeleton() {
 /** Static shell shown while the client reads the URL (Suspense fallback). */
 export function ExplorerFallback() {
   return (
-    <main className="wx">
+    <div className="wx">
       <div className="wx-canvas">
         <ExplorerSkeleton />
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { NetworkRole, WebId } from '@/lib/types';
-import { HOP_RAMP, ROLE_COLORS } from '@/components/web3d/palette';
-import { ROLE_HINTS, ROLE_IDS, ROLE_LABELS, WEB_OPTIONS, webOption } from './meta';
+import { HOP_CSS, ROLE_CSS } from '@/components/web3d/palette';
+import { ALL_LAYERS, ROLE_HINTS, ROLE_IDS, ROLE_LABELS, webOption } from './meta';
 
 interface Props {
   web: WebId;
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null, onRole }: Props) {
-  const layers = web === 'all' ? WEB_OPTIONS.filter((w) => w.id !== 'all') : [webOption(web)];
+  const layers = web === 'all' ? ALL_LAYERS : [webOption(web)];
   return (
     <div className="wx-legend wx-glass" aria-label="Legend">
       {colorBy === 'role' ? (
@@ -22,7 +22,7 @@ export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null,
           {ROLE_IDS.map((role) => (
             <li key={role}>
               <button type="button" className="wx-legend-role" aria-pressed={activeRole === role} onClick={() => onRole?.(activeRole === role ? null : role)} title={`${ROLE_HINTS[role]} Click to light them up.`}>
-                <i className="wx-legend-dot" style={{ background: ROLE_COLORS[role] }} />
+                <i className="wx-legend-dot" style={{ background: ROLE_CSS[role] }} />
                 {ROLE_LABELS[role]}
               </button>
             </li>
@@ -32,7 +32,7 @@ export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null,
         <ul>
           {['You', '1st', '2nd', '3rd'].map((label, i) => (
             <li key={label}>
-              <i className="wx-legend-dot" data-you={i === 0 || undefined} style={{ background: HOP_RAMP[i] }} />
+              <i className="wx-legend-dot" data-you={i === 0 || undefined} style={{ background: HOP_CSS[i] }} />
               {label}
             </li>
           ))}

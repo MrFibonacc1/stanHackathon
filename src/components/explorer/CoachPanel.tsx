@@ -14,6 +14,8 @@ interface Props {
   aiEnabled: boolean | null;
   nodes: GraphNode[];
   onPick: (id: PersonId, name?: string) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 interface Turn extends CoachMessage { source?: 'ai' | 'template'; failed?: boolean }
@@ -39,8 +41,7 @@ function linkNames(text: string, people: { id: string; name: string }[], onPick:
   });
 }
 
-export function Coach({ source, viewerId, aiEnabled, nodes, onPick }: Props) {
-  const [open, setOpen] = useState(false);
+export function Coach({ source, viewerId, aiEnabled, nodes, onPick, open, onOpenChange: setOpen }: Props) {
   const [chat, setChat] = useState<{ viewer: string | null; turns: Turn[]; suggestions: string[] }>({ viewer: null, turns: [], suggestions: STARTERS });
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState('');
