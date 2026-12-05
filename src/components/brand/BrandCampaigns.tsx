@@ -13,7 +13,7 @@ import { Modal } from '@/components/campaigns/Modal';
 import { InlineError } from './bits';
 import {
   BrandFrame, BrandTitle, Loaded, NoViews, SectionHead, Stat, StatusPill, VideoTile, ViewsChart, tableClass, theadClass, thClass,
-  useBrandResource, videoGridClass,
+  useBrandResource, useSelectedBrand, videoGridClass,
 } from './analytics';
 import { categoryLabel } from './ReviewStep';
 import { compact, money, tok } from './session';
@@ -25,7 +25,7 @@ export function BrandCampaigns() {
 }
 
 function CampaignList({ session }: { session: AdvertiserSession }) {
-  const { res, retry } = useBrandResource('analytics', session.advertiserId, session.token);
+  const { stats: { res, retry }, picker } = useSelectedBrand(session);
   return (
     <>
       <BrandTitle
@@ -33,7 +33,8 @@ function CampaignList({ session }: { session: AdvertiserSession }) {
         sub="Budget, creators and views for each campaign. Spend is estimated from views and your rate."
         action={<ButtonLink href="/brand?step=campaign"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>}
       />
-      <div className="mt-8">
+      <div className="mt-6">{picker}</div>
+      <div className="mt-6">
         <Loaded res={res} retry={retry}>
           {(a) => a.campaigns.length === 0 ? (
             <Card>
