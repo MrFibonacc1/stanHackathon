@@ -1,16 +1,18 @@
 'use client';
 
 import {
-  ArrowLeft, ArrowRight, BadgeDollarSign, Check, Clapperboard, Handshake, MapPin, Pencil, Plus, Rocket, Sparkles, TrendingUp, Users,
+  BadgeDollarSign, Check, Clapperboard, Handshake, MapPin, Pencil, Plus, Rocket, Sparkles, TrendingUp, Users,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, CAMPAIGN_CATEGORIES, api, type Account, type OnboardingData } from '@/lib/api-client';
 import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
-import { UploadFlow, type UploadFound } from '@/components/upload/UploadFlow';
+import type { UploadFound } from '@/components/upload/UploadFlow';
+import { QuickConnect } from './QuickConnect';
+import { ConnectScene, GoalsScene, PersonalityScene } from './scenes';
 import { readInstagramExport, MAX_POSTS } from '@/components/niche/instagramImport';
-import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, StepTitle, selectClass } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle, selectClass } from './OnboardingShell';
 import { QUESTIONS, STYLES, score, type PersonalityResult, type Style } from './personality';
 import { useAccount } from './useAccount';
 
@@ -122,25 +124,6 @@ function CreatorFlow({ account, onAccount }: { account: Account; onAccount: (a: 
 
 /* ---------- shared bits ---------- */
 
-function Nav({ onBack, onNext, nextLabel = 'Continue', disabled, saving, error, extra }: {
-  onBack?: () => void; onNext: () => void; nextLabel?: string; disabled?: boolean; saving?: boolean; error?: string | null; extra?: ReactNode;
-}) {
-  return (
-    <div className="mx-auto mt-10 max-w-[600px]">
-      {error && <div className="mb-4"><ErrorLine>{error}</ErrorLine></div>}
-      <div className="flex items-center gap-2">
-        {onBack && <Button variant="ghost" size="lg" className="rounded-full" onClick={onBack}><ArrowLeft size={16} aria-hidden />Back</Button>}
-        <div className="ml-auto flex items-center gap-2">
-          {extra}
-          <Button size="lg" className="h-12 rounded-full px-7" onClick={onNext} disabled={disabled || saving}>
-            {saving ? 'Saving…' : nextLabel}{!saving && <ArrowRight size={17} strokeWidth={1.75} aria-hidden />}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const fmt = (n?: number) => (typeof n === 'number' ? (n >= 10_000 ? `${Math.round(n / 1000)}K` : n.toLocaleString()) : null);
 
 /* ---------- 1. connect: we read everything we can from the files ---------- */
@@ -187,19 +170,19 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
 
   if (account.member) {
     return (
-      <>
+      <StepCard art={<ConnectScene />} tone="sky">
         <StepTitle eyebrow="Step 1 of 4" title="You're connected" sub={`Your web is linked as ${account.member.name}. Next, check what we found.`} />
-        <Nav onNext={onNext} saving={saving} error={error} />
-      </>
+        <StepNav onNext={onNext} saving={saving} error={error} />
+      </StepCard>
     );
   }
 
   return (
-    <>
+    <StepCard art={<ConnectScene />} tone="sky">
       <StepTitle
         eyebrow="Step 1 of 4"
         title="Connect your accounts"
-        sub="Drop your LinkedIn and Instagram exports. We fill in your profile, find your niche and map your people, so you don't have to type it all."
+        sub="Drop your exports. We fill in your profile and find your niche, so you don't type a thing."
       />
       {phase ? (
         <div className="mx-auto flex max-w-[420px] flex-col items-center gap-3 py-16 text-center">
@@ -208,10 +191,10 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
           <p className="text-[14px] text-muted">This takes a few seconds.</p>
         </div>
       ) : (
-        <UploadFlow defaultName={name} onUploaded={handle} />
+        <QuickConnect defaultName={name} onDone={handle} />
       )}
-      {(linkError || error) && <div className="mx-auto mt-4 max-w-[600px]"><ErrorLine>{linkError ?? error}</ErrorLine></div>}
-    </>
+      {(linkError || error) && <div className="mt-4"><ErrorLine>{linkError ?? error}</ErrorLine></div>}
+    </StepCard>
   );
 }
 
@@ -251,12 +234,12 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
   const initial = (data.name ?? '?').trim().slice(0, 1).toUpperCase();
 
   return (
-    <>
+    <StepCard tone="mint" width="mid">
       <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Campaigns." />
-      <div className="mx-auto max-w-[600px] overflow-hidden rounded-[24px] border border-border bg-surface">
+      <div className="overflow-hidden rounded-[24px] bg-surface-2/50">
         <div className="h-20 bg-gradient-to-r from-fuchsia-500/50 via-violet-500/40 to-sky-500/40" />
         <div className="px-6 pb-6 sm:px-8">
-          <div className="-mt-10 grid size-20 place-items-center rounded-full border-4 border-surface bg-accent text-[30px] font-semibold text-white">{initial}</div>
+          <div className="-mt-10 grid size-20 place-items-center rounded-full border-4 border-white bg-[var(--tone-deep)] dark:border-surface text-[30px] font-semibold text-white">{initial}</div>
           <EditableLine label="name" value={data.name} placeholder="Your name" onChange={(v) => patch({ name: v })} className="-ml-2 mt-3 text-[24px] font-semibold tracking-[-0.03em]" />
           <EditableLine label="headline" value={data.headline} placeholder="Add a one-line bio" onChange={(v) => patch({ headline: v })} className="-ml-2 text-[15px] text-muted" />
           <div className="-ml-2 flex items-center text-[14px] text-muted">
@@ -265,14 +248,14 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
           </div>
 
           {stats.length > 0 && (
-            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[16px] bg-surface-2/60 p-4">
+            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[16px] bg-[var(--tone-bg)] p-4 text-[#2B2B3A]">
               {stats.map((s) => (
-                <div key={s.label}><dd className="font-mono text-[20px] font-medium">{s.value}</dd><dt className="mt-0.5 text-[12px] text-muted">{s.label}</dt></div>
+                <div key={s.label}><dd className="font-mono text-[20px] font-medium">{s.value}</dd><dt className="mt-0.5 text-[12px] text-[#2B2B3A]/70">{s.label}</dt></div>
               ))}
             </dl>
           )}
 
-          <div className="mt-5 rounded-[16px] border border-border p-4">
+          <div className="mt-5 rounded-[16px] bg-surface p-4 dark:bg-bg/50">
             <div className="flex items-center gap-2 text-[13px] text-muted">
               <Sparkles size={14} className="text-accent" aria-hidden />
               {data.nicheSource === 'detected' ? 'Your niche, read from your posts' : 'Your niche'}
@@ -317,9 +300,8 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
           </div>
         </div>
       </div>
-      <Nav onBack={onBack} onNext={onNext} nextLabel="Looks right" disabled={!ok} saving={saving} error={error} />
-      {!ok && <p className="mx-auto mt-2 max-w-[600px] text-right text-[12px] text-faint">Pick your niche to continue.</p>}
-    </>
+      <StepNav onBack={onBack} onNext={onNext} nextLabel="Looks right" disabled={!ok} hint="Pick your niche to continue." saving={saving} error={error} />
+    </StepCard>
   );
 }
 
@@ -329,33 +311,15 @@ function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
   const picked = data.lookingFor ?? [];
   const toggle = (g: string) => patch({ lookingFor: picked.includes(g) ? picked.filter((x) => x !== g) : [...picked, g] });
   return (
-    <>
+    <StepCard art={<GoalsScene />} tone="peach" width="mid">
       <StepTitle eyebrow="Step 3 of 4" title="What brings you here?" sub="Pick all that fit. We use it to choose your campaigns and people." />
-      <div className="mx-auto grid max-w-[640px] grid-cols-2 gap-3 sm:grid-cols-3">
-        {GOALS.map(({ label, Icon }) => {
-          const on = picked.includes(label);
-          return (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(label)}
-              className={cn(
-                'relative flex flex-col items-start gap-4 rounded-[20px] border p-5 text-left transition-[border-color,box-shadow,background-color] duration-200',
-                on ? 'border-accent bg-accent/[0.08] shadow-[0_0_28px_-8px_var(--accent)]' : 'border-border bg-surface hover:border-border-strong hover:shadow-[0_0_24px_-12px_var(--accent)]',
-              )}
-            >
-              <span className={cn('grid size-10 place-items-center rounded-xl transition-colors', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
-                <Icon size={19} strokeWidth={1.75} aria-hidden />
-              </span>
-              <span className="text-[15px] font-medium leading-[1.3]">{label}</span>
-              {on && <Check size={16} strokeWidth={2.5} className="absolute right-4 top-4 text-accent" aria-hidden />}
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {GOALS.map(({ label, Icon }) => (
+          <PickTile key={label} on={picked.includes(label)} onClick={() => toggle(label)} icon={<Icon size={20} strokeWidth={1.75} aria-hidden />} label={label} />
+        ))}
       </div>
-      <Nav onBack={onBack} onNext={onNext} disabled={picked.length === 0} saving={saving} error={error} />
-    </>
+      <StepNav onBack={onBack} onNext={onNext} disabled={picked.length === 0} saving={saving} error={error} />
+    </StepCard>
   );
 }
 
@@ -368,19 +332,19 @@ function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
   const complete = QUESTIONS.every((q) => answers[q.id]);
   const result = complete ? score(answers) : null;
   return (
-    <>
+    <StepCard art={<PersonalityScene />} tone="lilac" width="mid">
       <StepTitle eyebrow="Step 4 of 4 · optional" title="Your creator personality" sub="Six quick questions. We use it to pair you with people who complement you. Skip it if you like." />
       <ol className="flex flex-col gap-4">
         {QUESTIONS.map((q, i) => (
-          <li key={q.id} className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <li key={q.id} className="rounded-[22px] bg-surface-2/40 p-5">
             <p className="text-[15px] font-medium"><span className="mr-2 font-mono text-[12px] text-faint">{String(i + 1).padStart(2, '0')}</span>{q.text}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={q.text}>
               {q.options.map((o) => {
                 const on = answers[q.id] === o.style;
                 return (
                   <button key={o.label} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.id]: o.style }))}
-                    className={cn('rounded-md border px-3.5 py-2.5 text-left text-[14px] transition-colors duration-150',
-                      on ? 'border-accent bg-accent/10 text-text' : 'border-border hover:border-border-strong hover:bg-surface-2/60')}>
+                    className={cn('rounded-full border-2 px-4 py-2.5 text-left text-[14px] font-medium transition-colors duration-150',
+                      on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
                     {o.label}
                   </button>
                 );
@@ -390,13 +354,13 @@ function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
         ))}
       </ol>
       {result && (
-        <div className="mt-6 rounded-lg border border-accent/40 bg-accent/5 p-5">
+        <div className="mt-6 rounded-[22px] bg-[var(--tone-bg)] p-5 text-center text-[#2B2B3A]">
           <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">You are</p>
           <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">{result.name}</p>
           <p className="mt-1 text-[14px] text-muted">{STYLES[result.style].line} Pairs well with {STYLES[result.pairsWith].name}.</p>
         </div>
       )}
-      <Nav
+      <StepNav
         onBack={onBack}
         onNext={() => result && onDone(result)}
         nextLabel="Finish"
@@ -405,7 +369,7 @@ function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
         error={error}
         extra={<Button variant="ghost" size="lg" onClick={onSkip} disabled={saving}>Skip</Button>}
       />
-    </>
+    </StepCard>
   );
 }
 

@@ -1,16 +1,17 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Check, Clapperboard, Megaphone, Rocket, ShoppingBag, Smartphone, Sparkles, TrendingUp } from 'lucide-react';
+import { Clapperboard, Globe, Megaphone, MessageSquareText, Rocket, ShoppingBag, Smartphone, Sparkles, TrendingUp } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, CAMPAIGN_CATEGORIES, api, type Account, type BusinessProfile, type OnboardingData } from '@/lib/api-client';
-import { Button, Input, Spinner, ToggleChip } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { CopyButton } from '@/components/campaigns/bits';
-import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, StepTitle, textareaClass } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle, inputClass, textareaClass } from './OnboardingShell';
+import { LearnScene, MegaphoneScene, ShopScene } from './scenes';
 import { useAccount } from './useAccount';
 
-const STEPS = ['Your business', 'Connect your business', 'What you want'] as const;
+const STEPS = ['Your business', 'Tell us more', 'What you want'] as const;
 const STEP_IDS = ['company', 'learn', 'wants'] as const;
 
 const GOALS: { label: string; Icon: typeof Sparkles }[] = [
@@ -36,7 +37,7 @@ export const BUSINESS_PROMPT = `I'm setting up my business on Stan Campaigns, a 
 8. Anything creators must avoid
 9. Our niche and the topics our audience follows
 
-Write it as plain text I can copy and paste.`;
+Only include the sections above. Leave out anything private (personal details, passwords, finances, customer data). Write it as plain text I can copy and paste.`;
 
 type Answers = OnboardingData & {
   businessBrief?: string;
@@ -114,32 +115,15 @@ function BrandFlow({ account, onAccount }: { account: Account; onAccount: (a: Ac
 
 /* ---------- bits ---------- */
 
-const card = 'flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-7';
 const toggle = (list: string[] | undefined, v: string) => (list?.includes(v) ? list.filter((x) => x !== v) : [...(list ?? []), v]);
 
-function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-[13px] font-medium leading-[18px]">{label}</legend>
-      {hint && <p className="-mt-1 text-[13px] text-muted">{hint}</p>}
-      <div className="mt-1 flex flex-wrap gap-2">{children}</div>
-    </fieldset>
-  );
-}
-
-function Nav({ onBack, onNext, nextLabel = 'Continue', disabled, saving, error }: {
-  onBack?: () => void; onNext: () => void; nextLabel?: string; disabled?: boolean; saving?: boolean; error?: string | null;
-}) {
-  return (
-    <div className="mt-8">
-      {error && <div className="mb-4"><ErrorLine>{error}</ErrorLine></div>}
-      <div className="flex items-center gap-2">
-        {onBack && <Button variant="ghost" size="lg" onClick={onBack}><ArrowLeft size={16} aria-hidden />Back</Button>}
-        <Button size="lg" className="ml-auto" onClick={onNext} disabled={disabled || saving}>
-          {saving ? 'Saving…' : nextLabel}{!saving && <ArrowRight size={17} strokeWidth={1.75} aria-hidden />}
-        </Button>
-      </div>
-    </div>
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={cn('h-10 rounded-full border-2 px-4 text-[14px] font-medium transition-colors duration-150',
+        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
+      {children}
+    </button>
   );
 }
 
@@ -165,99 +149,129 @@ function CompanyStep({ account, data, patch, onCreated }: { account: Account; da
   };
 
   return (
-    <>
-      <StepTitle eyebrow="Step 1 of 3" title="Tell us about your business" sub="Just the basics. Next you'll connect the details in one paste." />
-      <div className={card}>
-        <Input label="Business name" value={c.name ?? ''} onChange={(e) => setC({ name: e.target.value.slice(0, 120) })} placeholder="Northline Coffee" autoComplete="organization" required />
-        <Input label="Website (optional)" value={c.website ?? ''} onChange={(e) => setC({ website: e.target.value.slice(0, 120) })} placeholder="northline.coffee" inputMode="url" autoComplete="url" />
+    <StepCard art={<ShopScene />} tone="peach">
+      <StepTitle eyebrow="Step 1 of 3" title="What's your business called?" sub="Just the name and website. We'll learn the rest for you." />
+      <div className="flex flex-col gap-3">
+        <input aria-label="Business name" className={inputClass} value={c.name ?? ''} onChange={(e) => setC({ name: e.target.value.slice(0, 120) })} placeholder="Business name" autoComplete="organization" />
+        <input aria-label="Website (optional)" className={inputClass} value={c.website ?? ''} onChange={(e) => setC({ website: e.target.value.slice(0, 120) })} placeholder="yourwebsite.com (optional)" inputMode="url" autoComplete="url" />
       </div>
-      <Nav onNext={submit} saving={busy} disabled={name.length < 2} error={error} />
-    </>
+      <StepNav onNext={submit} saving={busy} disabled={name.length < 2} error={error} />
+    </StepCard>
   );
 }
 
-/* ---------- 2. connect via an AI prompt ---------- */
+/* ---------- 2. connect: our research from the website, or one paste from Claude ---------- */
+
+type Way = 'website' | 'claude';
 
 function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
   account: Account; data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: (extra: Partial<Answers>) => void; saving: boolean; error: string | null;
 }) {
+  const [way, setWay] = useState<Way | null>(data.businessBrief ? 'claude' : null);
+  const [site, setSite] = useState(data.company?.website ?? '');
   const [learning, setLearning] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const [learnError, setLearnError] = useState<string | null>(null);
   const brief = data.businessBrief ?? '';
-  const ok = brief.trim().length >= 40;
   const adv = account.advertiser;
+  const name = adv?.name ?? data.company?.name ?? 'your business';
+
+  const canRead = way === 'claude' ? brief.trim().length >= 40 : site.trim().length >= 4;
 
   const learn = async () => {
-    if (!adv) return;
+    if (!adv || !canRead) return;
     setLearning(true);
     setLearnError(null);
     try {
-      const site = data.company?.website?.trim();
-      const p = await api.learnBusiness(adv.advertiserId, adv.token || undefined, { description: brief.trim().slice(0, 2000), website: site || undefined });
+      const website = way === 'website' ? site.trim() : data.company?.website?.trim();
+      const description = way === 'claude'
+        ? brief.trim().slice(0, 2000)
+        : `${name}. Learn what this business does from its website: ${site.trim()}.`;
+      const p = await api.learnBusiness(adv.advertiserId, adv.token || undefined, { description, website: website || undefined });
       setProfile(p);
       if (!data.targetNiches?.length) patch({ targetNiches: [p.category] });
     } catch (err) {
-      setLearnError(err instanceof Error ? `We saved your brief but could not read it yet (${err.message}). You can continue.` : 'We saved your brief. You can continue.');
+      setLearnError(err instanceof Error ? `We couldn't read it yet (${err.message}). You can still continue.` : 'You can still continue.');
     } finally {
       setLearning(false);
     }
   };
 
-  const extra = { company: { ...data.company, description: brief.trim().slice(0, 2000) } };
+  const extra: Partial<Answers> = {
+    company: { ...data.company, website: way === 'website' ? site.trim() : data.company?.website, description: (profile?.valueProp ?? brief.trim()).slice(0, 2000) },
+  };
 
   return (
-    <>
-      <StepTitle
-        eyebrow="Step 2 of 3"
-        title="Connect your business"
-        sub="The fastest way: ask Claude (or any AI you use for work) about your business, then paste its answer here. We read it and learn what you do."
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className={card}>
-          <div className="flex items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-full bg-accent text-[13px] font-semibold text-white">1</span>
-            <h2 className="text-[16px] font-semibold">Copy this prompt</h2>
-          </div>
-          <pre className="max-h-[300px] overflow-auto whitespace-pre-wrap rounded-md bg-surface-2 p-4 font-mono text-[12px] leading-[18px] text-muted">{BUSINESS_PROMPT}</pre>
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton text={BUSINESS_PROMPT} label="Copy prompt" />
-            <a href="https://claude.ai/new" target="_blank" rel="noreferrer noopener" className="text-[13px] text-accent underline-offset-4 hover:underline">Open Claude ↗</a>
-          </div>
-        </section>
-        <section className={card}>
-          <div className="flex items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-full bg-accent text-[13px] font-semibold text-white">2</span>
-            <h2 className="text-[16px] font-semibold">Paste the answer</h2>
-          </div>
-          <textarea
-            aria-label="Your business brief"
-            rows={11}
-            value={brief}
-            onChange={(e) => { patch({ businessBrief: e.target.value.slice(0, 12000) }); setProfile(null); }}
-            className={textareaClass}
-            placeholder="Paste the whole answer here…"
-          />
-          <Button variant="secondary" onClick={learn} disabled={!ok || learning || !adv}>
-            {learning ? <Spinner size={14} /> : <Sparkles size={15} aria-hidden />}{learning ? 'Reading your business…' : 'Read it'}
-          </Button>
-        </section>
+    <StepCard art={<LearnScene />} tone="lilac" width="mid">
+      <StepTitle eyebrow="Step 2 of 3" title={`Tell us about ${name}`} sub="Pick the easiest way. Either one takes under a minute." />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([
+          { id: 'website' as Way, title: 'Use my website', body: 'We read your site and research your niche.', Icon: Globe },
+          { id: 'claude' as Way, title: 'Ask Claude', body: 'Copy our prompt into Claude, paste the answer back.', Icon: MessageSquareText },
+        ]).map((o) => (
+          <button key={o.id} type="button" aria-pressed={way === o.id} onClick={() => { setWay(o.id); setProfile(null); }}
+            className={cn('flex items-start gap-3 rounded-[22px] border-2 p-4 text-left transition-[border-color,background-color,box-shadow] duration-200',
+              way === o.id ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
+            <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', way === o.id ? 'bg-[var(--tone-deep)] text-white' : 'bg-white text-[#2B2B3A] dark:bg-bg dark:text-text')}>
+              <o.Icon size={20} strokeWidth={1.75} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold">{o.title}</span>
+              <span className={cn('mt-0.5 block text-[13px] leading-[1.45]', way === o.id ? 'text-[#2B2B3A]/70' : 'text-muted')}>{o.body}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
+      {way === 'website' && (
+        <div className="mt-5 flex flex-col gap-3">
+          <input aria-label="Your website" className={inputClass} value={site} onChange={(e) => { setSite(e.target.value.slice(0, 200)); setProfile(null); }} placeholder="yourwebsite.com" inputMode="url" />
+        </div>
+      )}
+
+      {way === 'claude' && (
+        <div className="mt-5 flex flex-col gap-4">
+          <div className="rounded-[20px] bg-surface-2/60 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[14px] font-semibold"><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[var(--tone-deep)] text-[12px] text-white">1</span>Copy this into Claude</p>
+              <div className="flex items-center gap-2">
+                <a href="https://claude.ai/new" target="_blank" rel="noreferrer noopener" className="text-[13px] font-medium text-[var(--tone-ink)] underline-offset-4 hover:underline dark:text-[var(--tone-deep)]">Open Claude ↗</a>
+                <CopyButton text={BUSINESS_PROMPT} label="Copy prompt" />
+              </div>
+            </div>
+            <p className="mt-3 line-clamp-3 text-[13px] leading-[1.5] text-muted">{BUSINESS_PROMPT}</p>
+            <p className="mt-2 text-[12px] text-faint">It only asks for these business details, nothing private.</p>
+          </div>
+          <div>
+            <p className="mb-2 text-[14px] font-semibold"><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-[var(--tone-deep)] text-[12px] text-white">2</span>Paste the answer</p>
+            <textarea aria-label="Claude's answer" rows={6} value={brief} onChange={(e) => { patch({ businessBrief: e.target.value.slice(0, 12000) }); setProfile(null); }} className={textareaClass} placeholder="Paste the whole answer here…" />
+          </div>
+        </div>
+      )}
+
+      {way && !profile && (
+        <div className="mt-5 flex justify-center">
+          <button type="button" onClick={learn} disabled={!canRead || learning || !adv}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-[#2B2B3A] px-5 text-[14px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-[#2B2B3A]">
+            {learning ? <Spinner size={14} /> : <Sparkles size={15} aria-hidden />}{learning ? 'Reading…' : way === 'website' ? 'Read my website' : 'Read it'}
+          </button>
+        </div>
+      )}
+
       {profile && (
-        <div className="mt-4 rounded-lg border border-accent/40 bg-accent/5 p-5">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">What we learned</p>
-          <p className="mt-2 text-[15px] leading-[23px]">{profile.valueProp}</p>
-          <dl className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
-            <div><dt className="text-muted">Niche</dt><dd>{CAMPAIGN_CATEGORIES.find((c) => c.id === profile.category)?.label ?? profile.category} · {profile.subNiche}</dd></div>
-            <div><dt className="text-muted">Audience</dt><dd>{profile.audience}</dd></div>
-          </dl>
+        <div className="mt-5 rounded-[22px] bg-[var(--tone-bg)] p-5 text-[#2B2B3A]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#2B2B3A]/60">What we learned</p>
+          <p className="mt-2 text-[15px] leading-[1.55]">{profile.valueProp}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+            <span className="rounded-full bg-white/70 px-3 py-1">{CAMPAIGN_CATEGORIES.find((c) => c.id === profile.category)?.label ?? profile.category} · {profile.subNiche}</span>
+            <span className="rounded-full bg-white/70 px-3 py-1">For {profile.audience}</span>
+          </div>
         </div>
       )}
       {learnError && <div className="mt-4"><ErrorLine>{learnError}</ErrorLine></div>}
-      <Nav onBack={onBack} onNext={() => onNext(extra)} disabled={!ok || learning} saving={saving} error={error} />
-      {!ok && <p className="mt-2 text-right text-[12px] text-faint">Paste a few lines about your business to continue.</p>}
-    </>
+      <StepNav onBack={onBack} onNext={() => onNext(extra)} disabled={!canRead || learning} hint="Pick a way and fill it in to continue." saving={saving} error={error} />
+    </StepCard>
   );
 }
 
@@ -266,35 +280,23 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
 function WantsStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
   const ok = (data.goalsBrand?.length ?? 0) > 0 && (data.targetNiches?.length ?? 0) > 0;
   return (
-    <>
-      <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="Pick your goals. We filled in your niche from what you told us." />
-      <div className="mx-auto grid max-w-[640px] grid-cols-2 gap-3 sm:grid-cols-3">
-        {GOALS.map(({ label, Icon }) => {
-          const on = !!data.goalsBrand?.includes(label);
-          return (
-            <button key={label} type="button" aria-pressed={on}
-              onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, label), goals: toggle(data.goalsBrand, label) })}
-              className={cn('relative flex flex-col items-start gap-4 rounded-[20px] border p-5 text-left transition-[border-color,box-shadow,background-color] duration-200',
-                on ? 'border-accent bg-accent/[0.08] shadow-[0_0_28px_-8px_var(--accent)]' : 'border-border bg-surface hover:border-border-strong hover:shadow-[0_0_24px_-12px_var(--accent)]')}>
-              <span className={cn('grid size-10 place-items-center rounded-xl transition-colors', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
-                <Icon size={19} strokeWidth={1.75} aria-hidden />
-              </span>
-              <span className="text-[15px] font-medium leading-[1.3]">{label}</span>
-              {on && <Check size={16} strokeWidth={2.5} className="absolute right-4 top-4 text-accent" aria-hidden />}
-            </button>
-          );
-        })}
+    <StepCard art={<MegaphoneScene />} tone="rose" width="mid">
+      <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="Pick your goals. Your niche is filled in from what we learned." />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {GOALS.map(({ label, Icon }) => (
+          <PickTile key={label} on={!!data.goalsBrand?.includes(label)} icon={<Icon size={20} strokeWidth={1.75} aria-hidden />} label={label}
+            onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, label), goals: toggle(data.goalsBrand, label) })} />
+        ))}
       </div>
-      <div className="mx-auto mt-8 flex max-w-[640px] flex-col gap-6">
-        <Group label="Creator niches">
-          {CAMPAIGN_CATEGORIES.map((c) => <ToggleChip key={c.id} selected={!!data.targetNiches?.includes(c.id)} onClick={() => patch({ targetNiches: toggle(data.targetNiches, c.id) })}>{c.label}</ToggleChip>)}
-        </Group>
-        <Group label="Monthly budget (optional)">
-          {BUDGETS.map((b) => <ToggleChip key={b} selected={data.budget === b} onClick={() => patch({ budget: data.budget === b ? undefined : b })}>{b}</ToggleChip>)}
-        </Group>
+      <p className="mb-2 mt-7 text-[13px] font-semibold">Creator niches</p>
+      <div className="flex flex-wrap gap-2">
+        {CAMPAIGN_CATEGORIES.map((c) => <Chip key={c.id} on={!!data.targetNiches?.includes(c.id)} onClick={() => patch({ targetNiches: toggle(data.targetNiches, c.id) })}>{c.label}</Chip>)}
       </div>
-      <Nav onBack={onBack} onNext={onNext} nextLabel="Finish" disabled={!ok} saving={saving} error={error} />
-      {!ok && <p className="mx-auto mt-2 max-w-[600px] text-right text-[12px] text-faint">Pick at least one goal and one niche.</p>}
-    </>
+      <p className="mb-2 mt-6 text-[13px] font-semibold">Monthly budget <span className="font-normal text-muted">(optional)</span></p>
+      <div className="flex flex-wrap gap-2">
+        {BUDGETS.map((b) => <Chip key={b} on={data.budget === b} onClick={() => patch({ budget: data.budget === b ? undefined : b })}>{b}</Chip>)}
+      </div>
+      <StepNav onBack={onBack} onNext={onNext} nextLabel="Finish" disabled={!ok} hint="Pick at least one goal and one niche." saving={saving} error={error} />
+    </StepCard>
   );
 }

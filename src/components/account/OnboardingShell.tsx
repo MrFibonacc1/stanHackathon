@@ -1,95 +1,145 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { WeftMark, Wordmark } from '@/components/shell/Wordmark';
+import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
+import { TONES, type Tone } from './scenes';
 
-/** A blurred, static sketch of the app behind the dialog, so onboarding feels like a layer over the product. */
-function Backdrop({ open = false }: { open?: boolean }) {
+/* ---------- background: warm yellow with loose dotted curves (deep navy at night) ---------- */
+
+function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg">
-      <div className="absolute inset-0 flex scale-[1.03] blur-[6px]">
-        <div className="hidden w-[264px] shrink-0 flex-col gap-3 border-r border-border p-5 md:flex">
-          <div className="h-7 w-32 rounded-md bg-surface-2" />
-          {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-8 rounded-md bg-surface-2/70" style={{ width: `${60 + ((i * 17) % 35)}%` }} />)}
-        </div>
-        <div className="flex-1 p-8 md:p-12">
-          <div className="h-10 w-72 rounded-lg bg-surface-2" />
-          <div className="mt-3 h-4 w-96 max-w-full rounded bg-surface-2/70" />
-          <div className="mt-10 h-48 rounded-[20px] bg-gradient-to-br from-accent/40 via-accent/15 to-transparent" />
-          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-40 rounded-[16px] bg-surface-2" />)}
-          </div>
-        </div>
-      </div>
-      <div className={cn('absolute inset-0', open ? 'bg-bg/80 backdrop-blur-[10px]' : 'bg-[var(--scrim)] backdrop-blur-[2px]')} />
-      <div className="absolute left-1/2 top-[-20%] h-[60vh] w-[80vw] -translate-x-1/2 rounded-full bg-accent/20 blur-[120px]" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE27A] dark:bg-[#15151c]">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+        <g className="stroke-white/80 dark:stroke-white/[0.07]" strokeWidth="2.5">
+          <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
+          <path d="M-60 720C200 560 380 860 720 720S1160 520 1500 640" />
+          <path d="M1180 -40C1080 220 1340 360 1240 620S1120 900 1220 980" />
+          <path d="M160 960C260 700 40 560 140 300S300 -40 220 -80" />
+        </g>
+        <g className="fill-white dark:fill-white/[0.12]">
+          {[[262, 92], [700, 150], [1060, 64], [400, 812], [1000, 600], [1268, 420], [128, 420], [1210, 760]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="8" />)}
+        </g>
+      </svg>
     </div>
   );
 }
 
+/** Light stays light on the yellow; dark mode keeps the app's own colours. */
+export const cardClass = 'rounded-[32px] bg-white shadow-[0_24px_60px_-24px_rgba(120,80,0,0.35)] dark:bg-surface dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]';
+
 function Progress({ steps, current }: { steps: string[]; current: number }) {
   return (
-    <ol className="flex gap-2" aria-label="Progress">
+    <ol className="flex items-center justify-center gap-2" aria-label="Progress">
       {steps.map((s, i) => (
-        <li key={s} className="min-w-0 flex-1" aria-current={i === current ? 'step' : undefined}>
-          <div className={cn('h-1.5 rounded-full transition-colors duration-300', i <= current ? 'bg-accent' : 'bg-surface-2')} />
-          <span className={cn('mt-2 hidden truncate text-[12px] sm:block', i === current ? 'font-medium text-text' : 'text-faint')}>{s}</span>
+        <li key={s} aria-current={i === current ? 'step' : undefined} title={s}>
+          <span className={cn('block h-2.5 rounded-full transition-all duration-300',
+            i === current ? 'w-8 bg-[#2B2B3A] dark:bg-white' : i < current ? 'w-2.5 bg-[#2B2B3A]/60 dark:bg-white/60' : 'w-2.5 bg-white dark:bg-white/15')} />
+          <span className="sr-only">{s}{i === current ? ' (current)' : ''}</span>
         </li>
       ))}
     </ol>
   );
 }
 
-/** Sign-in and onboarding: open content (no box) over a blurred sketch of the app. */
-export function OnboardingShell({ children, steps, current, wide = false, aside }: {
+/** Sign-in and onboarding: a playful yellow page; each step is a StepCard. */
+export function OnboardingShell({ children, steps, current, aside }: {
   children: ReactNode;
   steps?: string[];
   current?: number;
+  /** Kept for callers; cards size themselves. */
   wide?: boolean;
   aside?: ReactNode;
 }) {
-  const width = wide ? 'max-w-[980px]' : 'max-w-[600px]';
-  const progress = steps && typeof current === 'number' ? <Progress steps={steps} current={current} /> : null;
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-text">
-      <Backdrop open />
+      <Backdrop />
       <header className="flex items-center gap-3 px-5 pt-5 sm:px-8 sm:pt-6">
-        <Wordmark href="/" size="sm" />
-        <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
+        <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>
+        <div className="ml-auto flex items-center gap-2">{aside}<span className="rounded-full bg-white/70 backdrop-blur dark:bg-white/5"><ThemeToggle compact /></span></div>
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pb-20 pt-8 sm:items-center sm:px-6 sm:pt-6">
-        <div className={cn('w-full', width)}>
-          {progress && <div className="mx-auto mb-12 max-w-[560px]">{progress}</div>}
-          {children}
-        </div>
+      <main className="flex flex-1 flex-col items-center px-4 pb-16 pt-6 sm:px-6">
+        {steps && typeof current === 'number' && <div className="mb-6"><Progress steps={steps} current={current} /></div>}
+        <div className="flex w-full flex-1 items-start justify-center sm:items-center">{children}</div>
       </main>
     </div>
   );
 }
 
-export function StepTitle({ eyebrow, title, sub, mark = false }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; mark?: boolean }) {
+/** One step: a big pastel illustration on top, then the title and the step's content. */
+export function StepCard({ art, tone = 'sky', width = 'narrow', children }: { art?: ReactNode; tone?: Tone; width?: 'narrow' | 'mid' | 'wide'; children: ReactNode }) {
+  const t = TONES[tone];
   return (
-    <div className="mx-auto mb-10 max-w-[560px] text-center">
-      {mark && (
-        <div className="relative mx-auto mb-7 grid size-16 place-items-center">
-          <span aria-hidden className="absolute inset-0 rounded-[20px] bg-accent/40 blur-xl" />
-          <WeftMark size={64} className="relative drop-shadow-[0_8px_24px_rgba(0,0,0,0.25)]" />
-        </div>
+    <section
+      className={cn(cardClass, 'w-full animate-rise overflow-hidden', width === 'wide' ? 'max-w-[920px]' : width === 'mid' ? 'max-w-[680px]' : 'max-w-[480px]')}
+      style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
+    >
+      {art && (
+        <div className="m-3 mb-0 h-[170px] overflow-hidden rounded-[24px] bg-[var(--tone-bg)] px-6 pt-4 sm:h-[190px]">{art}</div>
       )}
-      {eyebrow && <p className="mb-3 text-[13px] font-medium text-accent">{eyebrow}</p>}
-      <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.04em] [text-wrap:balance] sm:text-[40px]">{title}</h1>
-      {sub && <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-muted [text-wrap:pretty] sm:text-[17px]">{sub}</p>}
+      <div className="px-6 pb-7 pt-7 sm:px-9 sm:pb-9">{children}</div>
+    </section>
+  );
+}
+
+export function StepTitle({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; mark?: boolean }) {
+  return (
+    <div className="mx-auto mb-7 max-w-[520px] text-center">
+      {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--tone-ink,var(--muted))] dark:text-[var(--tone-deep,var(--muted))]">{eyebrow}</p>}
+      <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance] sm:text-[32px]">{title}</h1>
+      {sub && <p className="mx-auto mt-3 max-w-[420px] text-[15px] leading-[1.55] text-muted [text-wrap:pretty]">{sub}</p>}
+    </div>
+  );
+}
+
+/** Soft pastel pill in the step's colour, like the reference cards. */
+export function ToneButton({ children, className, ...rest }: React.ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--tone-btn,var(--surface-2))] px-7 text-[15px] font-semibold text-[var(--tone-ink,var(--text))]',
+        'transition-[filter,opacity] duration-150 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Back + main action for a step. */
+export function StepNav({ onBack, onNext, nextLabel = 'Continue', disabled, saving, error, extra, hint }: {
+  onBack?: () => void; onNext: () => void; nextLabel?: string; disabled?: boolean; saving?: boolean; error?: string | null; extra?: ReactNode; hint?: string | null;
+}) {
+  return (
+    <div className="mt-8">
+      {error && <div className="mb-4"><ErrorLine>{error}</ErrorLine></div>}
+      <div className="flex flex-col items-center gap-3">
+        <ToneButton onClick={onNext} disabled={disabled || saving} className="w-full max-w-[280px]">
+          {saving ? 'Saving…' : nextLabel}{!saving && <ArrowRight size={17} strokeWidth={2} aria-hidden />}
+        </ToneButton>
+        {hint && disabled && <p className="text-[12px] text-faint">{hint}</p>}
+        <div className="flex items-center gap-4">
+          {onBack && (
+            <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-[14px] text-muted hover:text-text">
+              <ArrowLeft size={15} aria-hidden />Back
+            </button>
+          )}
+          {extra}
+        </div>
+      </div>
     </div>
   );
 }
 
 export function Loading({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="grid min-h-[40vh] place-items-center text-muted">
+    <div className="grid min-h-[40vh] place-items-center text-[#2B2B3A] dark:text-muted">
       <span className="flex items-center gap-2 text-[14px]"><Spinner size={16} />{label}…</span>
     </div>
   );
@@ -97,7 +147,7 @@ export function Loading({ label = 'Loading' }: { label?: string }) {
 
 export function ErrorLine({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="flex items-start gap-2 text-[13px] leading-[18px] text-danger">
+    <p role="alert" className="flex items-start justify-center gap-2 text-center text-[13px] leading-[18px] text-danger">
       <AlertCircle size={15} className="mt-px shrink-0" aria-hidden />{children}
     </p>
   );
@@ -106,22 +156,41 @@ export function ErrorLine({ children }: { children: ReactNode }) {
 /** Shown when the server has no Supabase keys yet (503). */
 export function AccountsUnavailable() {
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 text-center">
-      <h1 className="text-[20px] font-semibold tracking-[-0.02em]">Accounts aren&apos;t set up yet</h1>
-      <p className="mt-2 text-[14px] leading-[21px] text-muted">
-        Sign-in is switched off on this server for now. You can still try everything with the demo.
-      </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
+    <StepCard tone="lemon">
+      <StepTitle title="Accounts aren't set up yet" sub="Sign-in is switched off on this server for now. You can still try everything with the demo." />
+      <div className="flex flex-wrap justify-center gap-2">
         <ButtonLink href="/explore?demo=1">Try the demo</ButtonLink>
         <ButtonLink href="/" variant="secondary">Home</ButtonLink>
       </div>
-    </div>
+    </StepCard>
   );
 }
 
 export const textareaClass =
-  'w-full rounded-md border border-border bg-surface px-3 py-2.5 text-[15px] leading-[22px] text-text outline-none transition-[border-color,box-shadow] duration-150 ' +
-  'hover:border-border-strong focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_30%,transparent)]';
+  'w-full rounded-[16px] border-2 border-transparent bg-surface-2/70 px-4 py-3 text-[15px] leading-[22px] text-text outline-none transition-[border-color,background-color] duration-150 ' +
+  'placeholder:text-faint hover:bg-surface-2 focus:border-[var(--tone-deep,var(--accent))] focus:bg-transparent';
+
+export const inputClass =
+  'h-12 w-full rounded-full border-2 border-transparent bg-surface-2/70 px-5 text-[15px] text-text outline-none transition-[border-color,background-color] duration-150 ' +
+  'placeholder:text-faint hover:bg-surface-2 focus:border-[var(--tone-deep,var(--accent))] focus:bg-transparent';
 
 export const selectClass =
-  'h-11 w-full rounded-md border border-border bg-surface px-3 text-[15px] text-text outline-none hover:border-border-strong focus:border-accent';
+  'h-11 w-full rounded-full border-2 border-transparent bg-surface-2/70 px-4 text-[15px] text-text outline-none hover:bg-surface-2 focus:border-[var(--tone-deep,var(--accent))]';
+
+/** Pastel tile toggle used for multi-picks. */
+export function PickTile({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        'flex flex-col items-center gap-2.5 rounded-[20px] border-2 px-3 py-4 text-center transition-[border-color,background-color,box-shadow] duration-200',
+        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2',
+      )}
+    >
+      <span className={cn('grid size-11 place-items-center rounded-2xl transition-colors', on ? 'bg-[var(--tone-deep)] text-white' : 'bg-white text-[#2B2B3A] dark:bg-bg dark:text-text')}>{icon}</span>
+      <span className="text-[13px] font-semibold leading-[1.25]">{label}</span>
+    </button>
+  );
+}

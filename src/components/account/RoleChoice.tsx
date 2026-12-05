@@ -5,9 +5,9 @@ import type { ComponentType } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, type AccountRoleChoice } from '@/lib/api-client';
-import { Button, ButtonLink } from '@/components/ui';
+import { ButtonLink } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
-import { AccountsUnavailable, ErrorLine, Loading, StepTitle } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, Loading, StepCard, StepTitle, ToneButton } from './OnboardingShell';
 import { useAccount } from './useAccount';
 import { BusinessArt, CreatorArt, GlowCard } from './RoleArt';
 
@@ -78,7 +78,7 @@ export function RoleChoice() {
 
   const first = acc.account.name?.split(/\s+/)[0];
   return (
-    <>
+    <StepCard tone="lemon" width="wide">
       <StepTitle
 
         title={first ? <>Hi {first}, how will you use it?</> : 'How will you use it?'}
@@ -116,12 +116,12 @@ export function RoleChoice() {
         })}
       </div>
       {error && <div className="mx-auto mt-5 max-w-[820px]"><ErrorLine>{error}</ErrorLine></div>}
-      <div className="mt-10 flex justify-center">
-        <Button size="lg" className="h-12 min-w-[240px] rounded-full px-8 text-[16px]" disabled={!picked || busy} onClick={() => picked && choose(picked)}>
+      <div className="mt-8 flex justify-center">
+        <ToneButton className="min-w-[260px]" disabled={!picked || busy} onClick={() => picked && choose(picked)}>
           {busy ? 'Saving…' : picked ? `Continue as ${picked === 'creator' ? 'a creator' : 'a business'}` : 'Choose one to continue'}
-          {!busy && picked && <ArrowRight size={17} strokeWidth={1.75} aria-hidden />}
-        </Button>
+          {!busy && picked && <ArrowRight size={17} strokeWidth={2} aria-hidden />}
+        </ToneButton>
       </div>
-    </>
+    </StepCard>
   );
 }

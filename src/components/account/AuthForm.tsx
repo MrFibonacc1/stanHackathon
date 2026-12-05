@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api, type AccountRoleChoice } from '@/lib/api-client';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/lib/supabase/browser';
-import { Button, Input } from '@/components/ui';
-import { AccountsUnavailable, ErrorLine, StepTitle } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, StepCard, StepTitle, ToneButton, inputClass } from './OnboardingShell';
+import { HelloScene } from './scenes';
 import { accountError, announceAccount, syncAccount } from './useAccount';
 
 function GoogleMark() {
@@ -97,10 +97,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   if (checkEmail) {
     return (
-      <div className="py-6 text-center">
-        <h1 className="text-[30px] font-semibold tracking-[-0.04em]">Check your email</h1>
-        <p className="mt-2 text-[14px] leading-[21px] text-muted">We sent a link to {email}. Open it to finish creating your account.</p>
-      </div>
+      <StepCard art={<HelloScene />} tone="sky">
+        <StepTitle title="Check your email" sub={`We sent a link to ${email}. Open it to finish creating your account.`} />
+      </StepCard>
     );
   }
 
@@ -108,56 +107,50 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const withRole = (path: string) => (role ? `${path}?role=${role}` : path);
   const otherHref = withRole(other);
   const tab = (active: boolean) =>
-    `flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-medium transition-colors duration-150 ${active ? 'bg-bg text-text shadow-sm' : 'text-muted hover:text-text'}`;
+    `flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-150 ${active ? 'bg-white text-[#2B2B3A] shadow-sm dark:bg-bg dark:text-text' : 'text-muted hover:text-text'}`;
 
   return (
-    <>
-      <nav aria-label="Sign in or create an account" className="mx-auto mb-8 flex max-w-[320px] rounded-full bg-surface-2 p-1">
-        <Link href={withRole('/login')} replace scroll={false} aria-current={mode === 'login' ? 'page' : undefined} className={tab(mode === 'login')}>Sign in</Link>
-        <Link href={withRole('/signup')} replace scroll={false} aria-current={mode === 'signup' ? 'page' : undefined} className={tab(mode === 'signup')}>Create account</Link>
-      </nav>
-      <StepTitle
-        title={mode === 'signup' ? 'Create your account' : 'Welcome back'}
-        sub={mode === 'signup'
-          ? `Join Stan Campaigns${role ? ` ${ROLE_COPY[role]}` : ''}. Next you'll tell us a bit about you.`
-          : 'Sign in to pick up where you left off.'}
-      />
-      <div className="mx-auto max-w-[420px]">
-        <Button variant="secondary" size="lg" className="h-12 w-full rounded-full" onClick={google} disabled={busy !== null}>
+    <div className="flex w-full flex-col items-center">
+      <StepCard art={<HelloScene />} tone={mode === 'signup' ? 'rose' : 'sky'}>
+        <nav aria-label="Sign in or create an account" className="mx-auto mb-6 flex max-w-[300px] rounded-full bg-surface-2/80 p-1">
+          <Link href={withRole('/login')} replace scroll={false} aria-current={mode === 'login' ? 'page' : undefined} className={tab(mode === 'login')}>Sign in</Link>
+          <Link href={withRole('/signup')} replace scroll={false} aria-current={mode === 'signup' ? 'page' : undefined} className={tab(mode === 'signup')}>Create account</Link>
+        </nav>
+        <StepTitle
+          title={mode === 'signup' ? 'Hey, nice to meet you!' : 'Welcome back!'}
+          sub={mode === 'signup'
+            ? `Join Stan Campaigns${role ? ` ${ROLE_COPY[role]}` : ''}. It takes about a minute.`
+            : 'Sign in to pick up where you left off.'}
+        />
+        <button type="button" onClick={google} disabled={busy !== null}
+          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-2 border-border bg-white text-[15px] font-semibold text-[#2B2B3A] transition-colors hover:bg-[#f7f7f7] disabled:opacity-50 dark:border-white/10">
           <GoogleMark />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}
-        </Button>
+        </button>
         <div className="my-5 flex items-center gap-3 text-[12px] text-faint">
-          <span className="h-px flex-1 bg-border" />or with email<span className="h-px flex-1 bg-border" />
+          <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
         </div>
-        <form key={mode} onSubmit={submit} className="flex animate-rise flex-col gap-4" noValidate>
+        <form key={mode} onSubmit={submit} className="flex flex-col gap-3" noValidate>
           {mode === 'signup' && (
-            <Input label="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} placeholder="Maya Chen" />
+            <input aria-label="Your name" className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} placeholder="Your name" />
           )}
-          <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
-          <Input
-            label="Password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            required
-            hint={mode === 'signup' ? 'At least 6 characters.' : undefined}
-          />
+          <input aria-label="Email" className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="Email" />
+          <input aria-label="Password" className={inputClass} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required placeholder={mode === 'signup' ? 'Password (6+ characters)' : 'Password'} />
           {error && <ErrorLine>{error}</ErrorLine>}
-          <Button type="submit" size="lg" className="mt-2 h-12 w-full rounded-full" disabled={busy !== null}>
+          <ToneButton type="submit" disabled={busy !== null} className="mt-3 w-full">
             {busy === 'email' ? (mode === 'signup' ? 'Creating account…' : 'Signing in…') : mode === 'signup' ? 'Create account' : 'Sign in'}
-          </Button>
+          </ToneButton>
         </form>
-      </div>
-      <p className="mt-5 text-center text-[14px] text-muted">
-        {mode === 'signup' ? 'Already have an account? ' : 'New to Stan Campaigns? '}
-        <Link href={otherHref} className="font-medium text-text underline-offset-4 hover:underline">
-          {mode === 'signup' ? 'Sign in' : 'Create an account'}
-        </Link>
+        <p className="mt-5 text-center text-[14px] text-muted">
+          {mode === 'signup' ? 'Already have an account? ' : 'New here? '}
+          <Link href={otherHref} replace scroll={false} className="font-semibold text-text underline-offset-4 hover:underline">
+            {mode === 'signup' ? 'Sign in' : 'Create an account'}
+          </Link>
+        </p>
+      </StepCard>
+      <p className="mt-5 text-center text-[13px] text-[#2B2B3A]/70 dark:text-faint">
+        Just looking? <Link href="/explore?demo=1" className="font-semibold underline-offset-4 hover:underline">Try the demo</Link>, no account needed.
       </p>
-      <p className="mt-2 text-center text-[13px] text-faint">
-        Just looking? <Link href="/explore?demo=1" className="underline-offset-4 hover:text-text hover:underline">Try the demo</Link>, no account needed.
-      </p>
-    </>
+    </div>
   );
 }
