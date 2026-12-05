@@ -1,6 +1,6 @@
 # Two entries (creators and advertisers), business learner, viral features, funded campaigns, team matching
 
-User request (2026-12-05, verbatim intent): two different entries, one for users like influencers and one for advertisers. Advertisers create campaigns. When they create a campaign they also see "viral features" to add to their product, which only works after a learner about their business: they tell us what it does, we learn and research their niche, then find potential viral ideas to make the product better. Advertisers create campaigns for a set amount of money. On the influencer side, depending on whether several people are needed or what the trend suggests, the app matches people automatically with the closest match and splits the campaign evenly, and first-timers get an incentive to take the risk. Then: a deep bug bash on everything built so far.
+User request (2026-12-05, verbatim intent): two different entries, one for users like influencers and one for advertisers. Advertisers create campaigns. When they create a campaign they also see "viral features" to add to their product, which only works after a learner about their business: they tell us what it does, we learn and research their niche, then find potential viral ideas to make the product better. Advertisers create campaigns for a set amount of money. On the influencer side, depending on whether several people are needed or what the trend suggests, the app matches people automatically with the closest match and splits the campaign evenly, and first-timers get an incentive to take the risk. Then: a credit score for each person, and a deep bug bash on everything built so far.
 
 Backend: the original session. UI: the UI session. Shared types go in `src/lib/api-client.ts` (section "advertisers and teams").
 
@@ -30,5 +30,19 @@ Backend: the original session. UI: the UI session. Shared types go in `src/lib/a
 - **First-timer incentive**: members with no previous campaign get a bonus (config `FIRST_CAMPAIGN_BONUS_USD`, default 25, placeholder, `final: false`) funded by the platform, shown as an incentive to take the risk.
 - `POST /api/campaigns/[id]/team/join` records the viewer's acceptance (member token; seed personas allowed in demo).
 
-## 6. Bug bash
+## 6. Credit score (added by the user: "each person can have a social credit, the better they perform or more campaigns they do. each person can have a credit score")
+- Every creator (member) has a **Weft credit score**, 300-850 so it reads like a familiar credit score, plus a band (New, Building, Good, Great, Excellent). Brands get one too, built from paying fairly and on time (once payouts exist; until then from campaigns completed and creators' ratings).
+- Inputs, each shown to the person as a factor with its effect (no hidden factors):
+  - campaigns completed (more counts more, with diminishing returns),
+  - performance: delivered views/engagement versus the campaign's typical result, from the viral tracker or reported stats,
+  - reliability: accepted vs completed, on-time delivery,
+  - collaboration: ratings from teammates and brands after a campaign (1-5, one per pair per campaign, no self-rating),
+  - network contribution: invites that joined, intros made,
+  - tenure (light weight).
+- **New people start at a neutral 600 ("New")**, never below average for having no history, so first-timers are not shut out (they also get the first-campaign bonus). Scores move gradually (smoothing) and recent activity counts more.
+- Uses: shown on profiles and team cards; a small boost in team matching and growth partner ranking; brands can set a minimum score for a campaign (optional). Never used to exclude people from seeing campaigns.
+- Records: `CampaignOutcome` (campaign, creator, delivered stats, on time, completed) and `Rating` entries, stored in the JSON store; `GET /api/credit?person` → `CreditScore { score, band, factors[], history[], updatedAt }`; `POST /api/campaigns/[id]/complete` (brand records an outcome) and `POST /api/campaigns/[id]/rate` (participants rate each other). Seed personas get a believable demo history so scores vary.
+- Fairness: explainable, capped influence of any single rating, ratings only from people who actually worked together, and a way to see every factor.
+
+## 7. Bug bash
 After the features land: a broad, adversarial review of everything (parsers, engine, store, API routes, agent, invites, campaigns, growth, niche, viral tracker, and the UI pages via the browser) looking for crashes, wrong data, broken flows, security issues (tokens, input validation, injection into AI prompts), and demo-breaking problems; fix what is found with tests; report what was fixed and what remains.
