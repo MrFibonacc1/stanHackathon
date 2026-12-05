@@ -17,6 +17,7 @@ import {
 } from './analytics';
 import { categoryLabel } from './ReviewStep';
 import { compact, money, tok } from './session';
+import { CampaignSearchTrends } from '@/components/campaigns/CampaignSearchTrends';
 
 /* ---------- /brand/campaigns ---------- */
 
@@ -314,6 +315,8 @@ function CampaignBody({ c, teams, teamCount, session, onCoverSaved }: {
           <ul className={cn(videoGridClass, 'mt-4')}>{videos.map((v) => <VideoTile key={v.id} video={v} />)}</ul>
         )}
       </section>
+
+      <CampaignSearchTrends campaignId={c.campaign.id} brand={{ advertiserId: session.advertiserId, token: session.token }} />
 
       <section aria-labelledby="ct-h">
         <SectionHead id="ct-h" title="Teams" sub={teamCount === 0 ? 'No teams formed yet.' : `${teamCount} team${teamCount === 1 ? '' : 's'}`} />

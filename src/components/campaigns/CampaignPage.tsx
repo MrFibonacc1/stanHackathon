@@ -15,6 +15,7 @@ import {
 import { BudgetBar, CampaignDetails, CampaignTop, PlatformRates, TopMatches } from './CampaignOverview';
 import { Modal } from './Modal';
 import { CampaignTrends } from './trending';
+import { CampaignSearchTrends } from './CampaignSearchTrends';
 import { useViewer } from './useViewer';
 import { TeamCard } from './TeamCard';
 import { CampaignVideo } from './CampaignVideo';
@@ -332,6 +333,7 @@ export function CampaignPage() {
             <CampaignDetails campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
             {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} />}
 
+            <CampaignSearchTrends campaignId={detail.campaign.id} className="mt-10" />
             <CampaignTrends campaign={detail.campaign} />
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
