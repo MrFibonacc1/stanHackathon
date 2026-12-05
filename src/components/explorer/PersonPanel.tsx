@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
 import { HOP_CSS, LAYER_VARS, hubLayer } from '@/components/web3d/palette';
 import { ConfDot, RoleChip, TieChip } from './bits';
-import { IconClose, IconExternal, IconRetry, IconSend } from './icons';
+import { IconClose, IconExternal, IconFlag, IconRetry, IconSend } from './icons';
 import { CONFIDENCE_HINTS, CONFIDENCE_LABELS, ROLE_HINTS, WEB_OPTIONS, avatarStyle, hopBadgeStyle, initials, plural, roleLine, webOption } from './meta';
 
 export type PathMode = 'warmest' | 'shortest';
@@ -22,11 +23,13 @@ interface PersonProps {
   onPick: (id: PersonId, name?: string) => void;
   onClose: () => void;
   onDraft: () => void;
+  /** Link to the roadmap page for this person ("Plan a way in"). */
+  planHref?: string;
   /** Closeness signals for a direct contact, when the web has them. All optional. */
   signals?: { role?: NetworkRole; tie?: TieCategory; confidence?: Confidence };
 }
 
-export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, signals }: PersonProps) {
+export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals }: PersonProps) {
   const person = detail?.person;
   const name = person?.name ?? fallbackName;
   const hops = path?.found ? path.hops : null;
@@ -210,6 +213,11 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onDraft}>
               <IconSend /> {path.hops >= 2 ? 'Draft intro request' : tie === 'dormant' || role === 'dormant' ? 'Draft a reconnect note' : 'Draft a message'}
             </button>
+          )}
+          {!isYou && planHref && (
+            <Link href={planHref} className={`wx-btn wx-draft${path.found ? '' : ' wx-btn-primary'}`} prefetch={false} title="A step-by-step plan to get closer to them">
+              <IconFlag /> Plan a way in
+            </Link>
           )}
         </div>
       )}

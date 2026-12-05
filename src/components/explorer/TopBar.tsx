@@ -17,10 +17,12 @@ interface Props {
   canUse3d: boolean;
   onRecenter: () => void;
   busy: boolean;
+  /** The lens picker, shown before the web switcher. */
+  lens?: React.ReactNode;
 }
 
 /** Floating bar over the canvas: the web switcher (a segmented control) and the view tools. */
-export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecenter, busy }: Props) {
+export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecenter, busy, lens }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   // Keep the chosen web visible when the switcher scrolls (narrow screens, deep links).
   useEffect(() => {
@@ -34,6 +36,7 @@ export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecen
   }, [web]);
   return (
     <div className="wx-top">
+      {lens}
       <div className="wx-webs-wrap wx-glass">
         <div ref={rowRef} className="wx-webs" role="radiogroup" aria-label="Web type">
           {WEB_OPTIONS.map((w) => (

@@ -109,6 +109,49 @@
 }
 .wx select:focus { border-color: var(--x-border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--x-accent) 30%, transparent); }
 
+/* ---------- lens picker: "Show: Everyone / Most compatible / …" */
+.wx-top { padding: 0 200px; }
+.wx-lens { position: relative; flex: none; }
+.wx .wx-lens-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 44px; max-width: 260px; padding: 0 12px 0 16px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 500; color: var(--x-text); transition: border-color 160ms var(--x-ease), background 160ms var(--x-ease);
+}
+.wx .wx-lens-btn:hover:not(:disabled) { border-color: var(--x-border-strong); }
+.wx .wx-lens-btn[data-active] { border-color: var(--x-text); }
+.wx .wx-lens-btn:disabled { opacity: 1; color: var(--x-faint); }
+.wx-lens-show { color: var(--x-muted); }
+.wx-lens-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-lens-top { padding: 1px 6px; border-radius: 999px; background: var(--x-surface-3); font-size: 11px; color: var(--x-muted); }
+.wx-lens-chev { flex: none; color: var(--x-faint); transition: transform 160ms var(--x-ease); }
+.wx-lens-menu {
+  position: absolute; z-index: 40; top: 50px; left: 0; width: 320px; max-height: min(560px, calc(100vh - 180px)); overflow-y: auto;
+  padding: 6px; border-radius: 16px; background: var(--x-surface); border: 1px solid var(--x-border); box-shadow: var(--x-shadow-md);
+  display: flex; flex-direction: column; gap: 2px; animation: wx-lens-in 140ms var(--x-ease);
+}
+@keyframes wx-lens-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.wx .wx-lens-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 9px 10px; border-radius: 10px; transition: background 120ms var(--x-ease); }
+.wx .wx-lens-item:hover:not(:disabled), .wx .wx-lens-item:focus-visible { background: var(--x-hover); outline: none; }
+.wx .wx-lens-item[aria-checked="true"] { background: var(--x-surface-2); }
+.wx-lens-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; }
+.wx-lens-count { font-size: 12px; color: var(--x-muted); }
+.wx-lens-desc { font-size: 12.5px; line-height: 17px; color: var(--x-muted); }
+.wx-lens-note { font-size: 12px; line-height: 16px; color: var(--x-faint); font-style: italic; }
+.wx-lens-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding: 10px 6px 4px 10px; border-top: 1px solid var(--x-border); }
+.wx-lens-foot .wx-viewseg { margin-right: 0; }
+.wx-section[hidden] { display: none; }
+.wx-lens-title { font: 600 14px/20px var(--x-sans); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-lens-title .wx-mono { font-size: 12px; color: var(--x-muted); font-weight: 500; }
+.wx-rank-list { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
+.wx .wx-rank-row {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 10px;
+  transition: background 120ms var(--x-ease), box-shadow 120ms var(--x-ease);
+}
+.wx .wx-rank-row:hover { background: var(--x-hover); }
+.wx .wx-rank-row[data-active] { background: var(--x-accent-soft); box-shadow: inset 0 0 0 1px var(--x-accent); }
+.wx-rank-num { flex: none; width: 22px; text-align: right; font-size: 12px; color: var(--x-faint); }
+.wx .wx-avatar-sm { width: 30px; height: 30px; font-size: 11px; }
+.wx .wx-step-text > .wx-rank-value { font-size: 11.5px; line-height: 16px; color: var(--x-text); }
+
 /* ---------- left panel */
 .wx-left {
   position: absolute; z-index: 20; top: var(--x-top); left: var(--x-inset); width: var(--x-left-w);
@@ -488,13 +531,17 @@
 }
 @media (max-width: 1280px) {
   .wx-legend-hint { display: none; }
-  .wx-top { justify-content: flex-start; padding-right: 184px; }
+  .wx-top { justify-content: flex-start; padding-left: 0; padding-right: 184px; }
 }
 @media (max-width: 900px) {
   .wx { --x-inset: 8px; --x-top: 60px; }
-  .wx-top { height: 44px; padding-right: 0; gap: 6px; justify-content: space-between; }
+  .wx-top { height: 44px; padding: 0; gap: 6px; justify-content: space-between; }
   .wx-webs-wrap { flex: 1; }
   .wx-tools { position: static; flex: none; }
+  /* The lens picker drops to a second row under the web switcher. */
+  .wx-lens { position: absolute; top: 52px; left: 0; }
+  .wx .wx-lens-btn { height: 36px; max-width: calc(100vw - 32px); padding: 0 10px 0 13px; font-size: 13px; }
+  .wx-lens-menu { top: 42px; width: calc(100vw - 16px); max-width: 380px; max-height: calc(100vh - 240px); }
   .wx .wx-web { padding: 0 11px; font-size: 13px; }
   .wx select { max-width: 112px; }
   .wx-legend { display: none; }
@@ -524,7 +571,7 @@
   .wx[data-panel] .wx-highlight { display: none; }
   .wx .wx-coach-fab { bottom: 78px; height: 40px; padding: 0 14px 0 12px; }
   .wx-ask { z-index: 45; top: auto; left: var(--x-inset); width: auto; height: min(78%, calc(100% - 64px)); animation-name: wx-rise-in; }
-  .wx-hint { left: 50%; top: calc(var(--x-inset) + 52px); max-width: calc(100% - 16px); }
+  .wx-hint { left: 50%; top: calc(var(--x-inset) + 96px); max-width: calc(100% - 16px); }
   .wx[data-panel] .wx-coach-fab { display: none; }
   .wx-modal footer { flex-direction: column; align-items: stretch; }
   .wx .wx-modal select { max-width: none; width: 100%; }

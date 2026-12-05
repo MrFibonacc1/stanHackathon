@@ -3,11 +3,11 @@
 // be exercised before the real API exists. Nothing here is used in normal operation.
 import type {
   AiStatus, CoachRequest, CoachResult, CompanyReach, CompanySummary, DraftRequest, DraftResult, GapAnalysis,
-  NicheCloseness, OutreachTarget, PeopleQuery, PeopleResult, PersonDetail, PersonLite, UploaderSummary,
+  LensInfo, NicheCloseness, OutreachTarget, PeopleQuery, PeopleResult, PersonDetail, PersonLite, UploaderSummary,
 } from '@/lib/api-client';
 import type {
   Confidence, FieldId, FilterState, GraphData, GraphLink, GraphNode, HopSummary, Hub, HubId, HubKind, IntroducerRank,
-  NetworkRole, PathResult, PathStep, Person, PersonId, TieCategory, WebId,
+  LensId, LensRank, NetworkRole, PathResult, PathStep, Person, PersonId, TieCategory, WebId,
 } from '@/lib/types';
 import { FIELD_LABELS } from './meta';
 
@@ -25,6 +25,7 @@ export interface ExplorerSource {
   aiStatus(): Promise<AiStatus>;
   draft(body: DraftRequest): Promise<DraftResult>;
   coach(body: CoachRequest): Promise<CoachResult>;
+  lenses(viewer: PersonId): Promise<LensInfo[]>;
 }
 
 function rng(seed: number) {
@@ -248,18 +249,81 @@ function toNode(p: Person, hop: number | null, degree: number): GraphNode {
   };
 }
 
+const LENS_META: Omit<LensInfo, 'count'>[] = [
+  { id: 'compatible', label: 'Most compatible', description: 'People who share the most with you: school, company, field, topics.' },
+  { id: 'followed', label: 'Most followed', description: 'Instagram accounts with the most followers we can see.', note: 'LinkedIn exports have no follower counts, so this only counts followers we can see in uploads.' },
+  { id: 'warmest', label: 'Warmest ties', description: 'Your direct contacts, closest first.' },
+  { id: 'bridges', label: 'Bridges', description: 'Contacts who open the most people you cannot reach otherwise.' },
+  { id: 'one_intro', label: 'One intro away', description: 'Second-degree people with the strongest introducer.' },
+  { id: 'on_weft', label: 'On Weft', description: 'People who uploaded their own data.' },
+];
+
+/** Fixture rankings: plausible, deterministic, good enough to exercise the UI. */
+function rankFor(lens: LensId): LensRank[] {
+  const w = getWorld();
+  const t = traverse('all');
+  const people = [...w.people.values()].filter((p) => p.person.id !== w.viewerId);
+  const hash = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) / 4294967296;
+  let scored: { id: string; value: number; label: string }[] = [];
+  if (lens === 'compatible') {
+    scored = people.map((p) => {
+      const v = 0.35 + hash(p.person.id) * 0.6 - (p.hop - 1) * 0.05;
+      return { id: p.person.id, value: v, label: `${Math.round(v * 100)}% compatible` };
+    });
+  } else if (lens === 'followed') {
+    scored = people.filter((p) => w.edges.some((e) => e.layer === 'ig' && (e.a === p.person.id || e.b === p.person.id))).map((p) => {
+      const v = Math.round(40 + hash(p.person.id) ** 3 * 4000);
+      return { id: p.person.id, value: v, label: `${v.toLocaleString('en-US')} followers seen` };
+    });
+  } else if (lens === 'warmest') {
+    const order: Record<string, number> = { strong: 3, moderate: 2, weak: 1, dormant: 0 };
+    scored = people.filter((p) => p.hop === 1).map((p) => ({ id: p.person.id, value: (order[p.tie ?? 'weak'] ?? 0) + hash(p.person.id), label: `${TIE_WORD[p.tie ?? 'weak']}${p.confidence === 'high' ? ' · messaged both ways' : ''}` }));
+  } else if (lens === 'bridges') {
+    const opens = new Map<string, number>();
+    for (const [, par] of t.parent) opens.set(par.from, (opens.get(par.from) ?? 0) + 1);
+    scored = people.filter((p) => p.hop === 1 && (opens.get(p.person.id) ?? 0) > 0).map((p) => ({ id: p.person.id, value: opens.get(p.person.id)!, label: `Opens ${opens.get(p.person.id)} new people` }));
+  } else if (lens === 'one_intro') {
+    scored = people.filter((p) => t.hop.get(p.person.id) === 2).map((p) => {
+      const via = w.people.get(t.parent.get(p.person.id)?.from ?? '')?.person.name.split(' ')[0] ?? 'a friend';
+      return { id: p.person.id, value: hash(p.person.id), label: `Ask ${via}` };
+    });
+  } else {
+    scored = people.filter((p) => p.person.isUploader).map((p) => ({ id: p.person.id, value: 1, label: 'On Weft' }));
+  }
+  return scored.sort((a, b) => b.value - a.value).map((s, i) => ({ id: s.id, rank: i + 1, value: s.value, valueLabel: s.label }));
+}
+const TIE_WORD: Record<TieCategory, string> = { strong: 'Strong', moderate: 'Moderate', weak: 'Weak', dormant: 'Dormant' };
+
 function graphFor(f: Partial<FilterState>): GraphData {
   const w = getWorld();
   const web = f.web ?? 'all';
   const maxHops = f.maxHops ?? 2;
   const { hop } = traverse(web);
   const keep = new Set<string>();
-  for (const [id, h] of hop) {
-    const p = w.people.get(id);
-    if (!p) continue;
-    if (h > maxHops && id !== f.focusId) continue;
-    if (f.fields?.length && h !== 0 && !p.person.fields.some((x) => f.fields!.includes(x)) && id !== f.focusId) continue;
-    keep.add(id);
+  let ranked: LensRank[] | null = null;
+  if (f.lens) {
+    const limit = Math.min(200, f.lensLimit ?? 50);
+    ranked = rankFor(f.lens)
+      .filter((r) => hop.has(r.id) && (!f.fields?.length || w.people.get(r.id)!.person.fields.some((x) => f.fields!.includes(x))))
+      .slice(0, limit)
+      .map((r, i) => ({ ...r, rank: i + 1 }));
+    keep.add(w.viewerId);
+    const t = traverse(web);
+    for (const r of ranked) {
+      let cur: string | undefined = r.id;
+      while (cur && !keep.has(cur)) {
+        keep.add(cur);
+        cur = t.parent.get(cur)?.from;
+      }
+    }
+  } else {
+    for (const [id, h] of hop) {
+      const p = w.people.get(id);
+      if (!p) continue;
+      if (h > maxHops && id !== f.focusId) continue;
+      if (f.fields?.length && h !== 0 && !p.person.fields.some((x) => f.fields!.includes(x)) && id !== f.focusId) continue;
+      keep.add(id);
+    }
   }
   if (f.focusId) {
     // keep the chain to the focused person
@@ -292,7 +356,7 @@ function graphFor(f: Partial<FilterState>): GraphData {
     }
   }
   for (const id of keep) nodes.push(toNode(w.people.get(id)!.person, hop.get(id) ?? null, degree.get(id) ?? 0));
-  if (keep.has(w.clusterOwner) && maxHops >= 3 && (web === 'all' || web === 'direct')) {
+  if (!ranked && keep.has(w.clusterOwner) && maxHops >= 3 && (web === 'all' || web === 'direct')) {
     const owner = w.people.get(w.clusterOwner)!.person;
     const cid = `cluster:${owner.id}:${web}`;
     nodes.push({ id: cid, kind: 'cluster', label: `more contacts of ${owner.name}`, hop: 3, val: 8, ownerId: owner.id, hiddenCount: w.hidden.length });
@@ -300,7 +364,8 @@ function graphFor(f: Partial<FilterState>): GraphData {
   }
   const reach = { 1: 0, 2: 0, 3: 0 };
   for (const [id, h] of hop) if (w.people.has(id) && (h === 1 || h === 2 || h === 3)) reach[h]++;
-  return { viewerId: w.viewerId, web, version: 1, nodes, links, stats: { totalPeople: w.people.size + w.hidden.length, reachable: reach, truncated: true } };
+  const lens = ranked && f.lens ? { id: f.lens, label: LENS_META.find((m) => m.id === f.lens)!.label, ranked } : undefined;
+  return { viewerId: w.viewerId, web, version: 1, nodes, links, stats: { totalPeople: w.people.size + w.hidden.length, reachable: reach, truncated: true }, lens };
 }
 
 function pathTo(target: string, web: WebId): PathResult {
@@ -510,6 +575,12 @@ export const fixtureSource: ExplorerSource = {
     }, 240);
   },
   aiStatus: () => wait({ enabled: fixtureAi() }, 40),
+  lenses: () => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lenses') === '0') {
+      return Promise.reject(Object.assign(new Error('Not found'), { status: 404 }));
+    }
+    return wait(LENS_META.map((m) => ({ ...m, count: rankFor(m.id).length })), 120);
+  },
   draft: (body) => {
     const w = getWorld();
     const name = (id?: string) => (id ? w.people.get(id)?.person.name ?? id : '');

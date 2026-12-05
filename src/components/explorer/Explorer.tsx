@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type UploaderSummary } from '@/lib/api-client';
-import type { FieldId, GraphData, GraphLink, GraphNode, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
+import type { FieldId, GraphData, GraphLink, GraphNode, LensId, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
 import { AgentChatPanel } from '@/components/agent';
 import { Web2D } from '@/components/web3d/Web2D';
 import { Web3D } from '@/components/web3d/Web3D';
@@ -16,12 +16,14 @@ import { GapsPanel } from './GapsPanel';
 import { IconClose, IconRetry, IconSpark, IconUpload } from './icons';
 import { IntroModal, type DraftCandidate, type DraftSpec } from './IntroModal';
 import { LeftPanel } from './LeftPanel';
+import { LensBar } from './LensBar';
+import { LensList } from './LensList';
 import { Legend } from './Legend';
 import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { TopBar, type ExplorerView } from './TopBar';
-import { ROLE_LABELS, errText, parseUrlMode, parseWeb, plural, webOption, type PanelMode } from './meta';
+import { DEFAULT_LENS_LIMIT, ROLE_LABELS, errText, parseLens, parseLensLimit, parseUrlMode, parseWeb, plural, webOption, type LensLimit, type PanelMode } from './meta';
 import { useLoad } from './useLoad';
 import './explorer.css';
 
@@ -105,6 +107,8 @@ export function Explorer() {
     web: parseWeb(sp.get('web')),
     mode: parseUrlMode(sp.get('mode')),
     view: parseView(sp.get('view')),
+    lens: parseLens(sp.get('lens')),
+    lensLimit: parseLensLimit(sp.get('lensLimit')),
   }));
   const source: ExplorerSource = init.fixture ? fixtureSource : api;
 
@@ -168,15 +172,25 @@ export function Explorer() {
   const [selectedName, setSelectedName] = useState('');
   const [mode, setMode] = useState<PathMode>('warmest');
   const [reloadKey, setReloadKey] = useState(0);
+  const [lens, setLens] = useState<LensId | null>(init.lens);
+  const [lensLimit, setLensLimit] = useState<LensLimit>(init.lensLimit);
+
+  // ---- lenses on offer for this viewer (counts and notes). A missing route means "coming soon".
+  const lensesLoad = useLoad(boot.status === 'ready' && viewerId ? `lenses|${viewerId}|${reloadKey}` : '', () => source.lenses(viewerId!));
+  const lensesErr = lensesLoad.error;
+  const lensesUnavailable = lensesErr ? (lensesLoad.errorStatus === 404 ? 'Lenses are coming soon' : `Lenses are not available: ${lensesErr}`) : null;
+  const lensInfos = lensesLoad.data;
+  // Only ask the server for a lens it offers; until the list arrives, trust the URL.
+  const lensOn = lens && !lensesUnavailable && (!lensInfos || lensInfos.some((l) => l.id === lens)) ? lens : null;
 
   // ---- the web itself
-  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', budget, reloadKey].join('|') : '';
+  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', budget, lensOn ?? '', lensOn ? lensLimit : '', reloadKey].join('|') : '';
   const [g, setG] = useState<{ key: string; data: GraphData | null; error: string | null }>({ key: '', data: null, error: null });
   useEffect(() => {
     if (!graphKey || !viewerId) return;
     let off = false;
     source
-      .graph(viewerId, { web, maxHops, fields: fields.length ? fields : undefined, focusId: focusQuery, nodeBudget: budget })
+      .graph(viewerId, { web, maxHops, fields: fields.length ? fields : undefined, focusId: focusQuery, nodeBudget: budget, lens: lensOn ?? undefined, lensLimit: lensOn ? lensLimit : undefined })
       .then((data) => {
         if (off) return;
         if (viewPending.current) {
@@ -291,6 +305,8 @@ export function Explorer() {
     q.set('viewer', viewerId);
     if (web !== 'all') q.set('web', web);
     if (selectedPersonId) q.set('focus', selectedPersonId);
+    if (lens) q.set('lens', lens);
+    if (lens && lensLimit !== DEFAULT_LENS_LIMIT) q.set('lensLimit', String(lensLimit));
     if (viewExplicit && canvasView) q.set('view', canvasView);
     if (panelMode !== 'web') q.set('mode', panelMode);
     else if (coachOpen) q.set('mode', 'coach');
@@ -299,7 +315,7 @@ export function Explorer() {
     const next = `${window.location.pathname}?${q.toString()}`;
     if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
     // sp: a sidebar link can replace the query (e.g. /explore?mode=gaps); put the rest back.
-  }, [init, viewerId, web, selectedPersonId, panelMode, coachOpen, viewExplicit, canvasView, sp]);
+  }, [init, viewerId, web, selectedPersonId, panelMode, coachOpen, viewExplicit, canvasView, lens, lensLimit, sp]);
 
   // ---- actions
   const clearSelection = useCallback(() => {
@@ -321,6 +337,13 @@ export function Explorer() {
   const changeWeb = (w: WebId) => {
     keepFocus();
     setWeb(w);
+  };
+  const changeLens = (l: LensId | null) => {
+    if (l === lens) return;
+    setLens(l);
+    setFocusQuery(undefined); // the lens decides who is on screen
+    setHighlight(null);
+    if (l && panelMode !== 'web') changeMode('web'); // the ranked list lives in the Web tab
   };
   const changeViewer = (id: PersonId) => {
     setViewerId(id);
@@ -621,7 +644,20 @@ export function Explorer() {
 
       {graph && view === 'list' && <ListView graph={graph} selectedId={selectedId} notice={notice} onPick={pickPerson} onHover={setListHover} />}
 
-      {emptyWeb && (
+      {emptyWeb && lensOn && (
+        <div className="wx-center wx-center-pass">
+          <div className="wx-card">
+            <h1>No one fits this lens yet</h1>
+            <p>{lensInfos?.find((l) => l.id === lensOn)?.note ?? 'Try another lens, another web type, or clear the fields.'}</p>
+            <div className="wx-card-actions">
+              <button type="button" className="wx-btn wx-btn-primary" onClick={() => changeLens(null)}>
+                Show everyone
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {emptyWeb && !lensOn && (
         <div className="wx-center wx-center-pass">
           <div className="wx-card">
             <h1>{web === 'all' && fields.length === 0 ? 'No one in this web yet' : `No one in the ${fields.length ? 'chosen fields' : `${wo.label} web`} yet`}</h1>
@@ -648,6 +684,16 @@ export function Explorer() {
         canUse3d={canUse3d}
         onRecenter={() => setRecenterKey((k) => k + 1)}
         busy={graphLoading || expanding}
+        lens={
+          <LensBar
+            lenses={lensInfos}
+            unavailable={lensesUnavailable}
+            lens={lensOn}
+            onLens={changeLens}
+            limit={lensLimit}
+            onLimit={setLensLimit}
+          />
+        }
       />
 
       <LeftPanel
@@ -667,6 +713,21 @@ export function Explorer() {
         colorBy={colorBy}
         onColorBy={changeColorBy}
         collapseKey={selectedId}
+        lensSlot={
+          lensOn ? (
+            <LensList
+              lens={lensOn}
+              info={lensInfos?.find((l) => l.id === lensOn)}
+              graph={graph}
+              loading={graphLoading}
+              limit={lensLimit}
+              selectedId={selectedId}
+              onPick={pickPerson}
+              onHover={setListHover}
+              onClear={() => changeLens(null)}
+            />
+          ) : undefined
+        }
       >
         {visited.includes('outreach') && (
           <div hidden={panelMode !== 'outreach'}>
@@ -733,6 +794,7 @@ export function Explorer() {
           onPick={pickPerson}
           onClose={clearSelection}
           onDraft={draftForSelected}
+          planHref={viewerId ? `/roadmap?target=${encodeURIComponent(selectedPersonId)}&viewer=${encodeURIComponent(viewerId)}` : undefined}
           signals={selectedNode?.kind === 'person' && selectedNode.hop === 1 ? selectedNode : undefined}
         />
       ) : null}

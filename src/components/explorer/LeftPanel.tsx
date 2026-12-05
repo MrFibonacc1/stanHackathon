@@ -29,9 +29,11 @@ interface Props {
   children?: ReactNode;
   /** On small screens, the sheet folds away whenever this changes to a new non-empty value (a pick). */
   collapseKey?: string | null;
+  /** The active lens's ranked list; replaces the reach summary while a lens is on. */
+  lensSlot?: ReactNode;
 }
 
-export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops, fields, onFields, niches, onPick, onClear, mode, onMode, colorBy, onColorBy, children, collapseKey }: Props) {
+export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops, fields, onFields, niches, onPick, onClear, mode, onMode, colorBy, onColorBy, children, collapseKey, lensSlot }: Props) {
   const [open, setOpen] = useState(false); // bottom-sheet state on small screens
   const asideRef = useRef<HTMLElement>(null);
   // A pick on a phone shows the person sheet: fold this one away so it does not cover it.
@@ -78,7 +80,8 @@ export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops
       <div className="wx-mode" hidden={mode !== 'web'}>
       <SearchBox source={source} viewerId={viewerId} onPick={onPick} onClear={onClear} webLabel={graph ? webOption(graph.web).label : 'this'} />
 
-      <section className="wx-section">
+      {lensSlot}
+      <section className="wx-section" hidden={!!lensSlot}>
         {graph ? (
           <>
             <div className="wx-stat">

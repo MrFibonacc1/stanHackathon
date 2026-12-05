@@ -1,5 +1,5 @@
 // Static labels and small helpers for the explorer UI.
-import type { Confidence, FieldId, GraphNode, NetworkRole, TieCategory, WebId } from '@/lib/types';
+import type { Confidence, FieldId, GraphNode, LensId, NetworkRole, TieCategory, WebId } from '@/lib/types';
 
 export const FIELD_LABELS: Record<FieldId, string> = {
   software: 'Software',
@@ -100,3 +100,16 @@ export const CONFIDENCE_HINTS: Record<Confidence, string> = {
   low: 'based on the connection alone, with no interaction data yet',
 };
 export const errText = (e: unknown): string => (e instanceof Error ? e.message : 'Something went wrong.');
+
+// ---------- lenses: ranked collections that shrink the web
+export const LENS_IDS: LensId[] = ['compatible', 'followed', 'warmest', 'bridges', 'one_intro', 'on_weft'];
+export const LENS_LIMITS = [25, 50, 100] as const;
+export type LensLimit = (typeof LENS_LIMITS)[number];
+export const DEFAULT_LENS_LIMIT: LensLimit = 50;
+export function parseLens(raw: string | null): LensId | null {
+  return LENS_IDS.includes(raw as LensId) ? (raw as LensId) : null;
+}
+export function parseLensLimit(raw: string | null): LensLimit {
+  const n = Number(raw);
+  return (LENS_LIMITS as readonly number[]).includes(n) ? (n as LensLimit) : DEFAULT_LENS_LIMIT;
+}
