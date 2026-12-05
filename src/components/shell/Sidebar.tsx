@@ -4,6 +4,7 @@ import {
   Building2,
   Compass,
   Gift,
+  Handshake,
   Megaphone,
   MessageCircle,
   PanelLeft,
@@ -27,12 +28,13 @@ import { ViewerSwitcher } from "./ViewerSwitcher";
 import { SidebarAccount } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 
-export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
+export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
   { id: "ask", href: "/ask", label: "Ask Stan", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
+  { id: "intros", href: "/intros", label: "Intros", Icon: Handshake },
   { id: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Route },
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "viral", href: "/viral", label: "Trending", Icon: TrendingUp },

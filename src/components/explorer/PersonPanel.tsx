@@ -1,6 +1,7 @@
 'use client';
 
 import { CreditBadge } from '@/components/credit/CreditBadge';
+import { VouchedBy } from '@/components/intros/Vouches';
 import Link from 'next/link';
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
@@ -31,9 +32,14 @@ interface PersonProps {
   /** "Invite to Stan Campaigns" for people who are not members; `rewardLine` is the terms text. */
   onInvite?: () => void;
   rewardLine?: string;
+  /** Sends a real intro request (through the best mutual who is a member). `askVia` names them. */
+  onAskIntro?: () => void;
+  askVia?: string;
+  /** Whose web this is, for "Vouched for by" and the vouch button. */
+  viewerId?: PersonId | null;
 }
 
-export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals, onInvite, rewardLine }: PersonProps) {
+export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals, onInvite, rewardLine, onAskIntro, askVia, viewerId }: PersonProps) {
   const person = detail?.person;
   const name = person?.name ?? fallbackName;
   const hops = path?.found ? path.hops : null;
@@ -112,6 +118,17 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
               </div>
             )}
           </section>
+
+          {person && !isYou && (
+            <VouchedBy
+              person={person.id}
+              personName={name}
+              viewerId={viewerId}
+              canVouch={detail.hops.social === 1}
+              className="wx-section"
+              buttonClassName="wx-btn"
+            />
+          )}
 
           {inviteProminent && (
             <section className="wx-section wx-invite">
@@ -231,8 +248,13 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             </section>
           )}
 
+          {path.found && !isYou && onAskIntro && (
+            <button type="button" className={`wx-btn wx-draft${inviteProminent ? '' : ' wx-btn-primary'}`} onClick={onAskIntro} title="The mutual approves first, then they decide">
+              <IconUserPlus /> {askVia ? `Ask ${askVia.split(/\s+/)[0]} for an intro` : 'Ask for an intro'}
+            </button>
+          )}
           {path.found && !isYou && (
-            <button type="button" className={`wx-btn wx-draft${inviteProminent ? '' : ' wx-btn-primary'}`} onClick={onDraft}>
+            <button type="button" className={`wx-btn wx-draft${inviteProminent || onAskIntro ? '' : ' wx-btn-primary'}`} onClick={onDraft}>
               <IconSend /> {path.hops >= 2 ? 'Draft intro request' : tie === 'dormant' || role === 'dormant' ? 'Draft a reconnect note' : 'Draft a message'}
             </button>
           )}

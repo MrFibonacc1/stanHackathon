@@ -130,7 +130,7 @@ const TIPS: Record<CreditFactor['key'], string> = {
   network: 'Invite friends who join and make intros through your web.',
   tenure: 'This adds a little on its own as the months pass.',
   payments: 'For brands: record outcomes and keep commitments on time.',
-  vouches: 'Ask people you know well to vouch for you. Mutual connections can vouch when they approve an intro.',
+  vouches: 'Ask people who know you well to vouch for you. A friend who approves an intro for you can vouch at the same time.',
 };
 
 // A brand's score has its own factors: the creator tips (post on time, be a good teammate) do not apply.

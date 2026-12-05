@@ -18,6 +18,8 @@ const PREVIEW_ACC = 'weft.preview.account';
 
 export function isPreview(): boolean {
   if (typeof window === 'undefined') return false;
+  // Preview only applies inside the setup pages; the rest of the app uses the real account.
+  if (!window.location.pathname.startsWith('/onboarding')) return false;
   try {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('preview') === '0') { sessionStorage.removeItem(PREVIEW_FLAG); sessionStorage.removeItem(PREVIEW_ACC); sessionStorage.removeItem('weft.preview.started'); return false; }

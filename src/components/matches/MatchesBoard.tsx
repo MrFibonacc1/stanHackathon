@@ -12,6 +12,8 @@ import {
 import { Modal } from '@/components/campaigns/Modal';
 import { useViewer } from '@/components/campaigns/useViewer';
 import { CreditBadge } from '@/components/credit/CreditBadge';
+import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
+import { VouchedBy } from '@/components/intros/Vouches';
 import type { PersonId } from '@/lib/types';
 
 export const KIND_LABELS: Record<SharedKind, string> = {
@@ -93,6 +95,8 @@ function IntroDialog({ match, viewerId, onClose }: { match: PersonMatch; viewerI
 
 function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: PersonId; rank: number }) {
   const [intro, setIntro] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const canAsk = match.hop !== null && match.hop >= 1;
   const role = roleLine(match.person);
   const exploreHref = `/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(match.person.id)}`;
   return (
@@ -120,12 +124,15 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
 
       <p className="mt-4 text-[14px] leading-[21px] text-muted">{match.reason}</p>
       {match.path && match.via && <div className="mt-3"><PathChain path={match.path} /></div>}
+      {match.person.isUploader && <VouchedBy person={match.person.id} personName={match.person.name} viewerId={viewerId} canVouch={match.hop === 1} className="mt-3" />}
 
       <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button onClick={() => setIntro(true)}>{match.via ? `Ask ${firstName(match.via.name)} for an intro` : 'Ask for an intro'}</Button>
+        {canAsk && <Button onClick={() => setAsking(true)}>{match.via ? `Ask ${firstName(match.via.name)} for an intro` : 'Ask for an intro'}</Button>}
+        <Button variant={canAsk ? 'secondary' : 'primary'} onClick={() => setIntro(true)}>{match.via ? `Draft a note to ${firstName(match.via.name)}` : 'Draft a message'}</Button>
         <ButtonLink href={exploreHref} variant="ghost" prefetch={false} className="sm:ml-auto"><WebIcon /> See in web</ButtonLink>
       </div>
       {intro && <IntroDialog match={match} viewerId={viewerId} onClose={() => setIntro(false)} />}
+      {asking && <AskIntroDialog viewerId={viewerId} target={match.person} via={match.via ?? null} onClose={() => setAsking(false)} />}
     </li>
   );
 }

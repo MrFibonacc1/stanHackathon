@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, PenLine, Route, Waypoints } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Handshake, PenLine, Route, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api, type AgentPerson } from "@/lib/api-client";
@@ -10,6 +10,8 @@ import { AlertIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/campaigns/Modal";
 import { CopyButton, fieldClass } from "@/components/campaigns/bits";
 import { CreditBadge } from "@/components/credit/CreditBadge";
+import { AskIntroDialog } from "@/components/intros/AskIntroDialog";
+import { VouchedBy } from "@/components/intros/Vouches";
 
 export interface ToolStep {
   id: string;
@@ -110,6 +112,10 @@ export function PersonCard({
   const role = roleLine(p);
   const href = viewerId ? `/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(p.id)}` : `/explore?focus=${encodeURIComponent(p.id)}`;
   const action = buttonClass("secondary", "sm", "h-8 gap-1.5 px-3 [&_svg]:text-muted");
+  const [asking, setAsking] = useState(false);
+  // A real request goes through the best mutual connection; without one it goes straight to them.
+  const via = item.via && item.hop !== null && item.hop >= 2 && item.via.id !== p.id ? item.via : null;
+  const canAsk = !!viewerId && viewerId !== p.id && item.hop !== null && item.hop >= 1;
   return (
     <article className="rounded-lg border border-border bg-surface p-4 shadow-sm">
       <div className="flex items-start gap-3">
@@ -129,7 +135,13 @@ export function PersonCard({
         <Chain item={item} />
       </div>
       {item.why && <p className="mt-3 text-[14px] leading-[21px] text-text/90">{item.why}</p>}
+      {p.isUploader && <VouchedBy person={p.id} personName={p.name} viewerId={viewerId} canVouch={item.hop === 1} className="mt-2.5" />}
       <div className="mt-3.5 flex flex-wrap gap-2">
+        {canAsk && (
+          <button type="button" className={buttonClass("primary", "sm", "h-8 gap-1.5 px-3")} onClick={() => setAsking(true)}>
+            <Handshake size={14} aria-hidden /> {via ? `Ask ${firstName(via.name)} for an intro` : "Ask for an intro"}
+          </button>
+        )}
         {onShowInWeb ? (
           <button type="button" className={action} onClick={() => onShowInWeb(p.id)}>
             <Waypoints size={14} aria-hidden /> Show in web
@@ -140,7 +152,7 @@ export function PersonCard({
           </Link>
         )}
         <button type="button" className={action} onClick={() => onDraft(item)}>
-          <PenLine size={14} aria-hidden /> {item.via && item.hop !== null && item.hop >= 2 ? `Ask ${firstName(item.via.name)} for an intro` : "Draft a message"}
+          <PenLine size={14} aria-hidden /> {via ? `Draft a note to ${firstName(via.name)}` : "Draft a message"}
         </button>
         <Link
           className={action}
@@ -149,6 +161,7 @@ export function PersonCard({
           <Route size={14} aria-hidden /> Plan a way in
         </Link>
       </div>
+      {asking && viewerId && <AskIntroDialog viewerId={viewerId} target={p} via={via} onClose={() => setAsking(false)} />}
     </article>
   );
 }

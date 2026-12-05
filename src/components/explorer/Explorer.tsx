@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type UploaderSummary } from '@/lib/api-client';
+import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type PersonLite, type UploaderSummary } from '@/lib/api-client';
 import type { FieldId, GraphData, GraphLink, GraphNode, LensId, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
 import { AgentChatPanel } from '@/components/agent';
 import { Web2D } from '@/components/web3d/Web2D';
@@ -22,6 +22,7 @@ import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { InviteDialog } from '@/components/invites/InviteDialog';
+import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
 import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
 import { TopBar, type CanvasView, type ExplorerView } from './TopBar';
 import { Columns } from '@/components/webviews/Columns';
@@ -424,6 +425,14 @@ export function Explorer() {
     const dormant = selectedNode?.tie === 'dormant' || selectedNode?.role === 'dormant' || (path.hops === 1 && path.steps[0]?.tie === 'dormant');
     setDraft({ target: person, candidates, kind: path.hops >= 2 && candidates.length ? 'intro_request' : dormant ? 'reconnect' : 'direct' });
   };
+
+  // "Ask for an intro" (a real request): through the best mutual who is a member, else the best one (the dialog offers an invite).
+  const [askFor, setAskFor] = useState<{ target: PersonLite; via: PersonLite | null } | null>(null);
+  const askVia: PersonLite | null = (() => {
+    if (!detailFresh || !path?.found || path.hops < 2) return null;
+    const ranked = detailFresh.introducers.map((r) => r.introducer).filter((p) => p.id !== detailFresh.person.id);
+    return ranked.find((p) => p.isUploader) ?? ranked[0] ?? path.people[path.people.length - 2] ?? null;
+  })();
 
   const offsets = useRef(new Map<string, number>());
   const expandCluster = useCallback(
@@ -839,6 +848,9 @@ export function Explorer() {
           signals={selectedNode?.kind === 'person' && selectedNode.hop === 1 ? selectedNode : undefined}
           onInvite={detailShown?.person ? () => setInviteFor({ id: detailShown.person.id, name: detailShown.person.name }) : undefined}
           rewardLine={rewardTerms.status === 'off' ? undefined : termsLine(termsOf(rewardTerms), { you: true })}
+          viewerId={viewerId}
+          askVia={askVia?.name}
+          onAskIntro={detailFresh && viewerId ? () => setAskFor({ target: detailFresh.person, via: askVia }) : undefined}
         />
       ) : null}
 
@@ -918,6 +930,10 @@ export function Explorer() {
 
       {draft && viewerId && (
         <IntroModal key={`${draft.target.id}|${draft.kind}`} source={source} viewerId={viewerId} viewerName={viewerName} spec={draft} aiEnabled={aiEnabled} onClose={() => setDraft(null)} />
+      )}
+
+      {askFor && viewerId && (
+        <AskIntroDialog key={`ask|${askFor.target.id}`} viewerId={viewerId} viewerName={viewerName} target={askFor.target} via={askFor.via} onClose={() => setAskFor(null)} />
       )}
 
       {inviteFor && (
