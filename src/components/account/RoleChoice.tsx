@@ -25,7 +25,7 @@ function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () 
       onClick={onPick}
       disabled={busy}
       style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
-      className="group flex h-[480px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70"
+      className="group flex h-[560px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70"
     >
       {/* top half: the picture */}
       <span className="relative flex h-1/2 shrink-0 flex-col items-center bg-[var(--tone-bg)]">
