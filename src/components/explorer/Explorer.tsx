@@ -8,7 +8,6 @@ import type { FieldId, GraphData, GraphLink, GraphNode, LensId, NetworkRole, Pat
 import { AgentChatPanel } from '@/components/agent';
 import { Web2D } from '@/components/web3d/Web2D';
 import { Web3D } from '@/components/web3d/Web3D';
-import { weakDeviceReason } from '@/components/web3d/device';
 import { LARGE_WEB } from '@/components/web3d/shared';
 import { fixtureSource, type ExplorerSource } from './dev-fixture';
 import { CompaniesPanel } from './CompaniesPanel';
@@ -48,7 +47,8 @@ const getSheetServer = () => false;
 
 interface Highlight { key: string; label: string; ids: string[] }
 
-const VIEW_KEY = 'weft.view';
+// v2: Columns became the default, so older saved picks are ignored once.
+const VIEW_KEY = 'weft.view.v2';
 /** Nodes asked of the server per view: 3D gets fewer, the flat view can carry many more. */
 const BUDGET: Record<CanvasView, number> = { '3d': 1500, '2d': 4000, rings: 4000, columns: 4000 };
 const parseView = (v: string | null): CanvasView | null => (v === '2d' || v === '3d' || v === 'rings' || v === 'columns' ? v : null);
@@ -144,24 +144,20 @@ export function Explorer() {
   }, [source, init, bootKey]);
   const uploaders = boot.status === 'ready' ? boot.uploaders : [];
 
-  // ---- 2D / 3D: the URL wins, then the saved choice, then an automatic pick (weak devices and
-  // large webs get 2D). null = not decided yet: the first web that loads decides.
-  const [canvasView, setCanvasView] = useState<CanvasView | null>(init.view);
+  // ---- View: the URL wins, then the saved choice, then Columns (the default).
+  const [canvasView, setCanvasView] = useState<CanvasView | null>(init.view ?? 'columns');
   const [viewExplicit, setViewExplicit] = useState(init.view !== null);
   const [autoHint, setAutoHint] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
-  const viewPending = useRef(init.view === null);
+  const viewPending = useRef(false);
   // Browser-only inputs (saved choice, device) are read after mount so the server render matches.
   useEffect(() => {
     if (init.view) return;
     const stored = readStoredView();
-    const weak = stored ? null : weakDeviceReason();
-    if (!stored && !weak) return;
-    viewPending.current = false;
-    /* eslint-disable react-hooks/set-state-in-effect -- one-off sync from localStorage / the device after hydration */
-    setCanvasView(stored ?? '2d');
-    setViewExplicit(!!stored);
-    if (weak) setAutoHint(AUTO_HINTS[weak]);
+    if (!stored) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-off sync from localStorage after hydration */
+    setCanvasView(stored);
+    setViewExplicit(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [init]);
   const budget = BUDGET[canvasView ?? '2d'];
