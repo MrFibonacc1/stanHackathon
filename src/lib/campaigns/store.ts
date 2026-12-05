@@ -3,7 +3,9 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignPlatform, type NewCampaign } from '../api-client';
+import {
+  CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignPlatform, type CampaignStatus, type NewCampaign, type PayoutModel,
+} from '../api-client';
 import { isFieldId } from '../taxonomy';
 import type { FieldId } from '../types';
 
@@ -14,8 +16,28 @@ export class CampaignError extends Error {
 export const CAMPAIGN_LIMITS = {
   title: 100, brand: 60, brief: 1500, reward: 80, introBonus: 120, referenceUrl: 400, referenceNotes: 1200,
   maxPosted: 200, maxBodyBytes: 16_000,
-  maxBudget: 1_000_000, maxRatePer1k: 100,
+  maxBudget: 1_000_000, maxRatePer1k: 100, maxFixedPerCreator: 100_000,
+  minTeamSize: 1, maxTeamSize: 5, minCreditScore: 300, maxCreditScore: 850,
+  /** Furthest a deadline may be set ahead of today. */
+  maxDeadlineDays: 366,
 } as const;
+
+export const PAYOUT_MODELS: readonly PayoutModel[] = ['per_1k_views', 'fixed_per_creator'];
+export const CAMPAIGN_STATUSES: readonly CampaignStatus[] = ['active', 'paused', 'completed'];
+/** Brand account ids: "adv:" plus lowercase letters, digits, '-' or '_'. */
+export const ADVERTISER_ID = /^adv:[a-z0-9][a-z0-9_-]{1,63}$/;
+
+export interface ValidateOptions {
+  /**
+   * Set only by the server for a brand account's campaign (the public POST /api/campaigns never sets it,
+   * so a member post cannot claim to be a brand's). Stored records are revived with `stored: true`.
+   */
+  advertiserId?: string;
+  /** Reviving a stored record: a deadline that has since passed is kept, and a stored advertiserId is trusted. */
+  stored?: boolean;
+  /** Clock for the deadline check (tests). */
+  now?: Date;
+}
 
 export const CAMPAIGN_PLATFORMS: readonly CampaignPlatform[] = ['tiktok', 'instagram', 'youtube', 'x'];
 
@@ -84,7 +106,7 @@ function platformsOf(value: unknown): CampaignPlatform[] | undefined {
  * `niche` may be left out when `category` is given: it then becomes the category's field. `spent` and
  * `creatorsJoined` are set by the server and refused here; `featured` is seed-only and dropped.
  */
-export function validateNewCampaign(input: unknown): NewCampaign {
+export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}): NewCampaign {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new CampaignError('Send the campaign as a JSON object.');
   const raw = input as Record<string, unknown>;
   const title = required(raw.title, 'Title', 4, CAMPAIGN_LIMITS.title);
@@ -123,6 +145,7 @@ export function validateNewCampaign(input: unknown): NewCampaign {
   }
   const createdByRaw = optional(raw.createdBy, 'Posted by', 300);
   const createdBy = createdByRaw && /^(li|ig):\S+$/i.test(createdByRaw) ? createdByRaw.toLowerCase() : undefined;
+  const brandFields = validateBrandFields(raw, { budget, ratePer1k }, opts);
   return {
     title, brand, brief, niche, reward, introBonus,
     ...(category ? { category } : {}),
@@ -132,7 +155,89 @@ export function validateNewCampaign(input: unknown): NewCampaign {
     ...(referenceUrl ? { referenceUrl } : {}),
     ...(referenceNotes ? { referenceNotes } : {}),
     ...(createdBy ? { createdBy } : {}),
+    ...brandFields,
   };
+}
+
+const present = (v: unknown) => v !== undefined && v !== null && v !== '';
+
+/**
+ * The fields a brand account's campaign adds (docs/plan/advertisers-and-teams.md section 4). All optional,
+ * so member-posted and seed campaigns keep working unchanged; each one is checked when present.
+ */
+type BrandFields = Partial<Pick<Campaign, 'advertiserId' | 'payoutModel' | 'fixedPerCreator' | 'teamSize' | 'deadline' | 'status' | 'minCreditScore'>>;
+function validateBrandFields(
+  raw: Record<string, unknown>, money_: { budget?: number; ratePer1k?: number }, opts: ValidateOptions,
+): BrandFields {
+  const out: BrandFields = {};
+
+  // advertiserId: from the server (opts) on create, or from the stored record on revive. Never from a public post.
+  if (opts.advertiserId !== undefined) {
+    if (!ADVERTISER_ID.test(opts.advertiserId)) throw new CampaignError('That brand account id is not valid.');
+    out.advertiserId = opts.advertiserId;
+  } else if (present(raw.advertiserId)) {
+    if (!opts.stored) throw new CampaignError('Brand campaigns are posted from a brand account.');
+    if (typeof raw.advertiserId !== 'string' || !ADVERTISER_ID.test(raw.advertiserId)) throw new CampaignError('That brand account id is not valid.');
+    out.advertiserId = raw.advertiserId;
+  }
+
+  if (present(raw.payoutModel)) {
+    if (!(PAYOUT_MODELS as readonly unknown[]).includes(raw.payoutModel)) throw new CampaignError('Pick a payout model: per 1,000 views or a fixed amount per creator.');
+    out.payoutModel = raw.payoutModel as PayoutModel;
+  }
+  const fixedPerCreator = money(raw.fixedPerCreator, 'Fixed amount per creator', CAMPAIGN_LIMITS.maxFixedPerCreator);
+  if (out.payoutModel === 'per_1k_views') {
+    if (money_.ratePer1k === undefined) throw new CampaignError('Set the rate per 1,000 views for this payout model.');
+    if (fixedPerCreator !== undefined) throw new CampaignError('A fixed amount per creator does not apply to a per-views payout.');
+  }
+  if (out.payoutModel === 'fixed_per_creator') {
+    if (fixedPerCreator === undefined) throw new CampaignError('Set the fixed amount each creator gets.');
+    if (money_.ratePer1k !== undefined) throw new CampaignError('A rate per 1,000 views does not apply to a fixed payout.');
+    if (money_.budget !== undefined && fixedPerCreator > money_.budget) throw new CampaignError('The fixed amount per creator is more than the whole budget.');
+  }
+  if (fixedPerCreator !== undefined) {
+    if (out.payoutModel !== 'fixed_per_creator') throw new CampaignError('A fixed amount per creator needs the fixed payout model.');
+    out.fixedPerCreator = fixedPerCreator;
+  }
+
+  if (present(raw.teamSize)) {
+    const t = raw.teamSize;
+    if (t === 'auto') out.teamSize = 'auto';
+    else {
+      const n = typeof t === 'number' ? t : typeof t === 'string' && /^\d+$/.test(t.trim()) ? Number(t.trim()) : NaN;
+      if (!Number.isInteger(n) || n < CAMPAIGN_LIMITS.minTeamSize || n > CAMPAIGN_LIMITS.maxTeamSize) {
+        throw new CampaignError(`Team size must be ${CAMPAIGN_LIMITS.minTeamSize} to ${CAMPAIGN_LIMITS.maxTeamSize} creators, or "auto".`);
+      }
+      out.teamSize = n;
+    }
+  }
+
+  if (present(raw.deadline)) {
+    const d = raw.deadline;
+    const ms = typeof d === 'string' && d.length <= 40 && /^\d{4}-\d{2}-\d{2}/.test(d.trim()) ? Date.parse(d.trim()) : NaN;
+    if (!Number.isFinite(ms)) throw new CampaignError('Deadline must be a date (YYYY-MM-DD).');
+    if (!opts.stored) {
+      const now = (opts.now ?? new Date()).getTime();
+      if (ms <= now) throw new CampaignError('The deadline must be in the future.');
+      if (ms > now + CAMPAIGN_LIMITS.maxDeadlineDays * 86_400_000) throw new CampaignError('The deadline is too far away (at most a year).');
+    }
+    out.deadline = new Date(ms).toISOString();
+  }
+
+  if (present(raw.status)) {
+    if (!(CAMPAIGN_STATUSES as readonly unknown[]).includes(raw.status)) throw new CampaignError('Status must be active, paused or completed.');
+    out.status = raw.status as CampaignStatus;
+  }
+
+  if (present(raw.minCreditScore)) {
+    const v = raw.minCreditScore;
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v.trim()) : NaN;
+    if (!Number.isInteger(n) || n < CAMPAIGN_LIMITS.minCreditScore || n > CAMPAIGN_LIMITS.maxCreditScore) {
+      throw new CampaignError(`Minimum credit score must be a whole number from ${CAMPAIGN_LIMITS.minCreditScore} to ${CAMPAIGN_LIMITS.maxCreditScore}.`);
+    }
+    out.minCreditScore = n;
+  }
+  return out;
 }
 
 function readJson(file: string): unknown {
@@ -148,7 +253,7 @@ function revive(raw: unknown, isSeed: boolean, fallbackId: string): Campaign | n
   if (!raw || typeof raw !== 'object') return null;
   const { spent: spentRaw, creatorsJoined: joinedRaw, featured, ...r } = raw as Record<string, unknown>;
   try {
-    const body = validateNewCampaign(r);
+    const body = validateNewCampaign(r, { stored: true });
     const id = typeof r.id === 'string' && /^[a-z0-9][a-z0-9-]{0,80}$/.test(r.id) ? r.id : fallbackId;
     const createdAt = typeof r.createdAt === 'string' && !Number.isNaN(Date.parse(r.createdAt)) ? r.createdAt : '2026-12-01T00:00:00.000Z';
     // Server-set counters: kept only when sane, never above the budget.
@@ -216,9 +321,12 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
   return (await listCampaigns()).find((c) => c.id === wanted) ?? null;
 }
 
-/** Validates and saves a new campaign. Seed campaigns are never written to. */
-export async function createCampaign(input: unknown): Promise<Campaign> {
-  const body = validateNewCampaign(input);
+/**
+ * Validates and saves a new campaign. Seed campaigns are never written to. `opts.advertiserId` is set only
+ * by the brand-account route (src/app/api/advertisers/[id]/campaigns), never from the request body.
+ */
+export async function createCampaign(input: unknown, opts: Pick<ValidateOptions, 'advertiserId' | 'now'> = {}): Promise<Campaign> {
+  const body = validateNewCampaign(input, opts);
   const posted = readPosted();
   if (posted.length >= CAMPAIGN_LIMITS.maxPosted) throw new CampaignError('The campaign board is full for now. Try again later.', 429);
   const campaign: Campaign = {

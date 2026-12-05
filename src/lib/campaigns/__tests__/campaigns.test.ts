@@ -477,3 +477,43 @@ describe('script', () => {
     expect(parseScriptJson(null)).toBeNull();
   });
 });
+
+describe('brand campaign fields', () => {
+  const now = new Date('2026-12-05T00:00:00.000Z');
+  const base = {
+    title: 'Five dinners, one budget', brand: 'Brineleaf', brief: 'Plan a week of family dinners on a fixed budget and film it.',
+    category: 'food', reward: '$250 per creator', introBonus: '+$20 bonus', budget: 2000,
+  };
+  const ok = (extra: Record<string, unknown>, opts: Parameters<typeof validateNewCampaign>[1] = {}) => validateNewCampaign({ ...base, ...extra }, { now, ...opts });
+
+  it('accepts every new field when valid', () => {
+    expect(ok({ payoutModel: 'fixed_per_creator', fixedPerCreator: '250', teamSize: 'auto', deadline: '2027-01-15', status: 'paused', minCreditScore: 640 }, { advertiserId: 'adv:abc123' }))
+      .toMatchObject({ advertiserId: 'adv:abc123', payoutModel: 'fixed_per_creator', fixedPerCreator: 250, teamSize: 'auto', deadline: '2027-01-15T00:00:00.000Z', status: 'paused', minCreditScore: 640 });
+    expect(ok({ payoutModel: 'per_1k_views', ratePer1k: 2, teamSize: '5', minCreditScore: '300' })).toMatchObject({ teamSize: 5, minCreditScore: 300 });
+    expect(ok({})).not.toHaveProperty('payoutModel');
+  });
+
+  it('rejects bad values for each new field', () => {
+    const bad: [Record<string, unknown>, RegExp][] = [
+      [{ payoutModel: 'per_view' }, /payout model/],
+      [{ payoutModel: 'per_1k_views' }, /rate per 1,000/],
+      [{ payoutModel: 'per_1k_views', ratePer1k: 2, fixedPerCreator: 10 }, /does not apply/],
+      [{ payoutModel: 'fixed_per_creator' }, /fixed amount/],
+      [{ payoutModel: 'fixed_per_creator', fixedPerCreator: 10, ratePer1k: 2 }, /does not apply/],
+      [{ payoutModel: 'fixed_per_creator', fixedPerCreator: 2001 }, /whole budget/],
+      [{ fixedPerCreator: 10 }, /fixed payout model/],
+      [{ teamSize: 0 }, /Team size/], [{ teamSize: 6 }, /Team size/], [{ teamSize: 1.5 }, /Team size/], [{ teamSize: 'many' }, /Team size/],
+      [{ deadline: '2026-12-04' }, /future/], [{ deadline: '2028-12-04' }, /too far/], [{ deadline: 'next week' }, /date/],
+      [{ status: 'deleted' }, /Status/],
+      [{ minCreditScore: 299 }, /credit score/], [{ minCreditScore: 851 }, /credit score/], [{ minCreditScore: 600.5 }, /credit score/],
+      [{ advertiserId: 'adv:abc123' }, /brand account/],
+    ];
+    for (const [extra, re] of bad) expect(() => ok(extra), JSON.stringify(extra)).toThrow(re);
+    expect(() => ok({}, { advertiserId: 'not-an-id' })).toThrow(/not valid/);
+  });
+
+  it('revives stored brand campaigns, keeping a deadline that has passed', () => {
+    const v = validateNewCampaign({ ...base, advertiserId: 'adv:abc123', deadline: '2026-01-01', teamSize: 2 }, { stored: true });
+    expect(v).toMatchObject({ advertiserId: 'adv:abc123', deadline: '2026-01-01T00:00:00.000Z', teamSize: 2 });
+  });
+});

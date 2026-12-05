@@ -1,0 +1,24 @@
+{
+  "id": "seed-tidewake-capsize-club",
+  "title": "Capsize Club: two friends, one boat, zero sailing skills",
+  "brand": "Lanternfish Games",
+  "category": "comedy",
+  "brief": "A short comedy skit built around Tidewake, our hand-drawn sailing puzzle game. Two (or more) friends share one controller and blame each other every time the boat tips over. Play the frustration for laughs, then land the moment one of you finally reads the wind. Under 45 seconds, vertical, real gameplay on screen, no scripted praise.",
+  "niche": "creator_media",
+  "reward": "$2.50 per 1,000 views",
+  "introBonus": "+$40 when you make it with someone a friend introduced",
+  "budget": 6000,
+  "spent": 900,
+  "ratePer1k": 2.5,
+  "creatorsJoined": 14,
+  "platforms": [
+    "tiktok",
+    "instagram"
+  ],
+  "advertiserId": "adv:lanternfish",
+  "payoutModel": "per_1k_views",
+  "teamSize": "auto",
+  "deadline": "2027-02-15T00:00:00.000Z",
+  "status": "active",
+  "createdAt": "2026-12-03T15:00:00.000Z"
+}

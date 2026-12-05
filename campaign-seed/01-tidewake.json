@@ -17,5 +17,10 @@
   ],
   "featured": true,
   "referenceNotes": "1. Cold open on a fail: the boat capsizes, no intro. 2. One line of context: what the game is and who the second person is. 3. The second person tries the same puzzle and narrates their thinking out loud. 4. The click: the moment the wind mechanic makes sense, held for two full seconds. 5. Both say one thing they did not expect. 6. End card with the game name, no voiceover.",
-  "createdAt": "2026-11-28T15:00:00.000Z"
+  "createdAt": "2026-11-28T15:00:00.000Z",
+  "advertiserId": "adv:lanternfish",
+  "payoutModel": "per_1k_views",
+  "teamSize": 2,
+  "deadline": "2027-01-31T00:00:00.000Z",
+  "status": "active"
 }

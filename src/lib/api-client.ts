@@ -613,6 +613,11 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); this.name = 'ApiError'; }
 }
 
+/** Sends a brand token in a header so it stays out of URLs and logs. */
+function tokenHeader(token?: string): RequestInit | undefined {
+  return token ? { headers: { 'x-weft-token': token } } : undefined;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = await res.json().catch(() => ({}));
@@ -730,14 +735,14 @@ export const api = {
     request<AdvertiserSession & { advertiser: Advertiser }>('/api/advertisers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   advertisers: () => request<Advertiser[]>('/api/advertisers'),
   advertiserDashboard: (id: string, token?: string) =>
-    request<AdvertiserDashboard>(`/api/advertisers/${encodeURIComponent(id)}` + qs({ token })),
+    request<AdvertiserDashboard>(`/api/advertisers/${encodeURIComponent(id)}`, tokenHeader(token)),
   learnBusiness: (id: string, token: string | undefined, body: LearnRequest) =>
     request<BusinessProfile>(`/api/advertisers/${encodeURIComponent(id)}/learn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token }) }),
   updateBusinessProfile: (id: string, token: string | undefined, patch: Partial<Pick<BusinessProfile, 'category' | 'subNiche' | 'audience' | 'valueProp' | 'keywords' | 'alternatives'>>) =>
     request<BusinessProfile>(`/api/advertisers/${encodeURIComponent(id)}/learn`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...patch, token }) }),
   /** 409 until the business learner has run. */
   viralFeatures: (id: string, token?: string, regenerate = false) =>
-    request<ViralFeature[]>(`/api/advertisers/${encodeURIComponent(id)}/viral-features` + qs({ token, regenerate: regenerate ? 1 : undefined })),
+    request<ViralFeature[]>(`/api/advertisers/${encodeURIComponent(id)}/viral-features` + qs({ regenerate: regenerate ? 1 : undefined }), tokenHeader(token)),
   createAdvertiserCampaign: (id: string, token: string | undefined, body: NewAdvertiserCampaign) =>
     request<{ campaign: Campaign; viralFeatures: ViralFeature[] }>(`/api/advertisers/${encodeURIComponent(id)}/campaigns`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token }) }),
   // teams
