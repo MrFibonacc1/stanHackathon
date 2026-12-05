@@ -78,8 +78,38 @@ export interface Campaign {
   createdAt: string;
   createdBy?: PersonId;
   isSeed?: boolean;
+  /** Discover-page category; one of CAMPAIGN_CATEGORIES ids (same ids as the viral tracker niches). */
+  category?: CampaignCategoryId;
+  budget?: number;                // total, USD
+  spent?: number;                 // USD paid out so far
+  ratePer1k?: number;             // USD per 1,000 views
+  creatorsJoined?: number;
+  platforms?: CampaignPlatform[];
+  featured?: boolean;
 }
-export type NewCampaign = Omit<Campaign, 'id' | 'createdAt' | 'isSeed'>;
+export type CampaignPlatform = 'tiktok' | 'instagram' | 'youtube' | 'x';
+export type CampaignCategoryId =
+  | 'comedy' | 'food' | 'beauty' | 'gaming' | 'music' | 'pets' | 'fitness' | 'tech' | 'finance' | 'motivation'
+  | 'fashion' | 'travel' | 'education';
+/** Discover categories. `field` is the Weft field used for matching people; the first ten match the viral tracker niches. */
+export const CAMPAIGN_CATEGORIES: { id: CampaignCategoryId; label: string; field: FieldId }[] = [
+  { id: 'gaming', label: 'Gaming', field: 'creator_media' },
+  { id: 'food', label: 'Food & Cooking', field: 'creator_media' },
+  { id: 'beauty', label: 'Beauty', field: 'creator_media' },
+  { id: 'fitness', label: 'Fitness', field: 'health' },
+  { id: 'tech', label: 'Tech', field: 'software' },
+  { id: 'finance', label: 'Finance', field: 'finance' },
+  { id: 'comedy', label: 'Comedy', field: 'creator_media' },
+  { id: 'music', label: 'Music', field: 'creator_media' },
+  { id: 'pets', label: 'Pets', field: 'creator_media' },
+  { id: 'motivation', label: 'Motivation', field: 'education_research' },
+  { id: 'fashion', label: 'Fashion', field: 'design' },
+  { id: 'travel', label: 'Travel', field: 'creator_media' },
+  { id: 'education', label: 'Education', field: 'education_research' },
+];
+/** "Collab with" suggestion for a discover row: someone one friend away who fits the category. */
+export interface CategoryCollab { partner: PersonLite; mutual: PersonLite; score: number; reason: string; path: PathResult }
+export type NewCampaign = Omit<Campaign, 'id' | 'createdAt' | 'isSeed' | 'spent' | 'creatorsJoined'>;
 export interface CampaignFit { score: number; reasons: string[] }
 export interface CampaignListItem { campaign: Campaign; fit: CampaignFit; matchCount: number }
 export interface CampaignMatch {
@@ -330,6 +360,8 @@ export const api = {
     request<CampaignDetail>(`/api/campaigns/${encodeURIComponent(id)}` + qs({ viewer })),
   createCampaign: (body: NewCampaign) =>
     request<Campaign>('/api/campaigns', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  campaignCollabs: (viewer: PersonId, category: CampaignCategoryId, limit = 6) =>
+    request<CategoryCollab[]>('/api/campaigns/collabs' + qs({ viewer, category, limit })),
   campaignScript: (id: string, viewer: PersonId, partner: PersonId) =>
     request<CampaignScript>(`/api/campaigns/${encodeURIComponent(id)}/script`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, partner }),
