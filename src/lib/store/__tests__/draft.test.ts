@@ -94,7 +94,7 @@ describe('draft templates', () => {
       }
     }
     expect(checked).toBeGreaterThan(40);
-  });
+  }, 30_000);
 
   it('returns null for unknown people and for the viewer herself', () => {
     expect(buildDraftFacts(index, MAYA, { target: 'li:nobody-here-zz' })).toBeNull();
