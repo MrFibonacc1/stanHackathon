@@ -10,6 +10,7 @@ import { CopyButton } from '@/components/campaigns/bits';
 import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle, inputClass, textareaClass } from './OnboardingShell';
 import { LearnScene, MegaphoneScene, ShopScene } from './scenes';
 import { useAccount } from './useAccount';
+import { accountApi } from './useAccount';
 
 const STEPS = ['Your business', 'Tell us more', 'What you want'] as const;
 const STEP_IDS = ['company', 'learn', 'wants'] as const;
@@ -86,9 +87,9 @@ function BrandFlow({ account, onAccount }: { account: Account; onAccount: (a: Ac
     setError(null);
     try {
       const next = { ...data, ...extra };
-      let a: Account = await api.saveOnboarding({ data: { ...next, step: to === 'done' ? 'wants' : STEP_IDS[to] } });
+      let a: Account = await accountApi.saveOnboarding({ data: { ...next, step: to === 'done' ? 'wants' : STEP_IDS[to] } });
       if (to === 'done') {
-        a = await api.saveOnboarding({ done: true });
+        a = await accountApi.saveOnboarding({ done: true });
         acc.set(a);
         router.replace('/brand/dashboard');
         return;
@@ -141,7 +142,7 @@ function CompanyStep({ account, data, patch, onCreated }: { account: Account; da
     setBusy(true);
     setError(null);
     try {
-      onCreated(await api.createAccountBrand({ name: name.slice(0, 80), website: c.website?.trim() || undefined }));
+      onCreated(await accountApi.createAccountBrand({ name: name.slice(0, 80), website: c.website?.trim() || undefined }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your business.');
       setBusy(false);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, writeIdentity, type Account } from '@/lib/api-client';
+import { ApiError, api, writeIdentity, type Account, type AccountRoleChoice, type OnboardingData, type StoredIdentity } from '@/lib/api-client';
 import { writeAdvertiser } from '@/components/brand/session';
 
 export type AccountState =
@@ -11,8 +11,63 @@ export type AccountState =
   | { state: 'error'; message: string }
   | { state: 'ready'; account: Account };
 
+/* ---------- preview: try the whole flow without signing in (?preview=1); nothing is saved ---------- */
+
+const PREVIEW_FLAG = 'weft.preview';
+const PREVIEW_ACC = 'weft.preview.account';
+
+export function isPreview(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('preview') === '0') { sessionStorage.removeItem(PREVIEW_FLAG); sessionStorage.removeItem(PREVIEW_ACC); sessionStorage.removeItem('weft.preview.started'); return false; }
+    if (sp.has('preview')) {
+      // Opening /onboarding?preview=1 starts a fresh preview.
+      if (sessionStorage.getItem(PREVIEW_FLAG) !== '1' || (window.location.pathname === '/onboarding' && !sessionStorage.getItem('weft.preview.started'))) {
+        sessionStorage.removeItem(PREVIEW_ACC);
+        sessionStorage.setItem('weft.preview.started', '1');
+      }
+      sessionStorage.setItem(PREVIEW_FLAG, '1');
+    }
+    return sessionStorage.getItem(PREVIEW_FLAG) === '1';
+  } catch { return false; }
+}
+
+function nextFor(a: Account): Account['next'] {
+  if (a.onboarded) return a.role === 'advertiser' ? '/brand/dashboard' : '/explore';
+  return a.role === 'creator' ? '/onboarding/creator' : a.role === 'advertiser' ? '/onboarding/brand' : '/onboarding';
+}
+function previewGet(): Account {
+  try {
+    const raw = sessionStorage.getItem(PREVIEW_ACC);
+    if (raw) return JSON.parse(raw) as Account;
+  } catch { /* fall through */ }
+  return { userId: 'preview', email: null, name: null, role: null, onboarded: false, onboarding: {}, member: null, advertiser: null, next: '/onboarding' };
+}
+function previewSet(p: Partial<Account>): Account {
+  const a = { ...previewGet(), ...p };
+  a.next = nextFor(a);
+  try { sessionStorage.setItem(PREVIEW_ACC, JSON.stringify(a)); } catch { /* blocked */ }
+  return a;
+}
+
+/** Account calls that work for real, or against a local copy in preview mode. */
+export const accountApi = {
+  account: (): Promise<Account> => (isPreview() ? Promise.resolve(previewGet()) : api.account()),
+  setAccountRole: (role: AccountRoleChoice): Promise<Account> => (isPreview() ? Promise.resolve(previewSet({ role })) : api.setAccountRole(role)),
+  saveOnboarding: (body: { data?: OnboardingData; done?: boolean }): Promise<Account> => {
+    if (!isPreview()) return api.saveOnboarding(body);
+    const cur = previewGet();
+    return Promise.resolve(previewSet({ onboarding: { ...cur.onboarding, ...body.data }, onboarded: body.done ? true : cur.onboarded }));
+  },
+  linkMember: (id: StoredIdentity): Promise<Account> => (isPreview() ? Promise.resolve(previewSet({ member: id })) : api.linkMember(id)),
+  createAccountBrand: (b: { name: string; website?: string }): Promise<Account> =>
+    isPreview() ? Promise.resolve(previewSet({ advertiser: { advertiserId: 'adv:preview', token: '', name: b.name } })) : api.createAccountBrand(b),
+};
+
 /** Copies the account's member / brand tokens into localStorage so every existing page keeps working. */
 export function syncAccount(a: Account): void {
+  if (isPreview() && a.advertiser?.advertiserId === 'adv:preview') return;
   if (a.member) {
     writeIdentity(a.member);
     window.dispatchEvent(new Event('weft:viewer'));
@@ -39,7 +94,7 @@ export function useAccount(): AccountState & { reload: () => void; set: (a: Acco
 
   useEffect(() => {
     let alive = true;
-    api.account()
+    accountApi.account()
       .then((a) => { if (alive) { syncAccount(a); setS({ state: 'ready', account: a }); } })
       .catch((err: unknown) => { if (alive) setS(accountError(err)); });
     return () => { alive = false; };

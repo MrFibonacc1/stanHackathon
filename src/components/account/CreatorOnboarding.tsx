@@ -12,11 +12,18 @@ import type { UploadFound } from '@/components/upload/UploadFlow';
 import { QuickConnect } from './QuickConnect';
 import { ConnectScene, GoalsScene, PersonalityScene } from './scenes';
 import { readInstagramExport, MAX_POSTS } from '@/components/niche/instagramImport';
-import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle, selectClass } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle } from './OnboardingShell';
 import { QUESTIONS, STYLES, score, type PersonalityResult, type Style } from './personality';
 import { useAccount } from './useAccount';
+import { accountApi } from './useAccount';
 
 const STEPS = ['Connect', 'Your profile', 'Your goals', 'Personality'] as const;
+
+const NICHE_EMOJI: Record<string, string> = {
+  gaming: '🎮', food: '🍜', beauty: '💄', fitness: '💪', tech: '💻', finance: '💸', comedy: '😂', music: '🎵',
+  pets: '🐶', motivation: '🔥', fashion: '👗', travel: '✈️', education: '📚',
+};
+const brand = { instagram: '#E1306C', linkedin: '#0A66C2', tiktok: '#111', youtube: '#FF0000' };
 const STEP_IDS = ['connect', 'review', 'goals', 'personality'] as const;
 
 const GOALS: { label: string; Icon: typeof Rocket }[] = [
@@ -76,9 +83,9 @@ function CreatorFlow({ account, onAccount }: { account: Account; onAccount: (a: 
     setError(null);
     try {
       const next = { ...data, ...extra };
-      let a: Account = await api.saveOnboarding({ data: { ...next, goals: next.lookingFor, step: to === 'done' ? 'personality' : STEP_IDS[to] } });
+      let a: Account = await accountApi.saveOnboarding({ data: { ...next, goals: next.lookingFor, step: to === 'done' ? 'personality' : STEP_IDS[to] } });
       if (to === 'done') {
-        a = await api.saveOnboarding({ done: true });
+        a = await accountApi.saveOnboarding({ done: true });
         onAccount(a);
         router.replace('/explore');
         return;
@@ -138,7 +145,7 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
     setLinkError(null);
     setPhase('Linking your account');
     let a: Account;
-    try { a = await api.linkMember(id); }
+    try { a = await accountApi.linkMember(id); }
     catch (err) { setPhase(null); setLinkError(err instanceof Error ? err.message : 'Linking failed. Try again.'); throw err; }
 
     const found: Partial<Answers> = {
@@ -226,6 +233,10 @@ function EditableLine({ value, placeholder, onChange, className, label }: { valu
   );
 }
 
+function PlatformDot({ c, label }: { c: string; label: string }) {
+  return <span aria-hidden className="grid size-6 place-items-center rounded-full text-[10px] font-bold text-white" style={{ background: c }}>{label}</span>;
+}
+
 function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
   const [adding, setAdding] = useState<null | 'tiktok' | 'youtube'>(null);
   const h = data.handles ?? {};
@@ -239,11 +250,11 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
   const initial = (data.name ?? '?').trim().slice(0, 1).toUpperCase();
 
   return (
-    <StepCard tone="mint" width="mid">
+    <StepCard tone="lilac" width="mid">
       <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Campaigns." />
       {/* who you are */}
       <div className="flex items-center gap-4">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--tone-deep)] text-[22px] font-semibold text-white">{initial}</span>
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#FF7AB6,#8B5CF6_55%,#3BA3F5)] text-[22px] font-semibold text-white shadow-[0_8px_20px_-8px_#8B5CF6]">{initial}</span>
         <div className="min-w-0 flex-1">
           <EditableLine label="name" value={data.name} placeholder="Your name" onChange={(v) => patch({ name: v })} className="-ml-2 text-[20px] font-semibold tracking-[-0.02em]" />
           <EditableLine label="headline" value={data.headline} placeholder="Add a one-line bio" onChange={(v) => patch({ headline: v })} className="-ml-2 text-[14px] text-muted" />
@@ -258,8 +269,8 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
       {stats.length > 0 && (
         <dl className="mt-5 flex flex-wrap gap-2">
           {stats.map((s) => (
-            <div key={s.label} className="flex items-baseline gap-1.5 rounded-full bg-surface-2/70 px-4 py-2">
-              <dd className="text-[15px] font-semibold tabular-nums">{s.value}</dd>
+            <div key={s.label} className="flex items-baseline gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--tone-deep)_12%,transparent)] px-4 py-2">
+              <dd className="text-[15px] font-bold tabular-nums text-[var(--tone-deep)] dark:text-[color-mix(in_oklab,var(--tone-deep)_70%,white)]">{s.value}</dd>
               <dt className="text-[13px] text-muted">{s.label}</dt>
             </div>
           ))}
@@ -268,18 +279,26 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
 
       {/* niche */}
       <div className="mt-6 border-t border-border pt-5">
-        <label htmlFor="niche" className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+        <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
           <Sparkles size={14} className="text-[var(--tone-deep)]" aria-hidden />
-          {data.nicheSource === 'detected' ? 'Your niche, read from your posts' : 'Your niche'}
-        </label>
-        <select id="niche" value={data.niche ?? ''} onChange={(e) => patch({ niche: e.target.value, nicheSource: 'picked' })} className={cn(selectClass, 'mt-2 font-medium')}>
-          <option value="">Pick your niche</option>
-          {CAMPAIGN_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </select>
+          {data.nicheSource === 'detected' ? 'Your niche, read from your posts' : 'Pick your niche'}
+        </p>
+        <div id="niche" role="radiogroup" aria-label="Your niche" className="mt-3 flex flex-wrap gap-2">
+          {CAMPAIGN_CATEGORIES.map((c) => {
+            const on = data.niche === c.id;
+            return (
+              <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => patch({ niche: c.id, nicheSource: 'picked' })}
+                className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150',
+                  on ? 'bg-[var(--tone-deep)] text-white shadow-[0_8px_20px_-10px_var(--tone-deep)]' : 'bg-surface-2/70 hover:bg-surface-2')}>
+                <span aria-hidden>{NICHE_EMOJI[c.id] ?? '✨'}</span>{c.label}
+              </button>
+            );
+          })}
+        </div>
         {niche && data.nicheSummary && <p className="mt-2 text-[13px] leading-[1.5] text-muted">{data.nicheSummary}</p>}
         {data.topics && data.topics.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {data.topics.map((t) => <span key={t} className="rounded-full bg-surface-2/70 px-3 py-1 text-[12px] text-muted">{t}</span>)}
+            {data.topics.map((t) => <span key={t} className="rounded-full bg-[color-mix(in_oklab,var(--tone-deep)_10%,transparent)] px-3 py-1 text-[12px] text-[var(--tone-deep)] dark:text-[color-mix(in_oklab,var(--tone-deep)_65%,white)]">#{t}</span>)}
           </div>
         )}
       </div>
@@ -288,10 +307,10 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
       <div className="mt-6 border-t border-border pt-5">
         <p className="text-[13px] font-medium text-muted">Your accounts</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {h.instagram && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />@{h.instagram}</span>}
-          {h.linkedin && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />LinkedIn</span>}
-          {h.tiktok && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />TikTok @{h.tiktok}</span>}
-          {h.youtube && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />YouTube @{h.youtube}</span>}
+          {h.instagram && <span className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2/70 pl-1.5 pr-3.5 text-[13px] font-medium"><PlatformDot c="linear-gradient(45deg,#FFB34D,#FF3D7F 55%,#8B5CF6)" label="IG" />@{h.instagram}<Check size={14} className="text-success" aria-hidden /></span>}
+          {h.linkedin && <span className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2/70 pl-1.5 pr-3.5 text-[13px] font-medium"><PlatformDot c={brand.linkedin} label="in" />LinkedIn<Check size={14} className="text-success" aria-hidden /></span>}
+          {h.tiktok && <span className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2/70 pl-1.5 pr-3.5 text-[13px] font-medium"><PlatformDot c={brand.tiktok} label="♪" />@{h.tiktok}<Check size={14} className="text-success" aria-hidden /></span>}
+          {h.youtube && <span className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2/70 pl-1.5 pr-3.5 text-[13px] font-medium"><PlatformDot c={brand.youtube} label="▶" />@{h.youtube}<Check size={14} className="text-success" aria-hidden /></span>}
           {adding ? (
             <input
               autoFocus
@@ -306,8 +325,8 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
             />
           ) : (
             <>
-              {!h.tiktok && <button type="button" onClick={() => setAdding('tiktok')} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><Plus size={14} aria-hidden />TikTok</button>}
-              {!h.youtube && <button type="button" onClick={() => setAdding('youtube')} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><Plus size={14} aria-hidden />YouTube</button>}
+              {!h.tiktok && <button type="button" onClick={() => setAdding('tiktok')} className="inline-flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><PlatformDot c={brand.tiktok} label="♪" /><Plus size={13} aria-hidden />TikTok</button>}
+              {!h.youtube && <button type="button" onClick={() => setAdding('youtube')} className="inline-flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><PlatformDot c={brand.youtube} label="▶" /><Plus size={13} aria-hidden />YouTube</button>}
             </>
           )}
         </div>

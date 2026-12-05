@@ -4,12 +4,12 @@ export type Tone = 'sky' | 'mint' | 'peach' | 'lilac' | 'lemon' | 'rose';
 
 /** Scene background, button fill and button ink per tone. */
 export const TONES: Record<Tone, { bg: string; btn: string; ink: string; deep: string }> = {
-  sky: { bg: '#DDF1FF', btn: '#CDEBFF', ink: '#1D6FB8', deep: '#3BA3F5' },
-  mint: { bg: '#DDF7EC', btn: '#C8F1DF', ink: '#13795B', deep: '#2FBF8F' },
-  peach: { bg: '#FFE9D9', btn: '#FFDCC2', ink: '#B4561B', deep: '#FF9B55' },
-  lilac: { bg: '#F1E6FF', btn: '#E7D6FF', ink: '#7240C2', deep: '#A774F2' },
-  lemon: { bg: '#FFF4C2', btn: '#FFEC9C', ink: '#8A6A00', deep: '#F5C518' },
-  rose: { bg: '#FFE3EE', btn: '#FFD2E3', ink: '#B4235D', deep: '#FF6FA5' },
+  sky: { bg: '#DDF1FF', btn: '#CDEBFF', ink: '#1D6FB8', deep: '#2F86E0' },
+  mint: { bg: '#DDF7EC', btn: '#C8F1DF', ink: '#13795B', deep: '#12996C' },
+  peach: { bg: '#FFE9D9', btn: '#FFDCC2', ink: '#B4561B', deep: '#EE6A1F' },
+  lilac: { bg: '#F1E6FF', btn: '#E7D6FF', ink: '#7240C2', deep: '#8B5CF6' },
+  lemon: { bg: '#FFF4C2', btn: '#FFEC9C', ink: '#8A6A00', deep: '#8B5CF6' },
+  rose: { bg: '#FFE3EE', btn: '#FFD2E3', ink: '#B4235D', deep: '#E2457F' },
 };
 
 const S = ({ children }: { children: React.ReactNode }) => (

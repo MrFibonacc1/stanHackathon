@@ -1,7 +1,8 @@
 'use client';
 
 import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { isPreview } from './useAccount';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
@@ -14,7 +15,11 @@ import { colorValue, usePrefs } from '@/components/buddy/Buddy';
 
 function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE27A] dark:bg-[#15151c]">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE27A] dark:bg-[#121220]">
+      {/* soft colour glows */}
+      <div className="absolute -left-[10%] top-[-20%] h-[70vh] w-[60vw] rounded-full bg-[#FF9BC8]/40 blur-[120px] dark:bg-[#8B5CF6]/30" />
+      <div className="absolute -right-[10%] bottom-[-25%] h-[70vh] w-[60vw] rounded-full bg-white/50 blur-[120px] dark:bg-[#EC4899]/20" />
+      <div className="absolute left-1/2 top-1/3 h-[50vh] w-[40vw] -translate-x-1/2 rounded-full bg-[#7CC4FF]/25 blur-[140px] dark:bg-[#3BA3F5]/15" />
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
         <g className="stroke-white/60 dark:stroke-white/[0.035]" strokeWidth="2">
           <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
@@ -61,7 +66,9 @@ export function OnboardingShell({ children, steps, current, aside }: {
       <Backdrop />
       <header className="flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
         <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>
-        <div className="ml-auto flex items-center gap-2">{aside}<span className="rounded-full bg-white/70 backdrop-blur dark:bg-white/5"><ThemeToggle compact /></span></div>
+        <div className="ml-auto flex items-center gap-2">
+          <PreviewPill />
+          {aside}<span className="rounded-full bg-white/70 backdrop-blur dark:bg-white/5"><ThemeToggle compact /></span></div>
       </header>
       <main className="flex flex-1 flex-col items-center px-4 pb-16 pt-6 sm:px-6">
         {steps && typeof current === 'number' && <div className="mb-6"><Progress steps={steps} current={current} /></div>}
@@ -69,6 +76,16 @@ export function OnboardingShell({ children, steps, current, aside }: {
       </main>
       <Greeter />
     </div>
+  );
+}
+
+function PreviewPill() {
+  const on = useSyncExternalStore(() => () => {}, isPreview, () => false);
+  if (!on) return null;
+  return (
+    <a href="/onboarding?preview=0" title="Leave preview" className="rounded-full bg-[#2B2B3A] px-3 py-1.5 text-[12px] font-semibold text-white dark:bg-white dark:text-[#2B2B3A]">
+      Preview · nothing is saved
+    </a>
   );
 }
 
@@ -87,7 +104,7 @@ export function StepCard({ art, tone = 'sky', width = 'narrow', children }: { ar
   const t = TONES[tone];
   return (
     <section
-      className={cn(cardClass, 'w-full animate-rise overflow-hidden', width === 'wide' ? 'max-w-[920px]' : width === 'mid' ? 'max-w-[680px]' : 'max-w-[480px]')}
+      className={cn(cardClass, 'w-full animate-rise overflow-hidden dark:bg-[color-mix(in_oklab,var(--tone-deep)_7%,var(--surface))] dark:ring-1 dark:ring-[color-mix(in_oklab,var(--tone-deep)_25%,transparent)]', width === 'wide' ? 'max-w-[920px]' : width === 'mid' ? 'max-w-[680px]' : 'max-w-[480px]')}
       style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
     >
       {art && (
@@ -101,7 +118,7 @@ export function StepCard({ art, tone = 'sky', width = 'narrow', children }: { ar
 export function StepTitle({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; mark?: boolean }) {
   return (
     <div className="mx-auto mb-7 max-w-[520px] text-center">
-      {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--tone-ink,var(--muted))] dark:text-[var(--tone-deep,var(--muted))]">{eyebrow}</p>}
+      {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--tone-ink,var(--muted))] dark:text-[color-mix(in_oklab,var(--tone-deep)_80%,white)]">{eyebrow}</p>}
       <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance] sm:text-[32px]">{title}</h1>
       {sub && <p className="mx-auto mt-3 max-w-[420px] text-[15px] leading-[1.55] text-muted [text-wrap:pretty]">{sub}</p>}
     </div>
@@ -114,8 +131,8 @@ export function ToneButton({ children, className, ...rest }: React.ComponentProp
     <button
       type="button"
       className={cn(
-        'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--tone-btn,var(--surface-2))] px-7 text-[15px] font-semibold text-[var(--tone-ink,var(--text))]',
-        'transition-[filter,background-color,color] duration-150 hover:brightness-95 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint disabled:hover:brightness-100',
+        'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--tone-deep,var(--accent))] px-7 text-[15px] font-semibold text-white shadow-[0_12px_28px_-12px_var(--tone-deep,var(--accent))]',
+        'transition-[filter,background-color,color] duration-150 hover:brightness-95 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint disabled:shadow-none disabled:hover:brightness-100',
         className,
       )}
       {...rest}

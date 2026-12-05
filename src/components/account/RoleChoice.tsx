@@ -4,11 +4,12 @@ import { ArrowRight, Check } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { api, type AccountRoleChoice } from '@/lib/api-client';
+import type { AccountRoleChoice } from '@/lib/api-client';
 import { ButtonLink } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { AccountsUnavailable, ErrorLine, Loading, StepCard, StepTitle, ToneButton } from './OnboardingShell';
 import { useAccount } from './useAccount';
+import { accountApi } from './useAccount';
 import { BusinessArt, CreatorArt, GlowCard } from './RoleArt';
 
 const CHOICES: { role: AccountRoleChoice; title: string; body: string; points: string[]; Art: ComponentType<{ size?: number }>; glow: string; tick: string }[] = [
@@ -46,7 +47,7 @@ export function RoleChoice() {
     setBusy(true);
     setError(null);
     try {
-      const a = await api.setAccountRole(role);
+      const a = await accountApi.setAccountRole(role);
       acc.set(a);
       router.replace(role === 'creator' ? '/onboarding/creator' : '/onboarding/brand');
     } catch (err) {

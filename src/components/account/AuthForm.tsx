@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { api, type AccountRoleChoice } from '@/lib/api-client';
+import type { AccountRoleChoice } from '@/lib/api-client';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/lib/supabase/browser';
 import { AccountsUnavailable, ErrorLine, StepCard, StepTitle, ToneButton, inputClass } from './OnboardingShell';
 import { HelloScene } from './scenes';
 import { accountError, announceAccount, syncAccount } from './useAccount';
+import { accountApi } from './useAccount';
 
 function GoogleMark() {
   return (
@@ -40,8 +41,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   /** Signed in: load the account, apply a role picked on the landing page, then go where it says. */
   const finish = async () => {
     try {
-      let a = await api.account();
-      if (role && !a.role) a = await api.setAccountRole(role);
+      let a = await accountApi.account();
+      if (role && !a.role) a = await accountApi.setAccountRole(role);
       syncAccount(a);
       announceAccount();
       router.replace(a.next);
