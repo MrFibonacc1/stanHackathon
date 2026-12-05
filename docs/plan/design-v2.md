@@ -90,3 +90,19 @@ Stanley/Studio-style marketing page, not the app shell: slim top nav (wordmark, 
 
 ## Quality bar
 Pixel-tidy alignment, consistent 4px rhythm, hairline borders, restrained colour (black/white + one blue accent + layer colours only where they carry meaning), crisp focus states, no layout shift on theme change, no horizontal scroll at 375px, both themes checked on every page.
+
+## Build split and shared contract (redesign phase)
+Three agents work at once; each touches only its own paths. Backend paths (`src/lib/**`, `src/app/api/**`, `scripts/**`, `seed/**`, `sample-data/**`, `public/samples/**`, `src/lib/types.ts`, `src/lib/api-client.ts`) belong to another session: **never edit them**. If the UI needs new data, say so in your final report.
+
+| Agent | Paths |
+|---|---|
+| foundation | `src/app/globals.css`, `src/app/layout.tsx`, `src/components/ui/**`, `src/components/shell/**`, `src/components/theme/**`, `src/app/page.tsx`, `src/components/landing/**`, `src/app/upload/**`, `src/components/upload/**` |
+| explorer | `src/app/explore/**`, `src/components/explorer/**`, `src/components/web3d/**` |
+| campaigns | `src/app/campaigns/**`, `src/components/campaigns/**` (later also `src/app/matches/**`, `src/components/matches/**`) |
+
+Shared UI contract (foundation builds it; others code against it from the start):
+- Tokens exactly as named in the tables above, in `globals.css`, plus Tailwind v4 theme mappings with the same names (`bg-bg`, `bg-panel`, `bg-surface`, `bg-surface-2`, `text-text`, `text-muted`, `text-faint`, `border-border`, `bg-primary`, `text-primary-ink`, `text-accent`, …).
+- `src/components/theme/index.ts`: `ThemeToggle` (client), `useTheme(): { theme: 'light'|'dark'|'system'; resolved: 'light'|'dark'; setTheme }`, and `THEME_STORAGE_KEY = 'weft.theme'`. `resolved` updates when the system theme changes.
+- `src/components/shell/index.ts`: `AppShell` (client) with props `{ children: ReactNode; active?: 'web' | 'matches' | 'campaigns' | 'upload' | 'home'; fullBleed?: boolean /* explorer: no padding, no scroll */; title?: string /* phone top bar */ }`. It renders the sidebar, the main inset panel and the phone drawer. The "view as" account row reads/writes identity with `readIdentity`/`writeIdentity` and lists people from `api.uploaders()`; when the viewer changes it dispatches `window` event `weft:viewer` with `detail: { id }` and updates the `viewer` URL param if present. The sidebar's "Views" links go to `/explore?mode=outreach|companies|gaps|coach`.
+- `src/components/ui/index.ts` keeps its current export names (Button, ButtonLink, Panel, Chip, ToggleChip, Input, Stepper, Spinner, ProgressBar, cn, icons) restyled to the new language, and adds `Card`, `PillButton`, `IconButton`, `Dropzone`, `Badge`, `Avatar` (initials), `EmptyState`, `SectionLabel`.
+- Until foundation lands, other agents may import these names; type errors from missing modules are expected for a while. Re-check before finishing.
