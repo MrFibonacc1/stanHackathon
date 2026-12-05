@@ -6,7 +6,7 @@
 import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId } from '../api-client';
 import type { GraphIndex } from '../graph';
 import { socialSteps } from '../graph/traverse';
-import { findGrowthPartners, firstName, isCategoryId, MAX_PARTNER_LIMIT, resolveCategory, type GrowthPartner } from '../growth/match';
+import { callName, findGrowthPartners, isCategoryId, MAX_PARTNER_LIMIT, resolveCategory, type GrowthPartner } from '../growth/match';
 import type { Step } from '../graph/types';
 import type { Person, PersonId } from '../types';
 
@@ -120,7 +120,7 @@ export async function selectTeam(index: GraphIndex, viewerId: PersonId, category
 /** One short phrase on how the viewer reaches a teammate. */
 /** Worded from the steps of the engine path returned with the partner, so the text always matches that path. */
 export function reachPhrase(p: GrowthPartner): string {
-  const name = firstName(p.person.name);
+  const name = callName(p.person);
   const steps = p.path.steps;
   if (p.hop === 1) {
     const via = steps[0]?.via;
@@ -129,7 +129,7 @@ export function reachPhrase(p: GrowthPartner): string {
     if (via === 'ig_followed_by') return `${name} (follows you on Instagram)`;
     return `${name} (one step away)`;
   }
-  const mutual = firstName(p.mutual!.name);
+  const mutual = callName(p.mutual!);
   return steps.length === 2 && steps.every((s) => isTwoWay(s.via))
     ? `${name} (${mutual} knows you both)`
     : `${name} (through ${mutual})`;

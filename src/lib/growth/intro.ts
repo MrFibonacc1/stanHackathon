@@ -3,7 +3,7 @@
 import type { CampaignCategoryId, CollabIdea, PersonLite } from '../api-client';
 import { capWords } from '../ai/draft';
 import type { PathResult, PathStep } from '../types';
-import { categoryDef, firstName } from './match';
+import { callName, categoryDef } from './match';
 
 const MAX_WORDS = 150;
 
@@ -26,7 +26,7 @@ function directLine(step: PathStep | undefined): string {
 
 /** "I saw you and Sam are connected on LinkedIn" from the mutual's step to the partner. */
 function mutualLine(step: PathStep | undefined, partner: PersonLite): string {
-  const p = firstName(partner.name);
+  const p = callName(partner);
   if (step?.via === 'li') return `I saw you and ${p} are connected on LinkedIn`;
   if (step?.via === 'ig_mutual') return `I saw you and ${p} follow each other on Instagram`;
   return `I saw you know ${p}`;
@@ -44,7 +44,7 @@ export interface IntroInput {
 }
 
 export function buildGrowthIntro(i: IntroInput): string {
-  const v = firstName(i.viewer.name), p = firstName(i.partner.name);
+  const v = callName(i.viewer), p = callName(i.partner);
   const niche = categoryDef(i.category).label.toLowerCase().replace(' & cooking', '');
   const ideaLine = i.idea ? `One idea: "${i.idea.title}". ${i.idea.hook}` : `I have a few ${niche} video ideas we could make together.`;
   const goal = i.goal?.replace(/[.!?\s]+$/, '');
@@ -63,7 +63,7 @@ export function buildGrowthIntro(i: IntroInput): string {
     ];
     return capWords(lines.join('\n'), MAX_WORDS);
   }
-  const m = firstName(i.mutual.name);
+  const m = callName(i.mutual);
   const viewerRole = i.viewer.headline || roleOf(i.viewer);
   const partnerRole = roleOf(i.partner);
   const lines = [

@@ -9,7 +9,7 @@ import { getViralStore, type ViralStore } from '../viral/store';
 import { GROWTH_PLATFORMS, emptyHistory, generateIdeas, isGrowthPlatform, loadVideoPool, type IdeaContext, type IdeaHistory, type VideoPool } from './ideas';
 import { buildGrowthIntro } from './intro';
 import {
-  DEFAULT_PARTNER_LIMIT, MAX_PARTNER_LIMIT, type GrowthReach, findGrowthPartners, firstName, isCategoryId, knownCategories, personLite, resolveCategory, toMatch,
+  DEFAULT_PARTNER_LIMIT, MAX_PARTNER_LIMIT, type GrowthReach, callName, findGrowthPartners, isCategoryId, knownCategories, personLite, resolveCategory, toMatch,
 } from './match';
 import { listGrowthByOwner, loadGrowth, newGrowthId, saveGrowth, type StoredGrowth } from './store';
 
@@ -108,7 +108,7 @@ async function withIdeas(
 ): Promise<{ match: GrowthMatch; source: 'ai' | 'template'; history: IdeaHistory }> {
   const { category, platforms, goal, timeframeWeeks, followerGoal } = campaign;
   const ctx: IdeaContext = {
-    you: firstName(owner.name), partner: firstName(base.partner.name), category,
+    you: callName({ id: owner.id, name: owner.name }), partner: callName(base.partner), category,
     ...(partnerCategory ? { partnerCategory } : {}),
     sharedNiches: base.sharedNiches, platforms, ...(goal ? { goal } : {}),
     ...(timeframeWeeks ? { timeframeWeeks } : {}), ...(followerGoal ? { followerGoal } : {}),

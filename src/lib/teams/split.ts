@@ -48,6 +48,18 @@ export function teamPayoutUsd(c: Pick<Campaign, 'payoutModel' | 'fixedPerCreator
   return p.kind === 'fixed_per_creator' ? Math.round(p.perCreator * size * 100) / 100 : 0;
 }
 
+/**
+ * USD promised for a campaign: every team formed for it holds its full payout (fixed amount per creator x team
+ * size) from the moment it forms, joined or not, so open spots are never promised twice. 0 when the payout
+ * depends on views. The one number used by the join check, the brand dashboard and the creator board.
+ */
+export function promisedUsd(
+  c: Pick<Campaign, 'id' | 'payoutModel' | 'fixedPerCreator' | 'ratePer1k' | 'reward'>, teams: { campaignId: string; size: number }[],
+): number {
+  const total = teams.filter((t) => t.campaignId === c.id).reduce((n, t) => n + teamPayoutUsd(c, t.size), 0);
+  return Math.round(total * 100) / 100;
+}
+
 /** Even split for the team, plus the plain-words payout note. */
 export function evenSplit(
   campaign: Pick<Campaign, 'payoutModel' | 'fixedPerCreator' | 'ratePer1k' | 'reward'>, people: PersonLite[],

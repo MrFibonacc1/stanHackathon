@@ -25,7 +25,8 @@ import { neutralCredit, type CreditSource } from '../credit';
 import {
   allocatedUsd, decideTeamSize, evenParts, evenSplit, firstTimerTerms, hasCampaignHistory, joinTeam, multiPersonCues, teamView, teamsForCampaign,
 } from '..';
-import { readTeams, teamsFile } from '../store';
+import { oneTeamPerPerson, readTeams, teamsFile, type TeamRecord } from '../store';
+import { promisedUsd } from '../split';
 import { reachPhrase } from '../select';
 import type { GrowthPartner } from '../../growth/match';
 
@@ -166,6 +167,9 @@ describe('selection', () => {
     expect(reachPhrase(p(1, ['ig_mutual']))).toBe('Jo (you follow each other on Instagram)');
     expect(reachPhrase(p(2, ['li', 'ig_mutual']))).toBe('Jo (Mia knows you both)');
     expect(reachPhrase(p(2, ['li', 'ig_followed_by']))).toBe('Jo (through Mia)');
+    // An Instagram-only mutual with no display name: the handle, marked as one, never passed off as a name.
+    const handle = { id: 'ig:itslucianguyen', name: 'itslucianguyen' } as GrowthPartner['person'];
+    expect(reachPhrase({ ...p(2, ['ig_mutual', 'ig_mutual']), mutual: handle } as GrowthPartner)).toBe('Jo (@itslucianguyen knows you both)');
   });
 
   it('leaves spots open rather than adding strangers', async () => {
@@ -288,7 +292,8 @@ describe('joins', () => {
     expect(stored).toHaveLength(1);
     expect(stored[0].joined.map((j) => j.person)).toEqual([LENA]);
     expect((await teamView(c, LENA, { credit: neutralCredit })).teamId).toBe(first.teamId);
-    expect(await allocatedUsd(c.id, c)).toBe(150);
+    // The team of 2 holds its whole payout (2 x $150) from the moment it forms.
+    expect(await allocatedUsd(c.id, c)).toBe(300);
     expect((await teamsForCampaign(c.id, { campaign: c })).map((t) => t.teamId)).toEqual([first.teamId]);
   });
 
@@ -341,6 +346,73 @@ describe('joins', () => {
     const idx = await getStore().getIndex();
     const nonMember = [...idx.people.values()].find((p) => !p.isUploader)!;
     await expect(joinTeam(c, nonMember.id, undefined)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('budget and one team per person (bug bash)', () => {
+  const SEEDS = [MAYA, 'li:priya-nair-design', 'li:omar-haddad', DANIEL, 'li:sofia-rossi-mktg', 'li:mateo-alvarez-ml', LENA, ZOE];
+  // Budget 2400 at $600 per creator, teams of 3: one team holds $1,800, so a second team (+$1,800) cannot form.
+  const brew = (extra: Partial<Campaign> = {}) => campaign({
+    id: 'brew-team', category: 'food', teamSize: 3, payoutModel: 'fixed_per_creator', fixedPerCreator: 600, budget: 2400, ...extra,
+  });
+
+  it('counts each team\'s full promise and refuses a team that would go over the budget (409)', async () => {
+    const c = brew();
+    const first = await joinTeam(c, 'li:sofia-rossi-mktg', undefined);
+    expect(await allocatedUsd(c.id, c)).toBe(1800);
+    expect(promisedUsd(c, readTeams())).toBe(1800);
+    const outsider = SEEDS.find((id) => !first.members.some((m) => m.id === id))!;
+    const view = await teamView(c, outsider, { credit: neutralCredit });
+    expect(view.reason).toMatch(/budget is fully promised/);
+    await expect(joinTeam(c, outsider, undefined)).rejects.toMatchObject({ status: 409 });
+    expect(readTeams()).toHaveLength(1);
+    // Someone picked for the existing team can still take their spot: it was already promised.
+    const picked = first.members.find((m) => m.id !== 'li:sofia-rossi-mktg' && checkSeed(m.id));
+    if (picked) expect((await joinTeam(c, picked.id, undefined)).teamId).toBe(first.teamId);
+    expect(await allocatedUsd(c.id, c)).toBe(1800);
+  });
+
+  it('never suggests someone already on another team for the campaign, joined or pending', async () => {
+    const c = brew({ budget: 100_000 });
+    const first = await joinTeam(c, 'li:sofia-rossi-mktg', undefined);
+    const taken = new Set(first.members.map((m) => m.id));
+    for (const viewer of SEEDS.filter((id) => !taken.has(id))) {
+      const view = await teamView(c, viewer, { credit: neutralCredit });
+      if (view.teamId) continue; // an open spot on an existing team
+      expect(view.members.slice(1).filter((m) => taken.has(m.id))).toEqual([]);
+    }
+    const outsider = SEEDS.find((id) => !taken.has(id))!;
+    await joinTeam(c, outsider, undefined);
+    const rosters = readTeams().filter((t) => t.campaignId === c.id).flatMap((t) => t.roster);
+    expect(new Set(rosters).size).toBe(rosters.length);
+  });
+
+  it('lets only one of two simultaneous joins promise the last of the budget', async () => {
+    const c = brew();
+    const [a, b] = SEEDS.filter((id) => id !== MAYA).slice(0, 2);
+    // Both plans are made before either write; the lock re-checks the budget for the second.
+    const results = await Promise.allSettled([joinTeam(c, a, undefined), joinTeam(c, b, undefined)]);
+    const ok = results.filter((r) => r.status === 'fulfilled');
+    const refused = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    expect(ok.length).toBeGreaterThanOrEqual(1);
+    for (const r of refused) expect(r.reason).toMatchObject({ status: 409 });
+    expect(promisedUsd(c, readTeams())).toBeLessThanOrEqual(2400);
+    const rosters = readTeams().flatMap((t) => t.roster);
+    expect(new Set(rosters).size).toBe(rosters.length);
+  });
+
+  it('cleans legacy records with a person pending on two teams for one campaign', () => {
+    const t = (id: string, createdAt: string, roster: string[], joined: string[]): TeamRecord => ({
+      id, campaignId: 'c', size: 3, roster, joined: joined.map((person) => ({ person, at: createdAt })), createdAt,
+    });
+    const out = oneTeamPerPerson([
+      t('team-b', '2026-12-05T12:48:00.000Z', ['li:lena', 'li:priya'], ['li:lena']),
+      t('team-a', '2026-12-05T12:47:00.000Z', ['li:sofia', 'li:priya', 'li:maya'], ['li:sofia', 'li:maya']),
+      t('team-c', '2026-12-05T12:49:00.000Z', ['li:omar', 'li:lena'], ['li:omar']),
+    ]);
+    expect(out.find((x) => x.id === 'team-a')!.roster).toEqual(['li:sofia', 'li:priya', 'li:maya']);
+    expect(out.find((x) => x.id === 'team-b')!.roster).toEqual(['li:lena']);
+    expect(out.find((x) => x.id === 'team-c')!.roster).toEqual(['li:omar']);
   });
 });
 

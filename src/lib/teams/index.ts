@@ -8,7 +8,7 @@ import { loadCredit } from '../credit';
 import { seedOutcomes } from '../credit/seed';
 import type { GraphIndex } from '../graph';
 import { resolveId } from '../graph/traverse';
-import { firstName, categoryDef } from '../growth/match';
+import { callName, categoryDef } from '../growth/match';
 import { viralNicheFor } from '../growth/ideas';
 import { StoreError, checkMember, getStore } from '../store';
 import type { Person, PersonId } from '../types';
@@ -17,11 +17,11 @@ import { getViralStore } from '../viral/store';
 import { creditSource, safeBoost, safeScores, type CreditSource } from './credit';
 import { campaignCategory, pairCompat, reachPhrase, selectTeam, teamCandidates } from './select';
 import { decideTeamSize, type TeamSizeDecision } from './size';
-import { effectivePayout, evenSplit, firstTimerTerms } from './split';
-import { MAX_TEAMS, newTeamId, readTeams, writeTeams, type TeamRecord } from './store';
+import { evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
+import { MAX_TEAMS, newTeamId, readTeams, withTeamsLock, writeTeams, type TeamRecord } from './store';
 
 export { decideTeamSize, multiPersonCues } from './size';
-export { evenParts, evenSplit, firstTimerTerms, teamPayoutUsd } from './split';
+export { evenParts, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
 export type { TeamRecord } from './store';
 
 export class TeamError extends StoreError {
@@ -113,7 +113,8 @@ function viewerOf(index: GraphIndex, raw: unknown): Person {
 }
 
 function nameOf(index: GraphIndex, id: PersonId): string {
-  return firstName(index.people.get(id)?.name ?? id);
+  const p = index.people.get(id);
+  return p ? callName(p) : id;
 }
 
 function sizeFor(campaign: Campaign, category: CampaignCategoryId, trending: Pick<ViralVideo, 'title' | 'sample'>[]): TeamSizeDecision {
@@ -146,7 +147,8 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   }
 
   const category = campaignCategory(index, vid, campaign);
-  const committed = new Set(mine.flatMap((t) => t.joined.map((j) => j.person)));
+  // Everyone already on a team for this campaign (joined or picked and pending): never suggested for a second one.
+  const committed = new Set(mine.flatMap((t) => t.roster));
 
   // An open spot on a team formed by someone the viewer knows or reaches through one friend (warm by construction).
   const reach = new Map(teamCandidates(index, vid, category).map((p) => [p.person.id, p]));
@@ -166,7 +168,8 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
 
   const decision = sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? await trendingFor(category) : []));
   if (decision.size === 1) {
-    return { kind: 'new', size: 1, trendReason: decision.trendReason, members: [vid], reason: 'Solo campaign: you make this one on your own.' };
+    const reason = `Solo campaign: you make this one on your own.${overBudget(campaign, teams, 1) ? ` ${BUDGET_FULL}` : ''}`;
+    return { kind: 'new', size: 1, trendReason: decision.trendReason, members: [vid], reason };
   }
   const sel = await selectTeam(index, vid, category, {
     slots: decision.size - 1,
@@ -191,6 +194,7 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   const open = decision.size - 1 - ids.length;
   if (open > 0) parts.push(`${open} ${open === 1 ? 'spot is' : 'spots are'} still open: no one else who fits is someone you know or reach through one friend.`);
   if (sel.belowMinCredit > 0) parts.push(`${sel.belowMinCredit} ${sel.belowMinCredit === 1 ? 'person was' : 'people were'} left out by the campaign's minimum credit score of ${campaign.minCreditScore}.`);
+  if (overBudget(campaign, teams, decision.size)) parts.push(BUDGET_FULL);
   return { kind: 'new', size: decision.size, trendReason: decision.trendReason, members: [vid, ...ids], reason: parts.join(' ') };
 }
 
@@ -226,15 +230,12 @@ export async function teamView(campaign: Campaign, viewerRaw: unknown, deps: Tea
 
 // ---------------------------------------------------------------- join
 
-/** USD promised for one more joined creator (0 when the payout depends on views). */
-function perCreatorUsd(campaign: Campaign): number {
-  const p = effectivePayout(campaign);
-  return p.kind === 'fixed_per_creator' ? p.perCreator : 0;
-}
+const BUDGET_FULL = 'This campaign\'s budget is fully promised to other teams, so a new team cannot form right now.';
 
-function allocatedFrom(campaign: Campaign, teams: TeamRecord[]): number {
-  const joined = teams.filter((t) => t.campaignId === campaign.id).reduce((n, t) => n + t.joined.length, 0);
-  return Math.round(joined * perCreatorUsd(campaign) * 100) / 100;
+/** True when forming one more team of `size` would promise more than the campaign's budget. */
+function overBudget(campaign: Campaign, teams: TeamRecord[], size: number): boolean {
+  const extra = teamPayoutUsd(campaign, size);
+  return typeof campaign.budget === 'number' && extra > 0 && promisedUsd(campaign, teams) + extra > campaign.budget + 1e-9;
 }
 
 /**
@@ -261,38 +262,40 @@ export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: un
   }
 
   const p = deps.teamId ? null : await plan(campaign, viewer, index, credit, deps, before);
-
-  // Re-read and re-check synchronously from here on, so nothing else in this process changes the file in between.
-  const teams = readTeams();
-  if (teams.some((t) => t.campaignId === campaign.id && t.joined.some((j) => j.person === vid))) {
-    return teamView(campaign, vid, { ...deps, index, credit });
-  }
-  const per = perCreatorUsd(campaign);
-  if (typeof campaign.budget === 'number' && per > 0 && allocatedFrom(campaign, teams) + per > campaign.budget + 1e-9) {
-    throw new TeamError('This campaign\'s budget is fully promised to other creators.', 409);
-  }
   const now = (deps.now ?? new Date()).toISOString();
-  const wantedId = deps.teamId ?? (p && p.kind !== 'new' ? p.record!.id : undefined);
-  if (wantedId) {
-    const t = teams.find((x) => x.id === wantedId && x.campaignId === campaign.id);
-    if (!t) throw new TeamError('That team does not exist for this campaign.', 404);
-    const inRoster = t.roster.includes(vid);
-    if (t.joined.length >= t.size || (!inRoster && t.roster.length >= t.size)) throw new TeamError('That team is already full.', 409);
-    if (!inRoster) t.roster.push(vid);
-    t.joined.push({ person: vid, at: now });
-  } else {
-    if (teams.length >= MAX_TEAMS) throw new TeamError('Too many teams for now. Try again later.', 429);
-    teams.push({
-      id: newTeamId(), campaignId: campaign.id, size: p!.size, roster: p!.members, joined: [{ person: vid, at: now }], createdAt: now,
-      ...(p!.trendReason ? { trendReason: p!.trendReason } : {}),
-    });
-  }
-  // Once someone commits to a team, they are no longer a pending pick on any other team for this campaign.
-  for (const t of teams) {
-    if (t.campaignId !== campaign.id || t.joined.some((j) => j.person === vid)) continue;
-    t.roster = t.roster.filter((id) => id !== vid);
-  }
-  writeTeams(teams.filter((t) => t.roster.length > 0));
+
+  // Re-read, re-check and write under the teams lock, so two simultaneous joins can never both pass the checks.
+  await withTeamsLock(() => {
+    const teams = readTeams();
+    const mine = teams.filter((t) => t.campaignId === campaign.id);
+    if (mine.some((t) => t.joined.some((j) => j.person === vid))) return;
+    const wantedId = deps.teamId ?? (p && p.kind !== 'new' ? p.record!.id : undefined);
+    if (wantedId) {
+      // An existing team already holds its whole payout, so filling a spot on it promises nothing new.
+      const t = mine.find((x) => x.id === wantedId);
+      if (!t) throw new TeamError('That team does not exist for this campaign.', 404);
+      const inRoster = t.roster.includes(vid);
+      if (t.joined.length >= t.size || (!inRoster && t.roster.length >= t.size)) throw new TeamError('That team is already full.', 409);
+      if (!inRoster) t.roster.push(vid);
+      t.joined.push({ person: vid, at: now });
+    } else {
+      if (overBudget(campaign, teams, p!.size)) throw new TeamError('This campaign\'s budget is fully promised to other creators.', 409);
+      if (teams.length >= MAX_TEAMS) throw new TeamError('Too many teams for now. Try again later.', 429);
+      // Suggested teammates who were put on another team for this campaign since the plan was made stay off this one.
+      const taken = new Set(mine.flatMap((t) => t.roster));
+      teams.push({
+        id: newTeamId(), campaignId: campaign.id, size: p!.size, roster: p!.members.filter((id) => id === vid || !taken.has(id)),
+        joined: [{ person: vid, at: now }], createdAt: now,
+        ...(p!.trendReason ? { trendReason: p!.trendReason } : {}),
+      });
+    }
+    // Once someone commits to a team, they are no longer a pending pick on any other team for this campaign.
+    for (const t of mine) {
+      if (t.joined.some((j) => j.person === vid)) continue;
+      t.roster = t.roster.filter((id) => id !== vid);
+    }
+    writeTeams(teams.filter((t) => t.roster.length > 0));
+  });
   return teamView(campaign, vid, { ...deps, index, credit });
 }
 
@@ -317,10 +320,14 @@ export async function teamsForCampaign(campaignId: string, deps: TeamDeps & { ca
   return out;
 }
 
-/** USD promised to creators who joined (fixed payouts only; per-1,000-views payouts depend on views, so 0). Bonuses are platform-funded and not included. */
+/**
+ * USD promised to the teams formed for a campaign: each team holds its full payout (fixed amount per creator x
+ * team size), the same number the join check uses. Per-1,000-views payouts depend on views, so 0. Bonuses are
+ * platform-funded and not included.
+ */
 export async function allocatedUsd(campaignId: string, campaign?: Campaign): Promise<number> {
   const c = campaign ?? (await getCampaign(campaignId));
-  return c ? allocatedFrom(c, readTeams()) : 0;
+  return c ? promisedUsd(c, readTeams()) : 0;
 }
 
 /** How many creators joined teams for a campaign. */

@@ -7,7 +7,7 @@ import {
   CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignPlatform, type CampaignStatus, type NewCampaign, type PayoutModel,
 } from '../api-client';
 import { isFieldId } from '../taxonomy';
-import { effectivePayout } from '../teams/split';
+import { promisedUsd } from '../teams/split';
 import { readTeams, type TeamRecord } from '../teams/store';
 import type { FieldId } from '../types';
 
@@ -308,7 +308,8 @@ function writeAtomic(file: string, contents: string) {
 /**
  * Adds live team joins (data/teams.json) to the stored counters, so the creator board shows the same numbers as
  * the brand dashboard: `creatorsJoined` counts every creator who joined a team, and `spent` (promised, not paid)
- * adds what fixed-payout joins promised, never above the budget. Per-1,000-views joins promise nothing up front.
+ * adds what the teams formed for it promised (promisedUsd: each team's full payout), never above the budget.
+ * Per-1,000-views teams promise nothing up front.
  */
 function withLiveTeams(campaigns: Campaign[]): Campaign[] {
   let teams: TeamRecord[] = [];
@@ -319,8 +320,7 @@ function withLiveTeams(campaigns: Campaign[]): Campaign[] {
   return campaigns.map((c) => {
     const n = joined.get(c.id) ?? 0;
     if (!n) return c;
-    const payout = effectivePayout(c);
-    const promised = payout.kind === 'fixed_per_creator' ? n * payout.perCreator : 0;
+    const promised = promisedUsd(c, teams);
     const spent = Math.round(Math.min((c.spent ?? 0) + promised, c.budget ?? Infinity) * 100) / 100;
     return { ...c, creatorsJoined: (c.creatorsJoined ?? 0) + n, ...(promised > 0 || c.spent !== undefined ? { spent } : {}) };
   });

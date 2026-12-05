@@ -5,6 +5,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAMPAIGN_CATEGORIES, type CampaignCategoryId, type ViralVideo } from '../../api-client';
 import { listCampaigns } from '../../campaigns/store';
+import { writeTeams } from '../../teams/store';
 
 vi.mock('../../ai', () => ({ aiEnabled: vi.fn(() => false), generateText: vi.fn(async () => null) }));
 import { generateText } from '../../ai';
@@ -307,6 +308,33 @@ describe('brand campaigns and dashboard', () => {
 
     const [s] = await campaignSummaries(a.advertiserId, { ...noTeams, allocated: async () => 500, joined: () => 2 });
     expect(s).toMatchObject({ committedUsd: 2000, allocatedUsd: 500, remainingUsd: 1500, creatorsJoined: 2, teams: [] });
+  });
+
+  it('keeps the category (not just the shared creator_media niche) through storage and the board', async () => {
+    const a = await createAdvertiser({ name: 'Brineleaf' });
+    const adv = getAdvertiser(a.advertiserId)!;
+    const now = new Date('2026-12-05T00:00:00Z');
+    const food = (await createAdvertiserCampaign(adv, body, now)).campaign;
+    const beauty = (await createAdvertiserCampaign(adv, { ...body, category: 'beauty' }, now)).campaign;
+    expect(food).toMatchObject({ category: 'food', niche: 'creator_media' });
+    expect(beauty).toMatchObject({ category: 'beauty', niche: 'creator_media' });
+    const board = await listCampaigns();
+    expect(board.find((c) => c.id === food.id)?.category).toBe('food');
+    expect(board.find((c) => c.id === beauty.id)?.category).toBe('beauty');
+  });
+
+  it('shows the same promised amount on the dashboard and the board: each team holds its full payout', async () => {
+    const a = await createAdvertiser({ name: 'Brineleaf' });
+    const adv = getAdvertiser(a.advertiserId)!;
+    const { campaign } = await createAdvertiserCampaign(adv, { ...body, teamSize: 3 }, new Date('2026-12-05T00:00:00Z'));
+    const at = '2026-12-05T01:00:00.000Z';
+    writeTeams([
+      { id: 'team-a', campaignId: campaign.id, size: 3, roster: ['li:a', 'li:b', 'li:c'], joined: [{ person: 'li:a', at }, { person: 'li:b', at }, { person: 'li:c', at }], createdAt: at },
+      { id: 'team-b', campaignId: campaign.id, size: 3, roster: ['li:d', 'li:e'], joined: [{ person: 'li:d', at }], createdAt: at },
+    ]);
+    const [s] = await campaignSummaries(a.advertiserId);
+    expect(s).toMatchObject({ committedUsd: 2000, allocatedUsd: 1500, remainingUsd: 500, creatorsJoined: 4 });
+    expect((await listCampaigns()).find((c) => c.id === campaign.id)).toMatchObject({ spent: 1500, creatorsJoined: 4 });
   });
 
   it('validates the brand campaign fields', async () => {

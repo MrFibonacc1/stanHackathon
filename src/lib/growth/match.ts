@@ -83,6 +83,22 @@ const FIELD_CATEGORY: Record<FieldId, CampaignCategoryId> = {
 const lite = (p: Person): PersonLite => ({ id: p.id, name: p.name, company: p.company, position: p.position, isUploader: p.isUploader });
 export const firstName = (name: string) => (/\s/.test(name.trim()) ? name.trim().split(/\s+/)[0] : name.trim());
 
+/**
+ * True when all Weft knows about someone is their Instagram handle: an Instagram-only person, whose `name`
+ * is the username (no display name in any upload).
+ */
+export function isHandleOnly(p: Pick<Person, 'id' | 'name'>): boolean {
+  return p.id.startsWith('ig:') && p.name.trim().toLowerCase() === p.id.slice(3);
+}
+
+/**
+ * How to call someone in a sentence: their first name when a display name is known, else "@handle" so the
+ * text reads as an Instagram handle rather than a name.
+ */
+export function callName(p: Pick<Person, 'id' | 'name'>): string {
+  return isHandleOnly(p) ? `@${p.name.trim()}` : firstName(p.name);
+}
+
 function categoryOfInterest(label: string): CampaignCategoryId | null {
   const l = ` ${label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
   for (const c of CAMPAIGN_CATEGORIES) {
@@ -240,9 +256,12 @@ function reachable(index: GraphIndex, viewerId: PersonId): Map<PersonId, Reach> 
       if (pid === viewerId || direct.has(pid) || dist.get(pid) !== 2) continue;
       const strength = first.strength * second.strength;
       const prev = out.get(pid);
-      const better = !prev || strength > prev.strength ||
+      // A mutual friend with a display name is preferred over one known only by an Instagram handle, so reasons
+      // and intros name a person whenever one links the two; the handle is used only when no one else does.
+      const named = !isHandleOnly(mutual), prevNamed = !!prev?.mutual && !isHandleOnly(prev.mutual);
+      const better = !prev || (named && !prevNamed) || (named === prevNamed && (strength > prev.strength ||
         (strength === prev.strength && prev.mutual && (Number(mutual.isUploader) > Number(prev.mutual.isUploader) ||
-          (mutual.isUploader === prev.mutual.isUploader && mutual.id < prev.mutual.id)));
+          (mutual.isUploader === prev.mutual.isUploader && mutual.id < prev.mutual.id)))));
       if (better) out.set(pid, { hop: 2, steps: [first, second], mutual, strength });
     }
   }
@@ -336,12 +355,12 @@ function sharedReason(hits: SharedHit[]): string | null {
 function reachReason(s: Scored): string {
   const [first, second] = s.reach.steps;
   if (s.reach.hop === 1) return `You already know each other: ${tiePhrase(first.via, first.since)}`;
-  const m = firstName(s.reach.mutual!.name);
-  return `${m} knows you both (you are ${tiePhrase(first.via, first.since)}; ${m} and ${firstName(s.person.name)} are ${tiePhrase(second.via, second.since)})`;
+  const m = callName(s.reach.mutual!);
+  return `${m} knows you both (you are ${tiePhrase(first.via, first.since)}; ${m} and ${callName(s.person)} are ${tiePhrase(second.via, second.since)})`;
 }
 
 function audienceText(s: Scored, shared: boolean): string {
-  const p = firstName(s.person.name);
+  const p = callName(s.person);
   const niche = shared ? 'same niche, so both audiences already care about it' : 'different but related niches, so each of you reaches people the other has not';
   const a = s.audience;
   if (!a.known) return `${p}'s audience size is not in the uploads yet; ${niche}`;

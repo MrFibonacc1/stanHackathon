@@ -131,8 +131,25 @@ export function canonicalSubject(raw: string): string {
 }
 const VALID_SUBJECT = /^(li|ig|adv):\S{1,300}$/;
 
-interface Snapshot { outcomes: OutcomeRecord[]; ratings: RatingRecord[]; network: Map<string, NetworkCounts & { first?: string }> }
-function snapshot(): Snapshot { return { ...allRecords(), network: networkCounts() }; }
+type Accepted = NonNullable<Parameters<typeof creditScore>[0]['accepted']>;
+interface Snapshot {
+  outcomes: OutcomeRecord[]; ratings: RatingRecord[]; network: Map<string, NetworkCounts & { first?: string }>;
+  /** Team joins per person: accepted campaigns (reliability), the same joins teams' hasCampaignHistory counts. */
+  joins: Map<string, Accepted>;
+}
+function teamJoins(): Map<string, Accepted> {
+  const out = new Map<string, Accepted>();
+  let teams: ReturnType<typeof readTeams> = [];
+  try { teams = readTeams(); } catch { return out; }
+  for (const t of teams) {
+    for (const j of t.joined) {
+      const list = out.get(j.person) ?? out.set(j.person, []).get(j.person)!;
+      if (!list.some((a) => a.campaignId === t.campaignId)) list.push({ campaignId: t.campaignId, at: j.at });
+    }
+  }
+  return out;
+}
+function snapshot(): Snapshot { return { ...allRecords(), network: networkCounts(), joins: teamJoins() }; }
 
 function scoreFrom(snap: Snapshot, subject: string, now: number): CreditScore {
   const kind = isAdvertiserId(subject) ? 'advertiser' : 'creator';
@@ -146,6 +163,7 @@ function scoreFrom(snap: Snapshot, subject: string, now: number): CreditScore {
   return creditScore({
     subject, kind, outcomes: snap.outcomes, ratings: snap.ratings,
     ...(kind === 'creator' && net ? { network: { joined: net.joined, intros: net.intros } } : {}),
+    ...(kind === 'creator' && snap.joins.has(subject) ? { accepted: snap.joins.get(subject)! } : {}),
     ...(since ? { since } : {}),
   }, now);
 }

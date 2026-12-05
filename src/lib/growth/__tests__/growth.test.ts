@@ -20,7 +20,7 @@ import { NICHES } from '../../viral/niches';
 import { createGrowthCampaign, validateGrowthRequest } from '..';
 import { cadenceLine, emptyHistory, generateIdeas, loadVideoPool, parseAiIdeas, templateIdeas, type IdeaContext, type VideoPool } from '../ideas';
 import { buildGrowthIntro } from '../intro';
-import { audienceFit, findGrowthPartners, resolveCategory } from '../match';
+import { audienceFit, callName, findGrowthPartners, resolveCategory } from '../match';
 
 const followers = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}_f${i}`);
 
@@ -378,5 +378,40 @@ describe('idea framing', () => {
         expect(text).not.toMatch(/gets (pets|food|gaming|music) from Gus/);
       }
     }
+  });
+});
+
+describe('names in reasons', () => {
+  /** Vera and Pat both follow (and are followed by) hal.ig, an Instagram-only account with no display name. */
+  const handleWeb = (withNamedMutual: boolean) => buildIndex([
+    upload({
+      name: 'Vera Viewer', li: 'vera', ig: 'vera.v',
+      conns: withNamedMutual ? [{ slug: 'mia', name: 'Mia Mutual', company: 'Northwind', position: 'Product Manager', on: '2026-06-01' }] : [],
+      followers: ['hal.ig'], following: ['hal.ig'], igSignals: { 'hal.ig': { dmSent: 30, dmReceived: 30, lastDmAt: '2026-11-20' } },
+    }),
+    upload({
+      name: 'Pat Partner', li: 'pat', ig: 'pat.p', positions: [{ company: 'Pat Co', title: 'Content Creator' }],
+      conns: withNamedMutual ? [{ slug: 'mia', name: 'Mia Mutual', on: '2026-03-01' }] : [],
+      followers: ['hal.ig'], following: ['hal.ig'], igSignals: { 'hal.ig': { dmSent: 30, dmReceived: 30, lastDmAt: '2026-11-20' } },
+    }),
+  ], 1, NOW, { creatorNiches: new Map([['li:vera', ['comedy']], ['li:pat', ['comedy']]]) });
+
+  it('names a mutual friend with a display name over one known only by a handle', () => {
+    const pat = findGrowthPartners(handleWeb(true), 'li:vera', 'comedy', 12).find((p) => p.person.id === 'li:pat')!;
+    expect(pat.hop).toBe(2);
+    expect(pat.mutual?.id).toBe('li:mia');
+    expect(pat.reasons.join(' ')).toContain('Mia knows you both');
+    expect(pat.reasons.join(' ')).not.toContain('hal.ig');
+    const intro = buildGrowthIntro({ viewer: { id: 'li:vera', name: 'Vera Viewer', isUploader: true }, partner: pat.person, mutual: pat.mutual, path: pat.path, category: 'comedy' });
+    expect(intro.startsWith('Hi Mia,')).toBe(true);
+  });
+
+  it('falls back to the @handle only when no display name exists', () => {
+    const pat = findGrowthPartners(handleWeb(false), 'li:vera', 'comedy', 12).find((p) => p.person.id === 'li:pat')!;
+    expect(pat.mutual?.id).toBe('ig:hal.ig');
+    expect(pat.reasons.join(' ')).toContain('@hal.ig knows you both');
+    expect(callName({ id: 'ig:hal.ig', name: 'hal.ig' })).toBe('@hal.ig');
+    expect(callName({ id: 'ig:hal.ig', name: 'Hal Lee' })).toBe('Hal');
+    expect(callName({ id: 'li:pat', name: 'Pat Partner' })).toBe('Pat');
   });
 });

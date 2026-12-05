@@ -57,6 +57,11 @@ export interface ScoreInput {
   outcomes: OutcomeRecord[];    // every outcome (filtered by subject here)
   ratings: RatingRecord[];      // every rating (filtered by subject here)
   network?: NetworkCounts;
+  /**
+   * Campaigns the subject accepted by joining a team (creators). Each counts as an accepted campaign for
+   * reliability, like teams' hasCampaignHistory; one without an outcome yet is in progress and moves nothing.
+   */
+  accepted?: { campaignId: string; at: string }[];
   /** Earliest known activity (ISO), for tenure. */
   since?: string;
 }
@@ -173,7 +178,10 @@ function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor
     factors.push({ key: 'performance', label: 'Performance', effect: 0, detail: 'No delivered stats yet.' });
   }
 
-  // Reliability: delivered, and on time.
+  // Reliability: delivered, and on time, out of every accepted campaign (an outcome, or a team join still in progress).
+  const withOutcome = new Set(mine.map((o) => o.campaignId));
+  const inProgress = new Set((input.accepted ?? []).map((a) => a.campaignId).filter((id) => !withOutcome.has(id))).size;
+  const progressNote = inProgress ? `; ${inProgress} in progress` : '';
   if (mine.length) {
     const r = CREDIT.reliability;
     let sw = 0, sws = 0;
@@ -187,7 +195,12 @@ function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor
     factors.push({
       key: 'reliability', label: 'Reliability',
       effect: round(clamp((m - r.prior) * r.scale, r.min, r.max)),
-      detail: `Delivered ${completed.length} of ${plural(mine.length, 'accepted campaign')}, ${onTime} on time.`,
+      detail: `Delivered ${completed.length} of ${plural(mine.length + inProgress, 'accepted campaign')}, ${onTime} on time${progressNote}.`,
+    });
+  } else if (inProgress) {
+    factors.push({
+      key: 'reliability', label: 'Reliability', effect: 0,
+      detail: `Delivered 0 of ${plural(inProgress, 'accepted campaign')}; ${inProgress} in progress. This counts once the brand records how it went.`,
     });
   } else {
     factors.push({ key: 'reliability', label: 'Reliability', effect: 0, detail: 'No accepted campaigns yet.' });
@@ -240,6 +253,7 @@ export function computeScore(input: ScoreInput, now: number): { score: number; b
     ...input,
     outcomes: input.outcomes.filter((o) => upTo(o.recordedAt)),
     ratings: input.ratings.filter((r) => upTo(r.createdAt)),
+    ...(input.accepted ? { accepted: input.accepted.filter((a) => upTo(a.at)) } : {}),
   };
   const { factors, hasHistory } = input.kind === 'advertiser' ? advertiserFactors(scoped, now) : creatorFactors(scoped, now);
   const score = clamp(CREDIT.neutral + factors.reduce((t, f) => t + f.effect, 0), CREDIT.min, CREDIT.max);

@@ -85,6 +85,20 @@ describe('scoring rules', () => {
     expect(flake.band).toBe('Building');
   });
 
+  it('counts team joins as accepted campaigns: in progress moves nothing, outcomes are not double counted', () => {
+    const none = score();
+    expect(none.factors.find((f) => f.key === 'reliability')!.detail).toBe('No accepted campaigns yet.');
+    const joined = score({ accepted: [{ campaignId: 'j1', at: ago(2) }] });
+    expect(joined.score).toBe(600);
+    expect(joined.factors.find((f) => f.key === 'reliability')!.detail).toMatch(/^Delivered 0 of 1 accepted campaign; 1 in progress/);
+    const o = outcome({ campaignId: 'j1' });
+    const both = score({ outcomes: [o], accepted: [{ campaignId: 'j1', at: ago(20) }, { campaignId: 'j2', at: ago(1) }] });
+    expect(both.factors.find((f) => f.key === 'reliability')!.detail).toBe('Delivered 1 of 2 accepted campaigns, 1 on time; 1 in progress.');
+    expect(effect(both, 'reliability')).toBe(effect(score({ outcomes: [o] }), 'reliability'));
+    // A join after `now` is ignored.
+    expect(score({ accepted: [{ campaignId: 'later', at: new Date(NOW + DAY).toISOString() }] }).factors.find((f) => f.key === 'reliability')!.detail).toBe('No accepted campaigns yet.');
+  });
+
   it('caps how far any single rating, or any single rater, can move the score', () => {
     const one = score({ ratings: [rating({ stars: 1 })] });
     expect(Math.abs(one.score - 600)).toBeLessThanOrEqual(25);
@@ -234,6 +248,14 @@ describe('complete and rate', () => {
     expect((await getScore(brand.advertiserId)).body).toMatchObject({ score: 600, band: 'New', kind: 'advertiser' });
     const res = await creditRoute(new NextRequest('http://x/api/credit'));
     expect(res.status).toBe(400);
+  });
+
+  it('counts a team join as an accepted campaign for reliability (in progress until an outcome)', async () => {
+    const s = (await getScore(member.id)).body;
+    const rel = s.factors.find((f) => f.key === 'reliability')!;
+    expect(rel.effect).toBe(0);
+    expect(rel.detail).toBe('Delivered 0 of 1 accepted campaign; 1 in progress. This counts once the brand records how it went.');
+    expect(rel.detail).not.toMatch(/No accepted campaigns/);
   });
 
   it('lets only the campaign brand record outcomes, with its token, for creators who joined', async () => {

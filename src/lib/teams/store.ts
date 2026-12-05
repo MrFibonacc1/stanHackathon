@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { StoreError } from '../store';
 import type { PersonId } from '../types';
 
 export interface TeamRecord {
@@ -48,6 +49,29 @@ function revive(raw: unknown): TeamRecord | null {
   };
 }
 
+/**
+ * A person is on at most one team per campaign. Joins always stand; a pending (invited) spot is dropped when the
+ * person has joined another team for the campaign or is already pending on an earlier-formed one. Teams left
+ * with nobody on them are dropped.
+ */
+export function oneTeamPerPerson(teams: TeamRecord[]): TeamRecord[] {
+  const claimed = new Map<string, Set<PersonId>>();
+  const claim = (campaignId: string) => claimed.get(campaignId) ?? claimed.set(campaignId, new Set()).get(campaignId)!;
+  for (const t of teams) for (const j of t.joined) claim(t.campaignId).add(j.person);
+  const order = [...teams].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const keep = new Map<TeamRecord, PersonId[]>();
+  for (const t of order) {
+    const taken = claim(t.campaignId);
+    const joined = new Set(t.joined.map((j) => j.person));
+    const roster = t.roster.filter((id) => joined.has(id) || !taken.has(id));
+    for (const id of roster) taken.add(id);
+    keep.set(t, roster);
+  }
+  return teams
+    .map((t) => (keep.get(t)!.length === t.roster.length ? t : { ...t, roster: keep.get(t)! }))
+    .filter((t) => t.roster.length > 0);
+}
+
 export function readTeams(): TeamRecord[] {
   let raw: unknown;
   try { raw = JSON.parse(fs.readFileSync(teamsFile(), 'utf8')); } catch (err) {
@@ -55,7 +79,7 @@ export function readTeams(): TeamRecord[] {
     return [];
   }
   const list = Array.isArray(raw) ? raw : Array.isArray((raw as TeamsFile)?.teams) ? (raw as TeamsFile).teams : [];
-  return list.map(revive).filter((t): t is TeamRecord => !!t);
+  return oneTeamPerPerson(list.map(revive).filter((t): t is TeamRecord => !!t));
 }
 
 export function writeTeams(teams: TeamRecord[]): void {
@@ -68,3 +92,36 @@ export function writeTeams(teams: TeamRecord[]): void {
 }
 
 export const newTeamId = () => `team-${randomBytes(5).toString('hex')}`;
+
+/**
+ * Cross-process guard: an exclusive lock file next to teams.json, so two server processes never interleave a
+ * read-check-write. A lock older than LOCK_STALE_MS was left behind by a crashed process.
+ */
+const LOCK_STALE_MS = 5_000;
+function withFileLock<T>(fn: () => T): T {
+  const lock = `${teamsFile()}.lock`;
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  const deadline = Date.now() + 3_000;
+  for (;;) {
+    try { fs.closeSync(fs.openSync(lock, 'wx')); break; } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      try { if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS) { fs.rmSync(lock, { force: true }); continue; } } catch { continue; }
+      if (Date.now() > deadline) throw new StoreError('The team records are busy. Try again in a moment.', 503);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+  try { return fn(); } finally { fs.rmSync(lock, { force: true }); }
+}
+
+/**
+ * Runs a synchronous read-check-write of teams.json under the teams lock: serialised in this process (promise
+ * chain) and across processes (lock file), so two simultaneous joins cannot both pass a check.
+ */
+const LOCK_KEY = Symbol.for('weft.teams.lock');
+export function withTeamsLock<T>(fn: () => T): Promise<T> {
+  const g = globalThis as unknown as Record<symbol, Promise<unknown> | undefined>;
+  const guarded = () => withFileLock(fn);
+  const run = (g[LOCK_KEY] ?? Promise.resolve()).then(guarded, guarded);
+  g[LOCK_KEY] = run.catch(() => undefined);
+  return run;
+}
