@@ -242,12 +242,19 @@ export function ViralFeedView() {
               {[0, 1, 2, 3, 4, 5].map((i) => <VideoCardSkeleton key={i} />)}
             </ul>
           ) : load.videos.length === 0 ? (
+            query.platform && query.platform !== 'youtube' ? (
+              <EmptyState icon={<Flame size={20} strokeWidth={1.75} />} title={`No ${PLATFORMS[query.platform].label} videos yet`}
+                actions={<Button variant="secondary" size="sm" onClick={() => setParam({ platform: null })}>Show all platforms</Button>}>
+                {PLATFORMS[query.platform].label} videos appear once its data key is added. YouTube is live now.
+              </EmptyState>
+            ) : (
             <EmptyState icon={<Flame size={20} strokeWidth={1.75} />} title={filtered ? 'Nothing matches these filters' : 'No trending videos yet'}
               actions={filtered ? <Button variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}>
               {filtered
                 ? 'Try another platform or niche, or widen the window to 7 days.'
                 : 'Videos appear here once a collector has run. Check the collector status page for what is set up.'}
             </EmptyState>
+            )
           ) : (
             <>
               <ul className={cn('grid grid-cols-1 gap-4 transition-opacity duration-150 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4', stale && 'opacity-50')}>
