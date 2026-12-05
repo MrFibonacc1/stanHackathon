@@ -10,6 +10,7 @@ import { AlertIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/campaigns/Modal";
 import { CopyButton, fieldClass } from "@/components/campaigns/bits";
 import { CreditBadge } from "@/components/credit/CreditBadge";
+import { ArchetypePill } from "@/components/personality/Personality";
 import { AskIntroDialog } from "@/components/intros/AskIntroDialog";
 import { VouchedBy } from "@/components/intros/Vouches";
 
@@ -128,7 +129,10 @@ export function PersonCard({
             </Badge>
           </div>
           {role && <p className="truncate text-[13px] leading-[18px] text-muted">{role}</p>}
-          {p.isUploader && <CreditBadge subject={p.id} viewer={viewerId} className="mt-1.5" />}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+            {p.isUploader && <CreditBadge subject={p.id} viewer={viewerId} />}
+            <ArchetypePill person={p.id} />
+          </div>
         </div>
       </div>
       <div className="mt-3">

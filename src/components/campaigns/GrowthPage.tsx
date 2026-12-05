@@ -224,6 +224,7 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
       {match.path && match.path.people.length > 2 && <div className="mt-3"><PathChain path={match.path} /></div>}
 
       <Reasons items={match.reasons} className="mt-4" />
+      {match.personalityFit?.reason && <p className="mt-2 text-[13px] leading-[18px] text-muted"><span className="font-medium text-text">Personality fit: </span>{match.personalityFit.reason}</p>}
       {(match.sharedNiches.length > 0 || match.audienceFit || seen) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {match.sharedNiches.map((n) => <SoftPill key={n}>{categoryLabel(n)}</SoftPill>)}

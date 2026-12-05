@@ -1,6 +1,7 @@
 'use client';
 
 import { CreditBadge } from '@/components/credit/CreditBadge';
+import { ArchetypePill } from '@/components/personality/Personality';
 import { VouchedBy } from '@/components/intros/Vouches';
 import Link from 'next/link';
 import type { PersonDetail } from '@/lib/api-client';
@@ -67,7 +68,12 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
         <div className="wx-person-id">
           <h2>{name}</h2>
           <p>{person ? roleLine(person) || (person.isUploader ? 'Stan Campaigns member' : 'No role listed') : ' '}</p>
-          {person && (person.isUploader || hops === 1) && <CreditBadge subject={person.id} className="mt-1.5" />}
+          {person && (
+            <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {(person.isUploader || hops === 1) && <CreditBadge subject={person.id} />}
+              <ArchetypePill person={person.id} />
+            </span>
+          )}
         </div>
         {person?.profileUrl && (
           <a className="wx-icon-btn" href={person.profileUrl} target="_blank" rel="noreferrer noopener" aria-label={`Open ${name}'s profile`} title="Open profile">

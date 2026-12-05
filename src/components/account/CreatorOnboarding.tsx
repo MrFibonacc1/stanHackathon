@@ -6,14 +6,14 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiError, CAMPAIGN_CATEGORIES, api, type Account, type OnboardingData } from '@/lib/api-client';
-import { Button, Spinner } from '@/components/ui';
+import { Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import type { UploadFound } from '@/components/upload/UploadFlow';
 import { QuickConnect } from './QuickConnect';
-import { ConnectScene, GoalsScene, PersonalityScene } from './scenes';
+import { ConnectScene, GoalsScene } from './scenes';
 import { readInstagramExport, MAX_POSTS } from '@/components/niche/instagramImport';
 import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle } from './OnboardingShell';
-import { QUESTIONS, STYLES, score, type PersonalityResult, type Style } from './personality';
+import { PersonalityStep, type PersonalitySummary } from './PersonalityStep';
 import { useAccount } from './useAccount';
 import { accountApi } from './useAccount';
 
@@ -44,7 +44,7 @@ type Answers = OnboardingData & {
   nicheSummary?: string;
   nicheSource?: 'detected' | 'picked';
   lookingFor?: string[];
-  personality?: PersonalityResult | null;
+  personality?: PersonalitySummary | null;
 };
 
 export function CreatorOnboarding() {
@@ -53,7 +53,7 @@ export function CreatorOnboarding() {
   const redirect =
     acc.state === 'signed-out' ? '/signup?role=creator'
     : acc.state === 'ready' && acc.account.role && acc.account.role !== 'creator' ? acc.account.next
-    : acc.state === 'ready' && acc.account.onboarded ? '/explore'
+    : acc.state === 'ready' && acc.account.onboarded ? '/home'
     : null;
   useEffect(() => { if (redirect) router.replace(redirect); }, [redirect, router]);
 
@@ -87,7 +87,7 @@ function CreatorFlow({ account, onAccount }: { account: Account; onAccount: (a: 
       if (to === 'done') {
         a = await accountApi.saveOnboarding({ done: true });
         onAccount(a);
-        router.replace('/explore');
+        router.replace('/home');
         return;
       }
       onAccount(a);
@@ -117,7 +117,7 @@ function CreatorFlow({ account, onAccount }: { account: Account; onAccount: (a: 
       {step === 2 && <GoalsStep data={data} patch={patch} onBack={() => setStep(1)} onNext={() => save(3)} saving={saving} error={error} />}
       {step === 3 && (
         <PersonalityStep
-          initial={data.personality ?? null}
+          member={account.member}
           onBack={() => setStep(2)}
           onSkip={() => save('done')}
           onDone={(r) => save('done', { personality: r })}
@@ -353,54 +353,3 @@ function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
     </StepCard>
   );
 }
-
-/* ---------- 4. personality (optional) ---------- */
-
-function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
-  initial: PersonalityResult | null; onBack: () => void; onSkip: () => void; onDone: (r: PersonalityResult) => void; saving: boolean; error: string | null;
-}) {
-  const [answers, setAnswers] = useState<Record<string, Style>>(initial?.answers ?? {});
-  const complete = QUESTIONS.every((q) => answers[q.id]);
-  const result = complete ? score(answers) : null;
-  return (
-    <StepCard art={<PersonalityScene />} tone="rose" width="mid">
-      <StepTitle eyebrow="Step 4 of 4 · optional" title="Your creator personality" sub="Six quick questions. We use it to pair you with people who complement you. Skip it if you like." />
-      <ol className="flex flex-col gap-4">
-        {QUESTIONS.map((q, i) => (
-          <li key={q.id} className="rounded-[22px] bg-surface-2/40 p-5">
-            <p className="text-[15px] font-medium"><span className="mr-2 font-mono text-[12px] text-faint">{String(i + 1).padStart(2, '0')}</span>{q.text}</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={q.text}>
-              {q.options.map((o) => {
-                const on = answers[q.id] === o.style;
-                return (
-                  <button key={o.label} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.id]: o.style }))}
-                    className={cn('rounded-full border-2 px-4 py-2.5 text-left text-[14px] font-medium transition-colors duration-150',
-                      on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {result && (
-        <div className="mt-6 rounded-[22px] bg-[var(--tone-bg)] p-5 text-center text-[#2B2B3A]">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">You are</p>
-          <p className="mt-1 text-[22px] font-semibold tracking-[-0.02em]">{result.name}</p>
-          <p className="mt-1 text-[14px] text-muted">{STYLES[result.style].line} Pairs well with {STYLES[result.pairsWith].name}.</p>
-        </div>
-      )}
-      <StepNav
-        onBack={onBack}
-        onNext={() => result && onDone(result)}
-        nextLabel="Finish"
-        disabled={!result}
-        saving={saving}
-        error={error}
-        extra={<Button variant="ghost" size="lg" onClick={onSkip} disabled={saving}>Skip</Button>}
-      />
-    </StepCard>
-  );
-}
-
