@@ -7,7 +7,31 @@ import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 
-/** Clean frame for sign-in and onboarding: top bar, optional step bar, centred column. */
+/** A blurred, static sketch of the app behind the dialog, so onboarding feels like a layer over the product. */
+function Backdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg">
+      <div className="absolute inset-0 flex scale-[1.03] blur-[6px]">
+        <div className="hidden w-[264px] shrink-0 flex-col gap-3 border-r border-border p-5 md:flex">
+          <div className="h-7 w-32 rounded-md bg-surface-2" />
+          {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-8 rounded-md bg-surface-2/70" style={{ width: `${60 + ((i * 17) % 35)}%` }} />)}
+        </div>
+        <div className="flex-1 p-8 md:p-12">
+          <div className="h-10 w-72 rounded-lg bg-surface-2" />
+          <div className="mt-3 h-4 w-96 max-w-full rounded bg-surface-2/70" />
+          <div className="mt-10 h-48 rounded-[20px] bg-gradient-to-br from-accent/40 via-accent/15 to-transparent" />
+          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="h-40 rounded-[16px] bg-surface-2" />)}
+          </div>
+        </div>
+      </div>
+      <div className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[2px]" />
+      <div className="absolute left-1/2 top-[-20%] h-[60vh] w-[80vw] -translate-x-1/2 rounded-full bg-accent/20 blur-[120px]" />
+    </div>
+  );
+}
+
+/** Sign-in and onboarding: a centred dialog over a blurred sketch of the app. */
 export function OnboardingShell({ children, steps, current, wide = false, aside }: {
   children: ReactNode;
   steps?: string[];
@@ -16,38 +40,49 @@ export function OnboardingShell({ children, steps, current, wide = false, aside 
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-text">
-      <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-3 px-4 md:px-6">
-          <Wordmark href="/" size="sm" />
-          <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
-        </div>
-        {steps && typeof current === 'number' && (
-          <div className="mx-auto max-w-[1120px] px-4 pb-3 md:px-6">
-            <ol className="flex gap-1.5" aria-label="Progress">
-              {steps.map((s, i) => (
-                <li key={s} className="min-w-0 flex-1">
-                  <div className={cn('h-1 rounded-full transition-colors duration-300', i <= current ? 'bg-accent' : 'bg-surface-2')} />
-                  <span className={cn('mt-1.5 hidden truncate text-[12px] sm:block', i === current ? 'font-medium text-text' : 'text-muted')}>
-                    {s}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </header>
-      <main className={cn('mx-auto w-full flex-1 px-4 pb-20 pt-10 md:pt-14', wide ? 'max-w-[880px]' : 'max-w-[560px]')}>{children}</main>
+    <div className="relative isolate flex min-h-dvh flex-col text-text">
+      <Backdrop />
+      <div className="flex min-h-dvh items-start justify-center px-3 py-6 sm:items-center sm:px-6 sm:py-12">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="Get set up"
+          className={cn(
+            'w-full rounded-[28px] border border-border bg-bg/95 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl',
+            wide ? 'max-w-[980px]' : 'max-w-[600px]',
+          )}
+        >
+          <header className="flex items-center gap-3 px-6 pt-6 sm:px-10 sm:pt-8">
+            <Wordmark href="/" size="sm" />
+            <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
+          </header>
+          {steps && typeof current === 'number' && (
+            <div className="px-6 pt-6 sm:px-10">
+              <ol className="flex gap-2" aria-label="Progress">
+                {steps.map((s, i) => (
+                  <li key={s} className="min-w-0 flex-1" aria-current={i === current ? 'step' : undefined}>
+                    <div className={cn('h-1.5 rounded-full transition-colors duration-300', i <= current ? 'bg-accent' : 'bg-surface-2')} />
+                    <span className={cn('mt-2 hidden truncate text-[12px] sm:block', i === current ? 'font-medium text-text' : 'text-faint')}>{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          <div className="px-6 pb-8 pt-10 sm:px-10 sm:pb-10 sm:pt-12">{children}</div>
+        </section>
+      </div>
     </div>
   );
 }
 
 export function StepTitle({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-8">
-      {eyebrow && <p className="mb-2 font-mono text-[12px] uppercase tracking-[0.08em] text-muted">{eyebrow}</p>}
-      <h1 className="text-[30px] font-semibold leading-[36px] tracking-[-0.035em] md:text-[36px] md:leading-[42px]">{title}</h1>
-      {sub && <p className="mt-3 text-[15px] leading-[23px] text-muted">{sub}</p>}
+    <div className="mx-auto mb-10 max-w-[560px] text-center">
+      {eyebrow && (
+        <p className="mb-4 inline-flex h-7 items-center rounded-full bg-surface-2 px-3 text-[12px] font-medium tracking-[0.02em] text-muted">{eyebrow}</p>
+      )}
+      <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.04em] [text-wrap:balance] sm:text-[40px]">{title}</h1>
+      {sub && <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-muted [text-wrap:pretty] sm:text-[17px]">{sub}</p>}
     </div>
   );
 }

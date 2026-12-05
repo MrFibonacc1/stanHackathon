@@ -112,10 +112,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <StepTitle
         title={mode === 'signup' ? 'Create your account' : 'Welcome back'}
         sub={mode === 'signup'
-          ? `Join Weft${role ? ` ${ROLE_COPY[role]}` : ''}. Next you'll tell us a bit about you.`
+          ? `Join Stan Campaigns${role ? ` ${ROLE_COPY[role]}` : ''}. Next you'll tell us a bit about you.`
           : 'Sign in to pick up where you left off.'}
       />
-      <div className="rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-7">
+      <div className="mx-auto max-w-[420px]">
         <Button variant="secondary" size="lg" className="w-full" onClick={google} disabled={busy !== null}>
           <GoogleMark />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}
         </Button>
@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </form>
       </div>
       <p className="mt-5 text-center text-[14px] text-muted">
-        {mode === 'signup' ? 'Already have an account? ' : 'New to Weft? '}
+        {mode === 'signup' ? 'Already have an account? ' : 'New to Stan Campaigns? '}
         <Link href={otherHref} className="font-medium text-text underline-offset-4 hover:underline">
           {mode === 'signup' ? 'Sign in' : 'Create an account'}
         </Link>

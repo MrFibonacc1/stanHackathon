@@ -19,7 +19,7 @@ const PLATFORMS = ['TikTok', 'Instagram', 'YouTube', 'LinkedIn', 'X'];
 const BUDGETS = ['Under $1K', '$1K–$5K', '$5K–$20K', '$20K+'];
 
 /** The prompt a business pastes into Claude (or any AI chat that knows them). */
-export const BUSINESS_PROMPT = `I'm setting up my business on Weft, a platform that matches brands with creators for video campaigns. Using everything you know about my business (and our past chats or files), write a detailed brief with these sections:
+export const BUSINESS_PROMPT = `I'm setting up my business on Stan Campaigns, a platform that matches brands with creators for video campaigns. Using everything you know about my business (and our past chats or files), write a detailed brief with these sections:
 
 1. Business name and website
 2. What we do, in plain words (2–3 sentences)

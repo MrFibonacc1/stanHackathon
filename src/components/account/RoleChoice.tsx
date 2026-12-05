@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Building2, Sparkles } from 'lucide-react';
+import { ArrowRight, Building2, Check, Sparkles } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, type AccountRoleChoice } from '@/lib/api-client';
@@ -73,8 +73,12 @@ export function RoleChoice() {
   const first = acc.account.name?.split(/\s+/)[0];
   return (
     <>
-      <StepTitle eyebrow="Step 1" title={first ? `Welcome, ${first}. Who are you?` : 'Who are you?'} sub="This picks the right setup for you. You can change it until setup is done." />
-      <div role="radiogroup" aria-label="Account type" className="grid gap-3 sm:grid-cols-2">
+      <StepTitle
+        eyebrow="Welcome to Stan Campaigns"
+        title={first ? <>Hi {first}, how will you use it?</> : 'How will you use it?'}
+        sub="Pick one so we can set things up for you. You can change it until setup is done."
+      />
+      <div role="radiogroup" aria-label="Account type" className="mx-auto grid max-w-[820px] gap-4 sm:grid-cols-2">
         {CHOICES.map((c) => {
           const on = picked === c.role;
           return (
@@ -85,26 +89,37 @@ export function RoleChoice() {
               aria-checked={on}
               onClick={() => setPicked(c.role)}
               className={cn(
-                'flex flex-col rounded-lg border bg-surface p-5 text-left shadow-sm transition-[border-color,box-shadow] duration-150',
-                on ? 'border-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_25%,transparent)]' : 'border-border hover:border-border-strong',
+                'group relative flex flex-col rounded-[22px] border p-7 text-left transition-[border-color,box-shadow,background-color,transform] duration-200 sm:p-8',
+                on
+                  ? 'border-accent bg-accent/[0.06] shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_22%,transparent)]'
+                  : 'border-border bg-surface hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md',
               )}
             >
-              <span className={cn('grid size-10 place-items-center rounded-md', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
-                <c.Icon size={20} strokeWidth={1.75} aria-hidden />
+              <span className={cn('absolute right-6 top-6 grid size-6 place-items-center rounded-full border transition-colors',
+                on ? 'border-accent bg-accent text-white' : 'border-border-strong text-transparent')}>
+                <Check size={14} strokeWidth={2.5} aria-hidden />
               </span>
-              <span className="mt-4 text-[18px] font-semibold tracking-[-0.02em]">{c.title}</span>
-              <span className="mt-1 text-[14px] text-muted">{c.body}</span>
-              <ul className="mt-4 flex flex-col gap-1.5 text-[13px] leading-[19px] text-muted">
-                {c.points.map((p) => <li key={p} className="flex gap-2"><span className="mt-[7px] size-1 shrink-0 rounded-full bg-current" />{p}</li>)}
+              <span className={cn('grid size-12 place-items-center rounded-2xl transition-colors', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
+                <c.Icon size={22} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className="mt-6 text-[22px] font-semibold tracking-[-0.03em]">{c.title}</span>
+              <span className="mt-1.5 text-[15px] leading-[1.5] text-muted">{c.body}</span>
+              <ul className="mt-6 flex flex-col gap-3 border-t border-border pt-6 text-[14px] leading-[1.45] text-text/80">
+                {c.points.map((p) => (
+                  <li key={p} className="flex gap-2.5"><Check size={16} strokeWidth={2} className="mt-px shrink-0 text-accent" aria-hidden />{p}</li>
+                ))}
               </ul>
             </button>
           );
         })}
       </div>
-      {error && <div className="mt-4"><ErrorLine>{error}</ErrorLine></div>}
-      <Button size="lg" className="mt-6 w-full" disabled={!picked || busy} onClick={() => picked && choose(picked)}>
-        {busy ? 'Saving…' : 'Continue'}{!busy && <ArrowRight size={17} strokeWidth={1.75} aria-hidden />}
-      </Button>
+      {error && <div className="mx-auto mt-5 max-w-[820px]"><ErrorLine>{error}</ErrorLine></div>}
+      <div className="mt-10 flex justify-center">
+        <Button size="lg" className="h-12 min-w-[240px] rounded-full px-8 text-[16px]" disabled={!picked || busy} onClick={() => picked && choose(picked)}>
+          {busy ? 'Saving…' : picked ? `Continue as ${picked === 'creator' ? 'a creator' : 'a business'}` : 'Choose one to continue'}
+          {!busy && picked && <ArrowRight size={17} strokeWidth={1.75} aria-hidden />}
+        </Button>
+      </div>
     </>
   );
 }
