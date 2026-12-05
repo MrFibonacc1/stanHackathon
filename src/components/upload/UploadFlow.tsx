@@ -70,10 +70,23 @@ function precheck(files: File[], platform: Platform): { ok: File[]; problem: Zon
   return { ok, problem };
 }
 
+/** What the onboarding learns from the files, to fill the profile without asking. */
+export interface UploadFound {
+  headline?: string;
+  location?: string;
+  linkedin?: string;
+  instagram?: string;
+  connections?: number;
+  followers?: number;
+  following?: number;
+  topics?: string[];
+  instagramFiles: File[];
+}
+
 export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
   inviteCode?: string;
   /** Onboarding: called with the new identity instead of going to /explore. */
-  onUploaded?: (identity: { uploaderId: string; deleteToken: string; name: string }) => Promise<void> | void;
+  onUploaded?: (identity: { uploaderId: string; deleteToken: string; name: string }, found: UploadFound) => Promise<void> | void;
   defaultName?: string;
 } = {}) {
   const router = useRouter();
@@ -290,7 +303,21 @@ export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
       const res = await api.upload(payload);
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
       if (onUploaded) {
-        await onUploaded({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
+        const sm = parsed.summary;
+        await onUploaded(
+          { uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name },
+          {
+            headline: sm.guess.headline,
+            location: sm.guess.location,
+            linkedin: liOk ? linkedin.trim() : undefined,
+            instagram: igOk ? instagram.trim() : undefined,
+            connections: sm.linkedin?.connections,
+            followers: sm.instagram?.followers,
+            following: sm.instagram?.following,
+            topics: sm.igTopics,
+            instagramFiles: files.instagram,
+          },
+        );
         return;
       }
       if (res.invite) {

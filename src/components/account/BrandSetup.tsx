@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clapperboard, Megaphone, Rocket, ShoppingBag, Smartphone, Sparkles, TrendingUp } from 'lucide-react';
+import { cn } from '@/components/ui/cn';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, CAMPAIGN_CATEGORIES, api, type Account, type BusinessProfile, type OnboardingData } from '@/lib/api-client';
@@ -12,10 +13,14 @@ import { useAccount } from './useAccount';
 const STEPS = ['Your business', 'Connect your business', 'What you want'] as const;
 const STEP_IDS = ['company', 'learn', 'wants'] as const;
 
-const SIZES = ['Just me', '2–10', '11–50', '51–200', '200+'];
-const GOALS = ['Brand awareness', 'Sales', 'App installs', 'UGC for our ads', 'Launch a product', 'Grow our socials'];
-const CREATOR_SIZES = ['Under 10K', '10K–100K', '100K–1M', '1M+', 'Any size'];
-const PLATFORMS = ['TikTok', 'Instagram', 'YouTube', 'LinkedIn', 'X'];
+const GOALS: { label: string; Icon: typeof Sparkles }[] = [
+  { label: 'Brand awareness', Icon: Megaphone },
+  { label: 'Sales', Icon: ShoppingBag },
+  { label: 'App installs', Icon: Smartphone },
+  { label: 'UGC for our ads', Icon: Clapperboard },
+  { label: 'Launch a product', Icon: Rocket },
+  { label: 'Grow our socials', Icon: TrendingUp },
+];
 const BUDGETS = ['Under $1K', '$1K–$5K', '$5K–$20K', '$20K+'];
 
 /** The prompt a business pastes into Claude (or any AI chat that knows them). */
@@ -165,9 +170,6 @@ function CompanyStep({ account, data, patch, onCreated }: { account: Account; da
       <div className={card}>
         <Input label="Business name" value={c.name ?? ''} onChange={(e) => setC({ name: e.target.value.slice(0, 120) })} placeholder="Northline Coffee" autoComplete="organization" required />
         <Input label="Website (optional)" value={c.website ?? ''} onChange={(e) => setC({ website: e.target.value.slice(0, 120) })} placeholder="northline.coffee" inputMode="url" autoComplete="url" />
-        <Group label="Team size">
-          {SIZES.map((s) => <ToggleChip key={s} selected={c.size === s} onClick={() => setC({ size: s })}>{s}</ToggleChip>)}
-        </Group>
       </div>
       <Nav onNext={submit} saving={busy} disabled={name.length < 2} error={error} />
     </>
@@ -194,6 +196,7 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
       const site = data.company?.website?.trim();
       const p = await api.learnBusiness(adv.advertiserId, adv.token || undefined, { description: brief.trim().slice(0, 2000), website: site || undefined });
       setProfile(p);
+      if (!data.targetNiches?.length) patch({ targetNiches: [p.category] });
     } catch (err) {
       setLearnError(err instanceof Error ? `We saved your brief but could not read it yet (${err.message}). You can continue.` : 'We saved your brief. You can continue.');
     } finally {
@@ -264,31 +267,34 @@ function WantsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
   const ok = (data.goalsBrand?.length ?? 0) > 0 && (data.targetNiches?.length ?? 0) > 0;
   return (
     <>
-      <StepTitle eyebrow="Step 3 of 3" title="What are you looking for?" sub="We use this to suggest creators and set up your first campaign." />
-      <div className={card}>
-        <Group label="Your goals" hint="Pick all that fit.">
-          {GOALS.map((g) => <ToggleChip key={g} selected={!!data.goalsBrand?.includes(g)} onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, g), goals: toggle(data.goalsBrand, g) })}>{g}</ToggleChip>)}
-        </Group>
-        <Group label="Creator niches you want">
+      <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="Pick your goals. We filled in your niche from what you told us." />
+      <div className="mx-auto grid max-w-[640px] grid-cols-2 gap-3 sm:grid-cols-3">
+        {GOALS.map(({ label, Icon }) => {
+          const on = !!data.goalsBrand?.includes(label);
+          return (
+            <button key={label} type="button" aria-pressed={on}
+              onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, label), goals: toggle(data.goalsBrand, label) })}
+              className={cn('relative flex flex-col items-start gap-4 rounded-[20px] border p-5 text-left transition-[border-color,box-shadow,background-color] duration-200',
+                on ? 'border-accent bg-accent/[0.08] shadow-[0_0_28px_-8px_var(--accent)]' : 'border-border bg-surface hover:border-border-strong hover:shadow-[0_0_24px_-12px_var(--accent)]')}>
+              <span className={cn('grid size-10 place-items-center rounded-xl transition-colors', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
+                <Icon size={19} strokeWidth={1.75} aria-hidden />
+              </span>
+              <span className="text-[15px] font-medium leading-[1.3]">{label}</span>
+              {on && <Check size={16} strokeWidth={2.5} className="absolute right-4 top-4 text-accent" aria-hidden />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mx-auto mt-8 flex max-w-[640px] flex-col gap-6">
+        <Group label="Creator niches">
           {CAMPAIGN_CATEGORIES.map((c) => <ToggleChip key={c.id} selected={!!data.targetNiches?.includes(c.id)} onClick={() => patch({ targetNiches: toggle(data.targetNiches, c.id) })}>{c.label}</ToggleChip>)}
         </Group>
-        <Group label="Creator size">
-          {CREATOR_SIZES.map((s) => <ToggleChip key={s} selected={!!data.creatorSizes?.includes(s)} onClick={() => patch({ creatorSizes: toggle(data.creatorSizes, s) })}>{s}</ToggleChip>)}
+        <Group label="Monthly budget (optional)">
+          {BUDGETS.map((b) => <ToggleChip key={b} selected={data.budget === b} onClick={() => patch({ budget: data.budget === b ? undefined : b })}>{b}</ToggleChip>)}
         </Group>
-        <Group label="Platforms">
-          {PLATFORMS.map((p) => <ToggleChip key={p} selected={!!data.platforms?.includes(p)} onClick={() => patch({ platforms: toggle(data.platforms, p) })}>{p}</ToggleChip>)}
-        </Group>
-        <Group label="Monthly budget">
-          {BUDGETS.map((b) => <ToggleChip key={b} selected={data.budget === b} onClick={() => patch({ budget: b })}>{b}</ToggleChip>)}
-        </Group>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="req" className="text-[13px] font-medium">Creator requirements (optional)</label>
-          <textarea id="req" rows={3} value={data.requirements ?? ''} onChange={(e) => patch({ requirements: e.target.value.slice(0, 600) })} className={textareaClass}
-            placeholder="Based in Canada, 18+, no competitor deals in the last 3 months…" />
-        </div>
       </div>
       <Nav onBack={onBack} onNext={onNext} nextLabel="Finish" disabled={!ok} saving={saving} error={error} />
-      {!ok && <p className="mt-2 text-right text-[12px] text-faint">Pick at least one goal and one niche.</p>}
+      {!ok && <p className="mx-auto mt-2 max-w-[600px] text-right text-[12px] text-faint">Pick at least one goal and one niche.</p>}
     </>
   );
 }
