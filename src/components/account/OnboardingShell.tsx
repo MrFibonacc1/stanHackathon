@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertCircle } from 'lucide-react';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
@@ -31,37 +31,6 @@ function Backdrop({ open = false }: { open?: boolean }) {
   );
 }
 
-/* ---------- look: a dialog box, or open content with no box (try both) ---------- */
-
-type Look = 'box' | 'open';
-const LOOK_KEY = 'weft.onboard.look';
-const LOOK_EVENT = 'weft:onboard-look';
-function readLook(): Look {
-  try { return window.localStorage.getItem(LOOK_KEY) === 'box' ? 'box' : 'open'; } catch { return 'open'; }
-}
-function subscribeLook(cb: () => void) {
-  window.addEventListener(LOOK_EVENT, cb);
-  return () => window.removeEventListener(LOOK_EVENT, cb);
-}
-function setLook(l: Look) {
-  try { window.localStorage.setItem(LOOK_KEY, l); } catch { /* storage blocked */ }
-  window.dispatchEvent(new Event(LOOK_EVENT));
-}
-
-function LookSwitch({ look }: { look: Look }) {
-  const opt = (l: Look, label: string) => (
-    <button type="button" onClick={() => setLook(l)} aria-pressed={look === l}
-      className={cn('h-7 rounded-full px-3 text-[12px] font-medium transition-colors', look === l ? 'bg-bg text-text shadow-sm' : 'text-muted hover:text-text')}>
-      {label}
-    </button>
-  );
-  return (
-    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1 rounded-full border border-border bg-surface-2/90 p-1 backdrop-blur" aria-label="Layout">
-      {opt('open', 'No box')}{opt('box', 'Box')}
-    </div>
-  );
-}
-
 function Progress({ steps, current }: { steps: string[]; current: number }) {
   return (
     <ol className="flex gap-2" aria-label="Progress">
@@ -75,7 +44,7 @@ function Progress({ steps, current }: { steps: string[]; current: number }) {
   );
 }
 
-/** Sign-in and onboarding, over a blurred sketch of the app: either a dialog box or open content with no box. */
+/** Sign-in and onboarding: open content (no box) over a blurred sketch of the app. */
 export function OnboardingShell({ children, steps, current, wide = false, aside }: {
   children: ReactNode;
   steps?: string[];
@@ -83,48 +52,21 @@ export function OnboardingShell({ children, steps, current, wide = false, aside 
   wide?: boolean;
   aside?: ReactNode;
 }) {
-  const look = useSyncExternalStore(subscribeLook, readLook, () => 'open' as Look);
   const width = wide ? 'max-w-[980px]' : 'max-w-[600px]';
   const progress = steps && typeof current === 'number' ? <Progress steps={steps} current={current} /> : null;
-
-  if (look === 'open') {
-    return (
-      <div className="relative isolate flex min-h-dvh flex-col text-text">
-        <Backdrop open />
-        <header className="flex items-center gap-3 px-5 pt-5 sm:px-8 sm:pt-6">
-          <Wordmark href="/" size="sm" />
-          <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
-        </header>
-        <main className="flex flex-1 items-start justify-center px-4 pb-20 pt-8 sm:items-center sm:px-6 sm:pt-6">
-          <div className={cn('w-full', width)}>
-            {progress && <div className="mx-auto mb-12 max-w-[560px]">{progress}</div>}
-            {children}
-          </div>
-        </main>
-        <LookSwitch look={look} />
-      </div>
-    );
-  }
-
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-text">
-      <Backdrop />
-      <div className="flex min-h-dvh items-start justify-center px-3 py-6 sm:items-center sm:px-6 sm:py-12">
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-label="Get set up"
-          className={cn('w-full rounded-[28px] border border-border bg-bg/95 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl', width)}
-        >
-          <header className="flex items-center gap-3 px-6 pt-6 sm:px-10 sm:pt-8">
-            <Wordmark href="/" size="sm" />
-            <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
-          </header>
-          {progress && <div className="px-6 pt-6 sm:px-10">{progress}</div>}
-          <div className="px-6 pb-8 pt-10 sm:px-10 sm:pb-10 sm:pt-12">{children}</div>
-        </section>
-      </div>
-      <LookSwitch look={look} />
+      <Backdrop open />
+      <header className="flex items-center gap-3 px-5 pt-5 sm:px-8 sm:pt-6">
+        <Wordmark href="/" size="sm" />
+        <div className="ml-auto flex items-center gap-2">{aside}<ThemeToggle compact /></div>
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 pb-20 pt-8 sm:items-center sm:px-6 sm:pt-6">
+        <div className={cn('w-full', width)}>
+          {progress && <div className="mx-auto mb-12 max-w-[560px]">{progress}</div>}
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
