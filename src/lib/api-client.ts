@@ -79,6 +79,9 @@ export interface Campaign {
   introBonus: string;             // e.g. "+$50 when made with someone a friend introduced"
   referenceUrl?: string;          // a video the advertiser wants to echo
   referenceNotes?: string;        // what makes that video work, in the advertiser's words
+  /** Cover image (uploaded or AI-generated, stored by us); absent means the UI's gradient art. */
+  coverUrl?: string;
+  coverSource?: 'upload' | 'ai';
   createdAt: string;
   createdBy?: PersonId;
   isSeed?: boolean;
@@ -577,6 +580,8 @@ export interface ConnectedChannel {
 }
 export interface TrackingPlatformInfo { platform: TrackedPlatform; live: boolean; note: string }
 
+export type CoverStyle = 'photo' | 'illustration' | '3d' | 'minimal' | 'bold';
+
 // ---------- brand analytics (left-nav brand pages) ----------
 
 export interface BrandCreatorStats {
@@ -920,6 +925,22 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // campaign cover images (multipart upload or AI generation; returns a URL to put in coverUrl)
+  /** Upload a JPG/PNG/WebP (max 5 MB). Prove who you are: a brand (advertiserId + token) or a member (viewer + token). */
+  uploadCampaignCover: (file: File | Blob, who: { advertiserId?: string; viewer?: PersonId; token?: string }) => {
+    const form = new FormData();
+    form.append('file', file);
+    if (who.advertiserId) form.append('advertiserId', who.advertiserId);
+    if (who.viewer) form.append('viewer', who.viewer);
+    return request<{ url: string; source: 'upload' }>('/api/covers', { method: 'POST', body: form, ...(who.token ? { headers: { 'x-weft-token': who.token } } : {}) });
+  },
+  /** 503 when no image key is set on the server (say "AI images aren't set up yet"). Takes ~10-30 s. */
+  generateCampaignCover: (body: { title: string; brief?: string; category?: string; brand?: string; style?: CoverStyle; advertiserId?: string; viewer?: PersonId; token?: string }) =>
+    request<{ url: string; source: 'ai'; prompt: string }>('/api/covers/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  coverStatus: () => request<{ upload: boolean; ai: boolean; styles: CoverStyle[] }>('/api/covers'),
+  /** Brand: set or clear (null) a campaign's cover after it exists. */
+  setCampaignCover: (advertiserId: string, token: string, campaignId: string, cover: { coverUrl: string | null; coverSource?: 'upload' | 'ai' }) =>
+    request<Campaign>(`/api/advertisers/${encodeURIComponent(advertiserId)}/campaigns/${encodeURIComponent(campaignId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify(cover) }),
   // brand pages (token in a header)
   brandAnalytics: (advertiserId: string, token?: string) =>
     request<BrandAnalytics>(`/api/advertisers/${encodeURIComponent(advertiserId)}/analytics`, token ? { headers: { 'x-weft-token': token } } : undefined),

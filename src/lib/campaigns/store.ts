@@ -12,6 +12,7 @@ import { readTeams, type TeamRecord } from '../teams/store';
 import type { FieldId } from '../types';
 import { mirrorWrite } from '../data/files';
 import { checkMember } from '../store';
+import { isOurCoverUrl } from '../covers';
 
 export class CampaignError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'CampaignError'; }
@@ -156,6 +157,12 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     createdBy = m.id;
   }
   const brandFields = validateBrandFields(raw, { budget, ratePer1k }, opts);
+  // Cover: only an image we stored (uploaded or generated through /api/covers).
+  let cover: Pick<Campaign, 'coverUrl' | 'coverSource'> = {};
+  if (present(raw.coverUrl)) {
+    if (typeof raw.coverUrl !== 'string' || (!opts.stored && !isOurCoverUrl(raw.coverUrl))) throw new CampaignError('Upload the cover image here (or generate one) instead of linking to another site.');
+    cover = { coverUrl: raw.coverUrl, coverSource: raw.coverSource === 'ai' ? 'ai' : 'upload' };
+  }
   return {
     title, brand, brief, niche, reward, introBonus,
     ...(category ? { category } : {}),
@@ -166,6 +173,7 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     ...(referenceNotes ? { referenceNotes } : {}),
     ...(createdBy ? { createdBy } : {}),
     ...brandFields,
+    ...cover,
   };
 }
 
@@ -387,4 +395,22 @@ export async function createCampaign(input: unknown, opts: Pick<ValidateOptions,
   };
   writeAtomic(dirs().file, JSON.stringify([...posted, campaign], null, 2));
   return campaign;
+}
+
+/** Sets or clears a posted campaign's cover (callers check who may). Seed campaigns are read-only. */
+export async function setCampaignCover(id: string, cover: { coverUrl: string | null; coverSource?: 'upload' | 'ai' }): Promise<Campaign> {
+  if (cover.coverUrl !== null && (typeof cover.coverUrl !== 'string' || !isOurCoverUrl(cover.coverUrl))) {
+    throw new CampaignError('Upload the cover image here (or generate one) instead of linking to another site.');
+  }
+  const file = dirs().file;
+  const raw = readJson(file);
+  const list = Array.isArray(raw) ? raw as Record<string, unknown>[] : [];
+  const item = list.find((c) => c && c.id === id);
+  if (!item) throw new CampaignError('That campaign does not exist or cannot be changed.', 404);
+  if (cover.coverUrl === null) { delete item.coverUrl; delete item.coverSource; }
+  else { item.coverUrl = cover.coverUrl; item.coverSource = cover.coverSource === 'ai' ? 'ai' : 'upload'; }
+  writeAtomic(file, JSON.stringify(list, null, 2));
+  const updated = await getCampaign(id);
+  if (!updated) throw new CampaignError('That campaign does not exist.', 404);
+  return updated;
 }
