@@ -7,11 +7,11 @@ export function EntryButtons({ className, size = "lg" }: { className?: string; s
   const h = size === "lg" ? "h-14 px-6 text-[17px] md:h-[60px] md:px-7 md:text-[18px]" : "h-12 px-5 text-[16px]";
   return (
     <div className={cn("flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-center", className)}>
-      <Link href="/upload" className={cn("lp-pill", h)}>
+      <Link href="/signup?role=creator" className={cn("lp-pill", h)}>
         <Sparkles size={19} strokeWidth={1.75} aria-hidden />
         I&rsquo;m a creator
       </Link>
-      <Link href="/brand" className={cn("lp-pill-outline", h)}>
+      <Link href="/signup?role=advertiser" className={cn("lp-pill-outline", h)}>
         <Building2 size={19} strokeWidth={1.75} aria-hidden />
         I&rsquo;m a brand
       </Link>
@@ -21,7 +21,7 @@ export function EntryButtons({ className, size = "lg" }: { className?: string; s
 
 const CARDS = [
   {
-    href: "/upload",
+    href: "/signup?role=creator",
     alt: { href: "/explore?demo=1", label: "or explore the demo web" },
     Icon: Sparkles,
     who: "I'm a creator",
@@ -30,8 +30,8 @@ const CARDS = [
     cta: "Build your web",
   },
   {
-    href: "/brand",
-    alt: { href: "/brand/dashboard", label: "already set up? open your dashboard" },
+    href: "/signup?role=advertiser",
+    alt: { href: "/login", label: "already have an account? sign in" },
     Icon: Building2,
     who: "I'm a brand",
     title: "Learn your niche, fund creator campaigns",

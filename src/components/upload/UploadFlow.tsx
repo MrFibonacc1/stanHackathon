@@ -70,7 +70,12 @@ function precheck(files: File[], platform: Platform): { ok: File[]; problem: Zon
   return { ok, problem };
 }
 
-export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
+export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
+  inviteCode?: string;
+  /** Onboarding: called with the new identity instead of going to /explore. */
+  onUploaded?: (identity: { uploaderId: string; deleteToken: string; name: string }) => Promise<void> | void;
+  defaultName?: string;
+} = {}) {
   const router = useRouter();
   const invite = useUploadInvite(inviteCode);
   const [thanks, setThanks] = useState<string | null>(null);
@@ -81,7 +86,7 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
   const [precheckError, setPrecheckError] = useState<Record<Platform, ZoneMessage | null>>({ linkedin: null, instagram: null });
   const [isSample, setIsSample] = useState(false);
 
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName ?? "");
   const [linkedin, setLinkedin] = useState("");
   const [instagram, setInstagram] = useState("");
   const [niches, setNiches] = useState<string[]>([]);
@@ -284,6 +289,10 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
     try {
       const res = await api.upload(payload);
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
+      if (onUploaded) {
+        await onUploaded({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
+        return;
+      }
       if (res.invite) {
         const who = res.invite.inviterName.trim().split(/\s+/)[0] || res.invite.inviterName;
         const pct = res.invite.welcomeDiscountPct;

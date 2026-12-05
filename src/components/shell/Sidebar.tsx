@@ -24,6 +24,7 @@ import { cn } from "@/components/ui/cn";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
+import { SidebarAccount } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 
 export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
@@ -235,7 +236,10 @@ export function SidebarContent({
             <InviteButton />
           </div>
         )}
-        <div className={cn("mt-3 flex h-10 items-center justify-between px-2", rail && "rail:mt-1 rail:justify-center rail:px-0")}>
+        <div className={cn("mt-2", rail && "rail:hidden")}>
+          <SidebarAccount />
+        </div>
+        <div className={cn("mt-1 flex h-10 items-center justify-between px-2", rail && "rail:mt-1 rail:justify-center rail:px-0")}>
           <span className={cn("text-[13px] text-muted", rail && "rail:hidden")}>Theme</span>
           <ThemeToggle className={cn(rail && "rail:hidden")} />
           {rail && (
