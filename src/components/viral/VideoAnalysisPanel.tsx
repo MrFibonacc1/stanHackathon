@@ -10,6 +10,7 @@ import { cardClass, errorText } from './bits';
 type State =
   | { kind: 'loading' }
   | { kind: 'off' }
+  | { kind: 'long'; message: string }
   | { kind: 'none' }
   | { kind: 'running' }
   | { kind: 'limit' }
@@ -232,6 +233,8 @@ function AnalysisBody({ a, ytId }: { a: VideoAnalysis; ytId?: string }) {
   );
 }
 
+const TOO_LONG = 'We don’t know that right now: we only analyse videos up to 5 minutes for now.';
+
 /** "Why it went viral": our AI analysis of the video, or a button to run one. */
 export function VideoAnalysisPanel({ video }: { video: ViralVideo }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
@@ -243,6 +246,7 @@ export function VideoAnalysisPanel({ video }: { video: ViralVideo }) {
       .then((r) => {
         if (!alive) return;
         if (r.analysis) setState({ kind: 'ready', analysis: r.analysis });
+        else if (r.tooLong) setState({ kind: 'long', message: r.message || TOO_LONG });
         else setState({ kind: r.configured ? 'none' : 'off' });
       })
       .catch((err: unknown) => {
@@ -260,6 +264,7 @@ export function VideoAnalysisPanel({ video }: { video: ViralVideo }) {
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) setState({ kind: 'off' });
       else if (err instanceof ApiError && err.status === 429) setState({ kind: 'limit' });
+      else if (err instanceof ApiError && err.status === 422) setState({ kind: 'long', message: err.message || TOO_LONG });
       else setState({ kind: 'error', message: errorText(err, 'The analysis did not work this time.') });
     }
   };
@@ -286,6 +291,7 @@ export function VideoAnalysisPanel({ video }: { video: ViralVideo }) {
       {state.kind === 'loading' && <div className="mt-5 flex items-center gap-2 text-[14px] text-muted"><Spinner size={14} /> Checking for an analysis…</div>}
       {state.kind === 'off' && note('Video analysis isn’t switched on yet.')}
       {state.kind === 'limit' && note('Daily analysis limit reached, try tomorrow.')}
+      {state.kind === 'long' && note(state.message)}
       {(state.kind === 'none' || state.kind === 'error') && (
         <div className="mt-4">
           <p className="text-[14px] leading-[21px] text-muted">
