@@ -152,6 +152,7 @@ export function stepLabel(index: GraphIndex, step: Step, viewerId: PersonId): st
       if (!hub) return 'shared background';
       if (hub.kind === 'company' && step.bothCurrent === false) return `both worked at ${hub.label}`;
       if (hub.kind === 'interest') return `shared interest: ${hub.label}`;
+      if (hub.kind === 'follows') return `both follow ${hub.label}`;
       return `same ${hub.kind}: ${hub.label}`;
     }
   }
@@ -184,6 +185,7 @@ function linkSentence(index: GraphIndex, step: Step, viewerId: PersonId): string
         : kind === 'school' ? 'went to the same school'
         : kind === 'degree' ? 'studied the same subject'
         : kind === 'interest' ? 'share an interest'
+        : kind === 'follows' ? 'follow the same account'
         : 'work in the same field';
       // Only claim "aren't connected" when that is actually true.
       return sociallyLinked(index, step.from, step.to) ? `${pair} ${shared}.` : `${pair} ${shared} but aren't connected.`;

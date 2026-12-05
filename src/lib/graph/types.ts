@@ -1,7 +1,9 @@
 // Internal shapes of the in-memory web index. Nothing here crosses the HTTP boundary.
-import type { Confidence, Edge, Hub, HubId, Membership, Person, PersonId, StepVia, TieCategory, WebId } from '../types';
+import type { Confidence, Edge, Hub, HubId, IgSignals, Membership, Person, PersonId, StepVia, TieCategory, WebId } from '../types';
 
 export interface Adj { to: PersonId; edge: Edge }
+/** Where an uploader's own interest came from: a LinkedIn skill, a self-picked niche, or an Instagram topic. */
+export type InterestSource = 'skill' | 'niche' | 'topic';
 export interface HubLink { hub: Hub; current: boolean }
 export interface HubMember { personId: PersonId; current: boolean }
 
@@ -10,8 +12,10 @@ export interface HubMember { personId: PersonId; current: boolean }
  *  - "social": LinkedIn + Instagram in both directions (used for niche closeness).
  *  - "intro":  social + company + school hubs (used for introducer paths, so nobody is
  *              suggested as an introducer merely for sharing a broad field).
+ *  - "friends": LinkedIn + mutual Instagram follows only, i.e. ties known from both sides
+ *              (used for "reachable through a friend" in matching).
  */
-export type TraverseWeb = WebId | 'social' | 'intro';
+export type TraverseWeb = WebId | 'social' | 'intro' | 'friends';
 
 /** One person-to-person hop, always in the real direction of travel. */
 export interface Step {
@@ -66,6 +70,13 @@ export interface GraphIndex {
   uploaderIds: PersonId[];
   /** Companies with a single known person. They are not hubs (a hub of one connects nobody) but company search still finds them. */
   soloCompanies: Map<HubId, { label: string; personId: PersonId; current: boolean }>;
+  /**
+   * Instagram interaction counts, "<uploader>><other>" -> the uploader's own view of that pair.
+   * Kept only for pairs joined by an Instagram follow; never any message text.
+   */
+  igSignals: Map<string, IgSignals>;
+  /** Uploaders only: each interest hub they joined and which of their own lists it came from. */
+  interestSources: Map<PersonId, Map<HubId, InterestSource[]>>;
   /** Per viewer+web caches. The index is immutable, so these never go stale. */
   cache: { hops: Map<string, HopMap>; searches: Map<string, SearchResult>; profiles: Map<PersonId, unknown> };
 }

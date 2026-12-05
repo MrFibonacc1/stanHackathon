@@ -1,4 +1,4 @@
-import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, Upload } from '../../types';
+import type { IgRef, IgSignals, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, Upload } from '../../types';
 
 /** Fixed clock so age-based strengths are deterministic. */
 export const NOW = Date.parse('2026-12-01T00:00:00Z');
@@ -17,6 +17,10 @@ export interface UploadSpec {
   education?: LiEducationRow[];
   skills?: string[];
   niches?: string[];
+  /** Instagram interest topics (the uploader's own). */
+  topics?: string[];
+  /** Instagram interaction counts keyed by username. */
+  igSignals?: Record<string, IgSignals>;
 }
 
 function row(c: Conn | string): LiConnectionRow {
@@ -33,7 +37,7 @@ const ref = (r: IgRef | string): IgRef => (typeof r === 'string' ? { username: r
 
 export function upload(spec: UploadSpec): Upload {
   const hasLi = spec.li !== undefined || spec.conns || spec.positions || spec.education || spec.skills;
-  const hasIg = spec.followers || spec.following;
+  const hasIg = spec.followers || spec.following || spec.topics || spec.igSignals;
   return {
     uploaderId: spec.li ? `li:${spec.li}` : `ig:${spec.ig}`,
     uploadedAt: '2026-11-30T00:00:00Z',
@@ -51,7 +55,11 @@ export function upload(spec: UploadSpec): Upload {
           }
         : undefined,
       instagram: hasIg
-        ? { followers: (spec.followers ?? []).map(ref), following: (spec.following ?? []).map(ref) }
+        ? {
+            followers: (spec.followers ?? []).map(ref), following: (spec.following ?? []).map(ref),
+            ...(spec.igSignals ? { signals: spec.igSignals } : {}),
+            ...(spec.topics ? { topics: spec.topics } : {}),
+          }
         : undefined,
       niches: spec.niches,
       stats: { rowsSeen: 0, rowsDropped: 0 },

@@ -78,14 +78,15 @@ function naiveHops(index: GraphIndex, web: WebId, id: string): Hop[] {
       if (e.source === id && (web === 'following' || web === 'all')) out.push({ to: e.target, strength: e.strength });
       // travelling against the follow: the follower pays attention to us
       if (e.target === id && (web === 'followers' || web === 'all')) {
-        out.push({ to: e.source, strength: reverseExists ? e.strength : e.strength + 0.2 });
+        out.push({ to: e.source, strength: reverseExists ? e.strength : Math.min(0.95, e.strength + 0.2) });
       }
     }
   }
   for (const mine of index.memberships) {
     if (mine.personId !== id) continue;
     const hub = index.hubs.get(mine.hubId);
-    if (!hub || !(web === 'all' || web === hub.kind)) continue;
+    // "follows" hubs (an account two uploaders follow) are for matching only; no web travels through them.
+    if (!hub || hub.kind === 'follows' || !(web === 'all' || web === hub.kind)) continue;
     const factor = (current: boolean) => (hub.kind === 'company' && !current ? 0.6 : 1);
     for (const theirs of index.memberships) {
       if (theirs.hubId !== mine.hubId || theirs.personId === id) continue;

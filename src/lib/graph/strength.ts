@@ -9,7 +9,13 @@
 //   interaction:  two-way messages 0.14..0.22, one-way messages 0.05..0.08 (both scaled by how recent the
 //                 last message is), recommendations 0.07 each (max 0.12), endorsements up to 0.03 per
 //                 direction, a known invitation 0.015.
-import type { Confidence, Edge, LiSignals, PersonId, TieCategory } from '../types';
+//
+// Instagram strength = follow base + interaction evidence, capped at 0.95.
+//   base:         0.6 mutual follow, 0.15 one-way (travelled with the follow), +0.05 when the follow is under a year old.
+//   interaction:  two-way DMs 0.22..0.32, one-way DMs 0.08..0.12 (both scaled by how recent the last DM is),
+//                 comments up to 0.06, story likes up to 0.05, likes up to 0.04. The pair's interaction counts
+//                 for both follow directions between the two people.
+import type { Confidence, Edge, IgSignals, LiSignals, PersonId, TieCategory } from '../types';
 
 export const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 /** Assumed age of a LinkedIn connection whose date is missing. */
@@ -207,4 +213,97 @@ export function liTie(c: LiContext, strength: number, now: number): TieCategory 
     }
   }
   return tieFromStrength(strength);
+}
+
+// ---------- Instagram ----------
+
+/** Keeps only well-formed, non-empty Instagram counts. Returns undefined when nothing is left. */
+export function cleanIgSignals(raw: unknown): IgSignals | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: IgSignals = {};
+  const sent = count(r.dmSent);
+  const received = count(r.dmReceived);
+  if (sent) out.dmSent = sent;
+  if (received) out.dmReceived = received;
+  if ((sent || received) && validDate(r.lastDmAt as string) !== null) out.lastDmAt = r.lastDmAt as string;
+  const likes = count(r.likesGiven);
+  const comments = count(r.commentsGiven);
+  const stories = count(r.storyLikes);
+  if (likes) out.likesGiven = likes;
+  if (comments) out.commentsGiven = comments;
+  if (stories) out.storyLikes = stories;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Instagram interaction between two people, seen from `a`'s side. `aView` is a's own upload about b,
+ * `bView` is b's upload about a (either may be missing). DMs are the same messages seen twice, so the
+ * larger count wins; likes, comments and story likes are each person's own actions, so both sides add up.
+ */
+export interface IgPair {
+  dmSent: number;
+  dmReceived: number;
+  lastDmAt?: string;
+  /** Likes, comments and story likes in either direction. */
+  likes: number;
+  comments: number;
+  storyLikes: number;
+}
+
+export function igPair(aView: IgSignals | undefined, bView: IgSignals | undefined): IgPair | undefined {
+  if (!aView && !bView) return undefined;
+  const dmSent = Math.max(aView?.dmSent ?? 0, bView?.dmReceived ?? 0);
+  const dmReceived = Math.max(aView?.dmReceived ?? 0, bView?.dmSent ?? 0);
+  const ta = validDate(aView?.lastDmAt);
+  const tb = validDate(bView?.lastDmAt);
+  const lastDmAt = ta === null && tb === null ? undefined : (tb ?? -Infinity) > (ta ?? -Infinity) ? bView?.lastDmAt : aView?.lastDmAt;
+  const pair: IgPair = {
+    dmSent, dmReceived,
+    likes: (aView?.likesGiven ?? 0) + (bView?.likesGiven ?? 0),
+    comments: (aView?.commentsGiven ?? 0) + (bView?.commentsGiven ?? 0),
+    storyLikes: (aView?.storyLikes ?? 0) + (bView?.storyLikes ?? 0),
+  };
+  if (lastDmAt) pair.lastDmAt = lastDmAt;
+  return pair;
+}
+
+export function igTwoWay(p: IgPair | undefined): boolean {
+  return !!p && p.dmSent > 0 && p.dmReceived > 0;
+}
+
+export function igHasSignals(p: IgPair | undefined): boolean {
+  return !!p && p.dmSent + p.dmReceived + p.likes + p.comments + p.storyLikes > 0;
+}
+
+/** Evidence of real interaction on Instagram, 0..~0.47. Order of weight: two-way DMs, one-way DMs, comments, story likes, likes. */
+export function igInteractionBoost(p: IgPair | undefined, now: number): number {
+  if (!p) return 0;
+  const total = p.dmSent + p.dmReceived;
+  let dms = 0;
+  if (total > 0) {
+    const volume = 1 - Math.exp(-total / 30);
+    dms = igTwoWay(p) ? 0.22 + 0.1 * volume : 0.08 + 0.04 * volume;
+    const t = validDate(p.lastDmAt);
+    const idle = t === null ? null : Math.max(0, (now - t) / YEAR_MS);
+    dms *= idle === null ? 0.75 : idle <= 1 ? 1 : Math.max(0.4, Math.exp(-(idle - 1) / 3));
+  }
+  const comments = 0.06 * (1 - Math.exp(-p.comments / 3));
+  const stories = 0.05 * (1 - Math.exp(-p.storyLikes / 5));
+  const likes = 0.04 * (1 - Math.exp(-p.likes / 10));
+  return dms + comments + stories + likes;
+}
+
+/** Strength of travelling a follow (follower -> followee). */
+export function igStrength(mutual: boolean, followYears: number | null, pair: IgPair | undefined, now: number): number {
+  let s = mutual ? 0.6 : 0.15;
+  if (followYears !== null && followYears < 1) s += 0.05;
+  return Math.min(STRENGTH_CAP, s + igInteractionBoost(pair, now));
+}
+
+/** high = two-way DMs; medium = any other signal, or a mutual follow; low = a one-way follow only. */
+export function igConfidence(mutual: boolean, pair: IgPair | undefined): Confidence {
+  if (igTwoWay(pair)) return 'high';
+  if (igHasSignals(pair) || mutual) return 'medium';
+  return 'low';
 }

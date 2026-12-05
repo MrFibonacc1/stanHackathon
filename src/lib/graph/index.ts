@@ -13,3 +13,4 @@ export { getOutreach } from './outreach';
 export { listCompanies, getCompanyReach } from './companies';
 export { analyzeGaps } from './gaps';
 export { buildCoachContext } from './coach';
+export { findMatches, isSharedKind, SHARED_KINDS, DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT } from './match';

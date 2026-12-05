@@ -1,10 +1,11 @@
 // Builds the in-memory web index from all stored uploads. Pure: same input, same output.
 import { hubSlug, igKey, igUsername, liKey, liSlugFromUrl } from '../normalize';
 import { FIELD_LABELS, inferFields, inferSeniority } from '../taxonomy';
-import type { Edge, Hub, HubId, HubKind, IdentityKey, LiSignals, Membership, Person, PersonId, Upload } from '../types';
-import type { Adj, GraphIndex, HubLink, HubMember } from './types';
+import type { Edge, Hub, HubId, HubKind, IdentityKey, IgSignals, LiSignals, Membership, Person, PersonId, Upload } from '../types';
+import type { Adj, GraphIndex, HubLink, HubMember, InterestSource } from './types';
 import {
-  YEAR_MS, cleanSignals, flipSignals, liConfidence, liStrength, liTie, mergeSignals, tieFromStrength, validDate,
+  YEAR_MS, cleanIgSignals, cleanSignals, flipSignals, igConfidence, igPair, igStrength, liConfidence, liStrength, liTie,
+  mergeSignals, tieFromStrength, validDate,
 } from './strength';
 import type { LiContext } from './strength';
 
@@ -27,6 +28,12 @@ function profileUrlFor(key: string): string | undefined {
 }
 
 interface Owner { upload: Upload; id: PersonId; li: IdentityKey | null; ig: IdentityKey | null }
+
+/** A "follows" hub (an account two or more uploaders follow) larger than this says nothing about anyone. */
+export const FOLLOWS_HUB_MAX = 150;
+/** ...and neither does an account followed by more than this share of all uploaders, once there are enough of them. */
+const FOLLOWS_HUB_MAX_SHARE = 0.6;
+const FOLLOWS_HUB_SHARE_MIN_UPLOADERS = 10;
 
 /**
  * @param now clock for age-based strengths; pass a fixed value in tests.
@@ -170,6 +177,22 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
     }
   }
 
+  // Instagram interaction counts: only for accounts the uploader is joined to by a follow (either way).
+  const igSignals = new Map<string, IgSignals>();
+  for (const o of owners) {
+    const raw = o.upload.data.instagram?.signals;
+    if (!raw || typeof raw !== 'object') continue;
+    for (const [username, value] of Object.entries(raw)) {
+      const handle = igUsername(username);
+      if (!handle) continue;
+      const other = alias.get(igKey(handle));
+      if (!other || other === o.id) continue;
+      if (!edges.has(`ig|${o.id}>${other}`) && !edges.has(`ig|${other}>${o.id}`)) continue;
+      const clean = cleanIgSignals(value);
+      if (clean) igSignals.set(`${o.id}>${other}`, clean);
+    }
+  }
+
   for (const p of people.values()) {
     const title = p.position ?? p.headline;
     p.fields = inferFields(title, p.company);
@@ -178,6 +201,11 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
 
   // ---- 4. hubs and memberships ----
   const memberMap = new Map<string, Membership>();
+  const interestSources = new Map<PersonId, Map<HubId, InterestSource[]>>();
+  const ownerIds = new Set(owners.map((o) => o.id));
+  const followsCap = owners.length >= FOLLOWS_HUB_SHARE_MIN_UPLOADERS
+    ? Math.min(FOLLOWS_HUB_MAX, Math.floor(owners.length * FOLLOWS_HUB_MAX_SHARE))
+    : FOLLOWS_HUB_MAX;
   const labelVotes = new Map<HubId, Map<string, number>>();
   const kindOf = new Map<HubId, HubKind>();
   const join = (personId: PersonId, kind: HubKind, label: string | undefined, current: boolean, source: Membership['source']) => {
@@ -204,8 +232,29 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
       join(o.id, 'school', edu.school, current, 'self');
       join(o.id, 'degree', edu.fieldOfStudy, current, 'self');
     }
-    for (const skill of data.linkedin?.skills ?? []) join(o.id, 'interest', skill, true, 'self');
-    for (const niche of data.niches ?? []) join(o.id, 'interest', niche, true, 'self');
+    const interests = (list: unknown, source: InterestSource) => {
+      if (!Array.isArray(list)) return;
+      for (const label of list) {
+        if (typeof label !== 'string') continue;
+        join(o.id, 'interest', label, true, 'self');
+        const hubId = hubSlug('interest', label);
+        if (!hubId) continue;
+        const mine = interestSources.get(o.id) ?? new Map<HubId, InterestSource[]>();
+        interestSources.set(o.id, mine);
+        const sources = mine.get(hubId) ?? [];
+        pushUnique(sources, source);
+        mine.set(hubId, sources);
+      }
+    };
+    interests(data.linkedin?.skills, 'skill');
+    interests(data.niches, 'niche');
+    interests(data.instagram?.topics, 'topic');
+    // Accounts this uploader follows, except other uploaders (those are people, not shared tastes).
+    for (const ref of data.instagram?.following ?? []) {
+      const handle = ref?.username ? igUsername(ref.username) : null;
+      if (!handle || ownerIds.has(resolve(igKey(handle)))) continue;
+      join(o.id, 'follows', `@${handle}`, true, 'self');
+    }
   }
   for (const p of people.values()) {
     if (!hasSelfPositions.has(p.id)) join(p.id, 'company', p.company, true, 'contact_row');
@@ -236,6 +285,7 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
       if (kindOf.get(hubId) === 'company') soloCompanies.set(hubId, { label, personId: list[0].personId, current: list[0].current });
       continue;
     }
+    if (kindOf.get(hubId) === 'follows' && list.length > followsCap) continue; // everyone follows it: not a shared taste
     const hub: Hub = { id: hubId, kind: kindOf.get(hubId) as HubKind, label, size: list.length };
     hubs.set(hubId, hub);
     hubMembers.set(hubId, list.map((m) => ({ personId: m.personId, current: m.current })));
@@ -277,12 +327,12 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
       e.mutual = edges.has(`ig|${e.target}>${e.source}`);
       // Stored strength is for travelling follower -> followee. The reverse direction
       // (followee reaching a follower) is stronger: see igReverseStrength in traverse.ts.
-      let s = e.mutual ? 0.6 : 0.15;
-      if (sinceMs !== null && now - sinceMs < YEAR_MS) s += 0.05;
-      e.strength = s;
-      // A follow carries no interaction data; a mutual follow is at least confirmed from both sides.
-      e.confidence = e.mutual ? 'medium' : 'low';
-      e.tie = tieFromStrength(s);
+      // DMs, comments and likes between the two count for the pair, so for both follow directions.
+      const pair = igPair(igSignals.get(`${e.source}>${e.target}`), igSignals.get(`${e.target}>${e.source}`));
+      const years = sinceMs === null ? null : Math.max(0, (now - sinceMs) / YEAR_MS);
+      e.strength = igStrength(e.mutual, years, pair, now);
+      e.confidence = igConfidence(e.mutual, pair);
+      e.tie = tieFromStrength(e.strength);
     }
   }
 
@@ -307,7 +357,7 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
 
   return {
     version, builtAt: now, people, alias, hubs, edges, memberships,
-    liAdj, igOut, igIn, personHubs, hubMembers, uploaderIds, soloCompanies,
+    liAdj, igOut, igIn, personHubs, hubMembers, uploaderIds, soloCompanies, igSignals, interestSources,
     cache: { hops: new Map(), searches: new Map(), profiles: new Map() },
   };
 }

@@ -1,12 +1,17 @@
 // Neighbour enumeration and per-web hop distances over the full index.
 import type { Edge, Hub, HubKind, PersonId, WebId } from '../types';
 import type { GraphIndex, HopMap, HubLink, Step, TraverseWeb } from './types';
-import { tieFromStrength } from './strength';
+import { STRENGTH_CAP, tieFromStrength } from './strength';
 
 /** Longest path we ever report. Hop maps and path searches share this limit, so they always agree. */
 export const MAX_HOPS = 4;
 
 export const WEB_IDS: WebId[] = ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'all'];
+/**
+ * Hub kinds the attribute webs travel through. "follows" hubs (an account two uploaders both follow) are
+ * left out on purpose: the follow edges already connect those people through the account itself, and a
+ * shared follow is a taste, not a way in. Matching (match.ts) reads them directly.
+ */
 export const ATTRIBUTE_KINDS: HubKind[] = ['company', 'school', 'degree', 'interest', 'field'];
 
 export function isWebId(value: unknown): value is WebId {
@@ -23,7 +28,7 @@ export function resolveId(index: GraphIndex, id: unknown): PersonId | null {
   return index.people.has(lower) ? lower : null;
 }
 
-const USES_LI = new Set<TraverseWeb>(['direct', 'all', 'social', 'intro']);
+const USES_LI = new Set<TraverseWeb>(['direct', 'all', 'social', 'intro', 'friends']);
 const USES_FOLLOWING = new Set<TraverseWeb>(['following', 'all', 'social', 'intro']);
 const USES_FOLLOWERS = new Set<TraverseWeb>(['followers', 'all', 'social', 'intro']);
 
@@ -42,7 +47,8 @@ export function hubLinksFor(index: GraphIndex, web: TraverseWeb, id: PersonId): 
   if (kinds.length === 0) return [];
   const links = index.personHubs.get(id);
   if (!links) return [];
-  return kinds.length === ATTRIBUTE_KINDS.length ? links : links.filter((l) => kinds.includes(l.hub.kind));
+  if (kinds.length === ATTRIBUTE_KINDS.length && !links.some((l) => l.hub.kind === 'follows')) return links;
+  return links.filter((l) => kinds.includes(l.hub.kind));
 }
 
 // ---------- strengths ----------
@@ -50,7 +56,7 @@ export function hubLinksFor(index: GraphIndex, web: TraverseWeb, id: PersonId): 
 /** Strength of an Instagram edge travelled against the follow (followee reaching a follower). */
 export function igReverseStrength(edge: Edge): number {
   // one-way: 0.15 forward ("I'm a fan") vs 0.35 reverse ("they pay attention to me"); any recency bonus carries over.
-  return edge.mutual ? edge.strength : edge.strength + 0.2;
+  return edge.mutual ? edge.strength : Math.min(STRENGTH_CAP, edge.strength + 0.2);
 }
 
 const ATTRIBUTE_BASE: Record<HubKind, number> = { company: 0.35, school: 0.3, degree: 0.15, interest: 0.12, field: 0.08, follows: 0.1 };
@@ -100,6 +106,11 @@ export function socialSteps(index: GraphIndex, web: TraverseWeb, id: PersonId, r
   };
   if (USES_LI.has(web)) {
     for (const { to, edge } of index.liAdj.get(id) ?? []) add(to, 'li', edge.strength, edge);
+  }
+  // "friends" web: only follows returned both ways. Each mutual pair has an edge in both lists, so one list is enough.
+  if (web === 'friends') {
+    const list = reverse ? index.igIn.get(id) : index.igOut.get(id);
+    for (const { to, edge } of list ?? []) if (edge.mutual) add(to, 'ig_mutual', edge.strength, edge);
   }
   // "following" web: travel from a follower to the account they follow.
   if (USES_FOLLOWING.has(web)) {

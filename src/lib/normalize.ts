@@ -142,6 +142,11 @@ function cleanLabel(label: string): string {
 /** "hub:<kind>:<slug>", or null when the label is junk ("Self-employed", "N/A", empty). */
 export function hubSlug(kind: HubKind, label: string): HubId | null {
   if (typeof label !== 'string') return null;
+  if (kind === 'follows') {
+    // Keyed by the exact username: "ali.k" and "ali_k" are different accounts.
+    const handle = igUsername(label);
+    return handle ? `hub:follows:${handle}` : null;
+  }
   let s = cleanLabel(label);
   if (!s || JUNK_LABELS.has(s)) return null;
 

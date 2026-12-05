@@ -1,0 +1,28 @@
+// GET /api/matches?viewer&kind&reachable&limit -> PersonMatch[]
+import { connection, type NextRequest } from 'next/server';
+import type { PersonMatch } from '@/lib/api-client';
+import { DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT, isSharedKind } from '@/lib/graph';
+import { getStore } from '@/lib/store';
+import { fail, failFrom, json, parseId, parseInt10 } from '@/lib/store/http';
+
+export async function GET(request: NextRequest) {
+  await connection();
+  try {
+    const q = request.nextUrl.searchParams;
+    const rawKind = q.get('kind');
+    if (rawKind !== null && rawKind !== '' && !isSharedKind(rawKind)) return fail('Unknown "kind".', 400);
+    const rawReachable = q.get('reachable');
+    const reachableOnly = rawReachable === '1' || rawReachable === 'true';
+    const store = getStore();
+    const viewerId = await store.resolveViewer(parseId(q.get('viewer')));
+    if (!viewerId) return fail('No webs have been uploaded yet.', 404);
+    const list: PersonMatch[] = await store.matches(viewerId, {
+      kind: isSharedKind(rawKind) ? rawKind : undefined,
+      reachableOnly,
+      limit: parseInt10(q.get('limit'), DEFAULT_MATCH_LIMIT, 1, MAX_MATCH_LIMIT),
+    });
+    return json(list);
+  } catch (err) {
+    return failFrom(err);
+  }
+}
