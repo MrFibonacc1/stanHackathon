@@ -3,6 +3,7 @@ import { EntryCards } from "@/components/landing/EntryChoice";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { lpBody, lpHead } from "@/components/landing/fonts";
 import "@/components/landing/landing.css";
+import { SignedInRedirect } from "@/components/account/SignedInRedirect";
 
 export const metadata: Metadata = {
   title: "Get started",
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function StartPage() {
   return (
     <div className={`weft-landing ${lpHead.variable} ${lpBody.variable} flex min-h-dvh flex-1 flex-col`}>
+      <SignedInRedirect />
       <LandingNav />
       <main className="mx-auto w-full max-w-[1000px] flex-1 px-4 pb-24 pt-12 md:px-10 md:pt-20">
         <h1 className="animate-rise text-center text-[36px] font-semibold leading-[40px] tracking-[-0.05em] md:text-[56px] md:leading-[60px]">
