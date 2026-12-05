@@ -413,7 +413,7 @@ function Loading() {
 
 export function HomeFallback() {
   return (
-    <AppShell active="home" title="Home">
+    <AppShell active="home" title="Dashboard">
       <div className={pageClass}><Loading /></div>
     </AppShell>
   );
@@ -523,7 +523,7 @@ export function HomePage() {
   }
 
   return (
-    <AppShell active="home" title="Home">
+    <AppShell active="home" title="Dashboard">
       <div className={pageClass}>{body}</div>
       <ConnectToast />
     </AppShell>

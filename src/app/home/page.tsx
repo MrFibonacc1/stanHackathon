@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { HomeFallback, HomePage } from '@/components/home/HomePage';
 
 export const metadata: Metadata = {
-  title: 'Home',
+  title: 'Dashboard',
   description: 'Your views, estimated earnings, Stan credit, intros and campaigns in one place.',
 };
 

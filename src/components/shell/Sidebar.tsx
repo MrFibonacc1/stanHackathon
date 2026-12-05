@@ -31,14 +31,14 @@ import { NotificationBell } from "@/components/home/NotificationBell";
 export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home" | "settings";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon; hint?: string }[] = [
-  { id: "home", href: "/home", label: "Home", Icon: House },
+  { id: "home", href: "/home", label: "Dashboard", Icon: House },
+  { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
+  { id: "viral", href: "/viral", label: "Trending", Icon: TrendingUp },
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
   { id: "ask", href: "/ask", label: "Ask Stan", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
   { id: "intros", href: "/intros", label: "Intros", Icon: Handshake },
   { id: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Route },
-  { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
-  { id: "viral", href: "/viral", label: "Trending", Icon: TrendingUp },
   { id: "web", href: "/explore?mode=outreach", label: "Outreach", Icon: Send },
 ];
 
