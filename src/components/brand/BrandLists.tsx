@@ -6,7 +6,7 @@ import type { AdvertiserSession, BrandAnalytics } from '@/lib/api-client';
 import { Avatar, Card, EmptyState } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import {
-  BrandFrame, BrandTitle, Loaded, NoViews, SortHead, VideoTile, tableClass, theadClass, thClass, useBrandResource, videoGridClass, type BrandVideo,
+  BrandFrame, BrandTitle, Loaded, NoViews, SortHead, VideoTile, tableClass, theadClass, thClass, useSelectedBrand, videoGridClass, type BrandVideo,
 } from './analytics';
 import { compact } from './session';
 
@@ -19,12 +19,13 @@ export function BrandCreators() {
 }
 
 function CreatorsPage({ session }: { session: AdvertiserSession }) {
-  const { res, retry } = useBrandResource('analytics', session.advertiserId, session.token);
+  const { stats: { res, retry }, picker } = useSelectedBrand(session);
   const [sort, setSort] = useState<CreatorSort>('views');
   return (
     <>
       <BrandTitle title="Creators" sub="Everyone working on any of your campaigns. Sort by views or by credit score." />
-      <div className="mt-8">
+      <div className="mt-6">{picker}</div>
+      <div className="mt-6">
         <Loaded res={res} retry={retry}>
           {(a) => <CreatorsTable a={a} sort={sort} onSort={setSort} />}
         </Loaded>
@@ -98,12 +99,13 @@ export function BrandVideos() {
 }
 
 function VideosPage({ session }: { session: AdvertiserSession }) {
-  const { res, retry } = useBrandResource('analytics', session.advertiserId, session.token);
+  const { stats: { res, retry }, picker } = useSelectedBrand(session);
   const [sort, setSort] = useState<VideoSort>('views');
   return (
     <>
       <BrandTitle title="Videos" sub="Every video creators added for your campaigns, with live views and likes." />
-      <div className="mt-8">
+      <div className="mt-6">{picker}</div>
+      <div className="mt-6">
         <Loaded res={res} retry={retry}>
           {(a) => <VideoGrid a={a} sort={sort} onSort={setSort} />}
         </Loaded>

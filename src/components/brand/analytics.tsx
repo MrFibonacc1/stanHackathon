@@ -11,6 +11,7 @@ import { BrandAppShell } from './BrandAppShell';
 import type { BrandActive } from './BrandSidebar';
 import { FailureState } from './bits';
 import { classify, compact, useAdvertiser, writeAdvertiser, type Failure } from './session';
+import { CampaignPicker, aggregateAnalytics, filterDashboard, useSelection } from './selection';
 
 /* ---------- data: analytics + dashboard, cached per brand for quick page switches ---------- */
 
@@ -47,6 +48,20 @@ export function useBrandResource<K extends Kind>(kind: K, advertiserId: string, 
     ? got.res
     : cached ? { state: 'ready', data: cached } : { state: 'loading' };
   return { res, retry: () => { setGot(null); setAttempt((n) => n + 1); } };
+}
+
+/** Analytics and dashboard trimmed to the campaigns picked in the "Showing" picker, plus the picker itself. */
+export function useSelectedBrand(session: AdvertiserSession) {
+  const stats = useBrandResource('analytics', session.advertiserId, session.token);
+  const dash = useBrandResource('dashboard', session.advertiserId, session.token);
+  const sel = useSelection(session.advertiserId);
+  const filtStats: Res<BrandAnalytics> = stats.res.state === 'ready' ? { state: 'ready', data: aggregateAnalytics(stats.res.data, sel) } : stats.res;
+  const filtDash: Res<AdvertiserDashboard> = dash.res.state === 'ready' ? { state: 'ready', data: filterDashboard(dash.res.data, sel) } : dash.res;
+  const all = stats.res.state === 'ready'
+    ? stats.res.data.campaigns.map((c) => ({ id: c.campaign.id, title: c.campaign.title, status: c.status }))
+    : dash.res.state === 'ready' ? dash.res.data.campaigns.map((c) => ({ id: c.campaign.id, title: c.campaign.title, status: c.campaign.status })) : [];
+  const picker = <CampaignPicker advertiserId={session.advertiserId} campaigns={all} />;
+  return { stats: { res: filtStats, retry: stats.retry }, dash: { res: filtDash, retry: dash.retry }, picker };
 }
 
 /** Drops cached numbers (after a rename or delete). */

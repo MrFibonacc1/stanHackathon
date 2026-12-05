@@ -6,7 +6,7 @@ import type { AdvertiserSession, BrandAnalytics, CreditScore } from '@/lib/api-c
 import { Badge, ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import {
-  BrandFrame, BrandTitle, Loaded, NoViews, SectionHead, Stat, StatusPill, VideoTile, ViewsChart, useBrandResource, videoGridClass,
+  BrandFrame, BrandTitle, Loaded, NoViews, SectionHead, Stat, StatusPill, VideoTile, ViewsChart, useSelectedBrand, videoGridClass,
 } from './analytics';
 import { compact, money } from './session';
 
@@ -16,8 +16,7 @@ export function BrandDashboard() {
 }
 
 function Overview({ session }: { session: AdvertiserSession }) {
-  const dash = useBrandResource('dashboard', session.advertiserId, session.token);
-  const stats = useBrandResource('analytics', session.advertiserId, session.token);
+  const { dash, stats, picker } = useSelectedBrand(session);
   const name = dash.res.state === 'ready' ? dash.res.data.advertiser.name : session.name;
 
   return (
@@ -32,7 +31,8 @@ function Overview({ session }: { session: AdvertiserSession }) {
           </>
         }
       />
-      <div className="mt-8">
+      <div className="mt-6">{picker}</div>
+      <div className="mt-6">
         <Loaded res={dash.res} retry={dash.retry}>
           {(d) => {
             const totals = d.campaigns.reduce(
