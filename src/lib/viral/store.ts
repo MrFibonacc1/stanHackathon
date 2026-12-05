@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CollectorRun, VideoPlatform, VideoSnapshot, ViralCreator, ViralVideo } from '../api-client';
 import { VIRAL_CONFIG } from './config';
+import { mirrorWrite } from '../data/files';
 
 export interface IgHashtagUsage {
   name: string;               // lowercase, without '#'
@@ -256,6 +257,7 @@ function writeAtomic(file: string, contents: string) {
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, contents);
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 function readJson<T>(file: string): T | null {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')) as T; } catch (err) {

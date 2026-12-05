@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { StoreError } from '../store';
 import type { PersonId } from '../types';
+import { mirrorWrite } from '../data/files';
 
 export interface TeamRecord {
   id: string;                     // "team-<hex>"
@@ -89,6 +90,7 @@ export function writeTeams(teams: TeamRecord[]): void {
   const body: TeamsFile = { version: 1, teams };
   fs.writeFileSync(tmp, JSON.stringify(body, null, 2));
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 
 export const newTeamId = () => `team-${randomBytes(5).toString('hex')}`;

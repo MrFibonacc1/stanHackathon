@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { CampaignCategoryId, CreatorPlatform, CreatorPost, NicheProfile, PostTag } from '../api-client';
 import type { PersonId } from '../types';
 import type { StoredCorrection } from './tagger';
+import { mirrorWrite } from '../data/files';
 
 export interface CreatorRecord {
   version: 1;
@@ -47,6 +48,7 @@ export function saveCreator(record: CreatorRecord): void {
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(record));
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 
 /** Main + secondary niches of every member with a profile, main first. Read by the graph store for interest hubs and fit. */

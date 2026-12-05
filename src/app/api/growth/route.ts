@@ -2,8 +2,10 @@
 import { connection, type NextRequest } from 'next/server';
 import { GROWTH_LIMITS, createGrowthCampaign, listGrowthCampaigns } from '@/lib/growth';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     return json(await listGrowthCampaigns(parseId(request.nextUrl.searchParams.get('viewer'))));
@@ -13,6 +15,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
+  await syncData();
   await connection();
   try {
     const text = await readBodyCapped(request, GROWTH_LIMITS.maxBodyBytes);

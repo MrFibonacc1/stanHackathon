@@ -13,6 +13,7 @@ import { readTeams } from '../teams/store';
 import { CREDIT, creditBoost, creditScore, isAdvertiserId, type NetworkCounts, type OutcomeRecord, type RatingRecord } from './score';
 import { SEED_NETWORK, seedOutcomes, seedRatings } from './seed';
 import { typicalViewsFor } from './typical';
+import { mirrorWrite } from '../data/files';
 
 export { CREDIT, bandFor, creditBoost } from './score';
 export type { OutcomeRecord, RatingRecord } from './score';
@@ -50,6 +51,7 @@ function saveCredit(data: CreditFile) {
   const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
   fs.renameSync(tmp, target);
+  mirrorWrite(target);
 }
 /**
  * Cross-process guard: an exclusive lock file next to credit.json, so two server processes (or a test run

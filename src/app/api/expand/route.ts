@@ -3,8 +3,10 @@ import { connection, type NextRequest } from 'next/server';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, parseInt10, parseWeb } from '@/lib/store/http';
 import type { GraphData } from '@/lib/types';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const q = request.nextUrl.searchParams;

@@ -6,8 +6,10 @@ import { categoryCollabs } from '@/lib/campaigns/match';
 import { categoryById } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, parseInt10 } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const params = request.nextUrl.searchParams;

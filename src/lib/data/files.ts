@@ -1,0 +1,164 @@
+// Supabase mirror for the JSON data files (docs/plan/accounts-and-supabase.md section 1).
+//
+// Every store keeps reading and writing whole JSON files under dataDir(), which is now a per-instance
+// cache. Supabase table `weft_files` (path relative to dataDir → content) is the source of truth:
+//  - after a store writes or removes a file it calls mirrorWrite / mirrorRemove, which queue an upsert
+//    that runs after the response (next/server `after`), or straight away outside a request;
+//  - every API route awaits syncData() first, which pulls rows changed since this instance's last pull.
+// Without SUPABASE_SECRET_KEY (tests, offline) these are no-ops and the app is the plain file store.
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { after } from 'next/server';
+import { adminClient, supabaseAdminConfigured } from '../supabase/admin';
+
+const TABLE = 'weft_files';
+/** Rows pulled per page. */
+const PAGE = 200;
+/** Re-read a little before the last seen time, so a row committed late with an older timestamp is not missed. */
+const OVERLAP_MS = 5_000;
+/** Don't pull again within this window (many reads in one request, or bursts of requests). */
+const MIN_SYNC_GAP_MS = 750;
+
+export function dataDir(): string {
+  return process.env.WEFT_DATA_DIR ? path.resolve(process.env.WEFT_DATA_DIR) : path.join(process.cwd(), 'data');
+}
+
+interface MirrorState {
+  pending: Map<string, string | null>;
+  flushing: Promise<void> | null;
+  syncing: Promise<void> | null;
+  /** ISO time of the newest row seen, per data dir. */
+  lastSeen: Map<string, string>;
+  lastSyncAt: Map<string, number>;
+}
+const KEY = Symbol.for('weft.data.mirror');
+function state(): MirrorState {
+  const g = globalThis as unknown as Record<symbol, MirrorState | undefined>;
+  return (g[KEY] ??= { pending: new Map(), flushing: null, syncing: null, lastSeen: new Map(), lastSyncAt: new Map() });
+}
+
+/** Whether data is mirrored to Supabase in this process. */
+export function mirrorEnabled(): boolean {
+  return supabaseAdminConfigured() && process.env.WEFT_MIRROR !== 'off';
+}
+
+/** Path of `abs` relative to dataDir with forward slashes, or null when it is outside it (seed files, temp files). */
+function relPath(abs: string): string | null {
+  const rel = path.relative(dataDir(), path.resolve(abs));
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  if (/\.(tmp|lock)$/.test(rel)) return null;
+  return rel.split(path.sep).join('/');
+}
+
+function schedule() {
+  try {
+    // Inside a request: push after the response is sent (Vercel keeps the function alive for it).
+    after(() => flushData());
+  } catch {
+    // Scripts and tests: no request scope.
+    void flushData();
+  }
+}
+
+/** Call right after a store wrote `absFile` (already renamed into place). */
+export function mirrorWrite(absFile: string): void {
+  if (!mirrorEnabled()) return;
+  const rel = relPath(absFile);
+  if (!rel) return;
+  let content: string;
+  try { content = fs.readFileSync(absFile, 'utf8'); } catch { return; }
+  state().pending.set(rel, content);
+  schedule();
+}
+
+/** Call right after a store removed `absFile`. */
+export function mirrorRemove(absFile: string): void {
+  if (!mirrorEnabled()) return;
+  const rel = relPath(absFile);
+  if (!rel) return;
+  state().pending.set(rel, null);
+  schedule();
+}
+
+/** Pushes queued writes to Supabase. Safe to call often; failed rows are queued again (unless newer ones arrived). */
+export async function flushData(): Promise<void> {
+  const s = state();
+  while (s.flushing) await s.flushing;
+  if (!s.pending.size || !mirrorEnabled()) return;
+  const batch = [...s.pending.entries()];
+  s.pending.clear();
+  s.flushing = (async () => {
+    const db = adminClient();
+    for (const [p, content] of batch) {
+      const row = content === null ? { path: p, content: '', deleted: true } : { path: p, content, deleted: false };
+      const { error } = await db.from(TABLE).upsert(row, { onConflict: 'path' });
+      if (error) {
+        console.error(`[weft data] could not save ${p} to Supabase: ${error.message}`);
+        if (!s.pending.has(p)) s.pending.set(p, content);
+      }
+    }
+  })();
+  try { await s.flushing; } finally { s.flushing = null; }
+}
+
+function writeLocal(abs: string, content: string) {
+  try { if (fs.readFileSync(abs, 'utf8') === content) return; } catch { /* missing */ }
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const tmp = `${abs}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, content);
+  fs.renameSync(tmp, abs);
+}
+
+async function pull(db: SupabaseClient, dir: string) {
+  const s = state();
+  const since = s.lastSeen.get(dir);
+  let cursor = since ? new Date(Date.parse(since) - OVERLAP_MS).toISOString() : undefined;
+  let newest = since;
+  for (;;) {
+    let q = db.from(TABLE).select('path, content, deleted, updated_at').order('updated_at', { ascending: true }).order('path').limit(PAGE);
+    if (cursor) q = q.gte('updated_at', cursor);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as Array<{ path: string; content: string; deleted: boolean; updated_at: string }>;
+    for (const r of rows) {
+      if (r.path.includes('..') || path.isAbsolute(r.path)) continue;
+      if (s.pending.has(r.path)) continue; // our own newer write is on its way up
+      const abs = path.join(dir, ...r.path.split('/'));
+      if (r.deleted) fs.rmSync(abs, { force: true });
+      else writeLocal(abs, r.content);
+      if (!newest || r.updated_at > newest) newest = r.updated_at;
+    }
+    if (rows.length < PAGE) break;
+    const last = rows[rows.length - 1].updated_at;
+    if (cursor === last) {
+      // A full page shares one timestamp: fall back to offset paging for this instant.
+      cursor = new Date(Date.parse(last) + 1).toISOString();
+    } else {
+      cursor = last;
+    }
+  }
+  if (newest) s.lastSeen.set(dir, newest);
+}
+
+/**
+ * Brings this instance's data files up to date with Supabase (first call pulls everything).
+ * API routes await it before reading. Errors are logged, never thrown: the local cache still serves.
+ */
+export async function syncData(): Promise<void> {
+  if (!mirrorEnabled()) return;
+  const s = state();
+  const dir = dataDir();
+  if (s.syncing) return s.syncing;
+  if (Date.now() - (s.lastSyncAt.get(dir) ?? 0) < MIN_SYNC_GAP_MS) return;
+  s.syncing = (async () => {
+    try {
+      await pull(adminClient(), dir);
+      s.lastSyncAt.set(dir, Date.now());
+    } catch (err) {
+      console.error(`[weft data] sync from Supabase failed: ${(err as Error).message}`);
+    }
+  })();
+  try { await s.syncing; } finally { s.syncing = null; }
+}

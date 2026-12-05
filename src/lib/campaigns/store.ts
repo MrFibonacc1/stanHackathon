@@ -10,6 +10,7 @@ import { isFieldId } from '../taxonomy';
 import { promisedUsd } from '../teams/split';
 import { readTeams, type TeamRecord } from '../teams/store';
 import type { FieldId } from '../types';
+import { mirrorWrite } from '../data/files';
 
 export class CampaignError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'CampaignError'; }
@@ -303,6 +304,7 @@ function writeAtomic(file: string, contents: string) {
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, contents);
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 
 /**

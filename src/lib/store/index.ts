@@ -18,6 +18,7 @@ import { uploaderIdFor } from '../normalize';
 import type {
   FilterState, GraphData, HopSummary, HubId, IntroducerRank, ParsedUpload, PathResult, Person, PersonId, Upload, WebId,
 } from '../types';
+import { mirrorRemove, mirrorWrite } from '../data/files';
 
 export { UploadError, sanitizeUpload, MAX_BODY_BYTES, LIMITS } from './validate';
 
@@ -123,6 +124,7 @@ function writeAtomic(file: string, contents: string) {
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, contents);
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 function sameToken(a: string, b: string): boolean {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -198,7 +200,7 @@ class JsonFileStore implements GraphStore {
     // Re-upload replaces: drop any older file of the same person stored under another id
     // (for example Instagram-only first, LinkedIn + Instagram later).
     for (const l of s.loaded) {
-      if (!l.isSeed && l.file !== target && claims(l.upload.data.uploader)) fs.rmSync(l.file, { force: true });
+      if (!l.isSeed && l.file !== target && claims(l.upload.data.uploader)) { fs.rmSync(l.file, { force: true }); mirrorRemove(l.file); }
     }
     const after = fresh(true);
     return { uploaderId, deleteToken: upload.deleteToken, version: after.version };
@@ -210,6 +212,7 @@ class JsonFileStore implements GraphStore {
     const hit = s.loaded.find((l) => l.upload.uploaderId === uploaderId);
     if (!hit || hit.isSeed || !sameToken(hit.upload.deleteToken, deleteToken)) return false;
     fs.rmSync(hit.file, { force: true });
+    mirrorRemove(hit.file);
     fresh(true);
     return true;
   }

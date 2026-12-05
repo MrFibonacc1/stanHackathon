@@ -3,8 +3,10 @@
 // once per pair per campaign, never themselves.
 import { CREDIT_LIMITS, recordRating } from '@/lib/credit';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  await syncData();
   try {
     const { id } = await ctx.params;
     const text = await readBodyCapped(request, CREDIT_LIMITS.maxBodyBytes);

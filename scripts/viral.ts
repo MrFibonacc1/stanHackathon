@@ -10,6 +10,7 @@
 import { listJobs, runJob } from '../src/lib/viral/jobs';
 import { clearSample, writeSample } from '../src/lib/viral/sample';
 import { getViralStore, viralDataDir } from '../src/lib/viral/store';
+import { flushData, syncData } from '../src/lib/data/files';
 
 for (const f of ['.env.local', '.env']) {
   try { process.loadEnvFile(f); } catch { /* optional */ }
@@ -51,7 +52,8 @@ async function main(argv: string[]): Promise<number> {
   return failed ? 1 : 0;
 }
 
-main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (err) => {
+// With Supabase configured: start from the shared data and push every write before exiting.
+syncData().then(() => main(process.argv.slice(2))).then(async (code) => { await flushData(); process.exitCode = code; }, (err) => {
   console.error((err as Error).message);
   process.exitCode = 1;
 });

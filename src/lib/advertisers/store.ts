@@ -8,6 +8,7 @@ import type { Advertiser, BusinessProfile, CampaignCategoryId, ViralFeature } fr
 import { StoreError } from '../store';
 import type { LedgerEntry } from './ledger';
 import { SEED_ADVERTISER, SEED_LEDGER, SEED_PROFILE, isSeedAdvertiserId } from './seed';
+import { mirrorWrite } from '../data/files';
 
 export class AdvertiserError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); this.name = 'AdvertiserError'; }
@@ -64,6 +65,7 @@ export function save(data: AdvertisersFile) {
   const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 1));
   fs.renameSync(tmp, target);
+  mirrorWrite(target);
 }
 
 /** Serialises read-modify-write cycles within this process (writes themselves are atomic renames). */

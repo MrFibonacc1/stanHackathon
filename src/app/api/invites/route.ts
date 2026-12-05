@@ -2,8 +2,10 @@
 // Without `target` it returns the member's reusable general link (one per member).
 import { INVITE_LIMITS, createInvite } from '@/lib/invites';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function POST(request: Request) {
+  await syncData();
   try {
     const text = await readBodyCapped(request, INVITE_LIMITS.maxBodyBytes);
     if (text === null) return fail('That request is too large.', 413);

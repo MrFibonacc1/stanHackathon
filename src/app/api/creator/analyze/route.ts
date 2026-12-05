@@ -3,8 +3,10 @@
 import { connection } from 'next/server';
 import { CREATOR_LIMITS, analyzeNiche } from '@/lib/creator';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function POST(request: Request) {
+  await syncData();
   await connection();
   try {
     const text = await readBodyCapped(request, CREATOR_LIMITS.maxBodyBytes);

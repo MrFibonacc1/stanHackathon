@@ -9,12 +9,15 @@
     "lint": "eslint",
     "test": "vitest run",
     "viral:job": "tsx scripts/viral.ts",
-    "viral:sample": "tsx scripts/viral.ts sample"
+    "viral:sample": "tsx scripts/viral.ts sample",
+    "data:push": "tsx scripts/data-push.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@nangohq/frontend": "^0.72.6",
     "@nangohq/node": "^0.72.6",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "apify-client": "^3.0.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",

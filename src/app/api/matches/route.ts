@@ -4,8 +4,10 @@ import type { PersonMatch } from '@/lib/api-client';
 import { DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT, isSharedKind } from '@/lib/graph';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, parseInt10 } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const q = request.nextUrl.searchParams;

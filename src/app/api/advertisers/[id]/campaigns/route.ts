@@ -5,12 +5,14 @@ import { connection, type NextRequest } from 'next/server';
 import { campaignSummaries, createAdvertiserCampaign } from '@/lib/advertisers/campaigns';
 import { advertiserFor, jsonBody } from '@/lib/advertisers/http';
 import { failFrom, json } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest, ctx: Ctx) {
+  await syncData();
   await connection();
   try {
     const advertiser = await advertiserFor(request, ctx);
@@ -21,6 +23,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
 }
 
 export async function POST(request: Request, ctx: Ctx) {
+  await syncData();
   try {
     const parsed = await jsonBody(request);
     if ('error' in parsed) return parsed.error;

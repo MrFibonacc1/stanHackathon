@@ -7,10 +7,12 @@ import { cleanAgentMessages, lastUserText, runAgent } from '@/lib/ai/agent/run';
 import { AGENT_MAX_CHARS, type AgentEvent } from '@/lib/api-client';
 import { getStore } from '@/lib/store';
 import { fail, parseId, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 const MAX_BODY = 64 * 1024;
 
 export async function POST(request: Request) {
+  await syncData();
   await connection();
   const text = await readBodyCapped(request, MAX_BODY);
   if (text === null) return fail('That conversation is too long.', 413);

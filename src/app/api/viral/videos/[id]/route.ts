@@ -4,8 +4,10 @@ import type { ViralVideoDetail } from '@/lib/api-client';
 import { fail, failFrom, json } from '@/lib/store/http';
 import { getVideoDetail } from '@/lib/viral/feed';
 import { getViralStore } from '@/lib/viral/store';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  await syncData();
   await connection();
   try {
     const { id: raw } = await params;

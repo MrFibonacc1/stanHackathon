@@ -4,8 +4,10 @@ import type { ViralFeed } from '@/lib/api-client';
 import { failFrom, json } from '@/lib/store/http';
 import { getFeed, parseFeedQuery } from '@/lib/viral/feed';
 import { getViralStore } from '@/lib/viral/store';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const feed: ViralFeed = await getFeed(getViralStore(), parseFeedQuery(request.nextUrl.searchParams));

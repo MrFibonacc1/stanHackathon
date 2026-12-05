@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { GrowthCampaign } from '../api-client';
 import type { PersonId } from '../types';
 import type { IdeaHistory } from './ideas';
+import { mirrorWrite } from '../data/files';
 
 export interface StoredGrowth { campaign: GrowthCampaign; history: Record<PersonId, IdeaHistory> }
 interface GrowthFile { version: 1; items: StoredGrowth[] }
@@ -33,6 +34,7 @@ function writeAll(items: StoredGrowth[]): void {
   const body: GrowthFile = { version: 1, items: items.slice(-MAX_STORED) };
   fs.writeFileSync(tmp, JSON.stringify(body));
   fs.renameSync(tmp, file);
+  mirrorWrite(file);
 }
 
 export function newGrowthId(): string {

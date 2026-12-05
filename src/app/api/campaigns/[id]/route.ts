@@ -5,8 +5,10 @@ import { matchCampaign, viewerFit } from '@/lib/campaigns/match';
 import { getCampaign } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  await syncData();
   await connection();
   try {
     const { id } = await ctx.params;

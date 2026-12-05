@@ -612,6 +612,37 @@ export interface Rating {
 
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
+// ---------- accounts and onboarding (docs/plan/accounts-and-supabase.md) ----------
+
+export type AccountRoleChoice = 'creator' | 'advertiser';
+
+/** Answers kept while onboarding; every field optional, the UI decides the steps. */
+export interface OnboardingData {
+  step?: string;                  // where the person left off, e.g. 'profile', 'upload', 'niche', 'company', 'learn', 'campaign'
+  name?: string;                  // max 80
+  city?: string;                  // max 80
+  handles?: { instagram?: string; tiktok?: string; youtube?: string; linkedin?: string }; // each max 80
+  niche?: string;                 // a CAMPAIGN_CATEGORIES id or free text, max 80
+  goals?: string[];               // max 10 × 80
+  company?: { name?: string; website?: string; size?: string; description?: string }; // name/website/size max 120, description max 2000
+  [key: string]: unknown;         // other short answers (whole object max 20 KB)
+}
+
+export interface Account {
+  userId: string;
+  email: string | null;
+  name: string | null;
+  role: AccountRoleChoice | null;  // null until chosen at /onboarding
+  onboarded: boolean;
+  onboarding: OnboardingData;
+  /** Creator: the linked uploader and its token (store as `weft.me` StoredIdentity). */
+  member: StoredIdentity | null;
+  /** Brand: the linked brand account (store as `weft.advertiser` AdvertiserSession). */
+  advertiser: AdvertiserSession | null;
+  /** Where the UI should send this person next. */
+  next: '/onboarding' | '/onboarding/creator' | '/onboarding/brand' | '/explore' | '/brand/dashboard';
+}
+
 export const IDENTITY_KEY = 'weft.me';
 
 /** Thrown by every `api.*` call on a non-2xx reply; `status` is the HTTP status (e.g. 404). */
@@ -641,6 +672,16 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // accounts (signed-in user; 401 when signed out)
+  account: () => request<Account>('/api/account'),
+  setAccountRole: (role: AccountRoleChoice) =>
+    request<Account>('/api/account/role', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role }) }),
+  saveOnboarding: (body: { data?: OnboardingData; done?: boolean }) =>
+    request<Account>('/api/account/onboarding', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  linkMember: (identity: StoredIdentity) =>
+    request<Account>('/api/account/member', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ personId: identity.uploaderId, token: identity.deleteToken }) }),
+  createAccountBrand: (body: { name: string; website?: string }) =>
+    request<Account>('/api/account/advertiser', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   upload: (payload: ParsedUpload) =>
     request<UploadResult>('/api/upload', {
       method: 'POST',

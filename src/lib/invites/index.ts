@@ -12,6 +12,7 @@ import { igKey, igUsername, liKey, liSlugFromUrl } from '../normalize';
 import { StoreError, checkMember, getStore } from '../store';
 import { INVITE_CODE } from '../store/validate';
 import type { IdentityKey, ParsedUpload, Person, PersonId } from '../types';
+import { mirrorWrite } from '../data/files';
 
 export const INVITE_LIMITS = {
   note: 280,
@@ -92,6 +93,7 @@ function save(data: InvitesFile) {
   const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data));
   fs.renameSync(tmp, target);
+  mirrorWrite(target);
 }
 
 /** Serialises read-modify-write cycles within this process (writes themselves are atomic renames). */

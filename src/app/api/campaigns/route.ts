@@ -5,8 +5,10 @@ import { nicheMatchTotal, viewerFit } from '@/lib/campaigns/match';
 import { CAMPAIGN_LIMITS, CampaignError, createCampaign, listCampaigns } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const store = getStore();
@@ -31,6 +33,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
+  await syncData();
   try {
     const text = await readBodyCapped(request, CAMPAIGN_LIMITS.maxBodyBytes);
     if (text === null) return fail('That campaign is too long.', 413);

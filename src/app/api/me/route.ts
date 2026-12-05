@@ -2,8 +2,10 @@
 import type { NextRequest } from 'next/server';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function DELETE(request: NextRequest) {
+  await syncData();
   try {
     const q = request.nextUrl.searchParams;
     const uploader = parseId(q.get('uploader'));

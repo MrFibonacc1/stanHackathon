@@ -5,10 +5,12 @@ import { connection, type NextRequest } from 'next/server';
 import { fail, failFrom, json } from '@/lib/store/http';
 import { readViralEnv } from '@/lib/viral/config';
 import { checkAdminAuth, hasJob, runJob } from '@/lib/viral/jobs';
+import { syncData } from '@/lib/data/files';
 
 export const maxDuration = 300;
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ job: string }> }) {
+  await syncData();
   await connection();
   try {
     const env = readViralEnv();

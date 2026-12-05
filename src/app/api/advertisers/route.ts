@@ -3,8 +3,10 @@ import { connection } from 'next/server';
 import { jsonBody } from '@/lib/advertisers/http';
 import { createAdvertiser, listAdvertisers } from '@/lib/advertisers/store';
 import { failFrom, json } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function GET() {
+  await syncData();
   await connection();
   try {
     return json(listAdvertisers());
@@ -14,6 +16,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  await syncData();
   try {
     const parsed = await jsonBody(request);
     if ('error' in parsed) return parsed.error;

@@ -3,6 +3,7 @@
 import { advertiserFor, jsonBody } from '@/lib/advertisers/http';
 import { learnBusiness, updateProfile } from '@/lib/advertisers/learner';
 import { failFrom, json } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -10,6 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export const maxDuration = 120;
 
 export async function POST(request: Request, ctx: Ctx) {
+  await syncData();
   try {
     const parsed = await jsonBody(request);
     if ('error' in parsed) return parsed.error;
@@ -21,6 +23,7 @@ export async function POST(request: Request, ctx: Ctx) {
 }
 
 export async function PATCH(request: Request, ctx: Ctx) {
+  await syncData();
   try {
     const parsed = await jsonBody(request);
     if ('error' in parsed) return parsed.error;

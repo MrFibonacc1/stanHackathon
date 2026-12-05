@@ -4,8 +4,10 @@ import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseFields, parseId, parseInt10, parseText, parseWeb } from '@/lib/store/http';
 import { DEFAULT_LENS_LIMIT, MAX_LENS_LIMIT, getGraphFor, isLensId } from '@/lib/graph';
 import type { FilterState, GraphData } from '@/lib/types';
+import { syncData } from '@/lib/data/files';
 
 export async function GET(request: NextRequest) {
+  await syncData();
   await connection();
   try {
     const q = request.nextUrl.searchParams;

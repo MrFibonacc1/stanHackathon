@@ -8,10 +8,12 @@ import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
 import { getNiches } from '@/lib/viral/feed';
 import { getViralStore } from '@/lib/viral/store';
+import { syncData } from '@/lib/data/files';
 
 const MAX_BODY = 8 * 1024;
 
 export async function POST(request: Request) {
+  await syncData();
   await connection();
   try {
     const text = await readBodyCapped(request, MAX_BODY);

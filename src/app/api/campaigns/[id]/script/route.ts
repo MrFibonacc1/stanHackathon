@@ -7,8 +7,10 @@ import { getCampaign } from '@/lib/campaigns/store';
 import { getPerson } from '@/lib/graph';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  await syncData();
   try {
     const { id } = await ctx.params;
     const campaign = await getCampaign(id);

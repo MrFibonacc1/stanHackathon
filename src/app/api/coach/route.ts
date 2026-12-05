@@ -8,10 +8,12 @@ import {
 import type { CoachResult, CompanySummary } from '@/lib/api-client';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
+import { syncData } from '@/lib/data/files';
 
 const MAX_BODY = 32 * 1024;
 
 export async function POST(request: Request) {
+  await syncData();
   try {
     const text = await readBodyCapped(request, MAX_BODY);
     if (text === null) return fail('That request is too large.', 413);
