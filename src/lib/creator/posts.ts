@@ -1,6 +1,5 @@
 // Shared helpers for creator posts: sanitising pasted/fetched posts and the fixed enums.
 // Privacy (docs/plan/creator-niche.md): keep only what tagging needs, captions capped at 500 chars.
-import { createHash } from 'node:crypto';
 import {
   CAMPAIGN_CATEGORIES, type CampaignCategoryId, type ContentFormat, type ContentTone, type CreatorPlatform, type CreatorPost,
 } from '../api-client';
@@ -94,7 +93,7 @@ export function sanitizePost(raw: unknown, fallbackPlatform?: CreatorPlatform): 
   let id = str(r.id, 200);
   if (id && !id.includes(':')) id = `${platform}:${id}`;
   if (!id) {
-    const h = createHash('sha256').update(`${url ?? ''}|${title ?? ''}|${caption ?? ''}`).digest('hex').slice(0, 12);
+    const h = stableId(`${url ?? ''}|${title ?? ''}|${caption ?? ''}`);
     id = `${platform}:p-${h}`;
   }
   const post: CreatorPost = { id, platform, hashtags };
@@ -115,4 +114,15 @@ export function sanitizePost(raw: unknown, fallbackPlatform?: CreatorPlatform): 
 /** Text the taggers read: title, caption and hashtags. */
 export function postText(p: CreatorPost): string {
   return [p.title, p.caption, p.hashtags.map((h) => `#${h}`).join(' ')].filter(Boolean).join(' \n');
+}
+
+/** Stable 12-hex-char id from text (two 32-bit FNV-1a passes). Not for security; runs in the browser too. */
+function stableId(text: string): string {
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x01000193 ^ 0x2f) >>> 0;
+  }
+  return (a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')).slice(0, 12);
 }
