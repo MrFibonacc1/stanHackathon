@@ -9,9 +9,7 @@ import type { ParsedUpload } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { ToggleChip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
-import { Spinner } from "@/components/ui/Spinner";
 import { AlertIcon, ArrowRightIcon, InstagramIcon, LinkedInIcon, LockIcon } from "@/components/ui/icons";
-import { Compass, FlaskConical } from "lucide-react";
 import { InviteBanner, useUploadInvite } from "@/components/invites/InviteBanner";
 import { BuildOverlay } from "./BuildOverlay";
 import { DropZone, type ZoneMessage, type ZoneStatus } from "./DropZone";
@@ -31,32 +29,6 @@ const NICHES = [
 ];
 
 /** Bundled fake exports. The coordinator copies `sample-data/` to `public/samples/`. */
-const SAMPLE_ZIPS = [
-  "/samples/Basic_LinkedInDataExport_12-05-2026.zip",
-  "/samples/instagram-jordan.avery-2026-12-05-aB3xK9Qz.zip",
-];
-const SAMPLE_LOOSE = [
-  "/samples/linkedin/Connections.csv",
-  "/samples/linkedin/Profile.csv",
-  "/samples/linkedin/Positions.csv",
-  "/samples/linkedin/Education.csv",
-  "/samples/linkedin/Skills.csv",
-  "/samples/linkedin/Invitations.csv",
-  "/samples/linkedin/messages.csv",
-  "/samples/linkedin/Endorsement_Received_Info.csv",
-  "/samples/linkedin/Endorsement_Given_Info.csv",
-  "/samples/linkedin/Recommendations_Received.csv",
-  "/samples/linkedin/Recommendations_Given.csv",
-  "/samples/instagram/connections/followers_and_following/followers_1.json",
-  "/samples/instagram/connections/followers_and_following/following.json",
-  "/samples/instagram/your_instagram_activity/likes/liked_posts.json",
-  "/samples/instagram/your_instagram_activity/likes/liked_comments.json",
-  "/samples/instagram/your_instagram_activity/comments/post_comments_1.json",
-  "/samples/instagram/your_instagram_activity/comments/reels_comments.json",
-  "/samples/instagram/your_instagram_activity/story_interactions/story_likes.json",
-  "/samples/instagram/ads_information/instagram_ads_and_businesses/other_categories_used_to_reach_you.json",
-  "/samples/instagram/personal_information/personal_information/personal_information.json",
-];
 const SAMPLE_ME = { name: "Jordan Avery", linkedin: "https://www.linkedin.com/in/jordan-avery", instagram: "jordan.avery" };
 
 const OK_EXT = /\.(zip|csv|json|html?)$/i;
@@ -107,7 +79,6 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
   const [parsing, setParsing] = useState(false);
   const [progress, setProgress] = useState<{ pct: number; label: string } | null>(null);
   const [precheckError, setPrecheckError] = useState<Record<Platform, ZoneMessage | null>>({ linkedin: null, instagram: null });
-  const [sampleState, setSampleState] = useState<"idle" | "loading" | "error">("idle");
   const [isSample, setIsSample] = useState(false);
 
   const [name, setName] = useState("");
@@ -180,43 +151,6 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
     setFiles(next);
     setPrecheckError((p) => ({ ...p, [platform]: null }));
     void run(next);
-  };
-
-  const loadSamples = async () => {
-    setSampleState("loading");
-    const grab = async (url: string): Promise<File | null> => {
-      try {
-        const res = await fetch(url);
-        const type = res.headers.get("content-type") ?? "";
-        if (!res.ok || type.includes("text/html")) return null;
-        const blob = await res.blob();
-        if (blob.size === 0) return null;
-        return new File([blob], decodeURIComponent(url.split("/").pop() ?? "sample"), { type: blob.type });
-      } catch {
-        return null;
-      }
-    };
-    let got = (await Promise.all(SAMPLE_ZIPS.map(grab))).filter((f): f is File => f !== null);
-    if (got.length < SAMPLE_ZIPS.length) {
-      const loose = (await Promise.all(SAMPLE_LOOSE.map(grab))).filter((f): f is File => f !== null);
-      if (loose.length > got.length) got = loose;
-    }
-    if (got.length === 0) {
-      setSampleState("error");
-      return;
-    }
-    const isIg = (f: File) => /^(instagram-|followers|following|liked_|post_comments|reels_comments|story_likes|other_categories|personal_information)/i.test(f.name);
-    const next = { linkedin: got.filter((f) => !isIg(f)), instagram: got.filter(isIg) };
-    touched.current = { name: false, linkedin: false, instagram: false };
-    setName("");
-    setLinkedin("");
-    setInstagram("");
-    setFiles(next);
-    setPrecheckError({ linkedin: null, instagram: null });
-    setIsSample(true);
-    setSampleState("idle");
-    await run(next, true);
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   /* ---------- derived state ---------- */
@@ -418,40 +352,6 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
               <HowTo platform="instagram" color={IG_COLOR} />
             </div>
           </div>
-
-          <div className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-surface-2/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:bg-surface">
-            <div className="min-w-0">
-              <p className="text-[14px] font-semibold leading-5">Waiting on your export?</p>
-              <p className="mt-0.5 text-[13px] leading-[18px] text-muted">Use our made-up sample files, or look around the demo web.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={loadSamples}
-                disabled={sampleState === "loading" || parsing}
-                className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[14px] font-medium text-text shadow-sm transition-colors duration-[160ms] hover:bg-surface-2 disabled:text-faint dark:bg-surface-2 dark:hover:bg-surface-3"
-              >
-                {sampleState === "loading" ? <Spinner size={14} /> : <FlaskConical size={16} strokeWidth={1.75} className="text-muted" aria-hidden />}
-                Try with sample files
-              </button>
-              <Link
-                href="/explore?demo=1"
-                className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[14px] font-medium text-text shadow-sm transition-colors duration-[160ms] hover:bg-surface-2 dark:bg-surface-2 dark:hover:bg-surface-3"
-              >
-                <Compass size={16} strokeWidth={1.75} className="text-muted" aria-hidden />
-                Explore the demo web
-              </Link>
-            </div>
-          </div>
-          {sampleState === "error" && (
-            <p role="alert" className="mt-3 flex gap-2 text-[13px] leading-[18px] text-danger">
-              <AlertIcon className="mt-px shrink-0" />
-              <span>
-                The sample files could not be loaded. You can still{" "}
-                <Link href="/explore?demo=1" className="underline underline-offset-4">explore the demo web</Link> without uploading.
-              </span>
-            </p>
-          )}
 
           <p className="mt-4 flex items-start gap-2.5 px-1 text-[13px] leading-[19px] text-muted">
             <LockIcon className="mt-px shrink-0" />

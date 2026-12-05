@@ -3,7 +3,6 @@
 import {
   Compass,
   Gift,
-  House,
   Megaphone,
   MessageCircle,
   PanelLeft,
@@ -27,7 +26,6 @@ import { WeftMark, Wordmark } from "./Wordmark";
 export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
-  { id: "home", href: "/", label: "Home", Icon: House },
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
   { id: "ask", href: "/ask", label: "Ask Weft", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
