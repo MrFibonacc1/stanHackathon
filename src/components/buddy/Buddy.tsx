@@ -1,6 +1,7 @@
 'use client';
 
 import { Palette, RotateCcw, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/components/ui/cn';
 import { MONSTER_COLORS, Monster } from './Monster';
@@ -36,6 +37,18 @@ export function usePrefs(): Prefs {
   return useSyncExternalStore(subscribe, readPrefs, () => DEFAULTS);
 }
 export const colorValue = (id: string) => MONSTER_COLORS.find((c) => c.id === id)?.value ?? 'var(--accent)';
+
+/* ---------- stay out of the way of pop-ups ---------- */
+
+/** True while another pop-up (aria-modal dialog) is open. */
+function readModal(): boolean {
+  return !!document.querySelector('[aria-modal="true"]:not([data-momo])');
+}
+function subscribeModal(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-modal', 'open'] });
+  return () => mo.disconnect();
+}
 
 /* ---------- the tour: Momo points at each part of the sidebar ---------- */
 
@@ -84,6 +97,9 @@ export function Buddy() {
   const [hover, setHover] = useState(false);
   const self = useRef<HTMLButtonElement>(null);
   const color = colorValue(prefs.color);
+  const pathname = usePathname() ?? '';
+  const onExplorer = pathname.startsWith('/explore');
+  const modalOpen = useSyncExternalStore(subscribeModal, readModal, () => false);
 
   // Settings can replay the tour.
   useEffect(() => {
@@ -94,10 +110,14 @@ export function Buddy() {
 
   // First visit: say hi after a moment.
   useEffect(() => {
-    if (prefs.toured || prefs.hidden) return;
-    const t = window.setTimeout(() => setPhase((p) => (p === 'rest' ? 'hello' : p)), 1400);
+    // Once only, and never over the web explorer, where panels need the corner.
+    if (prefs.toured || prefs.hidden || onExplorer) return;
+    const t = window.setTimeout(() => {
+      setPhase((p) => (p === 'rest' ? 'hello' : p));
+      savePrefs({ toured: true });
+    }, 1400);
     return () => window.clearTimeout(t);
-  }, [prefs.toured, prefs.hidden]);
+  }, [prefs.toured, prefs.hidden, onExplorer]);
 
   // Eyes follow the cursor.
   useEffect(() => {
@@ -153,6 +173,8 @@ export function Buddy() {
     return () => window.removeEventListener('keydown', key);
   }, [phase]);
 
+  if (modalOpen && phase !== 'tour') return null;
+
   if (prefs.hidden) {
     return (
       <button type="button" onClick={() => savePrefs({ hidden: false })} aria-label="Bring Momo back"
@@ -176,7 +198,7 @@ export function Buddy() {
       )}
 
       <div
-        className="fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]"
+        className={cn('fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]', onExplorer && phase !== 'tour' && 'max-[899px]:hidden')}
         style={at ? { left: at.left, top: at.top } : { right: 18, bottom: raised ? 10 : -44 }}
       >
         <div className="relative">
