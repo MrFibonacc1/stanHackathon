@@ -6,7 +6,11 @@ import type {
   PathResult, Person, PersonId, WebId,
 } from './types';
 
-export interface UploadResult { uploaderId: PersonId; deleteToken: string; version: number }
+export interface UploadResult {
+  uploaderId: PersonId; deleteToken: string; version: number;
+  /** Set when this upload completed an invite. */
+  invite?: { inviterName: string; requesterName?: string };
+}
 export interface UploaderSummary { id: PersonId; name: string; headline?: string; isSeed: boolean }
 export interface PeopleQuery { search?: string; fields?: FieldId[]; hubId?: HubId; limit?: number; offset?: number }
 export interface PeopleResult { people: (Person & { hop: number | null })[]; total: number }
@@ -291,6 +295,56 @@ export interface Roadmap {
   source: 'ai' | 'template';
 }
 
+// ---------- invites and referral rewards ----------
+/** Reward amounts are placeholders until the team decides (`final: false`); the UI should say so. */
+export interface RewardTerms {
+  inviterUsd: number;             // paid to whoever invited the new member, once they join
+  requesterDiscountPct: number;   // discount for the person who wanted the intro
+  currency: 'USD';
+  final: boolean;
+}
+export type InviteStatus = 'sent' | 'joined' | 'expired';
+export interface Invite {
+  id: string;
+  code: string;                   // goes in the link: /join/<code>
+  createdAt: string;
+  expiresAt: string;
+  status: InviteStatus;
+  joinedAt?: string;
+  inviter: PersonLite;            // a Weft member, usually the mutual friend
+  target: PersonLite;             // someone in the web who is not on Weft yet
+  requestedBy?: PersonLite;       // the member who wanted to meet the target, if not the inviter
+  note?: string;                  // short personal note from the inviter, max 280 chars
+  reward: RewardTerms;
+}
+/** What anyone holding the link may see: no ids, tokens or other people's data. */
+export interface PublicInvite {
+  code: string; status: InviteStatus; expiresAt: string;
+  inviterName: string; targetFirstName: string; requesterName?: string; note?: string;
+  reward: RewardTerms;
+}
+export interface NewInvite {
+  inviter: PersonId;
+  inviterToken: string;           // the inviter's delete token, proves it is them (no accounts yet)
+  target: PersonId;
+  requestedBy?: PersonId;
+  note?: string;
+}
+export type RewardKind = 'referral' | 'intro_discount';
+export interface RewardEntry {
+  id: string; personId: PersonId; inviteId: string; kind: RewardKind;
+  amountUsd?: number; discountPct?: number;
+  status: 'pending' | 'earned';   // pending until the invitee joins
+  createdAt: string; earnedAt?: string;
+}
+export interface RewardsSummary {
+  terms: RewardTerms;
+  earnedUsd: number; pendingUsd: number;
+  discountPct: number;            // best earned discount, not stacked
+  entries: RewardEntry[];
+  invitesSent: Invite[];
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -381,6 +435,11 @@ export const api = {
   lenses: (viewer: PersonId) => request<LensInfo[]>('/api/lenses' + qs({ viewer })),
   roadmap: (body: RoadmapRequest) =>
     request<Roadmap>('/api/roadmap', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  rewardTerms: () => request<RewardTerms>('/api/invites/terms'),
+  createInvite: (body: NewInvite) =>
+    request<Invite>('/api/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  invite: (code: string) => request<PublicInvite>(`/api/invites/${encodeURIComponent(code)}`),
+  rewards: (uploader: PersonId, token: string) => request<RewardsSummary>('/api/rewards' + qs({ uploader, token })),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };

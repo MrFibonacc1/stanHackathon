@@ -102,6 +102,8 @@ export interface IgSignals {
 
 export interface ParsedUpload {
   version: 1;
+  /** Invite code from a /join/<code> link; credits the person who invited this uploader. */
+  inviteCode?: string;
   uploader: {
     name: string;
     linkedin?: string;          // own slug; typed by the user, see section 2
