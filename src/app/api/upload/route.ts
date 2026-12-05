@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     try { wasMember = isExistingMember(clean.uploader); } catch { /* never block an upload on invites */ }
     const result: UploadResult = await getStore().saveUpload(clean);
     // Never fails the upload: a bad or mismatched code simply credits nothing.
-    const invite = await completeInviteOnJoin(clean.uploader, inviteCode, result.uploaderId, wasMember);
+    const invite = await completeInviteOnJoin(clean, inviteCode, result.uploaderId, wasMember);
     return json<UploadResult>(invite ? { ...result, invite } : result, 201);
   } catch (err) {
     return failFrom(err);

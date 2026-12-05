@@ -1,4 +1,5 @@
 // POST /api/invites (body: NewInvite) -> Invite. 201 when created, 200 when the open invite already existed.
+// Without `target` it returns the member's reusable general link (one per member).
 import { INVITE_LIMITS, createInvite } from '@/lib/invites';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
 

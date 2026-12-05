@@ -19,6 +19,8 @@ export const INVITE_LIMITS = {
   perDay: 20,
   expiryDays: 30,
   maxBodyBytes: 8_000,
+  /** A general-link join earns rewards only with at least this many LinkedIn connections + Instagram followers/following. */
+  minGeneralRows: 10,
 } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -28,17 +30,24 @@ export class InviteError extends StoreError {
 
 // ---------- terms (placeholders from env) ----------
 
-function envNumber(name: string, fallback: number, max: number): number {
+function envNumber(name: string, fallback: number, max: number, integer = false): number {
   const raw = process.env[name];
   if (raw === undefined || raw.trim() === '') return fallback;
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 100) / 100 : fallback;
+  if (!Number.isFinite(n) || n < 0 || n > max) return fallback;
+  return integer ? Math.floor(n) : Math.round(n * 100) / 100;
+}
+/** Days a general link stays usable (REFERRAL_GENERAL_EXPIRY_DAYS, default 90). */
+export function generalExpiryDays(): number {
+  return Math.max(1, envNumber('REFERRAL_GENERAL_EXPIRY_DAYS', 90, 3650, true));
 }
 /** Reward amounts are config, not decisions: `final` stays false until REFERRAL_TERMS_FINAL=true. */
 export function rewardTerms(): RewardTerms {
   return {
     inviterUsd: envNumber('REFERRAL_INVITER_USD', 5, 1000),
     requesterDiscountPct: envNumber('REFERRAL_REQUESTER_DISCOUNT_PCT', 10, 100),
+    joinerDiscountPct: envNumber('REFERRAL_JOINER_DISCOUNT_PCT', 20, 100),
+    generalMonthlyCap: envNumber('REFERRAL_GENERAL_MONTHLY_CAP', 10, 10_000, true),
     currency: 'USD',
     final: process.env.REFERRAL_TERMS_FINAL?.trim().toLowerCase() === 'true',
   };
@@ -46,12 +55,21 @@ export function rewardTerms(): RewardTerms {
 
 // ---------- storage ----------
 
+/** One new member joining through a general link. */
+interface GeneralJoin {
+  by: PersonId;
+  keys: IdentityKey[];            // the joiner's identity keys, so they can never earn a second time
+  at: string;
+  counted: boolean;               // had real data (counts in joinedCount)
+  rewarded: boolean;              // the inviter earned a referral (false when thin data or over the monthly cap)
+}
 interface StoredInvite extends Omit<Invite, 'status'> {
   status: InviteStatus;           // as stored; 'sent' may read as 'expired' once past expiresAt
-  /** The target's identity keys when invited; a joining uploader must match one of them. */
+  /** The target's identity keys when invited; a joining uploader must match one of them. Empty for a general link. */
   targetKeys: IdentityKey[];
   joinedBy?: PersonId;
   expiredAt?: string;             // set when superseded by another invite for the same person
+  joins?: GeneralJoin[];          // general links only
 }
 interface InvitesFile { version: 1; invites: StoredInvite[]; rewards: RewardEntry[] }
 
@@ -94,13 +112,16 @@ function statusAt(inv: StoredInvite, now: number): InviteStatus {
   return inv.status === 'sent' && Date.parse(inv.expiresAt) <= now ? 'expired' : inv.status;
 }
 const isOpen = (inv: StoredInvite, now: number) => statusAt(inv, now) === 'sent';
+const isGeneral = (inv: StoredInvite) => inv.kind === 'general';
+const byCreated = (a: { createdAt: string }, b: { createdAt: string }) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
 
 function lite(p: Person): PersonLite {
   return { id: p.id, name: p.name, isUploader: p.isUploader, ...(p.company ? { company: p.company } : {}), ...(p.position ? { position: p.position } : {}) };
 }
 function toInvite(inv: StoredInvite, now: number): Invite {
   const out: Invite & Partial<Pick<StoredInvite, 'targetKeys' | 'joinedBy' | 'expiredAt'>> = { ...inv, status: statusAt(inv, now) };
-  delete out.targetKeys; delete out.joinedBy; delete out.expiredAt;
+  delete out.targetKeys; delete out.joinedBy; delete out.expiredAt; delete (out as { joins?: unknown }).joins;
+  if (!out.kind) out.kind = 'person';
   return out;
 }
 /** Same person, following aliases (an Instagram-only member who later adds LinkedIn changes canonical id). */
@@ -134,17 +155,21 @@ export function identityKeysOf(u: ParsedUpload['uploader']): IdentityKey[] {
 
 // ---------- create ----------
 
-/** POST /api/invites. Returns the invite and whether it was newly created (false: the existing open one). */
+/**
+ * POST /api/invites. Returns the invite and whether it was newly created (false: the existing open one).
+ * Without `target` it is the member's general link: one open link per member, re-requesting returns it.
+ */
 export async function createInvite(body: unknown): Promise<{ invite: Invite; created: boolean }> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new InviteError('Body must be a JSON object.');
   const b = body as Record<string, unknown>;
   const inviterRaw = idField(b.inviter, 'inviter', true)!;
-  const targetRaw = idField(b.target, 'target', true)!;
+  const targetRaw = idField(b.target, 'target', false);
   const requesterRaw = idField(b.requestedBy, 'requestedBy', false);
   const token = typeof b.inviterToken === 'string' ? b.inviterToken.trim() : '';
   if (b.note !== undefined && b.note !== null && typeof b.note !== 'string') throw new InviteError('"note" must be a string.');
   const note = clean(b.note);
   if (note.length > INVITE_LIMITS.note) throw new InviteError(`The note is too long (at most ${INVITE_LIMITS.note} characters).`);
+  if (!targetRaw && requesterRaw) throw new InviteError('A general invite link has no "requestedBy"; name a "target" for a personal invite.');
 
   // Inviter: a member proving it with their delete token. Seed personas have no token; for the demo
   // they may invite without one (they are fictional and their data is read-only).
@@ -153,6 +178,9 @@ export async function createInvite(body: unknown): Promise<{ invite: Invite; cre
   if (!inviter.isSeed && !inviter.tokenOk) throw new InviteError('That token does not match the inviter.', 403);
 
   const idx = await getStore().getIndex();
+  const inviterPerson = getPerson(idx, inviter.id)!;
+  if (!targetRaw) return createGeneral(idx, inviterPerson, note);
+
   const target = getPerson(idx, targetRaw);
   if (!target) throw new InviteError('That person is not in the web.', 404);
   if (target.id === inviter.id) throw new InviteError('You cannot invite yourself.', 400);
@@ -164,28 +192,24 @@ export async function createInvite(body: unknown): Promise<{ invite: Invite; cre
     if (!r) throw new InviteError('The person asking for the intro must be a Weft member.', 400);
     if (r.id !== inviter.id) requester = getPerson(idx, r.id);
   }
-  const inviterPerson = getPerson(idx, inviter.id)!;
 
   return locked(() => {
     const data = load();
     const now = Date.now();
-    const existing = data.invites.find((i) => isOpen(i, now) && samePerson(idx, i.inviter.id, inviter.id) && samePerson(idx, i.target.id, target.id));
+    const existing = data.invites.find((i) => !isGeneral(i) && isOpen(i, now) && samePerson(idx, i.inviter.id, inviter.id) && !!i.target && samePerson(idx, i.target.id, target.id));
     if (existing) return { invite: toInvite(existing, now), created: false };
 
-    const recent = data.invites.filter((i) => samePerson(idx, i.inviter.id, inviter.id) && now - Date.parse(i.createdAt) < DAY_MS).length;
+    const recent = data.invites.filter((i) => !isGeneral(i) && samePerson(idx, i.inviter.id, inviter.id) && now - Date.parse(i.createdAt) < DAY_MS).length;
     if (recent >= INVITE_LIMITS.perDay) {
       throw new InviteError(`You have sent ${INVITE_LIMITS.perDay} invites today. Try again tomorrow.`, 429);
     }
 
     const terms = rewardTerms();
     const createdAt = new Date(now).toISOString();
-    const codes = new Set(data.invites.map((i) => i.code));
-    let code = newCode();
-    while (codes.has(code)) code = newCode();
     const inv: StoredInvite = {
-      id: newId('inv'), code, createdAt,
+      id: newId('inv'), code: uniqueCode(data), createdAt,
       expiresAt: new Date(now + INVITE_LIMITS.expiryDays * DAY_MS).toISOString(),
-      status: 'sent',
+      kind: 'person', status: 'sent',
       inviter: lite(inviterPerson), target: lite(target), targetKeys: [...target.keys],
       ...(requester ? { requestedBy: lite(requester) } : {}),
       ...(note ? { note } : {}),
@@ -201,6 +225,34 @@ export async function createInvite(body: unknown): Promise<{ invite: Invite; cre
   });
 }
 
+function uniqueCode(data: InvitesFile): string {
+  const codes = new Set(data.invites.map((i) => i.code));
+  let code = newCode();
+  while (codes.has(code)) code = newCode();
+  return code;
+}
+
+/** The member's reusable general link: no target, no requester, no pending entries (rewards are written on join). */
+function createGeneral(idx: GraphIndex, inviterPerson: Person, note: string): Promise<{ invite: Invite; created: boolean }> {
+  return locked(() => {
+    const data = load();
+    const now = Date.now();
+    const existing = data.invites.find((i) => isGeneral(i) && isOpen(i, now) && samePerson(idx, i.inviter.id, inviterPerson.id));
+    if (existing) return { invite: toInvite(existing, now), created: false };
+    const inv: StoredInvite = {
+      id: newId('inv'), code: uniqueCode(data), createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + generalExpiryDays() * DAY_MS).toISOString(),
+      kind: 'general', status: 'sent', joinedCount: 0,
+      inviter: lite(inviterPerson), targetKeys: [], joins: [],
+      ...(note ? { note } : {}),
+      reward: rewardTerms(),
+    };
+    data.invites.push(inv);
+    save(data);
+    return { invite: toInvite(inv, now), created: true };
+  });
+}
+
 // ---------- read ----------
 
 /** GET /api/invites/[code]: names and terms only; null when the code is unknown. */
@@ -208,10 +260,12 @@ export async function publicInvite(code: string): Promise<PublicInvite | null> {
   if (typeof code !== 'string' || !INVITE_CODE.test(code)) return null;
   const inv = load().invites.find((i) => i.code === code);
   if (!inv) return null;
-  const firstName = inv.target.name.trim().split(/\s+/)[0] || inv.target.name;
+  const firstName = inv.target ? inv.target.name.trim().split(/\s+/)[0] || inv.target.name : undefined;
   return {
     code: inv.code, status: statusAt(inv, Date.now()), expiresAt: inv.expiresAt,
-    inviterName: inv.inviter.name, targetFirstName: firstName,
+    kind: inv.kind ?? 'person',
+    inviterName: inv.inviter.name,
+    ...(firstName ? { targetFirstName: firstName } : {}),
     ...(inv.requestedBy ? { requesterName: inv.requestedBy.name } : {}),
     ...(inv.note ? { note: inv.note } : {}),
     reward: inv.reward,
@@ -257,38 +311,84 @@ export function isExistingMember(u: ParsedUpload['uploader']): boolean {
   return identityKeysOf(u).some((k) => checkMember(k) !== null);
 }
 
+/** LinkedIn connections plus Instagram followers and following in an upload. */
+export function uploadRows(upload: Pick<ParsedUpload, 'linkedin' | 'instagram'>): number {
+  return (upload.linkedin?.connections.length ?? 0) + (upload.instagram?.followers.length ?? 0) + (upload.instagram?.following.length ?? 0);
+}
+
+export interface JoinCredit { inviterName: string; requesterName?: string; welcomeDiscountPct?: number }
+
 /**
- * Completes an invite for a new member. The invite whose code was used wins when it is open and the
- * uploader's LinkedIn slug or Instagram handle matches its target; with no usable code the oldest open
- * invite for this person wins. Every other open invite for the person expires (one reward per member).
- * A bad, expired or mismatched code credits nothing. Never throws: the upload has already succeeded.
+ * Completes an invite for a new member. Never throws: the upload has already succeeded.
+ * - A general code (open, not the inviter's own) wins: the general link gets the credit and every open
+ *   person invite for this member expires. The inviter earns a referral only when the upload has real data
+ *   (INVITE_LIMITS.minGeneralRows) and they are under `generalMonthlyCap` general rewards this calendar month;
+ *   over the cap the join still counts in `joinedCount`. Thin uploads earn nothing at all.
+ * - Otherwise the person invite whose code was used wins when it is open and the uploader's LinkedIn slug
+ *   or Instagram handle matches its target; with no usable code the oldest open person invite wins, and the
+ *   other open invites for the person expire. A bad, expired or mismatched code credits nothing.
+ * - Every credited join also gives the new member an earned `welcome_discount` (`joinerDiscountPct`).
+ * One reward per new member, across both kinds: anyone who joined before earns nothing again.
  */
 export async function completeInviteOnJoin(
-  uploader: ParsedUpload['uploader'], inviteCode: string | undefined, uploaderId: PersonId, wasMember: boolean,
-): Promise<{ inviterName: string; requesterName?: string } | undefined> {
+  upload: Pick<ParsedUpload, 'uploader' | 'linkedin' | 'instagram'>, inviteCode: string | undefined, uploaderId: PersonId, wasMember: boolean,
+): Promise<JoinCredit | undefined> {
   if (wasMember) return undefined;
-  const keys = new Set(identityKeysOf(uploader));
+  const keys = new Set(identityKeysOf(upload.uploader));
   if (keys.size === 0) return undefined;
   try {
+    const idx = await getStore().getIndex();
     return await locked(() => {
       const data = load();
       const now = Date.now();
+      const at = new Date(now).toISOString();
+      const terms = rewardTerms();
       const matches = (i: StoredInvite) => i.targetKeys.some((k) => keys.has(k));
-      if (data.invites.some((i) => i.status === 'joined' && matches(i))) return undefined; // already rewarded once
-      const open = data.invites.filter((i) => isOpen(i, now) && matches(i));
-      if (open.length === 0) return undefined;
+      const joinedBefore = data.invites.some((i) =>
+        (i.status === 'joined' && matches(i)) || (i.joins ?? []).some((j) => j.keys.some((k) => keys.has(k))));
+      if (joinedBefore) return undefined; // already joined once through an invite
+      const open = data.invites.filter((i) => !isGeneral(i) && isOpen(i, now) && matches(i));
       const byCode = inviteCode ? data.invites.find((i) => i.code === inviteCode) : undefined;
+      const welcome = (inviteId: string) =>
+        data.rewards.push({ id: newId('rwd'), personId: uploaderId, inviteId, kind: 'welcome_discount', discountPct: terms.joinerDiscountPct, status: 'earned', createdAt: at, earnedAt: at });
+
+      if (byCode && isGeneral(byCode)) {
+        if (!isOpen(byCode, now)) return undefined;
+        const inviterId = byCode.inviter.id;
+        if (keys.has(inviterId as IdentityKey) || samePerson(idx, inviterId, uploaderId)) return undefined; // not your own link
+        const counted = uploadRows(upload) >= INVITE_LIMITS.minGeneralRows;
+        const monthStart = new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1)).toISOString();
+        const generalIds = new Set(data.invites.filter(isGeneral).map((i) => i.id));
+        const thisMonth = data.rewards.filter((e) => e.kind === 'referral' && generalIds.has(e.inviteId) && samePerson(idx, e.personId, inviterId) && (e.earnedAt ?? e.createdAt) >= monthStart).length;
+        const rewarded = counted && thisMonth < terms.generalMonthlyCap;
+        (byCode.joins ??= []).push({ by: uploaderId, keys: [...keys], at, counted, rewarded });
+        if (!counted) { save(data); return undefined; } // thin upload: recorded so it can never earn later, pays nothing
+        byCode.joinedCount = (byCode.joinedCount ?? 0) + 1;
+        if (rewarded) {
+          data.rewards.push({ id: newId('rwd'), personId: inviterId, inviteId: byCode.id, kind: 'referral', amountUsd: byCode.reward.inviterUsd, status: 'earned', createdAt: at, earnedAt: at });
+        }
+        welcome(byCode.id);
+        for (const i of open) { i.status = 'expired'; i.expiredAt = at; }
+        save(data);
+        return { inviterName: byCode.inviter.name, welcomeDiscountPct: terms.joinerDiscountPct };
+      }
+
+      if (open.length === 0) return undefined;
       // A code that exists but is not this person's, or is no longer open, credits nothing.
       if (byCode && !open.includes(byCode)) return undefined;
-      const winner = byCode ?? [...open].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))[0];
-      const at = new Date(now).toISOString();
+      const winner = byCode ?? [...open].sort(byCreated)[0];
       winner.status = 'joined';
       winner.joinedAt = at;
       winner.joinedBy = uploaderId;
       for (const e of data.rewards) if (e.inviteId === winner.id && e.status === 'pending') { e.status = 'earned'; e.earnedAt = at; }
       for (const i of open) if (i !== winner) { i.status = 'expired'; i.expiredAt = at; }
+      welcome(winner.id);
       save(data);
-      return { inviterName: winner.inviter.name, ...(winner.requestedBy ? { requesterName: winner.requestedBy.name } : {}) };
+      return {
+        inviterName: winner.inviter.name,
+        ...(winner.requestedBy ? { requesterName: winner.requestedBy.name } : {}),
+        welcomeDiscountPct: terms.joinerDiscountPct,
+      };
     });
   } catch (err) {
     console.error('[weft invites] could not complete invite after upload', err);

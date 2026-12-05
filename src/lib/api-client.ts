@@ -9,7 +9,7 @@ import type {
 export interface UploadResult {
   uploaderId: PersonId; deleteToken: string; version: number;
   /** Set when this upload completed an invite. */
-  invite?: { inviterName: string; requesterName?: string };
+  invite?: { inviterName: string; requesterName?: string; welcomeDiscountPct?: number };
 }
 export interface UploaderSummary { id: PersonId; name: string; headline?: string; isSeed: boolean }
 export interface PeopleQuery { search?: string; fields?: FieldId[]; hubId?: HubId; limit?: number; offset?: number }
@@ -300,19 +300,27 @@ export interface Roadmap {
 export interface RewardTerms {
   inviterUsd: number;             // paid to whoever invited the new member, once they join
   requesterDiscountPct: number;   // discount for the person who wanted the intro
+  joinerDiscountPct: number;      // welcome discount for the person who joins through an invite
+  /** Most general-link rewards one member can earn per calendar month. */
+  generalMonthlyCap: number;
   currency: 'USD';
   final: boolean;
 }
 export type InviteStatus = 'sent' | 'joined' | 'expired';
+/** 'person': for one non-member in the web. 'general': a member's own reusable link, anyone can join with it. */
+export type InviteKind = 'person' | 'general';
 export interface Invite {
   id: string;
   code: string;                   // goes in the link: /join/<code>
   createdAt: string;
   expiresAt: string;
-  status: InviteStatus;
+  kind?: InviteKind;              // absent means 'person'
+  status: InviteStatus;           // a general link stays 'sent' (reusable) until it expires
   joinedAt?: string;
+  /** General links: how many people have joined with it. */
+  joinedCount?: number;
   inviter: PersonLite;            // a Weft member, usually the mutual friend
-  target: PersonLite;             // someone in the web who is not on Weft yet
+  target?: PersonLite;            // someone in the web who is not on Weft yet; absent for a general link
   requestedBy?: PersonLite;       // the member who wanted to meet the target, if not the inviter
   note?: string;                  // short personal note from the inviter, max 280 chars
   reward: RewardTerms;
@@ -320,17 +328,19 @@ export interface Invite {
 /** What anyone holding the link may see: no ids, tokens or other people's data. */
 export interface PublicInvite {
   code: string; status: InviteStatus; expiresAt: string;
-  inviterName: string; targetFirstName: string; requesterName?: string; note?: string;
+  kind?: InviteKind;
+  inviterName: string; targetFirstName?: string; requesterName?: string; note?: string;
   reward: RewardTerms;
 }
 export interface NewInvite {
   inviter: PersonId;
   inviterToken: string;           // the inviter's delete token, proves it is them (no accounts yet)
-  target: PersonId;
+  /** Omit for the member's general link (one per member; re-requesting returns it). */
+  target?: PersonId;
   requestedBy?: PersonId;
   note?: string;
 }
-export type RewardKind = 'referral' | 'intro_discount';
+export type RewardKind = 'referral' | 'intro_discount' | 'welcome_discount';
 export interface RewardEntry {
   id: string; personId: PersonId; inviteId: string; kind: RewardKind;
   amountUsd?: number; discountPct?: number;
