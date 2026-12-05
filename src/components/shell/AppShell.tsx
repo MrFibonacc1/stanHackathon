@@ -82,8 +82,8 @@ export function AppShell({ children, active, fullBleed = false, title }: AppShel
           onClick={close}
         />
         <aside
-          role="dialog"
-          aria-modal="true"
+          role={drawer ? "dialog" : undefined}
+          aria-modal={drawer ? true : undefined}
           aria-label="Menu"
           inert={!drawer}
           className={cn(
