@@ -23,7 +23,8 @@ interface AccountRow {
   advertiser_token: string | null;
 }
 
-const MAX_ONBOARDING_BYTES = 20_000;
+/** Whole onboarding object; room for a 12,000-character pasted business brief plus the other answers. */
+const MAX_ONBOARDING_BYTES = 48_000;
 
 function nameOf(user: User): string | null {
   const m = user.user_metadata ?? {};
@@ -112,6 +113,8 @@ export async function saveOnboarding(user: User, body: unknown): Promise<Account
       if (next && typeof next === 'object' && !Array.isArray(next)) merged[k] = { ...(prev && typeof prev === 'object' ? prev : {}), ...next };
     }
     for (const k of ['name', 'city', 'niche', 'step'] as const) if (k in d) merged[k] = cleanStr(d[k], 80);
+    if ('businessBrief' in d) merged.businessBrief = cleanStr(d.businessBrief, 12_000);
+    for (const k of ['about', 'requirements'] as const) if (k in d) merged[k] = cleanStr(d[k], 600);
     if ('goals' in d) merged.goals = Array.isArray(d.goals) ? d.goals.map((g) => cleanStr(g, 80)).filter(Boolean).slice(0, 10) : undefined;
     onboarding = JSON.parse(JSON.stringify(merged)) as OnboardingData; // drops undefined, functions
     if (Buffer.byteLength(JSON.stringify(onboarding)) > MAX_ONBOARDING_BYTES) throw new AccountError('The onboarding answers are too long.', 413);

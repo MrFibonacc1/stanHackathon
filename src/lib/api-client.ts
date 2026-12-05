@@ -625,7 +625,8 @@ export interface OnboardingData {
   niche?: string;                 // a CAMPAIGN_CATEGORIES id or free text, max 80
   goals?: string[];               // max 10 × 80
   company?: { name?: string; website?: string; size?: string; description?: string }; // name/website/size max 120, description max 2000
-  [key: string]: unknown;         // other short answers (whole object max 20 KB)
+  businessBrief?: string;         // brand: pasted brief, max 12,000
+  [key: string]: unknown;         // other answers (whole object max 48 KB)
 }
 
 export interface Account {
