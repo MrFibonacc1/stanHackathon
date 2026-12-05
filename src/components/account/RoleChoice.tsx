@@ -2,20 +2,23 @@
 
 import { ArrowRight } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AccountRoleChoice } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
 import { AccountsUnavailable, ErrorLine, Loading } from './OnboardingShell';
 import { TONES, type Tone } from './scenes';
-import { GraffitiBusiness, GraffitiCreator, GraffitiExplore } from './graffiti';
 import { accountApi, useAccount } from './useAccount';
 
-type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; art: ReactNode; tone: Tone };
+type Photo = { src: string; alt: string; by: string; page: string };
+type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; photo: Photo; tone: Tone };
+
+/** Street-art photos from Unsplash (free licence), served from Unsplash's image CDN as they ask. */
+const img = (id: string) => `https://images.unsplash.com/${id}?w=520&h=560&fit=crop&auto=format&q=80`;
 
 const CHOICES: Choice[] = [
-  { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', art: <GraffitiCreator />, tone: 'rose' },
-  { id: 'explore', tag: 'Look around', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', art: <GraffitiExplore />, tone: 'sky' },
-  { id: 'advertiser', tag: 'Grow a brand', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', art: <GraffitiBusiness />, tone: 'peach' },
+  { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', photo: { src: img('photo-1780415472356-798e9f585fe9'), alt: 'A bright street-art mural of a woman’s face', by: 'Rafael Garcin', page: 'https://unsplash.com/photos/v06fHkkM-9o' }, tone: 'rose' },
+  { id: 'explore', tag: 'Look around', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', photo: { src: img('photo-1521505693070-d2b9c69132ad'), alt: 'A doorway covered in pink and blue graffiti', by: 'Janelle Hewines', page: 'https://unsplash.com/photos/ta5jUQYLLNY' }, tone: 'sky' },
+  { id: 'advertiser', tag: 'Grow a brand', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', photo: { src: img('photo-1775742874244-350d3b73d59e'), alt: 'A shop’s rolling shutter painted with cartoon faces', by: 'Annie Spratt', page: 'https://unsplash.com/photos/Kd458yX-QGM' }, tone: 'peach' },
 ];
 
 function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
@@ -31,7 +34,8 @@ function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () 
       {/* top half: the picture */}
       <span className="block py-3 text-center text-[12px] font-medium text-[#1f1f2b]">{c.tag}</span>
       <span className="relative mx-3 block h-[46%] shrink-0 overflow-hidden rounded-[22px]">
-        <span className="block h-full w-full transition-transform duration-500 group-hover:scale-[1.06]">{c.art}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by its URL */}
+        <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
       </span>
       {/* bottom half: the words */}
       <span className="flex flex-1 flex-col items-center px-6 pb-7 pt-7 text-center">
@@ -93,6 +97,12 @@ export function RoleChoice() {
       <div className="flex flex-wrap justify-center gap-6">
         {CHOICES.map((c) => <ChoiceCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />)}
       </div>
+      <p className="mt-8 text-center text-[12px] text-[#1f1f2b]/55">
+        Photos on <a href="https://unsplash.com" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">Unsplash</a> by{' '}
+        {CHOICES.map((c, i) => (
+          <span key={c.id}>{i > 0 && (i === CHOICES.length - 1 ? ' and ' : ', ')}<a href={c.photo.page} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">{c.photo.by}</a></span>
+        ))}
+      </p>
       {(error || acc.state === 'error') && (
         <div className={cn('mx-auto mt-6 max-w-[520px] rounded-full bg-white px-4 py-2')}><ErrorLine>{error ?? (acc.state === 'error' ? acc.message : '')}</ErrorLine></div>
       )}
