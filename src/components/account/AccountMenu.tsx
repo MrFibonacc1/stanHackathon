@@ -36,7 +36,7 @@ export function AccountMenu({ pillClass = 'lp-pill h-10 px-4 text-[15px] md:h-11
 
   const a = acc.account;
   const label = a.name || a.email || 'Account';
-  const dash = a.role === 'advertiser' ? '/brand/dashboard' : '/explore';
+  const dash = a.role === 'advertiser' ? '/brand/dashboard' : '/home';
   const item = 'flex items-center gap-2 rounded-md px-3 py-2 text-[14px] text-text hover:bg-surface-2';
 
   return (

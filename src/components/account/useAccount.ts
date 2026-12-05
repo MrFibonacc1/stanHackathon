@@ -36,7 +36,7 @@ export function isPreview(): boolean {
 }
 
 function nextFor(a: Account): Account['next'] {
-  if (a.onboarded) return a.role === 'advertiser' ? '/brand/dashboard' : '/explore';
+  if (a.onboarded) return a.role === 'advertiser' ? '/brand/dashboard' : '/home';
   return a.role === 'creator' ? '/onboarding/creator' : a.role === 'advertiser' ? '/onboarding/brand' : '/onboarding';
 }
 function previewGet(): Account {
