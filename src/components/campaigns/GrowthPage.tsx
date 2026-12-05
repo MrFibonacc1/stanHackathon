@@ -10,7 +10,7 @@ import type { PersonId } from '@/lib/types';
 import { AppShell } from '@/components/shell';
 import { Button, ButtonLink, EmptyState, Spinner } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
-import { SampleBadge, Thumb, creatorName } from '@/components/viral/bits';
+import { SampleBadge, Thumb, compact, creatorName } from '@/components/viral/bits';
 import { videoHref } from '@/components/viral/VideoCard';
 import {
   CopyButton, Meter, Monogram, PathChain, Reasons, Skeleton, SmallLabel, SparkIcon, UsersIcon, WebIcon,
@@ -182,6 +182,8 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
   const [more, setMore] = useState<{ state: 'idle' | 'loading' } | { state: 'error'; message: string }>({ state: 'idle' });
   const role = roleLine(match.partner);
   const viaMutual = match.hop === 2 && match.mutual;
+  // Counts of 0 mean "not seen", not "no followers"; fall back to the audience-fit sentence then.
+  const seen = match.followersSeen && match.followersSeen.partner > 0 && match.followersSeen.you > 0 ? match.followersSeen : null;
 
   const moreIdeas = async () => {
     setMore({ state: 'loading' });
@@ -222,10 +224,16 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
       {match.path && match.path.people.length > 2 && <div className="mt-3"><PathChain path={match.path} /></div>}
 
       <Reasons items={match.reasons} className="mt-4" />
-      {(match.sharedNiches.length > 0 || match.audienceFit) && (
+      {(match.sharedNiches.length > 0 || match.audienceFit || seen) && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {match.sharedNiches.map((n) => <SoftPill key={n}>{categoryLabel(n)}</SoftPill>)}
-          {match.audienceFit && <span className="min-w-0 text-[12px] leading-[17px] text-muted">{match.audienceFit}</span>}
+          {seen ? (
+            <span className="min-w-0 text-[12px] leading-[17px] text-muted" title={match.audienceFit || undefined}>
+              {firstName(match.partner.name)} ~{compact(seen.partner)} followers seen · you ~{compact(seen.you)}
+            </span>
+          ) : match.audienceFit ? (
+            <span className="min-w-0 text-[12px] leading-[17px] text-muted">{match.audienceFit}</span>
+          ) : null}
         </div>
       )}
 
@@ -359,6 +367,9 @@ export function GrowthPage() {
                 <span>For {g.owner.name}</span>
                 <span aria-hidden>·</span>
                 <span>{g.matches.length} {g.matches.length === 1 ? 'match' : 'matches'}, {ideaCount} {ideaCount === 1 ? 'idea' : 'ideas'}</span>
+                {typeof g.followerGoal === 'number' && g.followerGoal > 0 && <SoftPill>Goal {compact(g.followerGoal)} followers</SoftPill>}
+                {typeof g.timeframeWeeks === 'number' && g.timeframeWeeks > 0 && <SoftPill>{g.timeframeWeeks} weeks</SoftPill>}
+                {g.reach === 'new' && <SoftPill>Only people one friend away</SoftPill>}
                 {g.platforms.length > 0 && (
                   <span className="flex items-center gap-1.5" aria-label={`Platforms: ${g.platforms.map((p) => PLATFORM_LABELS[p]).join(', ')}`}>
                     {g.platforms.map((p) => <span key={p} title={PLATFORM_LABELS[p]}><PlatformIcon platform={p} size={15} /></span>)}
@@ -377,7 +388,9 @@ export function GrowthPage() {
                 <h2 id="growth-matches" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">
                   Your best fits{g.matches.length > 0 && <span className="ml-2 font-mono text-[15px] font-normal text-faint">{g.matches.length}</span>}
                 </h2>
-                <p className="text-[13px] leading-[18px] text-muted">Ranked by compatibility. Everyone is someone you know or one friend away.</p>
+                <p className="text-[13px] leading-[18px] text-muted">
+                  Ranked by compatibility. {g.reach === 'new' ? 'Everyone is one friend away.' : 'Everyone is someone you know or one friend away.'}
+                </p>
               </div>
               {g.matches.length === 0 || !actor ? (
                 <div className="mt-5">

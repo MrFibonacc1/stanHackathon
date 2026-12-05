@@ -13,7 +13,8 @@ import { PLATFORM_LABELS, PlatformIcon, errorMessage, isNotLive, tokenFor } from
 
 const PLATFORM_IDS: CampaignPlatform[] = ['tiktok', 'instagram', 'youtube', 'x'];
 const GOALS = ['Grow on TikTok', 'Grow on Instagram', 'Reach a new audience', 'Go viral once'];
-const TIMEFRAMES = ['2 weeks', '30 days', '90 days'] as const;
+const TIMEFRAMES = [2, 4, 8, 12] as const;
+type Weeks = (typeof TIMEFRAMES)[number];
 const PARTNER_LIMITS = [3, 6, 12] as const;
 
 const chipClass = (on: boolean) =>
@@ -34,13 +35,12 @@ function Field({ label, hint, optional, children, htmlFor }: { label: string; hi
   );
 }
 
-/** "Grow on TikTok, reach 10K followers in 30 days": the contract has one free-text goal, so the parts are joined. */
-function composeGoal(goal: string, target: string, timeframe: string | null): string {
-  const t = target.replace(/[\s,]/g, '');
-  const g = goal.trim();
-  const rest = [t ? `reach ${t} followers` : '', timeframe ? `in ${timeframe}` : ''].filter(Boolean).join(' ');
-  const out = g && rest ? `${g}, ${rest}` : g || rest;
-  return (out.charAt(0).toUpperCase() + out.slice(1)).slice(0, 200);
+/** "10K", "2.5k", "1m" or "12,000" as a whole number, else undefined. */
+export function parseFollowers(v: string): number | undefined {
+  const m = v.trim().toLowerCase().replace(/[\s,]/g, '').match(/^(\d+(?:\.\d+)?)([km])?$/);
+  if (!m) return undefined;
+  const n = Math.round(Number(m[1]) * (m[2] === 'k' ? 1e3 : m[2] === 'm' ? 1e6 : 1));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 const STEPS = ['Reading your niche', 'Finding people who fit you', 'Checking who can introduce you', 'Writing ideas you can film together'];
@@ -80,7 +80,8 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
   const [picking, setPicking] = useState(false);
   const [goal, setGoal] = useState('');
   const [target, setTarget] = useState('');
-  const [timeframe, setTimeframe] = useState<string | null>(null);
+  const [weeks, setWeeks] = useState<Weeks | null>(null);
+  const [onlyNew, setOnlyNew] = useState(false);
   const [platforms, setPlatforms] = useState<CampaignPlatform[]>([]);
   const [limit, setLimit] = useState<number>(6);
   const [phase, setPhase] = useState<Phase>({ state: 'form' });
@@ -102,13 +103,17 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
     e.preventDefault();
     if (phase.state === 'building') return;
     setPhase({ state: 'building' });
-    const g = composeGoal(goal, target, timeframe);
+    const g = goal.trim().slice(0, 200);
+    const followerGoal = parseFollowers(target);
     const body: GrowthCampaignRequest = {
       viewer,
       ...(tokenFor(viewer) ? { token: tokenFor(viewer) } : {}),
       ...(category ? { category } : {}),
       ...(g ? { goal: g } : {}),
       ...(platforms.length ? { platforms } : {}),
+      ...(followerGoal ? { followerGoal } : {}),
+      ...(weeks ? { timeframeWeeks: weeks } : {}),
+      reach: onlyNew ? 'new' : 'any',
       partnerLimit: limit,
     };
     try {
@@ -133,7 +138,7 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
   }
 
   const id = (k: string) => `${uid}-${k}`;
-  const preview = composeGoal(goal, target, timeframe);
+  const badTarget = target.trim() !== '' && parseFollowers(target) === undefined;
   const detected = profile?.main ?? null;
 
   return (
@@ -184,15 +189,21 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Follower target" optional htmlFor={id('target')}>
-          <input id={id('target')} className={fieldClass} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10K" maxLength={12} inputMode="text" />
+          <input id={id('target')} className={fieldClass} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10K" maxLength={12} inputMode="text"
+            aria-invalid={badTarget} aria-describedby={badTarget ? id('target-err') : undefined} />
+          {badTarget && <p id={id('target-err')} className="text-[12px] leading-[17px] text-danger">Use a number like 10K or 2500.</p>}
         </Field>
         <Field label="Timeframe" optional>
-          <div role="radiogroup" aria-label="Timeframe" className="flex flex-wrap gap-1.5">
-            {TIMEFRAMES.map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={timeframe === t} onClick={() => setTimeframe(timeframe === t ? null : t)} className={chipClass(timeframe === t)}>
-                {t}
-              </button>
-            ))}
+          <div role="radiogroup" aria-label="Timeframe in weeks" className="grid h-10 grid-cols-4 rounded-[12px] border border-border bg-surface-2 p-1">
+            {TIMEFRAMES.map((w) => {
+              const on = weeks === w;
+              return (
+                <button key={w} type="button" role="radio" aria-checked={on} onClick={() => setWeeks(on ? null : w)}
+                  className={`rounded-[9px] text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${on ? 'bg-surface font-medium text-text shadow-sm' : 'text-muted hover:text-text'}`}>
+                  {w} wk
+                </button>
+              );
+            })}
           </div>
         </Field>
       </div>
@@ -220,10 +231,18 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
         </div>
       </Field>
 
-      <p className="rounded-[12px] bg-surface-2 px-3.5 py-3 text-[13px] leading-[19px] text-muted">
-        Only people you know or can reach through one friend are matched, so every intro is real.
-        {preview && <> Goal sent as <span className="text-text">&ldquo;{preview}&rdquo;</span>.</>}
-      </p>
+      <label className="flex cursor-pointer items-start justify-between gap-4 rounded-[12px] bg-surface-2 px-3.5 py-3">
+        <span className="min-w-0">
+          <span className="block text-[14px] font-medium leading-[20px] text-text">Only people one friend away</span>
+          <span className="block text-[13px] leading-[19px] text-muted">
+            {onlyNew ? 'New faces only: everyone needs an intro from a mutual friend.' : 'People you already know are included too. Every intro is real either way.'}
+          </span>
+        </span>
+        <input type="checkbox" role="switch" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className="peer sr-only" />
+        <span aria-hidden className={`relative mt-0.5 h-6 w-10 shrink-0 rounded-full transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${onlyNew ? 'bg-accent' : 'bg-border-strong'}`}>
+          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-[left] duration-150 ${onlyNew ? 'left-[18px]' : 'left-0.5'}`} />
+        </span>
+      </label>
 
       {phase.state === 'error' && (
         <p role="alert" className="flex items-start gap-2 text-[13px] leading-[18px] text-danger"><AlertIcon className="mt-px shrink-0" />{phase.message}</p>
@@ -231,7 +250,7 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
 
       <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="submit">{phase.state === 'error' ? 'Try again' : 'Find my matches'}</Button>
+        <Button type="submit" disabled={badTarget}>{phase.state === 'error' ? 'Try again' : 'Find my matches'}</Button>
       </div>
     </form>
   );
