@@ -9,6 +9,7 @@ import {
   Route,
   Send,
   Sparkles,
+  Target,
   Upload,
   Users,
   Waypoints,
@@ -23,7 +24,7 @@ import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
 import { WeftMark, Wordmark } from "./Wordmark";
 
-export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "home";
+export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
@@ -33,6 +34,7 @@ const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] 
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "web", href: "/explore?mode=outreach", label: "Outreach", Icon: Send },
   { id: "upload", href: "/upload", label: "Add your data", Icon: Upload },
+  { id: "niche", href: "/niche", label: "Your niche", Icon: Target },
 ];
 
 const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?: ShellActive }[] = [

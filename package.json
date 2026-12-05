@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@nangohq/frontend": "^0.72.6",
+    "@nangohq/node": "^0.72.6",
     "apify-client": "^3.0.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
