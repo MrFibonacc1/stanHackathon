@@ -45,7 +45,7 @@ export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoi
   const status = STATUS[c.status ?? 'active'] ?? STATUS.active;
   const StatusIcon = status.icon;
   const platforms = c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[]);
-  const model = c.payoutModel === 'fixed_per_creator' ? 'Fixed' : 'Per view';
+  const model = c.payoutModel === 'fixed_per_creator' ? 'Fixed per creator' : 'Earn per view';
 
   return (
     <header className="mt-4">
@@ -78,7 +78,7 @@ export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoi
             ))}
             <Chip><LayoutGrid size={16} aria-hidden />{groupLabel(groupOf(c))}</Chip>
             {typeof c.creatorsJoined === 'number' && (
-              <Chip title="Creators joined"><Users size={16} aria-hidden /><span className="font-mono text-[13px]">{c.creatorsJoined}</span></Chip>
+              <Chip title="Creators joined"><Users size={16} aria-hidden /><span><span className="font-mono text-[13px]">{c.creatorsJoined}</span> joined</span></Chip>
             )}
             <Chip className="text-accent">{model}</Chip>
           </div>

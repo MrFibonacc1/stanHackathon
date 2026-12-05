@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Flame, Grid2x2, Settings2 } from 'lucide-react';
+import { ChevronDown, Flame, Grid2x2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -169,9 +169,6 @@ export function ViralFeedView() {
           action={
             <>
               <Link href="/viral/niches" className={buttonClass('secondary', 'md')}><Grid2x2 size={16} strokeWidth={1.75} aria-hidden /> By niche</Link>
-              <Link href="/viral/admin" className={buttonClass('ghost', 'md', 'px-3')} aria-label="Collector status" title="Collector status">
-                <Settings2 size={16} strokeWidth={1.75} aria-hidden />
-              </Link>
             </>
           }
         />

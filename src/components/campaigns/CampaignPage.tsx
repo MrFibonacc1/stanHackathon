@@ -267,6 +267,15 @@ export function CampaignPage() {
   const retry = () => { setLoad({ state: 'loading' }); if (status === 'error') viewer.retry(); else setAttempt((n) => n + 1); };
   const detail = load.state === 'ready' ? load.detail : null;
 
+  // The route's metadata only knows "Campaign"; name the tab after the campaign once it loads.
+  const tabTitle = detail?.campaign.title || detail?.campaign.brand;
+  useEffect(() => {
+    if (!tabTitle) return;
+    const before = document.title;
+    document.title = `${tabTitle} · Stan Campaigns`;
+    return () => { document.title = before; };
+  }, [tabTitle]);
+
   return (
     <AppShell active="campaigns" title={detail?.campaign.brand ?? 'Campaign'}>
       <div className={pageClass}>

@@ -1,10 +1,10 @@
 "use client";
 
 import { RefreshCw, Target } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type CreatorPlatform, type CreatorPost, type NicheProfile, type UploaderSummary } from "@/lib/api-client";
+import { api, type CreatorPlatform, type CreatorPost, type NicheProfile } from "@/lib/api-client";
 import { useStoredIdentity } from "@/components/invites/shared";
+import { useViewer } from "@/components/campaigns/useViewer";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/Panel";
 import { Spinner } from "@/components/ui/Spinner";
@@ -22,28 +22,19 @@ type ProfileState =
 
 /** /niche: connect accounts or paste posts, see the detected niche with evidence, and correct it. */
 export function NicheView() {
-  const sp = useSearchParams();
-  const viewerParam = sp.get("viewer")?.trim().toLowerCase() || null;
+  // Same "view as" rules as the other pages: ?viewer=, then the sidebar pick, then your saved identity, then the first persona.
+  const viewer = useViewer();
   const identity = useStoredIdentity();
-  const [uploaders, setUploaders] = useState<UploaderSummary[] | null>(null);
-  useEffect(() => {
-    if (!viewerParam) return;
-    let off = false;
-    api.uploaders().then((u) => !off && setUploaders(u), () => !off && setUploaders([]));
-    return () => {
-      off = true;
-    };
-  }, [viewerParam]);
 
   // You, with your token; or, in demo "view as" mode, the seed persona on screen.
   const subject: Subject | null | undefined = useMemo(() => {
-    if (identity === undefined) return undefined;
+    if (identity === undefined || viewer.status === "loading") return undefined;
     const me = identity ? { id: identity.uploaderId, token: identity.deleteToken, name: identity.name, demo: false } : null;
-    if (!viewerParam || (me && viewerParam === me.id)) return me;
-    if (!uploaders) return undefined;
-    const seed = uploaders.find((u) => u.id === viewerParam && u.isSeed);
+    const id = viewer.viewerId;
+    if (viewer.status !== "ready" || !id || (me && id === me.id)) return me;
+    const seed = viewer.uploaders.find((u) => u.id === id && u.isSeed);
     return seed ? { id: seed.id, token: "", name: seed.name, demo: true } : me;
-  }, [identity, viewerParam, uploaders]);
+  }, [identity, viewer.status, viewer.viewerId, viewer.uploaders]);
 
   return (
     <div className="mx-auto w-full max-w-[880px] pb-10">

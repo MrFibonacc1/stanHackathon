@@ -45,6 +45,18 @@ export function JoinView() {
     };
   }, [code]);
 
+  // The route's metadata says only "Invite"; name the tab after what the page actually shows.
+  const tabTitle =
+    load.s === "ready"
+      ? load.invite.status === "sent"
+        ? `${firstName(load.invite.inviterName)} invited you`
+        : load.invite.status === "joined" ? "Invite used" : "Invite expired"
+      : load.s === "unknown" ? "Invite not found" : null;
+  useEffect(() => {
+    if (!tabTitle) return;
+    document.title = `${tabTitle} · Stan Campaigns`;
+  }, [tabTitle]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       <header className="mx-auto flex h-16 w-full max-w-[1040px] items-center justify-between px-4 md:px-6">

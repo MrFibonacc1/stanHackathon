@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, readIdentity, type UploaderSummary } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
+import { rememberViewer, useRememberedViewer } from '@/components/shell/viewerMemory';
 
 export interface ViewerState {
   /** Null until uploaders have loaded, or when no web exists yet. */
@@ -21,7 +22,7 @@ export interface ViewerState {
 }
 
 /**
- * Who the page is shown for: ?viewer= in the URL, else the identity saved by the upload flow,
+ * Who the page is shown for: ?viewer= in the URL, else the last persona picked in this tab, else the identity saved by the upload flow,
  * else the first uploader (the first demo persona). A pick in the sidebar switcher (`weft:viewer`) wins.
  */
 export function useViewer(): ViewerState {
@@ -29,6 +30,8 @@ export function useViewer(): ViewerState {
   const pathname = usePathname();
   const sp = useSearchParams();
   const fromUrl = sp.get('viewer')?.trim().toLowerCase() || null;
+  // The last persona picked in this tab, for pages reached by links that drop ?viewer=.
+  const remembered = useRememberedViewer();
 
   const [uploaders, setUploaders] = useState<UploaderSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,11 +69,13 @@ export function useViewer(): ViewerState {
     if (!uploaders || uploaders.length === 0) return null;
     if (picked && uploaders.some((u) => u.id === picked)) return picked;
     if (fromUrl && uploaders.some((u) => u.id === fromUrl)) return fromUrl;
+    if (remembered && uploaders.some((u) => u.id === remembered)) return remembered;
     return myId ?? uploaders[0].id;
-  }, [uploaders, picked, fromUrl, myId]);
+  }, [uploaders, picked, fromUrl, remembered, myId]);
 
   const setViewer = useCallback((id: PersonId) => {
     setPicked(id);
+    rememberViewer(id);
     const next = new URLSearchParams(sp.toString());
     next.set('viewer', id);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });

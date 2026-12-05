@@ -4,7 +4,7 @@ import { EntryButtons } from "./EntryChoice";
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="mx-auto w-full max-w-[1180px] px-4 pt-14 md:px-10 md:pt-24">
+    <section aria-labelledby="hero-title" className="mx-auto w-full max-w-[1180px] px-4 max-md:overflow-x-clip pt-14 md:px-10 md:pt-24">
       <div className="mx-auto flex max-w-[860px] flex-col items-center text-center">
         <h1
           id="hero-title"

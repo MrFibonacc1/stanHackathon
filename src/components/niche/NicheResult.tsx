@@ -157,8 +157,8 @@ function ShareBars({ shares }: { shares: NicheShare[] }) {
           <li key={s.niche + i}>
             <div className="mb-1.5 flex items-baseline justify-between gap-3">
               <div className="min-w-0">
-                <span className={cn("text-[15px]", i === 0 ? "font-semibold" : "font-medium")}>{shareTitle(s)}</span>
-                <span className="ml-2 text-[12px] text-muted">
+                <span className={cn("text-[15px]", i === 0 ? "font-semibold" : "font-medium")}>{shareTitle(s)}</span>{" "}
+                <span className="ml-1 text-[12px] text-muted">
                   {[shareTitle(s).toLowerCase() !== categoryLabel(s.niche).toLowerCase() && categoryLabel(s.niche), i === 0 && "main"].filter(Boolean).join(" · ")}
                 </span>
               </div>

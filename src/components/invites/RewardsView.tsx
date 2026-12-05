@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, Copy, Gift, UserPlus } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ApiError, api, type Invite, type RewardEntry, type RewardsSummary, type UploaderSummary } from "@/lib/api-client";
+import { ApiError, api, type Invite, type RewardEntry, type RewardsSummary } from "@/lib/api-client";
+import { useViewer } from "@/components/campaigns/useViewer";
 import type { PersonId } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -22,28 +22,19 @@ function fmtDate(iso?: string): string {
 
 /** /rewards: invites you sent, who joined, and the rewards you have earned (pending; no money moves yet). */
 export function RewardsView() {
-  const sp = useSearchParams();
-  const viewerParam = sp.get("viewer");
+  // Same "view as" rules as the other pages: ?viewer=, then the sidebar pick, then your saved identity, then the first persona.
+  const viewer = useViewer();
   const identity = useStoredIdentity();
-  const [uploaders, setUploaders] = useState<UploaderSummary[] | null>(null);
-  useEffect(() => {
-    if (!viewerParam) return;
-    let off = false;
-    api.uploaders().then((u) => !off && setUploaders(u), () => !off && setUploaders([]));
-    return () => {
-      off = true;
-    };
-  }, [viewerParam]);
 
   // You, with your token; or, in demo "view as" mode, the seed persona on screen (no token needed).
   const subject: Subject | null | undefined = useMemo(() => {
-    if (identity === undefined) return undefined;
+    if (identity === undefined || viewer.status === "loading") return undefined;
     const me = identity ? { id: identity.uploaderId, token: identity.deleteToken, name: identity.name, demo: false } : null;
-    if (!viewerParam || (me && viewerParam === me.id)) return me;
-    if (!uploaders) return undefined;
-    const seed = uploaders.find((u) => u.id === viewerParam && u.isSeed);
+    const id = viewer.viewerId;
+    if (viewer.status !== "ready" || !id || (me && id === me.id)) return me;
+    const seed = viewer.uploaders.find((u) => u.id === id && u.isSeed);
     return seed ? { id: seed.id, token: "", name: seed.name, demo: true } : me;
-  }, [identity, viewerParam, uploaders]);
+  }, [identity, viewer.status, viewer.viewerId, viewer.uploaders]);
 
   const key = subject ? `${subject.id}|${subject.token}` : "";
   const [load, setLoad] = useState<{ key: string; v: Load }>({ key: "", v: { s: "loading" } });

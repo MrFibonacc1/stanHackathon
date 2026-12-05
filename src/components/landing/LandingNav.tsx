@@ -48,7 +48,7 @@ export function LandingNav() {
             ))}
           </ul>
           <ThemeToggle compact />
-          <Link href="/brand" className="h-10 rounded-pill px-3 py-2 text-[15px] leading-6 text-[var(--lp-body)] transition-colors duration-150 hover:text-[var(--lp-text)] md:hidden">
+          <Link href="/brand" className="h-10 rounded-pill px-3 py-2 text-[15px] leading-6 text-[var(--lp-body)] transition-colors duration-150 hover:text-[var(--lp-text)] max-sm:hidden md:hidden">
             Brands
           </Link>
           <AccountMenu />

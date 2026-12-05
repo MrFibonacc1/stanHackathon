@@ -27,6 +27,7 @@ import { cn } from "@/components/ui/cn";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
+import { useRememberedViewer } from "./viewerMemory";
 import { SidebarAccount } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 import { NotificationBell } from "@/components/home/NotificationBell";
@@ -98,6 +99,11 @@ function NavRow({
   );
 }
 
+/** Adds ?viewer= to an app link so the "view as" persona survives navigation. */
+function addViewer(href: string, viewer: string | null | undefined): string {
+  return viewer && href !== "/" && href !== "/upload" ? `${href}${href.includes("?") ? "&" : "?"}viewer=${encodeURIComponent(viewer)}` : href;
+}
+
 /** Nav that carries ?viewer= along and knows which explorer view is open. Needs search params. */
 function NavLinks({
   active,
@@ -112,10 +118,10 @@ function NavLinks({
   sp: URLSearchParams | null;
   pathname: string | null;
 }) {
-  const viewer = sp?.get("viewer");
+  const remembered = useRememberedViewer();
+  const viewer = sp?.get("viewer") || remembered;
   const mode = pathname === "/explore" ? sp?.get("mode") ?? null : null;
-  const withViewer = (href: string) =>
-    viewer && href !== "/" && href !== "/upload" ? `${href}${href.includes("?") ? "&" : "?"}viewer=${encodeURIComponent(viewer)}` : href;
+  const withViewer = (href: string) => addViewer(href, viewer);
 
   return (
     <>
@@ -181,6 +187,8 @@ export function SidebarContent({
   onNavigate?: () => void;
   headerExtra?: ReactNode;
 }) {
+  // The switcher remembers URL personas too, so this matches ?viewer= on the page.
+  const remembered = useRememberedViewer();
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* header: wordmark + collapse */}
@@ -247,7 +255,7 @@ export function SidebarContent({
           </div>
         )}
         <Link
-          href="/settings"
+          href={addViewer("/settings", remembered)}
           title={rail ? "Settings" : undefined}
           aria-current={active === "settings" ? "page" : undefined}
           className={cn(

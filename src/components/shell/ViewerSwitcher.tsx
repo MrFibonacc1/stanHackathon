@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api, readIdentity, type UploaderSummary } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/components/ui/cn";
+import { rememberViewer, useRememberedViewer } from "./viewerMemory";
 
 /** Window event fired when the viewer is switched here. `detail: { id }`. */
 export const VIEWER_EVENT = "weft:viewer";
@@ -27,8 +28,8 @@ function loadUploaders(): Promise<UploaderSummary[]> {
 
 /**
  * "View as" account row. Shows who the app is showing the web for and lets you switch.
- * Current viewer = ?viewer= in the URL, else the identity saved by the upload flow, else the
- * first uploader. Switching sets ?viewer= (so it survives navigation through the sidebar) and
+ * Current viewer = ?viewer= in the URL, else the last persona picked in this tab, else the
+ * identity saved by the upload flow, else the first uploader. Switching sets ?viewer= (so it survives navigation through the sidebar) and
  * fires `weft:viewer`. It never overwrites the saved identity: that holds your delete token.
  */
 export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
@@ -36,6 +37,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const fromUrl = sp.get("viewer")?.trim().toLowerCase() || null;
+  const remembered = useRememberedViewer();
 
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [myId, setMyId] = useState<string | null>(null);
@@ -73,9 +75,14 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
   const list = useMemo(() => (load.status === "ready" ? load.list : []), [load]);
   const viewerId = useMemo(() => {
     if (!list.length) return null;
-    for (const id of [picked, fromUrl, myId]) if (id && list.some((u) => u.id === id)) return id;
+    for (const id of [picked, fromUrl, remembered, myId]) if (id && list.some((u) => u.id === id)) return id;
     return list[0].id;
-  }, [list, picked, fromUrl, myId]);
+  }, [list, picked, fromUrl, remembered, myId]);
+
+  // A persona in the URL becomes the remembered one, so links without ?viewer= keep it.
+  useEffect(() => {
+    if (fromUrl && list.some((u) => u.id === fromUrl)) rememberViewer(fromUrl);
+  }, [fromUrl, list]);
   const viewer = list.find((u) => u.id === viewerId) ?? null;
   const isMe = viewer !== null && viewer.id === myId;
 
@@ -104,6 +111,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
     btnRef.current?.focus();
     if (id === viewerId) return;
     setPicked(id);
+    rememberViewer(id);
     window.dispatchEvent(new CustomEvent(VIEWER_EVENT, { detail: { id } }));
     if (pathname !== "/upload") {
       const next = new URLSearchParams(sp.toString());

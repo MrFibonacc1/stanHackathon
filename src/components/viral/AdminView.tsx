@@ -20,6 +20,9 @@ const JOBS: { id: string; label: string; platform: VideoPlatform | 'all'; note: 
   { id: 'score', label: 'Score', platform: 'all', note: 'Recompute viral scores' },
 ];
 
+/** Server and upstream errors can carry HTML (Google wraps text in <code>); show plain text only. */
+const plain = (text: string) => text.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
 const runTone: Record<CollectorRun['status'], BadgeTone> = { ok: 'success', skipped: 'neutral', error: 'danger', running: 'accent' };
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fmtDate = (iso?: string) => { const t = iso ? Date.parse(iso) : NaN; return Number.isFinite(t) ? dateFmt.format(t) : '–'; };
@@ -87,9 +90,9 @@ export function AdminView() {
       else if (body.status) {
         const parts = [`${body.status === 'ok' ? 'Done' : body.status === 'skipped' ? 'Skipped' : 'Failed'}`, `${body.items ?? 0} items`];
         if (body.costUsd) parts.push(usd(body.costUsd));
-        if (body.error) parts.push(body.error);
+        if (body.error) parts.push(plain(body.error));
         result = { tone: body.status === 'error' ? 'error' : 'ok', text: parts.join(' · ') };
-      } else result = { tone: 'error', text: body.error || `Request failed (${res.status})` };
+      } else result = { tone: 'error', text: (body.error && plain(body.error)) || `Request failed (${res.status})` };
     } catch (err) {
       result = { tone: 'error', text: errorText(err, 'Network error') };
     }
@@ -111,7 +114,7 @@ export function AdminView() {
       <div role="alert" className="mt-8">
         <EmptyState icon={<AlertIcon size={20} />} title="Status did not load"
           actions={<Button variant="secondary" size="sm" onClick={() => { setStatus({ state: 'loading' }); void refresh(); }}>Try again</Button>}>
-          {status.message}
+          {plain(status.message)}
         </EmptyState>
       </div>
     );
@@ -133,7 +136,7 @@ export function AdminView() {
                       <span className="text-[15px] font-medium">{P.label}</span>
                       <Badge tone={st.enabled ? 'success' : 'neutral'}>{st.enabled ? 'On' : 'Off'}</Badge>
                     </div>
-                    <p className="mt-1 break-words text-[13px] leading-[18px] text-muted">{st.reason ?? (st.enabled ? 'Collecting on schedule.' : 'Not set up.')}</p>
+                    <p className="mt-1 break-words text-[13px] leading-[18px] text-muted">{st.reason ? plain(st.reason) : (st.enabled ? 'Collecting on schedule.' : 'Not set up.')}</p>
                   </div>
                 </li>
               );
@@ -174,7 +177,7 @@ export function AdminView() {
                       <td className="px-4 py-2.5 font-mono">{r.items}</td>
                       <td className="px-4 py-2.5 font-mono">{r.costUsd ? usd(r.costUsd) : '–'}</td>
                       <td className="px-4 py-2.5 font-mono">{r.quotaUnits || '–'}</td>
-                      <td className="max-w-[260px] px-4 py-2.5 text-muted"><span className="line-clamp-2 break-words">{r.error ?? ''}</span></td>
+                      <td className="max-w-[260px] px-4 py-2.5 text-muted"><span className="line-clamp-2 break-words">{plain(r.error ?? '')}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -233,7 +236,7 @@ export function AdminView() {
                   </div>
                   {r && (
                     <p role="status" className={cn('mt-2 break-words text-[12px] font-medium leading-[17px]', r.tone === 'error' ? 'text-danger' : 'text-success')}>
-                      {r.text}
+                      {plain(r.text)}
                     </p>
                   )}
                 </li>
