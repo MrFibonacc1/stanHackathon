@@ -9,6 +9,7 @@ import { socialSteps } from '../graph/traverse';
 import { callName, findGrowthPartners, isCategoryId, MAX_PARTNER_LIMIT, resolveCategory, type GrowthPartner } from '../growth/match';
 import type { Step } from '../graph/types';
 import type { Person, PersonId } from '../types';
+import { allProfiles, compatibility, personalityBoost } from '../personality';
 
 /** Teammates who already know each other rank highest; sharing a friend is next; otherwise only through the viewer. */
 const PAIR_KNOW = 1;
@@ -99,13 +100,20 @@ export async function selectTeam(index: GraphIndex, viewerId: PersonId, category
   for (const id of team) { const c = index.people.get(id); const k = c && companyKey(c); if (k) companies.set(k, (companies.get(k) ?? 0) + 1); }
   const picked: TeamCandidate[] = [];
   const remaining = [...eligible];
+  // Personality: how the whole team (viewer + picked + candidate) fits; a gentle nudge when everyone has a profile.
+  const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
+  const teamFit = (candidate: PersonId): number => {
+    const ids = [viewerId, ...team, candidate];
+    const bf = ids.map((id) => profiles.get(id)?.bigFive).filter((x): x is NonNullable<typeof x> => !!x);
+    return bf.length === ids.length ? personalityBoost(compatibility(bf)) : 1;
+  };
   while (picked.length < Math.max(0, opts.slots) && remaining.length) {
     let bestAt = -1, bestValue = -1;
     for (let i = 0; i < remaining.length; i++) {
       const c = remaining[i];
       const pair = team.length ? team.reduce((s, id) => s + pairCompat(index, c.partner.person.id, id, viewerId, cache), 0) / team.length : 1;
       const k = companyKey(c.partner.person);
-      const value = c.rank * pair * (k ? SAME_COMPANY_FACTOR ** (companies.get(k) ?? 0) : 1);
+      const value = c.rank * pair * (k ? SAME_COMPANY_FACTOR ** (companies.get(k) ?? 0) : 1) * teamFit(c.partner.person.id);
       if (value > bestValue || (value === bestValue && c.partner.person.id < remaining[bestAt].partner.person.id)) { bestValue = value; bestAt = i; }
     }
     const [next] = remaining.splice(bestAt, 1);

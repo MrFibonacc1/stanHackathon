@@ -441,6 +441,44 @@ export interface Vouch {
   createdAt: string;
 }
 
+// ---------- personality (docs/plan/personality.md) ----------
+
+/** Big Five trait scores, 0-100 (neuroticism high = more easily stressed; 100 - neuroticism = emotional stability). */
+export interface BigFive { openness: number; conscientiousness: number; extraversion: number; agreeableness: number; neuroticism: number }
+export type PersonalitySource = 'test' | 'import_bigfive' | 'import_mbti' | 'demo';
+export interface PersonalityQuestion { id: number; text: string; trait: keyof BigFive; reverse: boolean }
+export interface PersonalityTest {
+  name: string;                   // "Big Five (Mini-IPIP, 20 questions)"
+  intro: string;                  // how to answer
+  scale: string[];                // 5 labels, value 1..5
+  questions: Array<{ id: number; text: string }>; // "I ..." statements (trait and scoring stay on the server)
+  imports: { label: string; url: string; kind: 'bigfive' | 'mbti' }[];  // other tests people can take and bring back
+}
+export interface PersonalityProfile {
+  personId: PersonId;
+  name?: string;
+  source: PersonalitySource;
+  bigFive: BigFive;
+  mbti?: string;                  // when imported from a 16Personalities / MBTI type
+  archetype: string;              // e.g. "The Spark"
+  secondary: string;              // second strongest, e.g. "The Planner"
+  summary: string;
+  strengths: string[];            // what they bring to a collab
+  /** True for MBTI imports: Big Five values are estimated from the type. */
+  approximate: boolean;
+  updatedAt: string;
+}
+/** How well two people's personalities fit for a collab (0..1) and one plain sentence why. */
+export interface PersonalityFit { score: number; reason: string }
+export interface SavePersonality {
+  viewer: PersonId;
+  token?: string;                 // member delete token (seed personas may omit it in the demo)
+  /** Exactly one of: */
+  answers?: Record<string, 1 | 2 | 3 | 4 | 5>;   // our 20-question test, keyed by question id
+  bigFive?: Partial<BigFive> & { emotionalStability?: number }; // 0-100 from another Big Five test
+  mbti?: string;                  // "ENFP" or "ENFP-T"
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -536,6 +574,8 @@ export interface GrowthMatch {
   followersSeen?: { partner: number; you: number };
   /** Why the two audiences help each other, e.g. "Similar audience size, different but related niches". */
   audienceFit: string;
+  /** Personality fit when both have a profile (Big Five, research-weighted). */
+  personalityFit?: PersonalityFit;
   ideas: CollabIdea[];            // 2-3 per partner
   introDraft: string;             // message to the partner, or to the mutual friend when hop is 2
 }
@@ -740,6 +780,12 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // personality
+  personalityTest: () => request<PersonalityTest>('/api/personality/test'),
+  personality: (person: PersonId) => request<{ profile: PersonalityProfile | null }>(`/api/personality${qs({ person })}`),
+  personalityFit: (a: PersonId, b: PersonId) => request<{ fit: PersonalityFit | null }>(`/api/personality${qs({ person: a, with: b })}`),
+  savePersonality: (body: SavePersonality) =>
+    request<PersonalityProfile>('/api/personality', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   // intro requests and vouches
   intros: (viewer: PersonId, token?: string) =>
     request<IntroInbox>(`/api/intros${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),

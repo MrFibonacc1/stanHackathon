@@ -7,9 +7,10 @@
 //   reachability  = already know them (hop 1) or one friend away (hop 2, mutual named). Further out: excluded.
 //   audience fit  = Instagram followers seen, similar size counts more, so neither side only gives.
 // Every path is built by the engine and checked before a partner can be returned; never the viewer.
-import { CAMPAIGN_CATEGORIES, type CampaignCategoryId, type GrowthMatch, type PersonLite } from '../api-client';
+import { CAMPAIGN_CATEGORIES, type CampaignCategoryId, type GrowthMatch, type PersonalityFit, type PersonLite } from '../api-client';
 import { fitFields, nicheFit, verifyMatchPath } from '../campaigns/match';
-import { creditBoost, creditScoresForSync } from '../credit'; // credit score: ranking nudge only (see below)
+import { creditBoost, creditScoresForSync } from '../credit';
+import { allProfiles, fitBetween, personalityBoost } from '../personality'; // personality: ranking nudge + reason // credit score: ranking nudge only (see below)
 import type { GraphIndex } from '../graph';
 import { followersSeen } from '../graph/lenses';
 import { buildPathResult } from '../graph/path';
@@ -296,9 +297,11 @@ export interface GrowthPartner {
   compat: NicheCompat;
   /** Instagram followers seen in the data (same metric as the 'followed' lens). */
   followersSeen: { partner: number; you: number };
+  /** Personality fit with the viewer when both have a profile. */
+  personalityFit?: PersonalityFit;
 }
 
-interface Scored { person: Person; reach: Reach; compat: NicheCompat; shared: SharedHit[]; audience: AudienceFit; score: number; rank: number }
+interface Scored { person: Person; reach: Reach; compat: NicheCompat; shared: SharedHit[]; audience: AudienceFit; score: number; rank: number; pfit?: PersonalityFit }
 
 function year(since?: string): string | null {
   if (!since) return null;
@@ -422,6 +425,7 @@ export function findGrowthPartners(
   // Never excludes anyone and never changes the reported score.
   const credit = creditScoresForSync([...reach.keys()].filter((id) => index.people.get(id)?.isUploader));
   const pool: Scored[] = [];
+  const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
   for (const [id, r] of reach) {
     const person = index.people.get(id);
     if (!person || id === viewerId) continue;
@@ -432,8 +436,9 @@ export function findGrowthPartners(
     const audience = audienceFit(index, viewer, person);
     const score = (0.6 * compat.fit + 0.4 * sharedScore(hits)) * reachFactor(r) * (0.6 + 0.4 * audience.fit);
     const creator = person.fields.includes('creator_media') || (index.creatorNiches?.get(id)?.length ?? 0) > 0;
-    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1) * creditBoost(credit.get(id)); // credit nudge
-    pool.push({ person, reach: r, compat, shared: hits, audience, score, rank });
+    const pfit = fitBetween(profiles.get(viewerId), profiles.get(id)) ?? undefined;
+    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1) * creditBoost(credit.get(id)) * personalityBoost(pfit?.score); // credit + personality nudge
+    pool.push({ person, reach: r, compat, shared: hits, audience, score, rank, ...(pfit ? { pfit } : {}) });
   }
   pool.sort((a, b) => b.rank - a.rank || a.person.name.localeCompare(b.person.name) || (a.person.id < b.person.id ? -1 : 1));
 
@@ -460,7 +465,9 @@ export function findGrowthPartners(
     for (const c of partnerCats) if (viewerCats.includes(c) && !sharedNiches.includes(c)) sharedNiches.push(c);
     const partnerCategory = s.compat.how === 'adjacent_category' ? s.compat.category
       : partnerCats.find((c) => c !== category);
-    const reasons = [nicheReason(s, category), sharedReason(s.shared), reachReason(s)].filter((r): r is string => !!r).slice(0, 3);
+    const base = [nicheReason(s, category), sharedReason(s.shared), reachReason(s)].filter((r): r is string => !!r);
+    // A good personality fit earns a reason slot (kept to 3 reasons).
+    const reasons = (s.pfit && s.pfit.score >= 0.55 ? [base[0], s.pfit.reason, ...base.slice(1)] : base).filter(Boolean).slice(0, 3) as string[];
     return {
       person: s.person, hop: s.reach.hop, ...(s.reach.mutual ? { mutual: s.reach.mutual } : {}), path,
       score: Math.min(1, Math.round(s.score * 1000) / 1000), reasons, sharedNiches,
@@ -468,6 +475,7 @@ export function findGrowthPartners(
       ...(partnerCategory ? { partnerCategory } : {}),
       compat: s.compat,
       followersSeen: { partner: s.audience.partner, you: s.audience.viewer },
+      ...(s.pfit ? { personalityFit: s.pfit } : {}),
     };
   });
 }
@@ -477,6 +485,7 @@ export function toMatch(p: GrowthPartner): Omit<GrowthMatch, 'ideas' | 'introDra
   return {
     partner: lite(p.person), hop: p.hop, ...(p.mutual ? { mutual: lite(p.mutual) } : {}), path: p.path,
     score: p.score, reasons: p.reasons, sharedNiches: p.sharedNiches, followersSeen: p.followersSeen, audienceFit: p.audienceFit,
+    ...(p.personalityFit ? { personalityFit: p.personalityFit } : {}),
   };
 }
 
