@@ -1,12 +1,17 @@
 // Two-person video script for a campaign. AI when a generator is supplied and answers with valid JSON,
 // otherwise a template built from the brief, the advertiser's reference notes and both people's fields.
-// Nothing here watches or analyses a video: `referenceNotes` is the advertiser's own description.
+// `referenceNotes` is the advertiser's own description; `trendTips` are summaries of our AI's analysis of the
+// campaign's trending videos (hooks, triggers, takeaways). This module never watches a video itself.
 import type { Campaign, CampaignScript, PersonLite } from '../api-client';
 import { FIELD_LABELS } from '../taxonomy';
 import type { FieldId } from '../types';
 
 export type ScriptPerson = PersonLite & { fields?: FieldId[]; headline?: string };
-export interface ScriptInput { campaign: Campaign; viewer: ScriptPerson; partner: ScriptPerson; mutual?: PersonLite | null }
+export interface ScriptInput {
+  campaign: Campaign; viewer: ScriptPerson; partner: ScriptPerson; mutual?: PersonLite | null;
+  /** What the campaign's trending videos do (from video analysis): hook styles, triggers, reusable moves. */
+  trendTips?: { hookTechnique?: string; hookExample?: string; lines: string[] };
+}
 export type TextGenerator = (opts: { system: string; prompt: string; maxTokens?: number }) => Promise<string | null>;
 
 const MIN_BEATS = 4;
@@ -42,7 +47,7 @@ export function referenceSteps(notes: string | undefined): string[] {
 }
 
 /** Always returns a complete script: hook, 4 to 6 beats, call to action, and who does what. */
-export function templateScript({ campaign, viewer, partner, mutual }: ScriptInput): CampaignScript {
+export function templateScript({ campaign, viewer, partner, mutual, trendTips }: ScriptInput): CampaignScript {
   const you = 'You';
   const them = firstName(partner.name);
   const message = coreMessage(campaign.brief);
@@ -70,9 +75,10 @@ export function templateScript({ campaign, viewer, partner, mutual }: ScriptInpu
   }
   beats = beats.slice(0, MAX_BEATS);
 
-  const hook = steps.length >= 2
+  let hook = steps.length >= 2
     ? `No greeting, no intro. Open straight on beat one, and get ${them} on camera within the first three seconds.`
     : `"${them} had never tried ${campaign.brand}. I gave them ten seconds." Then cut straight to the first reaction.`;
+  if (trendTips?.hookTechnique) hook += ` The top videos in this trend open with a ${trendTips.hookTechnique.toLowerCase()}${trendTips.hookExample ? ` (like "${trimTo(trendTips.hookExample, 80)}")` : ''}: use the same move in your own words.`;
 
   const viaLine = mutual ? ` Mention that ${firstName(mutual.name)} introduced you; it is true and it makes the pairing make sense.` : '';
   const yourField = fieldLabel(viewer), theirField = fieldLabel(partner);
@@ -92,6 +98,7 @@ const SYSTEM = [
   'You write short-form video scripts for two people who were introduced by a mutual friend.',
   'Use only the facts given. Do not invent product features, numbers, prices or claims that are not in the brief.',
   'You have not seen any reference video; if reference notes are given, they are the advertiser\'s own words. Follow their structure and never claim to have watched anything.',
+  'If trend patterns are given, they summarise what the most viewed videos in this trend do: borrow the hook style, pacing and triggers, never copy their words or jokes.',
   'Reply with one JSON object and nothing else: {"hook": string, "beats": string[4..6], "cta": string, "roles": {"you": string, "partner": string}}.',
   'Each beat is one sentence that starts with who speaks or acts. Plain words, no hashtags, no emoji.',
 ].join(' ');
@@ -102,7 +109,7 @@ function describe(p: ScriptPerson): string {
   return bits.length ? bits.join('; ') : 'no public details';
 }
 
-export function buildScriptPrompt({ campaign, viewer, partner, mutual }: ScriptInput): string {
+export function buildScriptPrompt({ campaign, viewer, partner, mutual, trendTips }: ScriptInput): string {
   return [
     `Campaign: "${campaign.title}" by ${campaign.brand} (niche: ${FIELD_LABELS[campaign.niche]}).`,
     `Brief: ${campaign.brief}`,
@@ -110,6 +117,7 @@ export function buildScriptPrompt({ campaign, viewer, partner, mutual }: ScriptI
     `Person A ("you" in the output): ${firstName(viewer.name)}. ${describe(viewer)}.`,
     `Person B (the partner): ${firstName(partner.name)}. ${describe(partner)}.`,
     mutual ? `They were introduced by ${firstName(mutual.name)}.` : '',
+    trendTips?.lines.length ? `Trend patterns from the most viewed videos like this (our analysis):\n- ${trendTips.lines.slice(0, 10).join('\n- ')}` : '',
     'Write the script as JSON.',
   ].filter(Boolean).join('\n');
 }

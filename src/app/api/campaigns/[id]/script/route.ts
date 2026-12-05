@@ -3,6 +3,8 @@ import type { CampaignScript } from '@/lib/api-client';
 import { generateText } from '@/lib/ai';
 import { matchCampaign } from '@/lib/campaigns/match';
 import { generateScript } from '@/lib/campaigns/script';
+import { campaignVideos } from '@/lib/campaign-trends';
+import { ANALYSIS_LIMITS, patternsFrom, tipsFrom } from '@/lib/video-analysis';
 import { getCampaign } from '@/lib/campaigns/store';
 import { getPerson } from '@/lib/graph';
 import { getStore } from '@/lib/store';
@@ -34,8 +36,15 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 
     // Name the mutual friend only when this pair really is a match for this campaign.
     const match = matchCampaign(index, viewerId, campaign, 500).matches.find((m) => m.partner.id === partner.id);
+    // What the campaign's trending videos do (from video analysis), when analysed.
+    let trendTips: { hookTechnique?: string; hookExample?: string; lines: string[] } | undefined;
+    try {
+      const vids = await campaignVideos(campaign.id, ANALYSIS_LIMITS.perCampaign * 2);
+      const tips = tipsFrom(campaign.id, vids.map((v) => v.id));
+      if (tips.analyses.length) trendTips = { hookTechnique: tips.hooks[0]?.technique, hookExample: tips.hooks[0]?.example, lines: patternsFrom(tips.analyses) };
+    } catch { /* scripts never depend on it */ }
     const script: CampaignScript = await generateScript(
-      { campaign, viewer, partner, mutual: match?.mutual ?? null },
+      { campaign, viewer, partner, mutual: match?.mutual ?? null, trendTips },
       generateText,
     );
     return json(script);

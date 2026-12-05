@@ -1,0 +1,303 @@
+// "Why did this video go viral?" (docs/plan/video-analysis.md).
+//
+// One Gemini call per video, given its public YouTube link (Google fetches the video, so nothing is
+// downloaded, which YouTube's terms forbid). Gemini sees the frames and hears the audio and returns strict JSON:
+//  - the first 10 seconds: the exact words, how they were said (tone, pace, energy), what is on screen, the hook
+//    technique and why it stops the scroll;
+//  - every distinct voice over the whole video: who it seems to be, how they sound, their share of talking, and
+//    what each one says with timestamps;
+//  - key / funny moments with MM:SS, the beat structure and pacing, and the likely virality triggers;
+//  - takeaways a campaign script can reuse.
+// It is our own AI's reading of the video, labelled as such; not YouTube data, and not a claim about the creator.
+// Needs GEMINI_API_KEY (Google AI Studio). Model in GEMINI_VIDEO_MODEL. Results cached in <data>/video-analyses.json.
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import type { CampaignViralTips, VideoAnalysis, ViralVideo } from '../api-client';
+import { dataDir, mirrorWrite } from '../data/files';
+import { StoreError } from '../store';
+
+export class AnalysisError extends StoreError {
+  constructor(message: string, status = 400) { super(message, status); }
+}
+
+export const ANALYSIS_LIMITS = { maxSeconds: 10 * 60, perCampaign: 3, timeoutMs: 120_000 } as const;
+/** Most new analyses per day (cost guard; env VIDEO_ANALYSIS_DAILY_MAX). */
+export function dailyMax(): number {
+  const n = Number(process.env.VIDEO_ANALYSIS_DAILY_MAX);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 100;
+}
+const DEFAULT_MODEL = 'gemini-flash-latest';
+
+export function geminiConfigured(): boolean { return !!process.env.GEMINI_API_KEY?.trim(); }
+function model(): string { return process.env.GEMINI_VIDEO_MODEL?.trim() || DEFAULT_MODEL; }
+
+// ---------------------------------------------------------------- prompt and schema
+
+export const ANALYSIS_PROMPT = [
+  'You are a short-form video analyst. Watch AND listen to this whole video, then answer in the JSON schema.',
+  'Use MM:SS timestamps from the start of the video. Quote speech verbatim where asked (in the original language; add an English gloss in brackets if it is not English).',
+  'hook: only the first 10 seconds. firstWords = exactly what is said in 0:00-0:10 (empty string if nobody speaks; then describe on-screen text in onScreen).',
+  'delivery = how it is said: tone (e.g. deadpan, excited, whispering, sarcastic), pace (slow/normal/fast), energy (low/medium/high), and anything notable (shouting, pause, laugh).',
+  'technique = the hook type, e.g. question, bold claim, shock visual, "POV", mid-action start, challenge, promise of a payoff, relatable problem.',
+  'speakers: every distinct voice in the whole video (including voice-over, off-camera voices and characters; count a person once). For each: a neutral label (e.g. "main creator", "friend off camera", "game character"), how the voice sounds, their share of speaking time in percent, and their lines with start times. Do not guess names or identities.',
+  'If the speech is only music or there is no speech, return an empty speakers list and say so in summary.',
+  'moments: the 3-8 moments that make the video work (funny, reveal, reaction, twist, payoff, hook), each with start/end and why it works.',
+  'viralityTriggers: the likely reasons it spread (e.g. relatable situation, unexpected twist, strong reaction, rewatchable loop, trend/sound, satisfying payoff, controversy, utility), each with the evidence you saw or heard and a timestamp.',
+  'scriptTakeaways: 3-5 concrete things a brand campaign video could reuse (structure, hook style, pacing), without copying the creator.',
+  'Describe only what is in the video. No speculation about who the people are, their age, ethnicity or private life.',
+].join('\n');
+
+/** Gemini responseSchema (OpenAPI subset). */
+export const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' },
+    language: { type: 'STRING' },
+    durationSeconds: { type: 'NUMBER' },
+    hook: {
+      type: 'OBJECT',
+      properties: {
+        firstWords: { type: 'STRING' },
+        delivery: {
+          type: 'OBJECT',
+          properties: { tone: { type: 'STRING' }, pace: { type: 'STRING' }, energy: { type: 'STRING' }, notes: { type: 'STRING' } },
+          required: ['tone', 'pace', 'energy'],
+        },
+        onScreen: { type: 'STRING' },
+        technique: { type: 'STRING' },
+        whyItHooks: { type: 'STRING' },
+      },
+      required: ['firstWords', 'delivery', 'onScreen', 'technique', 'whyItHooks'],
+    },
+    speakers: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          id: { type: 'STRING' }, label: { type: 'STRING' }, voice: { type: 'STRING' }, speakingSharePct: { type: 'NUMBER' },
+          lines: { type: 'ARRAY', items: { type: 'OBJECT', properties: { start: { type: 'STRING' }, text: { type: 'STRING' } }, required: ['start', 'text'] } },
+        },
+        required: ['id', 'label', 'voice', 'lines'],
+      },
+    },
+    moments: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { start: { type: 'STRING' }, end: { type: 'STRING' }, type: { type: 'STRING' }, description: { type: 'STRING' }, whyItWorks: { type: 'STRING' } },
+        required: ['start', 'type', 'description', 'whyItWorks'],
+      },
+    },
+    structure: {
+      type: 'OBJECT',
+      properties: {
+        beats: { type: 'ARRAY', items: { type: 'OBJECT', properties: { start: { type: 'STRING' }, label: { type: 'STRING' } }, required: ['start', 'label'] } },
+        pacing: { type: 'STRING' },
+        cutsPerMinuteEstimate: { type: 'NUMBER' },
+      },
+      required: ['beats', 'pacing'],
+    },
+    viralityTriggers: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { trigger: { type: 'STRING' }, evidence: { type: 'STRING' }, at: { type: 'STRING' } }, required: ['trigger', 'evidence'] },
+    },
+    scriptTakeaways: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: ['summary', 'hook', 'speakers', 'moments', 'structure', 'viralityTriggers', 'scriptTakeaways'],
+} as const;
+
+// ---------------------------------------------------------------- parsing (defensive: never trust model output)
+
+const MMSS = /^(\d{1,2}):([0-5]\d)$/;
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const ts = (v: unknown) => { const s = str(v, 8); const m = MMSS.exec(s.replace(/^0(\d:)/, '$1')); return m ? `${Number(m[1])}:${m[2]}` : (MMSS.test(s) ? s : ''); };
+const arr = (v: unknown) => (Array.isArray(v) ? v : []);
+const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
+
+export function parseAnalysis(raw: unknown): Omit<VideoAnalysis, 'videoId' | 'url' | 'analyzedAt' | 'model' | 'source'> {
+  const d = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const h = (d.hook && typeof d.hook === 'object' ? d.hook : {}) as Record<string, unknown>;
+  const del = (h.delivery && typeof h.delivery === 'object' ? h.delivery : {}) as Record<string, unknown>;
+  const st = (d.structure && typeof d.structure === 'object' ? d.structure : {}) as Record<string, unknown>;
+  const speakers = arr(d.speakers).slice(0, 12).map((s, i) => {
+    const o = (s ?? {}) as Record<string, unknown>;
+    return {
+      id: str(o.id, 12) || `S${i + 1}`, label: str(o.label, 80) || `Voice ${i + 1}`, voice: str(o.voice, 200),
+      speakingSharePct: num(o.speakingSharePct, 0, 100),
+      lines: arr(o.lines).slice(0, 80).map((l) => ({ start: ts((l as Record<string, unknown>)?.start), text: str((l as Record<string, unknown>)?.text, 500) })).filter((l) => l.text),
+    };
+  });
+  const out = {
+    summary: str(d.summary, 1000),
+    language: str(d.language, 40) || undefined,
+    durationSeconds: num(d.durationSeconds, 0, 36_000),
+    hook: {
+      firstWords: str(h.firstWords, 600),
+      delivery: { tone: str(del.tone, 80), pace: str(del.pace, 40), energy: str(del.energy, 40), notes: str(del.notes, 300) || undefined },
+      onScreen: str(h.onScreen, 400),
+      technique: str(h.technique, 120),
+      whyItHooks: str(h.whyItHooks, 500),
+    },
+    speakerCount: speakers.length,
+    speakers,
+    moments: arr(d.moments).slice(0, 12).map((m) => {
+      const o = (m ?? {}) as Record<string, unknown>;
+      return { start: ts(o.start), end: ts(o.end) || undefined, type: str(o.type, 30).toLowerCase() || 'moment', description: str(o.description, 400), whyItWorks: str(o.whyItWorks, 400) };
+    }).filter((m) => m.description),
+    structure: {
+      beats: arr(st.beats).slice(0, 20).map((b) => ({ start: ts((b as Record<string, unknown>)?.start), label: str((b as Record<string, unknown>)?.label, 120) })).filter((b) => b.label),
+      pacing: str(st.pacing, 200),
+      cutsPerMinuteEstimate: num(st.cutsPerMinuteEstimate, 0, 600),
+    },
+    viralityTriggers: arr(d.viralityTriggers).slice(0, 10).map((t) => {
+      const o = (t ?? {}) as Record<string, unknown>;
+      return { trigger: str(o.trigger, 80), evidence: str(o.evidence, 400), at: ts(o.at) || undefined };
+    }).filter((t) => t.trigger),
+    scriptTakeaways: arr(d.scriptTakeaways).map((x) => str(x, 300)).filter(Boolean).slice(0, 6),
+  };
+  if (!out.summary && !out.hook.whyItHooks && !out.moments.length) throw new AnalysisError('The video analysis came back empty. Try again.', 502);
+  return out;
+}
+
+// ---------------------------------------------------------------- storage
+
+interface AnalysesFile { version: 1; videos: Record<string, VideoAnalysis>; daily?: { date: string; count: number } }
+function file(): string { return path.join(dataDir(), 'video-analyses.json'); }
+function load(): AnalysesFile {
+  try {
+    const p = JSON.parse(fs.readFileSync(file(), 'utf8')) as Partial<AnalysesFile>;
+    return { version: 1, videos: p.videos && typeof p.videos === 'object' ? p.videos : {}, ...(p.daily ? { daily: p.daily } : {}) };
+  } catch { return { version: 1, videos: {} }; }
+}
+function save(data: AnalysesFile) {
+  const target = file();
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, target);
+  mirrorWrite(target);
+}
+const LOCK_KEY = Symbol.for('weft.videoAnalysis.lock');
+function locked<T>(fn: () => T | Promise<T>): Promise<T> {
+  const g = globalThis as unknown as Record<symbol, Promise<unknown> | undefined>;
+  const prev = g[LOCK_KEY] ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  g[LOCK_KEY] = run.catch(() => undefined);
+  return run;
+}
+const INFLIGHT = Symbol.for('weft.videoAnalysis.inflight');
+function inflight(): Map<string, Promise<VideoAnalysis>> {
+  const g = globalThis as unknown as Record<symbol, Map<string, Promise<VideoAnalysis>> | undefined>;
+  return (g[INFLIGHT] ??= new Map());
+}
+
+export function getAnalysis(videoId: string): VideoAnalysis | null {
+  return load().videos[videoId] ?? null;
+}
+export function analysesFor(videoIds: string[]): VideoAnalysis[] {
+  const all = load().videos;
+  return videoIds.map((id) => all[id]).filter((a): a is VideoAnalysis => !!a);
+}
+
+// ---------------------------------------------------------------- running
+
+/** The YouTube link Gemini can read (public videos only), or null for other platforms. */
+export function youtubeUrlOf(v: Pick<ViralVideo, 'platform' | 'id' | 'url'>): string | null {
+  if (v.platform !== 'youtube') return null;
+  const id = v.id.replace(/^youtube:/, '');
+  return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
+/** Analyses one video (cached; pass force to redo). Throws AnalysisError with a plain message. */
+export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | 'url' | 'durationSec' | 'sample'>, opts: { force?: boolean; fetch?: typeof fetch; now?: Date } = {}): Promise<VideoAnalysis> {
+  if (video.sample) throw new AnalysisError('Sample videos are fictional and cannot be analysed.', 400);
+  const url = youtubeUrlOf(video);
+  if (!url) throw new AnalysisError('Only YouTube videos can be analysed for now.', 501);
+  if (typeof video.durationSec === 'number' && video.durationSec > ANALYSIS_LIMITS.maxSeconds) throw new AnalysisError('This video is too long to analyse (10 minutes max).', 400);
+  if (!opts.force) { const cached = getAnalysis(video.id); if (cached) return cached; }
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);
+  const running = inflight().get(video.id);
+  if (running) return running;
+  const today = (opts.now ?? new Date()).toISOString().slice(0, 10);
+  const used = load().daily;
+  if ((used?.date === today ? used.count : 0) >= dailyMax()) throw new AnalysisError("Today's video analysis limit is reached. Try again tomorrow.", 429);
+  const job = (async () => {
+    const m = model();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ANALYSIS_LIMITS.timeoutMs);
+    let res: Response;
+    try {
+      res = await (opts.fetch ?? fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ file_data: { file_uri: url } }, { text: ANALYSIS_PROMPT }] }],
+          generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, temperature: 0.2 },
+        }),
+      });
+    } catch (err) {
+      throw new AnalysisError((err as Error).name === 'AbortError' ? 'The video analysis took too long. Try again.' : 'Could not reach the video analysis service.', 504);
+    } finally { clearTimeout(timer); }
+    if (!res.ok) {
+      const msg = res.status === 404 ? `The analysis model "${m}" was not found; set GEMINI_VIDEO_MODEL.`
+        : res.status === 429 ? 'The video analysis service is busy or the daily limit is reached. Try again later.'
+        : res.status === 400 ? 'The video could not be analysed (it may be private, age-restricted or unavailable).'
+        : res.status === 403 ? 'The video analysis key was refused.' : `The video analysis service answered ${res.status}.`;
+      throw new AnalysisError(msg, res.status === 429 ? 429 : 502);
+    }
+    const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }> };
+    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+    let parsed: unknown;
+    try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new AnalysisError('The video analysis came back unreadable. Try again.', 502); }
+    const analysis: VideoAnalysis = {
+      videoId: video.id, url, ...parseAnalysis(parsed), analyzedAt: (opts.now ?? new Date()).toISOString(), model: m, source: 'gemini',
+    };
+    await locked(() => {
+      const d = load();
+      d.videos[video.id] = analysis;
+      d.daily = { date: today, count: (d.daily?.date === today ? d.daily.count : 0) + 1 };
+      save(d);
+    });
+    return analysis;
+  })();
+  inflight().set(video.id, job);
+  try { return await job; } finally { inflight().delete(video.id); }
+}
+
+/** Short pattern list from analyses, for campaign scripts: hooks, techniques, triggers and takeaways. */
+export function patternsFrom(analyses: VideoAnalysis[]): string[] {
+  const out: string[] = [];
+  for (const a of analyses.slice(0, 5)) {
+    if (a.hook.technique) out.push(`Hook (${a.hook.technique}, ${a.hook.delivery.tone || 'neutral'} delivery): ${a.hook.whyItHooks}`);
+    for (const t of a.viralityTriggers.slice(0, 2)) out.push(`Trigger: ${t.trigger}: ${t.evidence}`);
+    for (const s of a.scriptTakeaways.slice(0, 2)) out.push(`Reuse: ${s}`);
+  }
+  return [...new Set(out)].slice(0, 12);
+}
+
+/** Tips for a campaign from the analyses of its own trend videos (or its category's top videos). */
+export function tipsFrom(campaignId: string, topVideoIds: string[]): CampaignViralTips {
+  const analyses = analysesFor(topVideoIds);
+  const hooks = analyses.filter((a) => a.hook.technique).slice(0, 5).map((a) => ({
+    technique: a.hook.technique, example: a.hook.firstWords || a.hook.onScreen,
+    delivery: [a.hook.delivery.tone, a.hook.delivery.pace && `${a.hook.delivery.pace} pace`, a.hook.delivery.energy && `${a.hook.delivery.energy} energy`].filter(Boolean).join(', '),
+    videoId: a.videoId,
+  }));
+  const triggerMap = new Map<string, { trigger: string; count: number; examples: string[] }>();
+  for (const a of analyses) for (const t of a.viralityTriggers) {
+    const k = t.trigger.toLowerCase();
+    const cur = triggerMap.get(k) ?? { trigger: t.trigger, count: 0, examples: [] };
+    cur.count++;
+    if (cur.examples.length < 3) cur.examples.push(t.evidence);
+    triggerMap.set(k, cur);
+  }
+  const takeaways = [...new Set(analyses.flatMap((a) => a.scriptTakeaways))].slice(0, 8);
+  const status: CampaignViralTips['status'] = !geminiConfigured() && !analyses.length ? 'not_set_up'
+    : !analyses.length ? 'none' : analyses.length < Math.min(ANALYSIS_LIMITS.perCampaign, topVideoIds.length) ? 'partial' : 'ready';
+  return {
+    campaignId, analysed: analyses.length, pending: Math.max(0, Math.min(ANALYSIS_LIMITS.perCampaign, topVideoIds.length) - analyses.length),
+    hooks, triggers: [...triggerMap.values()].sort((a, b) => b.count - a.count).slice(0, 6), takeaways, analyses, status,
+  };
+}

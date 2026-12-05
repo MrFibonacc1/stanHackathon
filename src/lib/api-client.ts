@@ -639,6 +639,45 @@ export interface CampaignTrends {
   updatedAt?: string;
 }
 
+// ---------- viral video analysis (why it went viral) ----------
+
+/** Our AI's reading of one public video (Gemini watches and listens from the YouTube link; nothing is downloaded). */
+export interface VideoAnalysis {
+  videoId: string;                // ViralVideo id, e.g. "youtube:abc123def45"
+  url: string;
+  summary: string;
+  language?: string;
+  durationSeconds?: number;
+  /** The first 10 seconds: what was said, how, what was on screen, and why it stops the scroll. */
+  hook: {
+    firstWords: string;           // verbatim 0:00-0:10 ('' when nobody speaks)
+    delivery: { tone: string; pace: string; energy: string; notes?: string };
+    onScreen: string;
+    technique: string;            // e.g. "question", "mid-action start", "POV"
+    whyItHooks: string;
+  };
+  speakerCount: number;           // distinct voices across the whole video
+  speakers: Array<{ id: string; label: string; voice: string; speakingSharePct?: number; lines: { start: string; text: string }[] }>;
+  moments: Array<{ start: string; end?: string; type: string; description: string; whyItWorks: string }>;  // MM:SS
+  structure: { beats: { start: string; label: string }[]; pacing: string; cutsPerMinuteEstimate?: number };
+  viralityTriggers: Array<{ trigger: string; evidence: string; at?: string }>;
+  scriptTakeaways: string[];      // what a campaign video could reuse
+  analyzedAt: string;
+  model: string;
+  source: 'gemini';
+}
+/** Tips for a campaign, distilled from the analyses of its trending videos. */
+export interface CampaignViralTips {
+  campaignId: string;
+  analysed: number;               // videos analysed so far
+  pending: number;                // top videos not analysed yet
+  hooks: Array<{ technique: string; example: string; delivery: string; videoId: string }>;
+  triggers: Array<{ trigger: string; count: number; examples: string[] }>;
+  takeaways: string[];
+  analyses: VideoAnalysis[];
+  status: 'ready' | 'partial' | 'none' | 'not_set_up';
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -946,6 +985,11 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // viral video analysis
+  videoAnalysis: (videoId: string) => request<{ analysis: VideoAnalysis | null; configured: boolean }>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`),
+  /** Runs the analysis (about 20-60 s, cached after). 503 when not set up. */
+  analyzeVideo: (videoId: string) => request<VideoAnalysis>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`, { method: 'POST' }),
+  campaignViralTips: (campaignId: string) => request<CampaignViralTips>(`/api/campaigns/${encodeURIComponent(campaignId)}/viral-tips`),
   // campaign-specific trends
   campaignTrends: (campaignId: string) => request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends`),
   /** Brand: re-run the campaign's searches (at most once a day; uses 2-3 of the daily YouTube searches). */

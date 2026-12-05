@@ -22,6 +22,7 @@ import { getViralStore } from '../viral/store';
 import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
+import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
@@ -255,7 +256,20 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
 /** After a campaign is created: run its trend searches once the response is sent. */
 export function scheduleCampaignTrends(campaign: Campaign, extra?: RunOptions['extra']): void {
   const run = async () => {
-    try { await runCampaignTrends(campaign, { extra }); } catch (err) { console.error(`[weft trends] ${campaign.id}: ${(err as Error).message}`); }
+    try {
+      await runCampaignTrends(campaign, { extra });
+      await analyzeTopVideos(campaign.id);
+    } catch (err) { console.error(`[weft trends] ${campaign.id}: ${(err as Error).message}`); }
   };
   try { after(run); } catch { /* outside a request (scripts, tests) */ }
+}
+
+/** Analyses the campaign's top trend videos (cached per video; skipped without a Gemini key). Never throws. */
+export async function analyzeTopVideos(campaignId: string, limit: number = ANALYSIS_LIMITS.perCampaign): Promise<number> {
+  if (!geminiConfigured()) return 0;
+  let done = 0;
+  for (const v of (await campaignVideos(campaignId, limit)).filter((x) => x.platform === 'youtube' && !x.sample)) {
+    try { await analyzeVideo(v); done++; } catch (err) { console.warn(`[weft analysis] ${v.id}: ${(err as Error).message}`); }
+  }
+  return done;
 }
