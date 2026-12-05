@@ -6,12 +6,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
-  CompanyReach, CompanySummary, GapAnalysis, MatchQuery, NicheCloseness, OutreachTarget, PeopleQuery, PeopleResult,
+  CompanyReach, CompanySummary, GapAnalysis, LensInfo, MatchQuery, NicheCloseness, OutreachTarget, PeopleQuery, PeopleResult,
   PersonDetail, PersonMatch, UploadResult, UploaderSummary,
 } from '../api-client';
 import {
   analyzeGaps, buildCoachContext, buildIndex, expand, findMatches, getCompanyReach, getGraphFor, getHops, getOutreach, getPath, getPerson,
-  getShortestPath, listCompanies, listPeople, listUploaders, nicheCloseness, rankIntroducers, type GraphIndex,
+  getShortestPath, listCompanies, listLenses, listPeople, listUploaders, nicheCloseness, rankIntroducers, type GraphIndex,
 } from '../graph';
 import { uploaderIdFor } from '../normalize';
 import type {
@@ -51,6 +51,8 @@ export interface GraphStore {
   coachContext(viewerId: PersonId): Promise<Record<string, unknown>>;
   /** People the viewer should meet, by what they share across LinkedIn and Instagram. */
   matches(viewerId: PersonId, q?: MatchQuery): Promise<PersonMatch[]>;
+  /** Every graph lens with how many people it ranks for the viewer. */
+  lenses(viewerId: PersonId): Promise<LensInfo[]>;
   version(): Promise<number>;
 }
 
@@ -273,6 +275,7 @@ class JsonFileStore implements GraphStore {
   async gaps(viewerId: PersonId) { return analyzeGaps(index(), viewerId); }
   async coachContext(viewerId: PersonId) { return buildCoachContext(index(), viewerId); }
   async matches(viewerId: PersonId, q: MatchQuery = {}) { return findMatches(index(), viewerId, q); }
+  async lenses(viewerId: PersonId) { return listLenses(index(), viewerId); }
   async version() { return fresh().version; }
 }
 

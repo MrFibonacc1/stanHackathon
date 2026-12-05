@@ -14,3 +14,4 @@ export { listCompanies, getCompanyReach } from './companies';
 export { analyzeGaps } from './gaps';
 export { buildCoachContext } from './coach';
 export { findMatches, isSharedKind, SHARED_KINDS, DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT } from './match';
+export { rankLens, listLenses, isLensId, followersSeen, LENS_IDS, LENS_META, DEFAULT_LENS_LIMIT, MAX_LENS_LIMIT } from './lenses';

@@ -99,13 +99,17 @@ function reasonFor(shared: SharedThing[], hops: number | null, via: PersonLite |
  * (a LinkedIn connection or a mutual follow). Every shared thing is a hub both people belong to; every path
  * comes from the engine's own search.
  */
-export function findMatches(index: GraphIndex, viewerRaw: PersonId, q: MatchQuery = {}): PersonMatch[] {
+export function findMatches(
+  index: GraphIndex, viewerRaw: PersonId, q: MatchQuery = {},
+  /** Internal (lenses): a higher cap and a pre-filter applied before ranking. */
+  opts: { maxLimit?: number; keep?: (id: PersonId) => boolean; scoresOnly?: boolean } = {},
+): PersonMatch[] {
   const viewerId = resolveId(index, viewerRaw);
   if (!viewerId) return [];
   const viewer = index.people.get(viewerId);
   if (!viewer) return [];
   const kind = isSharedKind(q?.kind) ? q.kind : undefined;
-  const limit = Math.min(MAX_MATCH_LIMIT, Math.max(1, Math.floor(Number(q?.limit) || DEFAULT_MATCH_LIMIT)));
+  const limit = Math.min(opts.maxLimit ?? MAX_MATCH_LIMIT, Math.max(1, Math.floor(Number(q?.limit) || DEFAULT_MATCH_LIMIT)));
 
   // ---- 1. everything shared, by walking the viewer's own hubs ----
   const candidates = new Map<PersonId, Candidate>();
@@ -140,6 +144,7 @@ export function findMatches(index: GraphIndex, viewerRaw: PersonId, q: MatchQuer
   const scored: { c: Candidate; shared: Found[]; score: number; hops: number | null; layer: number }[] = [];
   for (const c of candidates.values()) {
     if (knowsDirectly(index, viewerId, c.id)) continue;
+    if (opts.keep && !opts.keep(c.id)) continue;
     const shared = [...c.things.values()].sort((a, b) => b.weight - a.weight || a.thing.label.localeCompare(b.thing.label));
     if (kind ? !shared.some((f) => f.thing.kind === kind) : !shared.some((f) => f.thing.kind !== 'field')) continue;
     const layer = warmestLayer(search, c.id);
@@ -164,6 +169,7 @@ export function findMatches(index: GraphIndex, viewerRaw: PersonId, q: MatchQuer
   // ---- 3. only the winners get full paths and sentences ----
   return scored.slice(0, limit).map(({ c, shared, score, hops, layer }) => {
     const person = index.people.get(c.id) as Person;
+    if (opts.scoresOnly) return { person: lite(person), score, shared: [], hop: hops, platforms: [], reason: '' };
     const perKind = new Map<SharedKind, number>();
     const things: SharedThing[] = [];
     for (const f of shared) {

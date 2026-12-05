@@ -3,7 +3,8 @@ import type {
   Edge, FilterState, GraphData, GraphLink, GraphNode, Hub, HubId, Person, PersonId, WebId,
 } from '../types';
 import type { GraphIndex, HopMap, Step } from './types';
-import { getPath } from './path';
+import { getPath, searchFrom, traceSteps, warmestLayer } from './path';
+import { LENS_META, isLensId, lensLimit, rankLens } from './lenses';
 import { viewerProfile } from './profile';
 import type { ViewerProfile } from './profile';
 import {
@@ -154,6 +155,7 @@ export function getGraphFor(index: GraphIndex, viewerRaw: PersonId, filtersRaw: 
   const viewerId = resolveId(index, viewerRaw);
   if (!viewerId) return emptyGraph(index, String(viewerRaw ?? ''), web);
   const viewer = index.people.get(viewerId) as Person;
+  if (isLensId(filters.lens)) return lensGraph(index, viewerId, web, filters);
 
   const maxHops = Math.min(3, Math.max(1, Math.floor(Number(filters.maxHops) || 2)));
   const budget = Math.max(8, Math.floor(Number(filters.nodeBudget) || DEFAULT_NODE_BUDGET));
@@ -393,6 +395,90 @@ export function getGraphFor(index: GraphIndex, viewerRaw: PersonId, filtersRaw: 
   return {
     viewerId, web, version: index.version, nodes, links: linkSet.links,
     stats: { totalPeople: index.people.size, reachable: reachableCounts(hops), truncated: droppedCount > 0 || linksDropped },
+  };
+}
+
+/**
+ * A lens slice: the viewer, the top `lensLimit` ranked people, and only the people (and hubs) on each
+ * ranked person's real warmest path in the active web. No clusters, no other leaves. maxHops and the node
+ * budget do not apply: the lens decides who is shown. Links are the path steps plus every real social
+ * link (and hub spoke) between people already on screen.
+ */
+function lensGraph(index: GraphIndex, viewerId: PersonId, web: WebId, filters: Partial<FilterState>): GraphData {
+  const lens = filters.lens as NonNullable<FilterState['lens']>;
+  const limit = lensLimit(filters.lensLimit);
+  const hops = hopMap(index, viewerId, web);
+  const profile = viewerProfile(index, viewerId);
+  const search = searchFrom(index, viewerId, web);
+  const all = rankLens(index, viewerId, lens, filters);
+  const rendersHubs = hubKindsFor(web).length > 0;
+
+  const selected = new Set<PersonId>([viewerId]);
+  const hubIds = new Set<HubId>();
+  const steps: Step[] = [];
+  const ranked: typeof all = [];
+  const addPath = (id: PersonId): boolean => {
+    const layer = warmestLayer(search, id);
+    const path = layer > 0 ? traceSteps(search, id, layer) : [];
+    if (path.length === 0) return false;
+    for (const s of path) {
+      steps.push(s);
+      selected.add(s.from);
+      selected.add(s.to);
+      if (s.hub && rendersHubs) hubIds.add(s.hub.id);
+    }
+    return true;
+  };
+  for (const r of all) {
+    if (ranked.length >= limit) break;
+    if (addPath(r.id)) ranked.push({ ...r, rank: ranked.length + 1 });
+  }
+  const focusId = filters.focusId ? resolveId(index, filters.focusId) : null;
+  if (focusId && focusId !== viewerId && !selected.has(focusId) && !addPath(focusId)) selected.add(focusId);
+
+  const rankedIds = new Set(ranked.map((r) => r.id));
+  const hopOf = (id: PersonId) => hops.dist.get(id) ?? null;
+  const nodes: GraphNode[] = [];
+  for (const id of selected) {
+    const p = index.people.get(id) as Person;
+    const val = id === viewerId ? 12 : rankedIds.has(id) ? (p.isUploader ? 8 : 5) : 2;
+    nodes.push(personNode(p, hopOf(id), val, profile));
+  }
+  const hubHop = new Map<HubId, number>();
+  for (const s of steps) {
+    if (!s.hub || !hubIds.has(s.hub.id)) continue;
+    const h = hopOf(s.from);
+    if (h !== null && (hubHop.get(s.hub.id) === undefined || h < (hubHop.get(s.hub.id) as number))) hubHop.set(s.hub.id, h);
+  }
+  for (const hubId of hubIds) {
+    const hub = index.hubs.get(hubId);
+    if (hub) nodes.push(hubNode(hub, hubHop.get(hubId) ?? null));
+  }
+
+  const linkSet = new LinkSet(Math.max(16, Math.round((selected.size + hubIds.size) * LINKS_PER_NODE * 1.5)));
+  for (const s of steps) {
+    if (s.via === 'attr' && !(s.hub && hubIds.has(s.hub.id))) continue;
+    for (const l of stepLinks(index, s)) linkSet.add(l, true);
+  }
+  const extra: GraphLink[] = [];
+  for (const id of selected) {
+    for (const { to, edge } of drawnEdges(index, web, id)) {
+      if (id > to || !selected.has(to)) continue;
+      if (edge.layer === 'ig' && edge.mutual && edge.source > edge.target) continue;
+      extra.push(edgeLink(edge, web));
+    }
+    for (const link of hubLinksFor(index, web, id)) {
+      if (hubIds.has(link.hub.id)) extra.push(spokeLink(id, link.hub, link.current));
+    }
+  }
+  extra.sort((a, b) => b.strength - a.strength);
+  let linksDropped = false;
+  for (const l of extra) if (!linkSet.add(l)) linksDropped = true;
+
+  return {
+    viewerId, web, version: index.version, nodes, links: linkSet.links,
+    stats: { totalPeople: index.people.size, reachable: reachableCounts(hops), truncated: all.length > ranked.length || linksDropped },
+    lens: { id: lens, label: LENS_META[lens].label, ranked },
   };
 }
 
