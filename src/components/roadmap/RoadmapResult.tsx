@@ -45,7 +45,7 @@ export function DistanceCard({ roadmap }: { roadmap: Roadmap }) {
   return (
     <section className={cn(cardClass, 'p-5')} aria-label="Distance today">
       <p className="label-caps">Distance today</p>
-      <p className="mt-2 text-[26px] font-bold leading-[30px] tracking-[-0.03em]">{distanceHeadline(distance.hops)}</p>
+      <p className="mt-2 text-[26px] font-bold leading-[30px] tracking-[-0.03em]">{distanceHeadline(distance.hops, distance.explanation)}</p>
       <p className="mt-2 text-[14px] leading-[21px] text-muted">{distance.explanation}</p>
       {!target.inWeb && target.fields.length > 0 && (
         <p className="mt-3 text-[13px] leading-[18px] text-faint">We looked for the people closest to {target.label.split(',')[0]} in your web instead.</p>
@@ -90,12 +90,13 @@ export function Ladder({ roadmap, viewerId }: { roadmap: Roadmap; viewerId: Pers
             >
               <span className="flex items-center gap-2">
                 <span className="min-w-0 truncate text-[14px] font-semibold leading-5">{l.person.name}</span>
-                <Badge mono className="h-5 shrink-0 px-1.5 text-[11px]" tone={l.hop === 1 ? 'accent' : 'neutral'}>
-                  {l.hop === null ? 'not linked' : l.hop === 1 ? 'friend' : `${l.hop} steps`}
+                <Badge mono className="h-5 shrink-0 px-1.5 text-[11px]" tone={rungLink(l) === 'social' ? 'accent' : 'neutral'}>
+                  {rungBadge(l)}
                 </Badge>
                 <ArrowUpRight size={14} aria-hidden className="ml-auto shrink-0 text-faint transition-colors group-hover:text-text" />
               </span>
               {roleLine(l.person) && <span className="block truncate text-[12px] leading-4 text-muted">{roleLine(l.person)}</span>}
+              {sharedLine(l) && <span className="mt-1 block text-[12px] font-medium leading-4 text-muted">{sharedLine(l)}</span>}
               <span className="mt-1 block text-[13px] leading-[19px] text-text/85">{l.why}</span>
             </Link>
           </Rung>
@@ -247,4 +248,24 @@ export function ContentIdeas({ roadmap, videos }: { roadmap: Roadmap; videos: Vi
       </ul>
     </section>
   );
+}
+
+type LadderEntry = Roadmap['ladder'][number];
+/** How a one-step rung is linked to the viewer: a real tie ('social') or only something in common ('shared'). */
+function rungLink(l: LadderEntry): 'social' | 'shared' | null {
+  if (l.hop !== 1) return null;
+  if (l.linked) return l.linked;
+  // A response without `linked`: only trust the text when it names a real tie.
+  return /your direct contact|connected to you|you follow each other/i.test(l.why) ? 'social' : null;
+}
+function rungBadge(l: LadderEntry): string {
+  if (l.hop === null) return 'not linked';
+  if (l.hop !== 1) return `${l.hop} steps`;
+  const link = rungLink(l);
+  return link === 'social' ? 'Friend' : link === 'shared' ? 'not connected' : '1 step';
+}
+/** "Not connected yet · you share University of Toronto" for a rung only linked by something in common. */
+function sharedLine(l: LadderEntry): string | null {
+  if (rungLink(l) !== 'shared') return null;
+  return l.shared ? `Not connected yet · you share ${l.shared}` : 'Not connected yet';
 }

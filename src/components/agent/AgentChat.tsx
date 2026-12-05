@@ -181,7 +181,8 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
             text: e.reply?.trim() ? e.reply : t.text,
             // The reply is the streamed text; only show it when nothing streamed.
             parts: settleParts(t.text.trim() || !e.reply?.trim() ? t.parts : addText(t.parts, e.reply)),
-            people: e.people ?? [],
+            // One card per person: a person found by two tools would otherwise repeat (and clash as a React key).
+            people: (e.people ?? []).filter((p, i, all) => all.findIndex((q) => q.person.id === p.person.id) === i),
             suggestions: e.suggestions ?? [],
             source: e.source,
           }));
@@ -444,7 +445,16 @@ function AssistantMessage({
           </button>
         </div>
       )}
-      {turn.status === "stopped" && <p className="mt-2 text-[13px] text-faint">Stopped.</p>}
+      {turn.status === "stopped" && (
+        <div className="mt-2 flex items-center gap-3">
+          <p className="text-[13px] text-faint">Stopped.</p>
+          {isLast && (
+            <button type="button" onClick={onRetry} className={buttonClass("secondary", "sm", "gap-1.5")}>
+              <RotateCw size={13} aria-hidden /> Retry
+            </button>
+          )}
+        </div>
+      )}
 
       {turn.people.length > 0 && (
         <div className="@container mt-4">

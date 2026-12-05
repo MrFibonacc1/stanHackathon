@@ -75,7 +75,9 @@ function hopLabel(hop: number | null) {
 /** You → via → person, drawn small. Uses the engine path when it has one. */
 function Chain({ item }: { item: AgentPerson }) {
   const fromPath = item.path?.found && item.path.people.length >= 2 ? item.path.people : null;
-  const middle = fromPath ? fromPath.slice(1, -1) : item.via ? [item.via] : [];
+  // A shared-school or shared-company path is one hop with nobody in between; the friend named in `via` is still the way in.
+  const pathMiddle = fromPath ? fromPath.slice(1, -1) : [];
+  const middle = pathMiddle.length ? pathMiddle : item.via && item.via.id !== item.person.id ? [item.via] : [];
   if (item.hop === null) return null;
   const nodes = [{ id: "you", name: "You", you: true }, ...middle.map((p) => ({ id: p.id, name: p.name, you: false })), { id: item.person.id, name: item.person.name, you: false }];
   return (

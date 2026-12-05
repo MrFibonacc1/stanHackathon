@@ -298,7 +298,8 @@
 .wx-legend-line { width: 14px; height: 2px; border-radius: 2px; }
 .wx-legend-path { background: var(--x-accent); height: 3px; }
 .wx-legend-div { width: 1px; height: 16px; background: var(--x-border); }
-.wx-legend-hint { padding-left: 14px; border-left: 1px solid var(--x-border); color: var(--x-faint); }
+.wx-legend > :not(.wx-legend-hint) { flex-shrink: 0; }
+.wx-legend-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: 14px; border-left: 1px solid var(--x-border); color: var(--x-faint); }
 .wx-toast {
   position: absolute; z-index: 40; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
   padding: 10px 14px; border-radius: 12px; background: var(--x-surface); border: 1px solid var(--x-border); font-size: 13px; max-width: calc(100% - 24px);

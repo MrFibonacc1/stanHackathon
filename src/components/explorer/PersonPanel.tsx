@@ -49,7 +49,8 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
   // Not on Weft: anyone can invite them; when they are one step away the viewer is the likely introducer.
   const canInvite = !!onInvite && !!person && !person.isUploader && !isYou;
   const inviteFirst = name.split(/\s+/)[0];
-  const inviteProminent = canInvite && (hops === 1 || best?.hops === 1);
+  // "You know them directly" only holds for a social tie (LinkedIn or Instagram), not a shared school, company or field.
+  const inviteProminent = canInvite && (detail ? detail.hops.social === 1 : hops === 1);
 
   return (
     <aside className="wx-right wx-glass" aria-label={`Details for ${name}`}>

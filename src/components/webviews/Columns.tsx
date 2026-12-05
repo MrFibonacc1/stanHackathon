@@ -173,7 +173,7 @@ function RouteRow({ r, row, first, last, model, target, onPick, onDraft }: { r: 
         {s[0] && <span className="wv-conn-label" title={s[0].label}>{s[0].label}</span>}
       </div>
       <div style={at(3)} className="wv-cell">
-        <span className="wv-caption">{r.caption}</span>
+        <span className="wv-caption" title={r.caption}>{r.caption}</span>
         {friend ? (
           <>
             <Node p={friend} hop={model.byId.get(friend.id)?.hop ?? 1} onPick={onPick} />

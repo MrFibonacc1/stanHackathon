@@ -8,12 +8,13 @@ import { Avatar, Spinner, cn } from '@/components/ui';
 import { fieldClass } from '@/components/campaigns/bits';
 
 /** What the user is aiming at: a person in the web, or a description of someone outside it. */
-export type TargetChoice = { kind: 'person'; person: PersonLite; hop: number | null } | { kind: 'text'; text: string };
+/** `shared`: the one step is only a shared school, company or field, not a real connection. */
+export type TargetChoice = { kind: 'person'; person: PersonLite; hop: number | null; shared?: boolean } | { kind: 'text'; text: string };
 
 type Hit = { person: PersonLite; hop: number | null };
 
 const roleLine = (p: { position?: string; company?: string }) => [p.position, p.company].filter(Boolean).join(' · ');
-const hopText = (hop: number | null) => (hop === null ? 'Not reachable yet' : hop <= 1 ? 'Friend' : `${hop} steps`);
+const hopText = (hop: number | null, shared = false) => (hop === null ? 'Not reachable yet' : hop <= 1 ? (shared ? 'Not connected yet' : 'Friend') : `${hop} steps`);
 
 /**
  * Combobox: type a name to search the web, or keep the text as someone outside it
@@ -87,7 +88,7 @@ export function TargetPicker({
         <Avatar name={p.name} size={34} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-semibold leading-5">{p.name}</div>
-          <div className="truncate text-[13px] leading-[18px] text-muted">{[roleLine(p), hopText(value.hop)].filter(Boolean).join(' · ')}</div>
+          <div className="truncate text-[13px] leading-[18px] text-muted">{[roleLine(p), hopText(value.hop, value.shared)].filter(Boolean).join(' · ')}</div>
         </div>
         <button
           type="button"

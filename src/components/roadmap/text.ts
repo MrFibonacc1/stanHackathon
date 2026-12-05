@@ -1,13 +1,20 @@
 import type { Roadmap } from '@/lib/api-client';
 
-export const distanceHeadline = (hops: number | null) =>
-  hops === null ? 'Not in your web yet' : hops <= 0 ? 'That is you' : hops === 1 ? 'A direct friend' : `${hops} steps away`;
+export const distanceHeadline = (hops: number | null, explanation = '') =>
+  hops === null
+    ? 'Not in your web yet'
+    : hops <= 0
+      ? 'That is you'
+      : hops === 1
+        // One step can be only a shared school, company or field, with no real connection.
+        ? /aren't connected|not connected|same (school|company|field)|share an? /i.test(explanation) ? 'One step, not connected yet' : 'A direct friend'
+        : `${hops} steps away`;
 
 /** Plain-text version of a roadmap for the clipboard. Video titles by id when known. */
 export function roadmapToText(r: Roadmap, videoTitle: (id: string) => string | undefined = () => undefined): string {
   const lines: string[] = [];
   lines.push(`Roadmap to ${r.target.label}`);
-  lines.push(`Distance today: ${distanceHeadline(r.distance.hops)}. ${r.distance.explanation}`);
+  lines.push(`Distance today: ${distanceHeadline(r.distance.hops, r.distance.explanation)}. ${r.distance.explanation}`);
   if (r.summary) lines.push('', r.summary);
   if (r.ladder.length) {
     lines.push('', 'Ladder (closest to you first):');

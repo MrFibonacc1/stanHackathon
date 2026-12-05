@@ -408,7 +408,12 @@ export function Explorer() {
     const candidates: DraftCandidate[] = [];
     for (const r of detailFresh.introducers) {
       if (r.introducer.id !== person.id && !candidates.some((c) => c.id === r.introducer.id)) {
-        candidates.push({ id: r.introducer.id, name: r.introducer.name, reason: r.path.steps[r.path.steps.length - 1]?.label ?? r.reasons[0] });
+        // The last step only says how the introducer knows the target when they are linked directly;
+        // otherwise (introducer -> someone -> target) use the reason that names the target.
+        const ps = r.path.people;
+        const linked = ps.length >= 2 && ps[ps.length - 2]?.id === r.introducer.id;
+        const reason = linked ? r.path.steps[r.path.steps.length - 1]?.label : r.reasons[r.reasons.length - 1];
+        candidates.push({ id: r.introducer.id, name: r.introducer.name, reason: reason ?? r.reasons[0] });
       }
     }
     // The person just before the target on the shown path can always make the intro.

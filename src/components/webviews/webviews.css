@@ -173,7 +173,7 @@
 .wv-node-text > span + span { font-size: 12px; line-height: 16px; color: var(--x-muted); }
 .wv-node .wx-avatar { width: 30px; height: 30px; font-size: 11px; }
 .wv-node[data-you] .wx-avatar { width: 40px; height: 40px; font-size: 13px; background: var(--x-accent); color: #fff; }
-.wv-caption { font-size: 11.5px; line-height: 14px; color: var(--x-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-caption { font-size: 11px; line-height: 14px; color: var(--x-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wv-row[data-best] .wv-caption { color: var(--x-accent); font-weight: 500; }
 .wv-direct { position: relative; z-index: 1; align-self: center; padding: 3px 10px; border-radius: 999px; background: var(--x-bg); border: 1px dashed var(--x-border-strong); font-size: 11.5px; color: var(--x-muted); }
 .wv-chips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
@@ -223,6 +223,8 @@
   }
   .wv-hint { font-size: 12px; white-space: normal; height: auto; min-height: 34px; padding: 6px 4px 6px 12px; border-radius: 14px; width: max-content; }
   .wx:has(.wv-cards) .wx-coach-fab { display: none; }
+  /* Sit above the Ask Weft button, which floats over the bottom of the web on phones. */
+  .wv-cols .wv-hint { bottom: 44px; }
   .wv-cols-scroll { scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
   .wv-grid { min-width: 0; grid-template-columns: 96px 40px 200px 52px 200px 52px 200px; }
 }

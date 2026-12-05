@@ -62,7 +62,8 @@ export function hopBadgeStyle(hop: number | null | undefined): { background: str
 /** Avatar fill by distance (same scheme as the hop badge). */
 export const avatarStyle = hopBadgeStyle;
 export function roleLine(p: { position?: string; company?: string; headline?: string }): string {
-  if (p.position && p.company) return `${p.position} at ${p.company}`;
+  // Some titles already name the company ("Product at Shopify"); do not say it twice.
+  if (p.position && p.company) return p.position.toLowerCase().includes(p.company.toLowerCase()) ? p.position : `${p.position} at ${p.company}`;
   return p.position || p.company || p.headline || '';
 }
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString()} ${n === 1 ? one : many}`;

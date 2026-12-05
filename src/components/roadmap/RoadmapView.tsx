@@ -3,7 +3,7 @@
 import { Check, Copy, PenLine, RefreshCw, Sparkles } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ApiError, api, type PersonLite, type Roadmap, type RoadmapRequest } from '@/lib/api-client';
+import { ApiError, api, type AgentPerson, type PersonLite, type Roadmap, type RoadmapRequest } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { AppShell } from '@/components/shell';
 import { Badge, Button, ButtonLink, EmptyState, Spinner, cn } from '@/components/ui';
@@ -135,7 +135,7 @@ export function RoadmapView() {
         if (!alive) return;
         prefilled.current = true;
         const person = { id: d.person.id, name: d.person.name, position: d.person.position, company: d.person.company, isUploader: d.person.isUploader };
-        setTarget({ kind: 'person', person, hop: d.path.found ? d.path.hops : null });
+        setTarget({ kind: 'person', person, hop: d.path.found ? d.path.hops : null, shared: d.path.found && d.path.hops === 1 && d.path.steps[0]?.via === 'attr' });
         build({ viewer: viewerId, target: person.id, horizonWeeks: 8 }, person);
       })
       .catch((err: unknown) => {
@@ -205,6 +205,13 @@ export function RoadmapView() {
   // A result belongs to the viewer it was built for; switching "view as" hides it.
   const current = run.state !== 'idle' && run.req.viewer === viewerId ? run : null;
   const firstRung = roadmap?.ladder[0];
+  // A direct friend on the first rung is the one to ask for the intro to the target; otherwise message the rung itself.
+  const askFriend = !!(firstRung && roadmap?.target.person && firstRung.hop !== null && firstRung.hop <= 1 && (roadmap.distance.hops ?? 0) >= 2);
+  const draftItem: AgentPerson | null = !firstRung
+    ? null
+    : askFriend && roadmap?.target.person
+      ? { person: roadmap.target.person, hop: roadmap.distance.hops, via: firstRung.person, why: firstRung.why }
+      : { person: firstRung.person, hop: firstRung.hop, why: firstRung.why };
   // A bare 404 with no error body means the /api/roadmap route itself is missing (not an unknown person).
   const routeMissing = current?.state === 'error' && current.status === 404 && /^Request failed/.test(current.message);
   const devHint = process.env.NODE_ENV !== 'production' && routeMissing;
@@ -315,7 +322,7 @@ export function RoadmapView() {
                     <div className="mt-5 flex flex-wrap gap-2">
                       {firstRung && viewerId && (
                         <Button size="sm" onClick={() => setDrafting(true)}>
-                          <PenLine size={14} aria-hidden /> Draft intro to {firstRung.person.name.split(/\s+/)[0]}
+                          <PenLine size={14} aria-hidden /> {askFriend ? 'Ask' : 'Message'} {firstRung.person.name.split(/\s+/)[0]}{askFriend ? ' for an intro' : ''}
                         </Button>
                       )}
                       <Button variant="secondary" size="sm" onClick={copy} aria-live="polite">
@@ -344,9 +351,9 @@ export function RoadmapView() {
         )}
       </div>
 
-      {drafting && firstRung && viewerId && (
+      {drafting && draftItem && viewerId && (
         <DraftDialog
-          item={{ person: firstRung.person, hop: firstRung.hop, why: firstRung.why }}
+          item={draftItem}
           viewerId={viewerId as PersonId}
           onClose={() => setDrafting(false)}
         />
