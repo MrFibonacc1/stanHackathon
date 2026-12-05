@@ -8,6 +8,7 @@ import { copyText } from './bits';
 import { IconCheck, IconClose, IconCopy, IconRetry, IconSpark } from './icons';
 import { firstName, roleLine } from './meta';
 import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
+import { displayName, firstName as shownFirst } from '@/components/intros/shared';
 
 export interface DraftCandidate { id: PersonId; name: string; reason?: string }
 /** What the message modal opens with: who it is about, who could introduce, and which kind fits. */
@@ -128,7 +129,8 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
     window.setTimeout(() => setCopied('idle'), 2200);
   };
 
-  const title = kind === 'intro_request' && via ? `Ask ${firstName(via.name)} for an intro to ${firstName(target.name)}` : kind === 'reconnect' ? `Reconnect with ${firstName(target.name)}` : `Message ${firstName(target.name)}`;
+  // Titles show a bare handle as "@handle"; the draft text keeps plain names.
+  const title = kind === 'intro_request' && via ? `Ask ${shownFirst(via.name)} for an intro to ${shownFirst(target.name)}` : kind === 'reconnect' ? `Reconnect with ${shownFirst(target.name)}` : `Message ${shownFirst(target.name)}`;
   const originLabel = loading ? 'Drafting…' : res.origin === 'ai' ? 'Written by AI' : res.origin === 'template' ? 'Template' : 'Offline template';
   const originHint = loading
     ? 'Asking the server for a draft. You can already edit the text below.'
@@ -180,7 +182,7 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
             >
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {displayName(c.name)}
                   {c.reason ? ` (${c.reason})` : ''}
                 </option>
               ))}

@@ -7,7 +7,7 @@ import { Badge, Button, ButtonLink, EmptyState, PillButton, Spinner } from '@/co
 import { AlertIcon, InstagramIcon, LinkedInIcon } from '@/components/ui/icons';
 import {
   CopyButton, Meter, Monogram, PageHeader, PathChain, Pill, Skeleton, UsersIcon, WebIcon,
-  cardClass, fieldClass, firstName, pageClass, pct, roleLine,
+  cardClass, fieldClass, pageClass, pct, roleLine,
 } from '@/components/campaigns/bits';
 import { Modal } from '@/components/campaigns/Modal';
 import { useViewer } from '@/components/campaigns/useViewer';
@@ -15,6 +15,9 @@ import { CreditBadge } from '@/components/credit/CreditBadge';
 import { ArchetypePill } from '@/components/personality/Personality';
 import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
 import { VouchedBy } from '@/components/intros/Vouches';
+import { IntroStateLink } from '@/components/intros/IntroState';
+import { useIntroWith } from '@/components/intros/useOutgoingIntros';
+import { firstName as shownFirst } from '@/components/intros/shared';
 import type { PersonId } from '@/lib/types';
 
 export const KIND_LABELS: Record<SharedKind, string> = {
@@ -57,7 +60,7 @@ function IntroDialog({ match, viewerId, onClose }: { match: PersonMatch; viewerI
 
   return (
     <Modal
-      title={via ? <>Ask {firstName(via.name)} for an intro</> : <>Say hello to {firstName(match.person.name)}</>}
+      title={via ? <>Ask {shownFirst(via.name)} for an intro</> : <>Say hello to {shownFirst(match.person.name)}</>}
       subtitle={<>Edit it, copy it, and send it wherever you already talk. Stan Campaigns never sends messages for you.</>}
       onClose={onClose}
       wide
@@ -98,6 +101,7 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
   const [intro, setIntro] = useState(false);
   const [asking, setAsking] = useState(false);
   const canAsk = match.hop !== null && match.hop >= 1;
+  const introState = useIntroWith(canAsk ? viewerId : null, match.person.id);
   const role = roleLine(match.person);
   const exploreHref = `/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(match.person.id)}`;
   return (
@@ -128,8 +132,10 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
       {match.person.isUploader && <VouchedBy person={match.person.id} personName={match.person.name} viewerId={viewerId} canVouch={match.hop === 1} className="mt-3" />}
 
       <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
-        {canAsk && <Button onClick={() => setAsking(true)}>{match.via ? `Ask ${firstName(match.via.name)} for an intro` : 'Ask for an intro'}</Button>}
-        <Button variant={canAsk ? 'secondary' : 'primary'} onClick={() => setIntro(true)}>{match.via ? `Draft a note to ${firstName(match.via.name)}` : 'Draft a message'}</Button>
+        {canAsk && (introState
+          ? <IntroStateLink state={introState} viewerId={viewerId} />
+          : <Button onClick={() => setAsking(true)}>{match.via ? `Ask ${shownFirst(match.via.name)} for an intro` : 'Ask for an intro'}</Button>)}
+        <Button variant={canAsk ? 'secondary' : 'primary'} onClick={() => setIntro(true)}>{match.via ? `Draft a note to ${shownFirst(match.via.name)}` : 'Draft a message'}</Button>
         <ButtonLink href={exploreHref} variant="ghost" prefetch={false} className="sm:ml-auto"><WebIcon /> See in web</ButtonLink>
       </div>
       {intro && <IntroDialog match={match} viewerId={viewerId} onClose={() => setIntro(false)} />}

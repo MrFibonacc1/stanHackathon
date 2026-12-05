@@ -2,7 +2,7 @@
 
 import { BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, type Vouch } from '@/lib/api-client';
+import { api, ApiError, type Vouch } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { Spinner, cn } from '@/components/ui';
 import { errMessage, firstName, tokenFor } from './shared';
@@ -30,7 +30,7 @@ export function VouchedBy({ person, personName, viewerId, canVouch = false, clas
 }) {
   const [about, setAbout] = useState<Vouch[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; notYet: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -57,7 +57,9 @@ export function VouchedBy({ person, personName, viewerId, canVouch = false, clas
       else await api.vouch(body);
       setAttempt((n) => n + 1);
     } catch (e) {
-      setError(errMessage(e, 'Could not save that. Try again.'));
+      // 403: the tie is not confirmed by their own data yet. The server explains; show it calmly.
+      const notYet = e instanceof ApiError && e.status === 403;
+      setError({ message: errMessage(e, notYet ? 'You can vouch once they confirm the connection in their own data.' : 'Could not save that. Try again.'), notYet });
     } finally {
       setBusy(false);
     }
@@ -88,7 +90,11 @@ export function VouchedBy({ person, personName, viewerId, canVouch = false, clas
           </button>
         )}
       </div>
-      {error && <p role="alert" className="text-[12.5px] leading-[18px] text-danger">{error}</p>}
+      {error && (
+        <p role={error.notYet ? 'status' : 'alert'} className={cn('text-[12.5px] leading-[18px]', error.notYet ? 'text-muted' : 'text-danger')}>
+          {error.message}
+        </p>
+      )}
     </div>
   );
 }

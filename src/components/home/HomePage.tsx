@@ -282,8 +282,8 @@ function CampaignsCard({ d, link }: { d: CreatorDashboard; link: (h: string) => 
                     <div className="flex min-w-0 items-center gap-2 text-[14px]">{title}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge tone={s.tone}>{s.label}</Badge>
+                      {c.demo && <span title="Example history for this demo persona"><Badge tone="outline">Demo</Badge></span>}
                       {c.brand && <span className="text-[12.5px] text-muted">{c.brand}</span>}
-                      {c.demo && <Badge tone="outline">demo</Badge>}
                     </div>
                   </div>
                   <span className="text-[13px] text-muted">

@@ -3,6 +3,8 @@
 import { CreditBadge } from '@/components/credit/CreditBadge';
 import { ArchetypePill } from '@/components/personality/Personality';
 import { VouchedBy } from '@/components/intros/Vouches';
+import { displayName, firstName as introFirst, introsHref } from '@/components/intros/shared';
+import { INTRO_WITH_LABEL, useIntroWith } from '@/components/intros/useOutgoingIntros';
 import Link from 'next/link';
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
@@ -58,6 +60,8 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
   const inviteFirst = name.split(/\s+/)[0];
   // "You know them directly" only holds for a social tie (LinkedIn or Instagram), not a shared school, company or field.
   const inviteProminent = canInvite && (detail ? detail.hops.social === 1 : hops === 1);
+  // Already asked (or already introduced): say so instead of offering to ask again.
+  const introState = useIntroWith(onAskIntro ? viewerId : null, person?.id);
 
   return (
     <aside className="wx-right wx-glass" aria-label={`Details for ${name}`}>
@@ -254,11 +258,21 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             </section>
           )}
 
-          {path.found && !isYou && onAskIntro && (
+          {path.found && !isYou && onAskIntro && (introState ? (
+            <Link
+              href={introsHref(viewerId ?? null)}
+              prefetch={false}
+              className="wx-btn wx-draft"
+              style={{ color: introState === 'accepted' ? 'var(--x-success)' : 'var(--x-muted)' }}
+              title={introState === 'accepted' ? `You and ${displayName(name)} were introduced. See your intros.` : 'Your request is still open. See your intros.'}
+            >
+              {INTRO_WITH_LABEL[introState]}
+            </Link>
+          ) : (
             <button type="button" className={`wx-btn wx-draft${inviteProminent ? '' : ' wx-btn-primary'}`} onClick={onAskIntro} title="The mutual approves first, then they decide">
-              <IconUserPlus /> {askVia ? `Ask ${askVia.split(/\s+/)[0]} for an intro` : 'Ask for an intro'}
+              <IconUserPlus /> {askVia ? `Ask ${introFirst(askVia)} for an intro` : 'Ask for an intro'}
             </button>
-          )}
+          ))}
           {path.found && !isYou && (
             <button type="button" className={`wx-btn wx-draft${inviteProminent || onAskIntro ? '' : ' wx-btn-primary'}`} onClick={onDraft}>
               <IconSend /> {path.hops >= 2 ? 'Draft intro request' : tie === 'dormant' || role === 'dormant' ? 'Draft a reconnect note' : 'Draft a message'}

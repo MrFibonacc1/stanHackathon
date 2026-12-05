@@ -11,7 +11,8 @@ import { AlertIcon } from '@/components/ui/icons';
 import { Modal } from '@/components/campaigns/Modal';
 import { fieldClass } from '@/components/campaigns/bits';
 import { InviteDialog } from '@/components/invites/InviteDialog';
-import { NOTE_MAX, errMessage, firstName, introsHref, tokenFor, usd } from './shared';
+import { NOTE_MAX, displayName, errMessage, firstName, introsHref, tokenFor, usd } from './shared';
+import { loadOutgoing, rememberIntro } from './useOutgoingIntros';
 
 type Person = Pick<PersonLite, 'id' | 'name'> & Partial<Pick<PersonLite, 'isUploader' | 'company' | 'position'>>;
 
@@ -19,7 +20,8 @@ type State =
   | { s: 'idle' }
   | { s: 'busy' }
   | { s: 'sent'; intro: IntroRequest }
-  | { s: 'error'; message: string; notMember: boolean };
+  | { s: 'error'; message: string; notMember: boolean }
+  | { s: 'already'; message: string };
 
 /**
  * "Ask for an intro": sends a real intro request through the mutual connection (`via`).
@@ -59,9 +61,15 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
         introducer: via?.id,
         note: note.trim() ? note.trim().slice(0, NOTE_MAX) : undefined,
       });
+      rememberIntro(viewerId, intro);
       setState({ s: 'sent', intro });
     } catch (e) {
       const message = errMessage(e, 'Could not send the request. Try again.');
+      if (e instanceof ApiError && e.status === 409 && /already introduced/i.test(message)) {
+        void loadOutgoing(viewerId, true);
+        setState({ s: 'already', message });
+        return;
+      }
       const notMember = e instanceof ApiError && e.status === 409 && /not on Stan Campaigns|invite/i.test(message);
       setState({ s: 'error', message, notMember });
     }
@@ -80,22 +88,24 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
   }
 
   const sent = state.s === 'sent' ? state.intro : null;
+  const already = state.s === 'already';
+  const targetName = displayName(target.name);
   const offerInvite = !!via && (viaNotMember || (state.s === 'error' && state.notMember));
 
   // Portalled to <body> so host styles (the explorer's button reset, its stacking) do not leak in.
   return createPortal(
     <Modal
-      title={sent ? 'Request sent' : viaFirst ? `Ask ${viaFirst} to introduce you` : `Ask to meet ${targetFirst}`}
+      title={sent ? 'Request sent' : already ? `Already introduced to ${targetFirst}` : viaFirst ? `Ask ${viaFirst} to introduce you` : `Ask to meet ${targetFirst}`}
       subtitle={
-        sent
+        sent || already
           ? null
           : viaFirst
-            ? <>{viaFirst} knows {target.name}. They approve first, then {targetFirst} decides.</>
-            : <>{target.name} decides. If you share a mutual connection, Stan Campaigns asks them first.</>
+            ? <>{viaFirst} knows {targetName}. They approve first, then {targetFirst} decides.</>
+            : <>{targetName} decides. If you share a mutual connection, Stan Campaigns asks them first.</>
       }
       onClose={onClose}
       footer={
-        sent ? (
+        sent || already ? (
           <>
             <Button variant="secondary" onClick={onClose}>Done</Button>
             <Link href={introsHref(viewerId)} className={buttonClass('primary')}>
@@ -127,8 +137,8 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
           <p className="flex items-start gap-2 text-text">
             <Check size={16} className="mt-[3px] shrink-0 text-success" aria-hidden />
             {sent.status === 'awaiting_introducer' && sent.introducer
-              ? <>Sent to {sent.introducer.name}. Once they approve, {targetFirst} gets it.</>
-              : <>Sent to {sent.target.name}. You already know each other, so no middle step.</>}
+              ? <>Sent to {displayName(sent.introducer.name)}. Once they approve, {targetFirst} gets it.</>
+              : <>Sent to {displayName(sent.target.name)}. You already know each other, so no middle step.</>}
           </p>
           {sent.why.length > 0 && (
             <ul className="flex flex-col gap-1 text-[13px] text-muted">
@@ -142,9 +152,14 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
             </p>
           )}
         </div>
+      ) : already ? (
+        <p className="mt-5 flex items-start gap-2 text-[14px] leading-[21px] text-text">
+          <Check size={16} className="mt-[3px] shrink-0 text-success" aria-hidden />
+          <span>You and {targetName} are already introduced, so there is nothing to ask. Say hello wherever you two talk.</span>
+        </p>
       ) : offerInvite ? (
         <div className="mt-5 rounded-md bg-surface-2 px-3.5 py-3 text-[14px] leading-[21px] text-muted">
-          {state.s === 'error' ? state.message : <>{via?.name} is not on Stan Campaigns yet, so they cannot approve. Invite them first, then ask again.</>}
+          {state.s === 'error' ? state.message : <>{displayName(via?.name)} is not on Stan Campaigns yet, so they cannot approve. Invite them first, then ask again.</>}
         </div>
       ) : (
         <>
@@ -177,7 +192,7 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
 
 /** You → mutual → target, small. */
 export function Path({ you, via, target, youLabel = 'You' }: { you?: string; via: Person | null; target: Person; youLabel?: string }) {
-  const nodes = [{ id: 'you', name: you || youLabel, label: youLabel, you: true }, ...(via ? [{ id: via.id, name: via.name, label: via.name, you: false }] : []), { id: target.id, name: target.name, label: target.name, you: false }];
+  const nodes = [{ id: 'you', name: you || youLabel, label: youLabel, you: true }, ...(via ? [{ id: via.id, name: via.name, label: displayName(via.name), you: false }] : []), { id: target.id, name: target.name, label: displayName(target.name), you: false }];
   return (
     <ol className="flex flex-wrap items-center gap-y-1.5 text-[12.5px] leading-4" aria-label="Path">
       {nodes.map((n, i) => (

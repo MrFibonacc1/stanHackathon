@@ -43,7 +43,14 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 }
 
-export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric' });
+/**
+ * "Feb 15". A date-only value ("2027-02-15", or UTC midnight as the API sends deadlines) is a calendar day,
+ * so it is read in UTC; otherwise a viewer west of UTC would see the day before.
+ */
+export const shortDate = (iso: string) => {
+  const dayOnly = /^\d{4}-\d{2}-\d{2}(T00:00(:00(\.0+)?)?Z)?$/.test(iso);
+  return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', ...(dayOnly ? { timeZone: 'UTC' } : {}) });
+};
 
 /** Adds ?viewer= to an in-app link so "view as" survives navigation. */
 export function withViewer(href: string, viewer: PersonId | null): string {

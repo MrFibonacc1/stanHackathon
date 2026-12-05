@@ -13,6 +13,9 @@ import { CreditBadge } from "@/components/credit/CreditBadge";
 import { ArchetypePill } from "@/components/personality/Personality";
 import { AskIntroDialog } from "@/components/intros/AskIntroDialog";
 import { VouchedBy } from "@/components/intros/Vouches";
+import { IntroStateLink } from "@/components/intros/IntroState";
+import { useIntroWith } from "@/components/intros/useOutgoingIntros";
+import { firstName as shownFirst } from "@/components/intros/shared";
 
 export interface ToolStep {
   id: string;
@@ -116,7 +119,10 @@ export function PersonCard({
   const [asking, setAsking] = useState(false);
   // A real request goes through the best mutual connection; without one it goes straight to them.
   const via = item.via && item.hop !== null && item.hop >= 2 && item.via.id !== p.id ? item.via : null;
-  const canAsk = !!viewerId && viewerId !== p.id && item.hop !== null && item.hop >= 1;
+  // A friend (1st degree) needs no intro: message them directly instead.
+  const direct = item.hop === 1;
+  const canAsk = !!viewerId && viewerId !== p.id && item.hop !== null && item.hop >= 2;
+  const introState = useIntroWith(canAsk ? viewerId : null, p.id);
   return (
     <article className="rounded-lg border border-border bg-surface p-4 shadow-sm">
       <div className="flex items-start gap-3">
@@ -141,11 +147,13 @@ export function PersonCard({
       {item.why && <p className="mt-3 text-[14px] leading-[21px] text-text/90">{item.why}</p>}
       {p.isUploader && <VouchedBy person={p.id} personName={p.name} viewerId={viewerId} canVouch={item.hop === 1} className="mt-2.5" />}
       <div className="mt-3.5 flex flex-wrap gap-2">
-        {canAsk && (
+        {canAsk && viewerId && (introState ? (
+          <IntroStateLink state={introState} viewerId={viewerId} size="sm" />
+        ) : (
           <button type="button" className={buttonClass("primary", "sm", "h-8 gap-1.5 px-3")} onClick={() => setAsking(true)}>
-            <Handshake size={14} aria-hidden /> {via ? `Ask ${firstName(via.name)} for an intro` : "Ask for an intro"}
+            <Handshake size={14} aria-hidden /> {via ? `Ask ${shownFirst(via.name)} for an intro` : "Ask for an intro"}
           </button>
-        )}
+        ))}
         {onShowInWeb ? (
           <button type="button" className={action} onClick={() => onShowInWeb(p.id)}>
             <Waypoints size={14} aria-hidden /> Show in web
@@ -155,8 +163,8 @@ export function PersonCard({
             <Waypoints size={14} aria-hidden /> Show in web
           </Link>
         )}
-        <button type="button" className={action} onClick={() => onDraft(item)}>
-          <PenLine size={14} aria-hidden /> {via ? `Draft a note to ${firstName(via.name)}` : "Draft a message"}
+        <button type="button" className={direct ? buttonClass("primary", "sm", "h-8 gap-1.5 px-3") : action} onClick={() => onDraft(item)}>
+          <PenLine size={14} aria-hidden /> {via ? `Draft a note to ${shownFirst(via.name)}` : direct ? "Message directly" : "Draft a message"}
         </button>
         <Link
           className={action}
@@ -201,7 +209,7 @@ export function DraftDialog({ item, viewerId, onClose }: { item: AgentPerson; vi
   const to = via ?? target;
   return (
     <Modal
-      title={via ? <>Ask {firstName(via.name)} for an intro</> : <>Say hello to {firstName(target.name)}</>}
+      title={via ? <>Ask {shownFirst(via.name)} for an intro</> : <>Say hello to {shownFirst(target.name)}</>}
       subtitle="Edit it, copy it, and send it wherever you already talk. Stan Campaigns never sends messages for you."
       onClose={onClose}
       wide

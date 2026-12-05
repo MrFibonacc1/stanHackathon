@@ -9,7 +9,16 @@ export function tokenFor(viewer: PersonId): string | undefined {
   return id && id.uploaderId === viewer ? id.deleteToken : undefined;
 }
 
-export const firstName = (name: string | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'them';
+/** A bare social handle used as a name ("itslucianguyen"): no spaces, lowercase, digits, dots or underscores. */
+export const isHandle = (name: string | undefined) => /^[a-z0-9._]+$/.test((name ?? '').trim()) && /[a-z]/.test(name ?? '');
+
+/** The name to show: "@itslucianguyen" for a bare handle, the name as given otherwise. */
+export const displayName = (name: string | undefined) => {
+  const n = (name ?? '').trim();
+  return isHandle(n) ? `@${n.replace(/^@/, '')}` : n;
+};
+
+export const firstName = (name: string | undefined) => (isHandle(name) ? displayName(name) : (name ?? '').trim().split(/\s+/)[0] || 'them');
 
 export function usd(n: number): string {
   return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;

@@ -10,7 +10,8 @@ import { Avatar, Badge, Button, ButtonLink, EmptyState, Spinner, cn, type BadgeT
 import { AlertIcon } from '@/components/ui/icons';
 import { PageHeader, Skeleton, cardClass, fieldClass, pageClass } from '@/components/campaigns/bits';
 import { useViewer } from '@/components/campaigns/useViewer';
-import { NOTE_MAX, STATUS_LABEL, errMessage, firstName, tokenFor, usd } from './shared';
+import { rememberIntro } from './useOutgoingIntros';
+import { NOTE_MAX, STATUS_LABEL, displayName, errMessage, firstName, tokenFor, usd } from './shared';
 
 type Role = NonNullable<IntroRequest['myRole']>;
 
@@ -147,12 +148,21 @@ function IntroCard({ intro, viewerId, onChanged }: { intro: IntroRequest; viewer
   };
 
   const headline =
-    role === 'introducer' ? <>{intro.requester.name} wants to meet {intro.target.name}</>
-    : role === 'target' ? <>{intro.requester.name} wants to meet you</>
-    : <>You asked to meet {intro.target.name}</>;
+    role === 'introducer' ? <>{displayName(intro.requester.name)} wants to meet {displayName(intro.target.name)}</>
+    : role === 'target' ? <>{displayName(intro.requester.name)} wants to meet you</>
+    : <>You asked to meet {displayName(intro.target.name)}</>;
   const waitingOn = intro.status === 'awaiting_introducer' ? intro.introducer : intro.status === 'awaiting_target' ? intro.target : null;
   const statusLabel = mine ? 'Waiting on you' : waitingOn ? `Waiting on ${firstName(waitingOn.name)}` : STATUS_LABEL[intro.status];
   const myIncentive = role === 'introducer' ? intro.incentive.introducerUsd : role === 'target' ? intro.incentive.targetUsd : 0;
+  // The engine writes these to the requester ("connected to you"); name them for everyone else,
+  // and the person being introduced reads their own name as "you".
+  const whyFor = (w: string) => {
+    if (role === 'requester') return w;
+    const named = w.replace(/\byou\b/g, requesterFirst);
+    return role === 'target' && intro.target.name ? named.split(intro.target.name).join('you') : named;
+  };
+  const accepted = intro.status === 'accepted';
+  const targetFirst = firstName(intro.target.name);
 
   return (
     <li className={`${cardClass} min-w-0 p-5`}>
@@ -165,8 +175,7 @@ function IntroCard({ intro, viewerId, onChanged }: { intro: IntroRequest; viewer
       {intro.why.length > 0 && (
         <ul className="mt-3 flex flex-col gap-0.5 text-[13px] leading-[19px] text-muted" aria-label="Why this path">
           {intro.why.slice(0, 3).map((w) => (
-            // The engine writes these to the requester ("connected to you"); name them for everyone else.
-            <li key={w}>· {role === 'requester' ? w : w.replace(/\byou\b/g, requesterFirst)}</li>
+            <li key={w}>· {whyFor(w)}</li>
           ))}
         </ul>
       )}
@@ -194,10 +203,14 @@ function IntroCard({ intro, viewerId, onChanged }: { intro: IntroRequest; viewer
 
       {intro.introducer && intro.status !== 'declined' && intro.status !== 'withdrawn' && (
         <p className="mt-3 text-[12.5px] leading-[18px] text-faint">
-          {role === 'requester'
-            ? <>If {firstName(intro.target.name)} accepts: {usd(intro.incentive.introducerUsd)} for {firstName(intro.introducer.name)}, {usd(intro.incentive.targetUsd)} for {firstName(intro.target.name)}</>
-            : <>{usd(myIncentive)} for you if {role === 'introducer' ? `${firstName(intro.target.name)} accepts` : 'you accept'}</>}
-          {intro.incentive.final ? '' : ' · placeholder, not final'}
+          {accepted
+            ? role === 'requester'
+              ? <>Earned: {usd(intro.incentive.introducerUsd)} for {firstName(intro.introducer.name)}, {usd(intro.incentive.targetUsd)} for {targetFirst}</>
+              : <>Earned: {usd(myIncentive)} for you</>
+            : role === 'requester'
+              ? <>If {targetFirst} accepts: {usd(intro.incentive.introducerUsd)} for {firstName(intro.introducer.name)}, {usd(intro.incentive.targetUsd)} for {targetFirst}</>
+              : <>{usd(myIncentive)} for you if {role === 'introducer' ? `${targetFirst} accepts` : 'you accept'}</>}
+          {accepted ? ' (estimated)' : intro.incentive.final ? '' : ' · placeholder, not final'}
         </p>
       )}
 
@@ -372,6 +385,7 @@ export function IntrosPage() {
 
   // Swap the changed request in place, then refresh the counts quietly.
   const changed = (r: IntroRequest) => {
+    if (key && r.requester.id === key) rememberIntro(key, r);
     setLoad((l) => {
       if (l.state !== 'ready') return l;
       const swap = (list: IntroRequest[]) => list.map((x) => (x.id === r.id ? { ...r, myRole: x.myRole ?? r.myRole } : x));
