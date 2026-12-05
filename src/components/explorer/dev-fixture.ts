@@ -560,8 +560,8 @@ function companyTable(): CompanySummary[] {
     const hubId = `hub:company:${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
     const c = by.get(hubId) ?? { hubId, label, direct: 0, reachable: 0 };
     if (h === 1) c.direct++;
-    c.reachable++;
+    else c.reachable++;
     by.set(hubId, c);
   }
-  return [...by.values()].sort((a, b) => b.reachable - a.reachable);
+  return [...by.values()].sort((a, b) => b.direct + b.reachable - a.direct - a.reachable);
 }

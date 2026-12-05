@@ -499,6 +499,7 @@
   .wx-modal-actions .wx-btn { flex: 1; }
   .wx-kbd { display: none; }
 }
+@media (max-width: 767px) { .wx .wx-glow-btn { display: none; } .wx-top-right { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) {
   .wx *, .wx *::before, .wx *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

@@ -77,7 +77,7 @@ export function CompaniesPanel({ source, viewerId, reloadKey, active, selectedId
   }
 
   const companies = list.data ?? [];
-  const max = Math.max(1, ...companies.map((c) => c.reachable));
+  const max = Math.max(1, ...companies.map((c) => (c.direct ?? 0) + (c.reachable ?? 0)));
   return (
     <div className="wx-mode">
       <header className="wx-mode-head">
@@ -94,7 +94,7 @@ export function CompaniesPanel({ source, viewerId, reloadKey, active, selectedId
       </div>
       <div className="wx-label-row">
         <h3 className="wx-label">{query ? 'Matches' : 'Most reachable'}</h3>
-        <span className="wx-note">know · reach</span>
+        <span className="wx-note">know · one intro away</span>
       </div>
       <PanelState loading={list.loading || !viewerId} error={list.error} onRetry={list.retry} rows={5}
         empty={list.data && companies.length === 0 && (query ? `No company matching “${query}” within two steps.` : 'No companies found in your web yet.')} />
@@ -104,11 +104,11 @@ export function CompaniesPanel({ source, viewerId, reloadKey, active, selectedId
             <li key={c.hubId}>
               <button type="button" onClick={() => viewerId && setChosen({ viewer: viewerId, c })}>
                 <span className="wx-co-name">{c.label}</span>
-                <span className="wx-mono wx-co-nums" title={`${c.direct} you know directly, ${c.reachable} within one intro`}>
+                <span className="wx-mono wx-co-nums" title={`${c.direct} you know directly, ${c.reachable} more one intro away`}>
                   <b>{c.direct}</b> · {c.reachable}
                 </span>
                 <span className="wx-bar" aria-hidden>
-                  <span style={{ width: `${Math.max(4, Math.round((c.reachable / max) * 100))}%` }} />
+                  <span style={{ width: `${Math.max(4, Math.round((((c.direct ?? 0) + (c.reachable ?? 0)) / max) * 100))}%` }} />
                 </span>
               </button>
             </li>

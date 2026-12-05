@@ -75,7 +75,7 @@ export function TopBar({ web, onWeb, uploaders, viewerId, onViewer, view, onView
           <button type="button" className="wx-icon-btn" onClick={onRecenter} disabled={view === 'list'} title="Recenter" aria-label="Recenter the web">
             <IconTarget />
           </button>
-          <button type="button" className="wx-icon-btn" aria-pressed={glow} onClick={() => onGlow(!glow)} disabled={view === 'list'} title="Glow" aria-label="Toggle glow">
+          <button type="button" className="wx-icon-btn wx-glow-btn" aria-pressed={glow} onClick={() => onGlow(!glow)} disabled={view === 'list'} title="Glow" aria-label="Toggle glow">
             <IconSpark />
           </button>
         </div>
