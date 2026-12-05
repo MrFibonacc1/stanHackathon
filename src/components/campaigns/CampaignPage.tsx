@@ -12,8 +12,7 @@ import {
   CopyButton, Meter, Monogram, NicheChip, PathChain, Reasons, ScriptIcon, Skeleton, SmallLabel, SparkIcon, Stat, UsersIcon, WebIcon,
   cardClass, fieldClass, firstName, pageClass, pct, roleLine,
 } from './bits';
-import { Cover } from './Cover';
-import { groupLabel, groupOf, money } from './discoverData';
+import { BudgetBar, CampaignDetails, CampaignTop, PlatformRates, TopMatches } from './CampaignOverview';
 import { Modal } from './Modal';
 import { CampaignTrends } from './trending';
 import { useViewer } from './useViewer';
@@ -199,8 +198,6 @@ function fmtDay(iso: string) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
 }
 
-const STATUS_STYLE = { active: 'bg-success/12 text-success', paused: 'bg-warning/12 text-warning', completed: 'bg-surface-2 text-muted' } as const;
-
 function Brief({ detail }: { detail: CampaignDetail }) {
   const { campaign: c, fit } = detail;
   return (
@@ -216,36 +213,16 @@ function Brief({ detail }: { detail: CampaignDetail }) {
         <h2 className="mt-5 text-[13px] font-medium leading-[18px] text-muted">The brief</h2>
         <p className="mt-1.5 whitespace-pre-line text-[15px] leading-[23px]">{c.brief}</p>
 
-        <div className="mt-5 grid gap-4 rounded-[12px] bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-1">
-          <Stat label="Reward" mono>{c.reward}</Stat>
-          <Stat label="Intro bonus"><span className="font-medium text-accent">{c.introBonus}</span></Stat>
-          {c.payoutModel && (
-            <Stat label="How earnings work">
-              {c.payoutModel === 'fixed_per_creator'
-                ? <>Fixed{typeof c.fixedPerCreator === 'number' ? <> · <span className="font-mono text-[14px]">{money(c.fixedPerCreator)}</span> per creator</> : ' per creator'}</>
-                : <>Per 1,000 views{typeof c.ratePer1k === 'number' ? <> · <span className="font-mono text-[14px]">${c.ratePer1k.toFixed(2)}</span></> : ''}</>}
-            </Stat>
-          )}
-          {c.deadline && <Stat label="Deadline">{fmtDay(c.deadline)}</Stat>}
-          {typeof c.minCreditScore === 'number' && <Stat label="Weft credit needed"><span className="font-mono text-[14px]">{c.minCreditScore}+</span></Stat>}
-        </div>
+        {(c.deadline || typeof c.minCreditScore === 'number') && (
+          <div className="mt-5 grid gap-4 rounded-[12px] bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-1">
+            {c.deadline && <Stat label="Deadline">{fmtDay(c.deadline)}</Stat>}
+            {typeof c.minCreditScore === 'number' && <Stat label="Weft credit needed"><span className="font-mono text-[14px]">{c.minCreditScore}+</span></Stat>}
+          </div>
+        )}
         <p className="mt-3 text-[12px] leading-[17px] text-muted">
-          The bonus is earned when you make the video with someone a mutual friend introduced. Every match on this page qualifies.
+          The intro bonus is earned when you make the video with someone a mutual friend introduced. Every match on this page qualifies.
         </p>
       </div>
-
-      {(c.referenceNotes || c.referenceUrl) && (
-        <div className={`${cardClass} p-5 sm:p-6`}>
-          <h2 className="text-[13px] font-medium leading-[18px] text-muted">The structure the brand wants</h2>
-          {c.referenceNotes && <p className="mt-2 whitespace-pre-line text-[14px] leading-[21px]">{c.referenceNotes}</p>}
-          {c.referenceUrl && (
-            <a href={c.referenceUrl} target="_blank" rel="noreferrer noopener" className="mt-3 inline-block break-all text-[13px] text-accent underline-offset-4 hover:underline">
-              Reference video ↗
-            </a>
-          )}
-          <p className="mt-3 text-[12px] leading-[17px] text-faint">These are the brand&apos;s own notes. Weft does not watch or analyse videos.</p>
-        </div>
-      )}
 
       <div className={`${cardClass} p-5 sm:p-6`}>
         <div className="flex items-center justify-between gap-4">
@@ -321,27 +298,17 @@ export function CampaignPage() {
           </div>
         ) : (
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
-            <header className="mt-4">
-              <Cover campaign={detail.campaign} className="mb-6 h-[150px] rounded-[24px] sm:h-[200px]" />
-              {detail.campaign.status && (
-                <span className={`mb-3 inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium capitalize ${STATUS_STYLE[detail.campaign.status] ?? STATUS_STYLE.active}`}>{detail.campaign.status}</span>
-              )}
-              <h1 className="max-w-[820px] text-[32px] font-bold leading-[36px] tracking-[-0.035em] sm:text-[44px] sm:leading-[48px] lg:text-[52px] lg:leading-[56px]">
-                {detail.campaign.title}
-              </h1>
-              <p className="mt-3 text-[15px] leading-[23px] text-muted sm:text-[16px]">
-                {detail.campaign.brand} · {groupLabel(groupOf(detail.campaign))} · <span className="font-mono text-[14px] text-text">{detail.campaign.reward}</span>
-                {typeof detail.campaign.budget === 'number' && (
-                  <span className="font-mono text-[14px]"> · {money(detail.campaign.budget)} budget</span>
-                )}
-              </p>
-            </header>
+            <CampaignTop campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+            <PlatformRates campaign={detail.campaign} />
+            <BudgetBar campaign={detail.campaign} />
+            <CampaignDetails campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+            {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} />}
 
             <CampaignTrends campaign={detail.campaign} />
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
               <Brief detail={detail} />
-              <div className="flex min-w-0 flex-col gap-10">
+              <div id="join" className="flex min-w-0 scroll-mt-6 flex-col gap-10">
               {viewerId && <TeamCard key={`${detail.campaign.id}|${viewerId}`} campaign={detail.campaign} viewerId={viewerId} viewerName={viewerName} />}
               <section aria-labelledby="matches-title" className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
