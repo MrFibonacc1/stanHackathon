@@ -21,8 +21,12 @@ function expectOnlyKnownNames(text: string, f: DraftFacts) {
   const strangers = allNames.filter((n) => !allowed.has(n) && text.includes(n));
   expect(strangers).toEqual([]);
   // First names too: every capitalised first name from the web that shows up must belong to one of the three.
-  const firsts = new Set([f.viewer.first, f.target.first, f.introducer?.first]);
+  const firsts = new Set([f.viewer, f.target, f.introducer].flatMap((p) => (p ? p.name.split(/\s+/) : [])));
   const otherFirsts = new Set(allNames.map((n) => n.split(' ')[0]).filter((n) => !firsts.has(n)));
+  // Company, school and field names are facts, not people ("Sid Lee" is an agency in the seed).
+  const factWords = new Set(JSON.stringify([f.viewer, f.target, f.introducer, f.shared, f.introducerToTarget?.hubLabel, f.viewerToTarget?.hubLabel])
+    .split(/[^\p{L}-]+/u));
+  for (const w of factWords) otherFirsts.delete(w);
   const used = (text.match(/\b\p{Lu}[\p{L}-]+\b/gu) ?? []).filter((w) => otherFirsts.has(w));
   expect(used).toEqual([]);
 }

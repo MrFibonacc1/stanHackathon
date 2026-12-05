@@ -20,7 +20,6 @@ export async function POST(request: Request) {
     if (typeof body !== 'object' || body === null || Array.isArray(body)) return fail('Body must be a JSON object.', 400);
     const b = body as Record<string, unknown>;
 
-    // eslint-disable-next-line no-control-regex
     const question = typeof b.question === 'string' ? b.question.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';
     if (!question) return fail('Ask a question first.', 400);
     if (question.length > MAX_QUESTION_CHARS) return fail(`Keep the question under ${MAX_QUESTION_CHARS} characters.`, 400);

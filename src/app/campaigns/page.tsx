@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { CampaignBoard, CampaignsFallback } from '@/components/campaigns/CampaignBoard';
 
 export const metadata: Metadata = {
-  title: 'Campaigns · Weft',
+  title: 'Campaigns',
   description: 'Paid content campaigns, matched with a collaborator who is one friend away.',
 };
 

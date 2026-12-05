@@ -76,7 +76,7 @@ export function PathChain({ path }: { path: PathResult }) {
         ))}
         {names.map((name, i) => (
           <span key={`n${i}`} className="contents">
-            <span className={`max-w-[150px] truncate text-[13px] leading-[18px] ${i === 1 ? 'font-medium text-text' : 'text-text'}`}>{name}</span>
+            <span className={`max-w-[150px] justify-self-center truncate text-[13px] leading-[18px] ${i === 1 ? "font-medium" : ""}`}>{name}</span>
             {i < 2 && <span className="truncate text-center text-[12px] leading-[16px] text-muted">{labels[i]}</span>}
           </span>
         ))}

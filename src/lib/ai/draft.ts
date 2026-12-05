@@ -33,7 +33,6 @@ export function isDraftKind(v: unknown): v is DraftKind {
 /** One line of plain text, no control characters, no trailing punctuation. */
 export function cleanGoal(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  // eslint-disable-next-line no-control-regex
   const s = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_GOAL_CHARS).replace(/[\s.!?,;:]+$/, '');
   return s || undefined;
 }

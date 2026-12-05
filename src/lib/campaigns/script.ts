@@ -71,7 +71,7 @@ export function templateScript({ campaign, viewer, partner, mutual }: ScriptInpu
   beats = beats.slice(0, MAX_BEATS);
 
   const hook = steps.length >= 2
-    ? `Open on the first step from ${campaign.brand}'s reference, cold, no intro: ${steps[0]}.`
+    ? `No greeting, no intro. Open straight on beat one, and get ${them} on camera within the first three seconds.`
     : `"${them} had never tried ${campaign.brand}. I gave them ten seconds." Then cut straight to the first reaction.`;
 
   const viaLine = mutual ? ` Mention that ${firstName(mutual.name)} introduced you; it is true and it makes the pairing make sense.` : '';

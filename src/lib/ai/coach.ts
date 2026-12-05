@@ -110,7 +110,7 @@ export function ruleBasedCoach(question: string, data: CoachData): { text: strin
     lines.push(people.length ? 'Start with the warmest tie, and say plainly what you are asking for.' : 'Nobody close enough for a warm intro yet. A shared school or field is the next best opening.');
   } else if (topic === 'field') {
     const f = gaps.fields.find((x) => mentions(question, x.label))!;
-    lines.push(`${f.label}: ${plural(f.direct, 'direct contact')} and ${f.secondDegree} more one intro away. Coverage here is ${f.status}.`);
+    lines.push(`${f.label}: ${plural(f.direct, 'direct contact')} and ${f.secondDegree} more one intro away. ${f.status === 'missing' ? 'You have no coverage here yet' : `Coverage here is ${f.status}`}.`);
     lines.push(f.direct > 0
       ? 'Ask the contacts you already have in this field who else you should meet; one good intro is worth more than ten cold messages.'
       : f.secondDegree > 0 ? 'You have no direct contact here yet, so your way in is an introduction from someone you already know.'

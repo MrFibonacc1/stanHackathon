@@ -23,7 +23,7 @@ export const ROLE_COLORS: Record<NetworkRole, string> = {
   bridge: '#FFA657',
   anchor: '#7DD3FC',
   explorer: '#E0A3FF',
-  dormant: '#566175',
+  dormant: '#77849A',
 };
 /** A direct contact who has gone quiet: one notch dimmer than the 1st-degree white. */
 export const DORMANT_HOP = '#AAB5C4';

@@ -71,7 +71,7 @@ export function CopyButton({ text, label = 'Copy', className = 'wx-mini' }: { te
 }
 
 /** Loading, error and empty states shared by the side-panel views. */
-export function PanelState({ loading, error, empty, onRetry, rows = 4 }: { loading: boolean; error: string | null; empty?: string | false; onRetry?: () => void; rows?: number }) {
+export function PanelState({ loading, error, empty, onRetry, rows = 4 }: { loading: boolean; error: string | null; empty?: string | false | null; onRetry?: () => void; rows?: number }) {
   if (loading) {
     return (
       <div className="wx-skel-list" role="status" aria-label="Loading">

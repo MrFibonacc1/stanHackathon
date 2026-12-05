@@ -8,3 +8,8 @@ export { rankIntroducers } from './introducers';
 export { listPeople, listUploaders, getPerson } from './people';
 export { nicheCloseness } from './niches';
 export { MAX_HOPS } from './traverse';
+export { getDirectContacts } from './profile';
+export { getOutreach } from './outreach';
+export { listCompanies, getCompanyReach } from './companies';
+export { analyzeGaps } from './gaps';
+export { buildCoachContext } from './coach';

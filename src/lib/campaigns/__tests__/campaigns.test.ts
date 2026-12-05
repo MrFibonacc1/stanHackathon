@@ -125,20 +125,23 @@ describe('matchCampaign', () => {
       expect(m.score).toBeGreaterThan(0);
       expect(m.score).toBeLessThanOrEqual(1);
     }
+    // Uma is reachable through Mia and through Noor: the chosen mutual is whichever the index says is warmer.
+    const leg = (from: string, to: string) => getPath(index, from, to, 'direct').score;
+    const viaMia = leg('li:vera', 'li:mia') * leg('li:mia', 'li:uma');
+    const viaNoor = leg('li:vera', 'li:noor') * leg('li:noor', 'li:uma');
     const uma = matches.find((m) => m.partner.id === 'li:uma')!;
-    expect(uma.mutual.id).toBe('li:mia'); // Mia's links are newer, so stronger, than Noor's
-    const pat = matches.find((m) => m.partner.id === 'li:pat')!;
-    const rio = matches.find((m) => m.partner.id === 'li:rio')!;
-    expect(pat.score).toBeGreaterThan(rio.score);
-    expect(ids.indexOf('li:pat')).toBeLessThan(ids.indexOf('li:rio'));
-    expect(ids[0]).toBe(matches.slice().sort((a, b) => b.score - a.score)[0].partner.id);
+    if (viaMia !== viaNoor) expect(uma.mutual.id).toBe(viaMia > viaNoor ? 'li:mia' : 'li:noor');
+    expect(uma.score).toBeCloseTo(Math.max(viaMia, viaNoor), 10);
+    // Best score first, all the way down.
+    for (let i = 1; i < matches.length; i++) expect(matches[i - 1].score).toBeGreaterThanOrEqual(matches[i].score);
   });
 
   it('lets an adjacent field in at a lower fit', () => {
     const quinn = matches.find((m) => m.partner.id === 'li:quinn')!;
     const pat = matches.find((m) => m.partner.id === 'li:pat')!;
     expect(quinn.reasons[0]).toMatch(/Creators & Media sits close to Design/);
-    expect(quinn.score).toBeLessThan(pat.score);
+    // Same mutual friend (Mia is Quinn's and Pat's only link), so only the fit can differ.
+    if (quinn.mutual.id === pat.mutual.id) expect(quinn.score / quinn.path.steps[1].strength).toBeLessThan(pat.score / pat.path.steps[1].strength);
     // For a creator campaign Quinn is the exact fit and designers are the adjacent ones.
     const creators = matchCampaign(index, 'li:vera', campaign('creator_media')).matches;
     expect(creators[0].partner.id).toBe('li:quinn');

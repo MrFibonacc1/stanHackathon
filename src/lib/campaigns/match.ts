@@ -179,7 +179,7 @@ export function buildIntroDraft(campaign: Campaign, viewer: PersonLite & { headl
 export interface MatchResult { matches: CampaignMatch[]; total: number }
 
 /**
- * Top matches for a viewer and a campaign, best first, with different mutual friends spread through the list.
+ * Top matches for a viewer and a campaign, best score first, chosen so that they do not all hang on one mutual friend.
  * `total` counts every partner who fits and is one friend away, before the limit.
  */
 export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: Campaign, limit = 12): MatchResult {
@@ -213,6 +213,9 @@ export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: 
     used.set(next.c.mutual.id, (used.get(next.c.mutual.id) ?? 0) + 1);
     picked.push(next);
   }
+
+  // Diversity decides who makes the list; the list itself reads best match first.
+  picked.sort((a, b) => b.c.score - a.c.score || b.rank - a.rank);
 
   const viewerLite = { ...lite(viewer), headline: viewer.headline };
   const matches: CampaignMatch[] = picked.map(({ c, path }) => ({

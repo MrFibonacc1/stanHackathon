@@ -4,7 +4,7 @@ import { CampaignsFallback } from '@/components/campaigns/CampaignBoard';
 import { CampaignPage } from '@/components/campaigns/CampaignPage';
 
 export const metadata: Metadata = {
-  title: 'Campaign · Weft',
+  title: 'Campaign',
   description: 'Your matches for this campaign: who fits, and the friend who can introduce you.',
 };
 

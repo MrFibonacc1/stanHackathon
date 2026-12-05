@@ -1,9 +1,9 @@
-import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, Upload } from '../../types';
+import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, Upload } from '../../types';
 
 /** Fixed clock so age-based strengths are deterministic. */
 export const NOW = Date.parse('2026-12-01T00:00:00Z');
 
-export interface Conn { slug: string; name?: string; company?: string; position?: string; on?: string }
+export interface Conn { slug: string; name?: string; company?: string; position?: string; on?: string; signals?: LiSignals }
 
 export interface UploadSpec {
   name: string;
@@ -25,6 +25,7 @@ function row(c: Conn | string): LiConnectionRow {
   return {
     slug: conn.slug, firstName, lastName: rest.join(' '),
     company: conn.company, position: conn.position, connectedOn: conn.on,
+    ...(conn.signals ? { signals: conn.signals } : {}),
   };
 }
 
