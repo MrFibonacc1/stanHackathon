@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SidebarContent, type ShellActive } from "./Sidebar";
 import { Wordmark } from "./Wordmark";
 import { Buddy } from "@/components/buddy/Buddy";
+import { NotificationBell } from "@/components/home/NotificationBell";
 
 export const SIDEBAR_STORAGE_KEY = "weft.sidebar";
 
@@ -135,6 +136,7 @@ export function AppShell({ children, active, fullBleed = false, title }: AppShel
               <Wordmark href="/" size="sm" />
             </span>
           )}
+          <NotificationBell align="right" />
           <ThemeToggle compact />
         </header>
 

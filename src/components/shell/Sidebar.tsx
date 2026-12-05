@@ -5,6 +5,7 @@ import {
   Compass,
   Gift,
   Handshake,
+  House,
   Megaphone,
   MessageCircle,
   PanelLeft,
@@ -27,10 +28,12 @@ import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
 import { SidebarAccount } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
+import { NotificationBell } from "@/components/home/NotificationBell";
 
 export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
+  { id: "home", href: "/home", label: "Home", Icon: House },
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
   { id: "ask", href: "/ask", label: "Ask Stan", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
@@ -191,6 +194,8 @@ export function SidebarContent({
             </Link>
           </span>
         )}
+        {/* desktop only: the phone top bar has its own bell */}
+        {rail && <NotificationBell className="ml-auto rail:hidden" />}
         {onToggleRail && (
           <button
             type="button"
@@ -210,7 +215,8 @@ export function SidebarContent({
 
       {/* expand button sits under the mark in the rail */}
       {rail && onToggleRail && (
-        <div className="hidden justify-center pb-2 rail:flex">
+        <div className="hidden flex-col items-center gap-1 pb-2 rail:flex">
+          <NotificationBell />
           <button
             type="button"
             onClick={onToggleRail}
