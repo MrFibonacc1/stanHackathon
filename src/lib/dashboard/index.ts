@@ -1,0 +1,165 @@
+// Creator home dashboard (GET /api/dashboard): one call for the signed-in creator's home page.
+// Pulls together views delivered, expected and earned payouts (placeholder amounts; no money moves),
+// credit score, intro requests, vouches, teams and a notification feed derived from those records.
+import type {
+  CreatorDashboard, DashboardCampaign, DashboardNotification, PersonLite,
+} from '../api-client';
+import { checkMember, getStore, StoreError } from '../store';
+import { getPerson } from '../graph/people';
+import { allRecords, getCreditScore } from '../credit';
+import { introInbox, loadIntros } from '../intros';
+import { rewardsSummary } from '../invites';
+import { readTeams } from '../teams/store';
+import { teamsForCampaign } from '../teams';
+import { getCampaign } from '../campaigns/store';
+import { listGrowthByOwner } from '../growth/store';
+import { getProfile } from '../personality';
+
+const money = (n: number) => Math.round(n * 100) / 100;
+/** Rate used for demo history with no campaign record (USD per 1,000 views). */
+const DEMO_RATE_PER_1K = 2;
+/** "demo-past-harbor-light-trailer" -> "Harbor light trailer" */
+function titleFromId(id: string): string {
+  const s = id.replace(/^demo-past-/, '').replace(/[-_]+/g, ' ').trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : id;
+}
+
+export async function creatorDashboard(viewerRaw: unknown, token: unknown, now = new Date()): Promise<CreatorDashboard> {
+  if (typeof viewerRaw !== 'string' || !viewerRaw.trim()) throw new StoreError('Missing "viewer".');
+  const m = checkMember(viewerRaw.trim().toLowerCase(), typeof token === 'string' ? token : null);
+  if (!m) throw new StoreError('Upload your data first to get a dashboard.', 403);
+  if (!m.isSeed && !m.tokenOk) throw new StoreError('That token does not match this member.', 403);
+  const id = m.id;
+  const idx = await getStore().getIndex();
+  const nameOf = (pid: string) => getPerson(idx, pid)?.name ?? (pid.startsWith('adv:') ? 'A brand' : pid);
+  const liteOf = (pid: string): PersonLite => {
+    const p = getPerson(idx, pid);
+    return p ? { id: p.id, name: p.name, company: p.company, position: p.position, isUploader: p.isUploader } : { id: pid, name: nameOf(pid), isUploader: false } as PersonLite;
+  };
+
+  // ---- campaigns: teams I am on, with my split; outcomes for views
+  const { outcomes, ratings } = allRecords();
+  const mine = outcomes.filter((o) => o.creator === id);
+  const teamRecords = readTeams().filter((t) => t.roster.includes(id));
+  const campaigns: DashboardCampaign[] = [];
+  for (const t of teamRecords) {
+    const c = await getCampaign(t.campaignId);
+    if (!c) continue;
+    let amountUsd: number | null = null;
+    let bonusUsd = 0;
+    try {
+      const views = await teamsForCampaign(c.id, { campaign: c });
+      const team = views.find((v) => v.teamId === t.id) ?? views.find((v) => v.members.some((x) => x.id === id));
+      const split = team?.split.find((s) => s.person.id === id);
+      if (split && split.amountUsd > 0) amountUsd = split.amountUsd;
+      bonusUsd = team?.firstTimerBonus.find((b) => b.person.id === id)?.amountUsd ?? 0;
+    } catch { /* keep going */ }
+    const outcome = mine.filter((o) => o.campaignId === c.id).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+    const joined = t.joined.some((j) => j.person === id);
+    // Per-1,000-views payouts: my share of the views-based payout once views are known.
+    if (amountUsd === null && c.payoutModel !== 'fixed_per_creator' && outcome?.views && c.ratePer1k) {
+      amountUsd = money((outcome.views / 1000) * c.ratePer1k / Math.max(1, t.size));
+    }
+    campaigns.push({
+      campaignId: c.id, title: c.title, brand: c.brand, category: c.category,
+      status: outcome?.completed ? 'completed' : joined ? 'in_progress' : 'invited',
+      teamSize: t.size, joined, views: outcome?.views ?? null,
+      payoutUsd: amountUsd, bonusUsd, payoutModel: c.payoutModel ?? (c.ratePer1k ? 'per_1k_views' : 'fixed_per_creator'),
+      ...(c.deadline ? { deadline: c.deadline } : {}),
+    });
+  }
+  // Past campaigns without a team record (solo campaigns, and the seed personas' demo history).
+  const seen = new Set(campaigns.map((c) => c.campaignId));
+  for (const o of mine) {
+    if (seen.has(o.campaignId) || !o.completed) continue;
+    seen.add(o.campaignId);
+    const c = await getCampaign(o.campaignId);
+    const rate = c?.ratePer1k ?? DEMO_RATE_PER_1K;
+    const payout = c?.payoutModel === 'fixed_per_creator' && c.fixedPerCreator ? c.fixedPerCreator : o.views ? money((o.views / 1000) * rate) : null;
+    campaigns.push({
+      campaignId: o.campaignId,
+      title: c?.title ?? titleFromId(o.campaignId),
+      ...(c?.brand ? { brand: c.brand } : {}), ...(c?.category ? { category: c.category } : {}),
+      status: 'completed', teamSize: 1, joined: true, views: o.views ?? null, payoutUsd: payout, bonusUsd: 0,
+      payoutModel: c?.payoutModel ?? 'per_1k_views', ...(o.seed ? { demo: true } : {}),
+    });
+  }
+  // Views across everything delivered.
+  const viewsTotal = mine.reduce((t, o) => t + (o.views ?? 0), 0);
+  const likesTotal = mine.reduce((t, o) => t + (o.likes ?? 0), 0);
+  const viewsByCampaign = mine.filter((o) => (o.views ?? 0) > 0).map((o) => ({ campaignId: o.campaignId, views: o.views!, at: o.recordedAt }))
+    .sort((a, b) => a.at.localeCompare(b.at));
+
+  const earnedCampaignUsd = campaigns.filter((c) => c.status === 'completed').reduce((t, c) => t + (c.payoutUsd ?? 0) + c.bonusUsd, 0);
+  const expectedCampaignUsd = campaigns.filter((c) => c.status !== 'completed').reduce((t, c) => t + (c.payoutUsd ?? 0) + c.bonusUsd, 0);
+
+  // ---- intros, rewards, credit, personality
+  const inbox = await introInbox(id, token);
+  let rewards = { earnedUsd: 0, pendingUsd: 0 };
+  try { const r = await rewardsSummary(id, typeof token === 'string' ? token : null); rewards = { earnedUsd: r.earnedUsd, pendingUsd: r.pendingUsd }; } catch { /* none */ }
+  const credit = getCreditScore(id, now.getTime());
+  const { vouches, requests } = loadIntros();
+  const vouchesAbout = vouches.filter((v) => v.about.id === id);
+  const personality = getProfile(id);
+  const growth = (() => { try { return listGrowthByOwner(id); } catch { return []; } })();
+
+  // ---- notifications (newest first)
+  const n: DashboardNotification[] = [];
+  for (const r of inbox.toApprove) if (r.status === 'awaiting_introducer') {
+    n.push({ id: `${r.id}:approve`, kind: 'intro_to_approve', at: r.createdAt, actionable: true, href: '/intros',
+      text: `${r.requester.name} wants an intro to ${r.target.name}. You're the mutual connection.` });
+  }
+  for (const r of inbox.incoming) if (r.status === 'awaiting_target') {
+    n.push({ id: `${r.id}:incoming`, kind: 'intro_incoming', at: r.approvedAt ?? r.updatedAt, actionable: true, href: '/intros',
+      text: r.introducer ? `${r.requester.name} wants to meet you, introduced by ${r.introducer.name}${r.vouched ? ' (vouched)' : ''}.` : `${r.requester.name} wants to meet you.` });
+  }
+  for (const r of inbox.outgoing) {
+    if (r.status === 'awaiting_target' && r.introducer && r.approvedAt) n.push({ id: `${r.id}:approved`, kind: 'intro_update', at: r.approvedAt, actionable: false, href: '/intros', text: `${r.introducer.name} approved your intro to ${r.target.name}${r.vouched ? ' and vouched for you' : ''}.` });
+    if (r.status === 'accepted') n.push({ id: `${r.id}:accepted`, kind: 'intro_update', at: r.acceptedAt ?? r.updatedAt, actionable: false, href: '/intros', text: `${r.target.name} accepted your intro. Say hi!` });
+    if (r.status === 'declined') n.push({ id: `${r.id}:declined`, kind: 'intro_update', at: r.declinedAt ?? r.updatedAt, actionable: false, href: '/intros', text: `Your intro to ${r.target.name} was declined${r.declinedBy ? ` by ${nameOf(r.declinedBy)}` : ''}.` });
+  }
+  for (const v of vouchesAbout) n.push({ id: `${v.id}:vouch`, kind: 'vouch', at: v.createdAt, actionable: false, href: '/credit', text: `${v.from.name} vouched for you${v.note ? `: "${v.note}"` : '.'}` });
+  for (const rt of ratings.filter((x) => x.to === id && !('seed' in x && x.seed))) {
+    n.push({ id: `${rt.id}:rating`, kind: 'rating', at: rt.createdAt, actionable: false, href: '/credit', text: `${nameOf(rt.from)} rated you ${rt.stars}/5 after a campaign.` });
+  }
+  for (const t of teamRecords) {
+    const c = campaigns.find((x) => x.campaignId === t.campaignId);
+    if (!c) continue;
+    if (!c.joined) n.push({ id: `${t.id}:invited`, kind: 'team_invite', at: t.createdAt, actionable: true, href: `/campaigns/${t.campaignId}`, text: `${nameOf(t.roster[0])} picked you for a team on "${c.title}". Join to take your spot.` });
+    for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: `/campaigns/${t.campaignId}`, text: `${nameOf(j.person)} joined your team on "${c.title}".` });
+  }
+  for (const o of mine.filter((x) => !x.seed)) n.push({ id: `${o.id}:outcome`, kind: 'campaign_result', at: o.recordedAt, actionable: false, href: '/credit', text: `Results recorded for a campaign${o.views ? `: ${o.views.toLocaleString('en-US')} views` : ''}.` });
+  n.sort((a, b) => b.at.localeCompare(a.at));
+
+  return {
+    person: liteOf(id),
+    stats: {
+      viewsTotal, likesTotal, campaignsCompleted: mine.filter((o) => o.completed).length,
+      activeCampaigns: campaigns.filter((c) => c.status === 'in_progress').length,
+      introsMade: requests.filter((r) => r.introducer?.id === id && r.status === 'accepted').length,
+      vouchesReceived: vouchesAbout.length,
+      growthCampaigns: growth.length,
+    },
+    viewsByCampaign,
+    earnings: {
+      earnedUsd: money(earnedCampaignUsd + inbox.earned.earnedUsd + rewards.earnedUsd),
+      expectedUsd: money(expectedCampaignUsd + inbox.earned.pendingUsd + rewards.pendingUsd),
+      breakdown: {
+        campaignsEarnedUsd: money(earnedCampaignUsd), campaignsExpectedUsd: money(expectedCampaignUsd),
+        introsEarnedUsd: inbox.earned.earnedUsd, introsPendingUsd: inbox.earned.pendingUsd,
+        referralsEarnedUsd: rewards.earnedUsd, referralsPendingUsd: rewards.pendingUsd,
+      },
+      final: false,
+    },
+    credit: { score: credit.score, band: credit.band, history: credit.history.slice(-12), topFactors: [...credit.factors].sort((a, b) => b.effect - a.effect).slice(0, 3) },
+    intros: {
+      waitingOnYou: inbox.toApprove.filter((r) => r.status === 'awaiting_introducer').length + inbox.incoming.filter((r) => r.status === 'awaiting_target').length,
+      outgoingOpen: inbox.outgoing.filter((r) => r.status === 'awaiting_introducer' || r.status === 'awaiting_target').length,
+      recent: [...inbox.toApprove, ...inbox.incoming, ...inbox.outgoing].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),
+    },
+    campaigns: campaigns.sort((a, b) => (a.status === 'completed' ? 1 : 0) - (b.status === 'completed' ? 1 : 0)),
+    personality: personality ? { archetype: personality.archetype, secondary: personality.secondary, approximate: personality.approximate } : null,
+    notifications: n.slice(0, 30),
+    unread: n.filter((x) => x.actionable).length,
+  };
+}

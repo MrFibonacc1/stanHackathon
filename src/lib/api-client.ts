@@ -479,6 +479,61 @@ export interface SavePersonality {
   mbti?: string;                  // "ENFP" or "ENFP-T"
 }
 
+// ---------- creator home dashboard ----------
+
+export type DashboardNotificationKind =
+  | 'intro_to_approve' | 'intro_incoming' | 'intro_update' | 'vouch' | 'rating' | 'team_invite' | 'team_update' | 'campaign_result';
+export interface DashboardNotification {
+  id: string;
+  kind: DashboardNotificationKind;
+  text: string;                   // one plain sentence
+  at: string;
+  actionable: boolean;            // needs the person to do something (approve, accept, join)
+  href: string;                   // where to go
+}
+export interface DashboardCampaign {
+  campaignId: string;
+  title: string;
+  brand?: string;
+  category?: CampaignCategoryId;
+  status: 'invited' | 'in_progress' | 'completed';
+  teamSize: number;
+  joined: boolean;
+  views: number | null;           // delivered views once the brand records results
+  /** My share of the payout (even split), or null when it depends on views not known yet. Placeholder; no money moves. */
+  payoutUsd: number | null;
+  bonusUsd: number;               // first-campaign bonus, placeholder
+  payoutModel: 'per_1k_views' | 'fixed_per_creator';
+  deadline?: string;
+  /** Fictional demo history of a seed persona (label it as demo). */
+  demo?: boolean;
+}
+export interface CreatorDashboard {
+  person: PersonLite;
+  stats: {
+    viewsTotal: number; likesTotal: number; campaignsCompleted: number; activeCampaigns: number;
+    introsMade: number; vouchesReceived: number; growthCampaigns: number;
+  };
+  /** Views per completed campaign over time (for a small chart). */
+  viewsByCampaign: { campaignId: string; views: number; at: string }[];
+  /** All amounts are placeholders until payouts exist (`final: false`); never say "paid". */
+  earnings: {
+    earnedUsd: number; expectedUsd: number;
+    breakdown: {
+      campaignsEarnedUsd: number; campaignsExpectedUsd: number;
+      introsEarnedUsd: number; introsPendingUsd: number;
+      referralsEarnedUsd: number; referralsPendingUsd: number;
+    };
+    final: boolean;
+  };
+  credit: { score: number; band: CreditBand; history: { at: string; score: number }[]; topFactors: CreditFactor[] };
+  intros: { waitingOnYou: number; outgoingOpen: number; recent: IntroRequest[] };
+  campaigns: DashboardCampaign[];
+  personality: { archetype: string; secondary: string; approximate: boolean } | null;
+  notifications: DashboardNotification[];   // newest first, max 30
+  unread: number;                 // actionable notifications
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -780,6 +835,9 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // creator home dashboard (token in a header)
+  dashboard: (viewer: PersonId, token?: string) =>
+    request<CreatorDashboard>(`/api/dashboard${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),
   // personality
   personalityTest: () => request<PersonalityTest>('/api/personality/test'),
   personality: (person: PersonId) => request<{ profile: PersonalityProfile | null }>(`/api/personality${qs({ person })}`),

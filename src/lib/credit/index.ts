@@ -85,7 +85,7 @@ function locked<T>(fn: () => T): Promise<T> {
 }
 
 /** Seed demo history plus real records. */
-function allRecords(): { outcomes: OutcomeRecord[]; ratings: RatingRecord[] } {
+export function allRecords(): { outcomes: OutcomeRecord[]; ratings: RatingRecord[] } {
   const real = loadCredit();
   return { outcomes: [...seedOutcomes(), ...real.outcomes], ratings: [...seedRatings(), ...real.ratings] };
 }
