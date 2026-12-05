@@ -164,6 +164,11 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
         }
       } catch { /* the niche can be picked on the next step */ }
     }
+    if (!found.niche && found.topics?.length) {
+      const words = found.topics.join(' ').toLowerCase();
+      const hit = CAMPAIGN_CATEGORIES.find((c) => words.includes(c.id) || words.includes(c.label.toLowerCase().split(' ')[0]));
+      if (hit) { found.niche = hit.id; found.nicheSource = 'detected'; }
+    }
     setPhase('Building your profile');
     await onFound(a, found);
   };
@@ -236,68 +241,75 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
   return (
     <StepCard tone="mint" width="mid">
       <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Campaigns." />
-      <div className="overflow-hidden rounded-[24px] bg-surface-2/50">
-        <div className="h-20 bg-gradient-to-r from-fuchsia-500/50 via-violet-500/40 to-sky-500/40" />
-        <div className="px-6 pb-6 sm:px-8">
-          <div className="-mt-10 grid size-20 place-items-center rounded-full border-4 border-white bg-[var(--tone-deep)] dark:border-surface text-[30px] font-semibold text-white">{initial}</div>
-          <EditableLine label="name" value={data.name} placeholder="Your name" onChange={(v) => patch({ name: v })} className="-ml-2 mt-3 text-[24px] font-semibold tracking-[-0.03em]" />
-          <EditableLine label="headline" value={data.headline} placeholder="Add a one-line bio" onChange={(v) => patch({ headline: v })} className="-ml-2 text-[15px] text-muted" />
-          <div className="-ml-2 flex items-center text-[14px] text-muted">
-            <MapPin size={14} className="ml-2 shrink-0" aria-hidden />
-            <EditableLine label="city" value={data.city} placeholder="Add your city" onChange={(v) => patch({ city: v })} className="text-[14px]" />
+      {/* who you are */}
+      <div className="flex items-center gap-4">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--tone-deep)] text-[22px] font-semibold text-white">{initial}</span>
+        <div className="min-w-0 flex-1">
+          <EditableLine label="name" value={data.name} placeholder="Your name" onChange={(v) => patch({ name: v })} className="-ml-2 text-[20px] font-semibold tracking-[-0.02em]" />
+          <EditableLine label="headline" value={data.headline} placeholder="Add a one-line bio" onChange={(v) => patch({ headline: v })} className="-ml-2 text-[14px] text-muted" />
+          <div className="-ml-2 flex items-center text-[13px] text-muted">
+            <MapPin size={13} className="ml-2 shrink-0" aria-hidden />
+            <EditableLine label="city" value={data.city} placeholder="Add your city" onChange={(v) => patch({ city: v })} className="text-[13px]" />
           </div>
+        </div>
+      </div>
 
-          {stats.length > 0 && (
-            <dl className="mt-5 grid grid-cols-3 gap-2 rounded-[16px] bg-[var(--tone-bg)] p-4 text-[#2B2B3A]">
-              {stats.map((s) => (
-                <div key={s.label}><dd className="font-mono text-[20px] font-medium">{s.value}</dd><dt className="mt-0.5 text-[12px] text-[#2B2B3A]/70">{s.label}</dt></div>
-              ))}
-            </dl>
+      {/* numbers */}
+      {stats.length > 0 && (
+        <dl className="mt-5 flex flex-wrap gap-2">
+          {stats.map((s) => (
+            <div key={s.label} className="flex items-baseline gap-1.5 rounded-full bg-surface-2/70 px-4 py-2">
+              <dd className="text-[15px] font-semibold tabular-nums">{s.value}</dd>
+              <dt className="text-[13px] text-muted">{s.label}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {/* niche */}
+      <div className="mt-6 border-t border-border pt-5">
+        <label htmlFor="niche" className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+          <Sparkles size={14} className="text-[var(--tone-deep)]" aria-hidden />
+          {data.nicheSource === 'detected' ? 'Your niche, read from your posts' : 'Your niche'}
+        </label>
+        <select id="niche" value={data.niche ?? ''} onChange={(e) => patch({ niche: e.target.value, nicheSource: 'picked' })} className={cn(selectClass, 'mt-2 font-medium')}>
+          <option value="">Pick your niche</option>
+          {CAMPAIGN_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+        {niche && data.nicheSummary && <p className="mt-2 text-[13px] leading-[1.5] text-muted">{data.nicheSummary}</p>}
+        {data.topics && data.topics.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {data.topics.map((t) => <span key={t} className="rounded-full bg-surface-2/70 px-3 py-1 text-[12px] text-muted">{t}</span>)}
+          </div>
+        )}
+      </div>
+
+      {/* accounts */}
+      <div className="mt-6 border-t border-border pt-5">
+        <p className="text-[13px] font-medium text-muted">Your accounts</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {h.instagram && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />@{h.instagram}</span>}
+          {h.linkedin && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />LinkedIn</span>}
+          {h.tiktok && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />TikTok @{h.tiktok}</span>}
+          {h.youtube && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-[13px]"><Check size={14} className="text-success" aria-hidden />YouTube @{h.youtube}</span>}
+          {adding ? (
+            <input
+              autoFocus
+              aria-label={`Your ${adding} handle`}
+              placeholder={`@your ${adding === 'tiktok' ? 'TikTok' : 'YouTube'}`}
+              className="h-9 w-48 rounded-full border-2 border-[var(--tone-deep)] bg-transparent px-3.5 text-[13px] outline-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { const v = e.currentTarget.value.replace(/^@/, '').trim().slice(0, 80); if (v) patch({ handles: { ...h, [adding]: v } }); setAdding(null); }
+                if (e.key === 'Escape') setAdding(null);
+              }}
+              onBlur={(e) => { const v = e.currentTarget.value.replace(/^@/, '').trim().slice(0, 80); if (v) patch({ handles: { ...h, [adding]: v } }); setAdding(null); }}
+            />
+          ) : (
+            <>
+              {!h.tiktok && <button type="button" onClick={() => setAdding('tiktok')} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><Plus size={14} aria-hidden />TikTok</button>}
+              {!h.youtube && <button type="button" onClick={() => setAdding('youtube')} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] text-muted ring-1 ring-inset ring-border hover:text-text"><Plus size={14} aria-hidden />YouTube</button>}
+            </>
           )}
-
-          <div className="mt-5 rounded-[16px] bg-surface p-4 dark:bg-bg/50">
-            <div className="flex items-center gap-2 text-[13px] text-muted">
-              <Sparkles size={14} className="text-accent" aria-hidden />
-              {data.nicheSource === 'detected' ? 'Your niche, read from your posts' : 'Your niche'}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <select aria-label="Your niche" value={data.niche ?? ''} onChange={(e) => patch({ niche: e.target.value, nicheSource: 'picked' })} className={cn(selectClass, 'h-10 w-auto min-w-[180px] rounded-full font-medium')}>
-                <option value="">Pick your niche</option>
-                {CAMPAIGN_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-              </select>
-              {niche && data.nicheSummary && <p className="min-w-0 flex-1 text-[13px] text-muted">{data.nicheSummary}</p>}
-            </div>
-            {data.topics && data.topics.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {data.topics.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-1 text-[12px] text-muted">{t}</span>)}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {h.instagram && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px]"><Check size={14} className="text-success" aria-hidden />@{h.instagram}</span>}
-            {h.linkedin && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px]"><Check size={14} className="text-success" aria-hidden />LinkedIn</span>}
-            {h.tiktok && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px]"><Check size={14} className="text-success" aria-hidden />TikTok @{h.tiktok}</span>}
-            {h.youtube && <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px]"><Check size={14} className="text-success" aria-hidden />YouTube @{h.youtube}</span>}
-            {adding ? (
-              <input
-                autoFocus
-                aria-label={`Your ${adding} handle`}
-                placeholder={`@your ${adding === 'tiktok' ? 'TikTok' : 'YouTube'}`}
-                className="h-9 w-48 rounded-full border border-accent bg-transparent px-3 text-[13px] outline-none"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { const v = e.currentTarget.value.replace(/^@/, '').trim().slice(0, 80); if (v) patch({ handles: { ...h, [adding]: v } }); setAdding(null); }
-                  if (e.key === 'Escape') setAdding(null);
-                }}
-                onBlur={(e) => { const v = e.currentTarget.value.replace(/^@/, '').trim().slice(0, 80); if (v) patch({ handles: { ...h, [adding]: v } }); setAdding(null); }}
-              />
-            ) : (
-              <>
-                {!h.tiktok && <button type="button" onClick={() => setAdding('tiktok')} className="inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-border-strong px-3 text-[13px] text-muted hover:text-text"><Plus size={14} aria-hidden />TikTok</button>}
-                {!h.youtube && <button type="button" onClick={() => setAdding('youtube')} className="inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-border-strong px-3 text-[13px] text-muted hover:text-text"><Plus size={14} aria-hidden />YouTube</button>}
-              </>
-            )}
-          </div>
         </div>
       </div>
       <StepNav onBack={onBack} onNext={onNext} nextLabel="Looks right" disabled={!ok} hint="Pick your niche to continue." saving={saving} error={error} />

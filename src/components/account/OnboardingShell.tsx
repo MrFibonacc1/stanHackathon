@@ -16,13 +16,13 @@ function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE27A] dark:bg-[#15151c]">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g className="stroke-white/80 dark:stroke-white/[0.07]" strokeWidth="2.5">
+        <g className="stroke-white/60 dark:stroke-white/[0.035]" strokeWidth="2">
           <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
           <path d="M-60 720C200 560 380 860 720 720S1160 520 1500 640" />
           <path d="M1180 -40C1080 220 1340 360 1240 620S1120 900 1220 980" />
           <path d="M160 960C260 700 40 560 140 300S300 -40 220 -80" />
         </g>
-        <g className="fill-white dark:fill-white/[0.12]">
+        <g className="fill-white/80 dark:fill-white/[0.05]">
           {[[262, 92], [700, 150], [1060, 64], [400, 812], [1000, 600], [1268, 420], [128, 420], [1210, 760]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="8" />)}
         </g>
       </svg>
@@ -59,7 +59,7 @@ export function OnboardingShell({ children, steps, current, aside }: {
   return (
     <div className="relative isolate flex min-h-dvh flex-col text-text">
       <Backdrop />
-      <header className="flex items-center gap-3 px-5 pt-5 sm:px-8 sm:pt-6">
+      <header className="flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
         <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>
         <div className="ml-auto flex items-center gap-2">{aside}<span className="rounded-full bg-white/70 backdrop-blur dark:bg-white/5"><ThemeToggle compact /></span></div>
       </header>
@@ -76,8 +76,8 @@ export function OnboardingShell({ children, steps, current, aside }: {
 function Greeter() {
   const prefs = usePrefs();
   return (
-    <div aria-hidden className="pointer-events-none fixed bottom-[-26px] left-4 z-10 hidden animate-[momo-bob_3.2s_ease-in-out_infinite] drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] motion-reduce:animate-none md:block">
-      <Monster color={colorValue(prefs.color)} size={130} wave />
+    <div aria-hidden className="pointer-events-none fixed bottom-[-14px] right-6 -z-[1] hidden animate-[momo-bob_3.2s_ease-in-out_infinite] drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] motion-reduce:animate-none xl:block">
+      <Monster color={colorValue(prefs.color)} size={88} wave />
     </div>
   );
 }
@@ -115,7 +115,7 @@ export function ToneButton({ children, className, ...rest }: React.ComponentProp
       type="button"
       className={cn(
         'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--tone-btn,var(--surface-2))] px-7 text-[15px] font-semibold text-[var(--tone-ink,var(--text))]',
-        'transition-[filter,opacity] duration-150 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45',
+        'transition-[filter,background-color,color] duration-150 hover:brightness-95 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint disabled:hover:brightness-100',
         className,
       )}
       {...rest}
