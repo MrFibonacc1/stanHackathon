@@ -1,7 +1,7 @@
 // GET /api/campaigns?viewer -> CampaignListItem[]   |   POST /api/campaigns (NewCampaign) -> Campaign
 import { connection, type NextRequest } from 'next/server';
 import type { Campaign, CampaignListItem } from '@/lib/api-client';
-import { matchCampaign, viewerFit } from '@/lib/campaigns/match';
+import { nicheMatchTotal, viewerFit } from '@/lib/campaigns/match';
 import { CAMPAIGN_LIMITS, CampaignError, createCampaign, listCampaigns } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
@@ -19,8 +19,9 @@ export async function GET(request: NextRequest) {
       })));
     }
     const index = await store.getIndex();
+    // Match counts depend only on (viewer, niche) and are cached per index, so ~26 campaigns cost a few niches.
     const items: CampaignListItem[] = campaigns.map((campaign) => {
-      const { total } = matchCampaign(index, viewerId, campaign, 0);
+      const total = nicheMatchTotal(index, viewerId, campaign.niche);
       return { campaign, fit: viewerFit(index, viewerId, campaign, total), matchCount: total };
     });
     return json(items);

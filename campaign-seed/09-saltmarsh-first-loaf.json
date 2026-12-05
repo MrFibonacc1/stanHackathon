@@ -1,0 +1,19 @@
+{
+  "id": "seed-saltmarsh-first-loaf",
+  "title": "Your first loaf, filmed honestly",
+  "brand": "Saltmarsh Bakehouse",
+  "category": "food",
+  "brief": "Saltmarsh sells a sourdough starter kit with a dried starter and a printed seven-day schedule. One of you has never baked bread; the other has. Film the first loaf from feeding the starter to the first slice, including whatever goes wrong. A flat loaf is fine if you show why.",
+  "niche": "creator_media",
+  "reward": "$1.25 per 1,000 views",
+  "introBonus": "+$35 when your baking partner came through a mutual friend",
+  "budget": 4500,
+  "spent": 1200,
+  "ratePer1k": 1.25,
+  "creatorsJoined": 37,
+  "platforms": [
+    "instagram",
+    "youtube"
+  ],
+  "createdAt": "2026-11-26T17:00:00.000Z"
+}

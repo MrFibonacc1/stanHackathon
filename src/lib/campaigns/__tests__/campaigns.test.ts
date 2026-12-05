@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Campaign } from '../../api-client';
+import { CAMPAIGN_CATEGORIES, type Campaign } from '../../api-client';
 import { buildIndex, getPath, type GraphIndex } from '../../graph';
 import { NOW, upload } from '../../graph/__tests__/fixtures';
 import { hopMap } from '../../graph/traverse';
 import type { FieldId } from '../../types';
-import { ADJACENT_FIELDS, buildIntroDraft, matchCampaign, nicheFit, verifyMatchPath, viewerFit } from '../match';
+import { ADJACENT_FIELDS, buildIntroDraft, categoryCollabs, matchCampaign, nicheFit, nicheMatchTotal, verifyMatchPath, viewerFit } from '../match';
 import { generateScript, parseScriptJson, referenceSteps, templateScript } from '../script';
-import { CampaignError, createCampaign, getCampaign, listCampaigns, validateNewCampaign } from '../store';
+import { CAMPAIGN_PLATFORMS, CampaignError, createCampaign, getCampaign, listCampaigns, validateNewCampaign } from '../store';
 
 function campaign(niche: FieldId, extra: Partial<Campaign> = {}): Campaign {
   return {
@@ -175,6 +175,52 @@ describe('matchCampaign', () => {
   });
 });
 
+describe('categoryCollabs', () => {
+  const index = web();
+  const dist = hopMap(index, 'li:vera', 'social').dist;
+
+  it('suggests only people exactly one friend away, each with a real mutual the engine path agrees on', () => {
+    const collabs = categoryCollabs(index, 'li:vera', 'fashion', 20); // fashion -> design
+    expect(collabs.length).toBeGreaterThan(0);
+    for (const c of collabs) {
+      expect(dist.get(c.partner.id)).toBe(2);
+      expect(c.partner.id).not.toBe('li:vera');
+      expect(verifyMatchPath(c.path, 'li:vera', c.mutual.id, c.partner.id)).toBe(true);
+      expect(getPath(index, 'li:vera', c.partner.id, 'all').hops).toBe(2);
+      expect(c.reason).toContain(c.mutual.name.split(' ')[0]);
+    }
+    const ids = collabs.map((c) => c.partner.id);
+    for (const never of ['li:dana', 'li:zed', 'li:kit', 'li:mia', 'li:noor']) expect(ids).not.toContain(never);
+    expect(ids).toContain('li:pat');
+  });
+
+  it('filters by the category field and matches campaign matching for the same field', () => {
+    const fashion = categoryCollabs(index, 'li:vera', 'fashion', 20).map((c) => c.partner.id).sort();
+    const viaCampaign = matchCampaign(index, 'li:vera', campaign('design'), 20).matches.map((m) => m.partner.id).sort();
+    expect(fashion).toEqual(viaCampaign);
+    const finance = categoryCollabs(index, 'li:vera', 'finance', 20).map((c) => c.partner.id);
+    expect(finance).toContain('li:sam');
+    expect(finance).not.toContain('li:pat');
+    // creator_media categories find the filmmaker, not the accountant.
+    const gaming = categoryCollabs(index, 'li:vera', 'gaming', 20).map((c) => c.partner.id);
+    expect(gaming).toContain('li:quinn');
+    expect(gaming).not.toContain('li:sam');
+  });
+
+  it('respects the limit and returns nothing for unknown categories or viewers', () => {
+    expect(categoryCollabs(index, 'li:vera', 'fashion', 1)).toHaveLength(1);
+    expect(categoryCollabs(index, 'li:vera', 'astrology' as never, 6)).toEqual([]);
+    expect(categoryCollabs(index, 'li:nobody', 'fashion', 6)).toEqual([]);
+  });
+
+  it('caches niche totals that agree with matchCampaign', () => {
+    for (const niche of ['design', 'finance', 'creator_media', 'software'] as FieldId[]) {
+      expect(nicheMatchTotal(index, 'li:vera', niche)).toBe(matchCampaign(index, 'li:vera', campaign(niche), 0).total);
+      expect(nicheMatchTotal(index, 'li:vera', niche)).toBe(matchCampaign(index, 'li:vera', campaign(niche), 0).total);
+    }
+  });
+});
+
 describe('viewerFit', () => {
   const index = web();
   it('rates the viewer higher for their own field and explains why', () => {
@@ -264,13 +310,117 @@ describe('campaign store', () => {
     expect(fs.readdirSync(path.join(dir, 'seed'))).toHaveLength(3);
   });
 
-  it('ships about five valid seed campaigns across niches', async () => {
+  it('accepts category, budget, rate and platforms, and derives the niche from the category', () => {
+    const noNiche: Record<string, unknown> = { ...valid };
+    delete noNiche.niche;
+    const c = validateNewCampaign({ ...noNiche, category: 'fitness', budget: '2500', ratePer1k: 1.234, platforms: ['TikTok', 'youtube', 'tiktok'], featured: true });
+    expect(c.niche).toBe('health');
+    expect(c.category).toBe('fitness');
+    expect(c.budget).toBe(2500);
+    expect(c.ratePer1k).toBe(1.23);
+    expect(c.platforms).toEqual(['tiktok', 'youtube']);
+    expect(c).not.toHaveProperty('featured');
+    // An explicit niche wins over the category's field.
+    expect(validateNewCampaign({ ...valid, category: 'tech' }).niche).toBe('education_research');
+  });
+
+  it('rejects bad money, category and platform fields, and server-set counters', () => {
+    const noNiche: Record<string, unknown> = { ...valid };
+    delete noNiche.niche;
+    const bad: [unknown, RegExp][] = [
+      [{ ...valid, category: 'astrology' }, /category/],
+      [noNiche, /niche or a category/],
+      [{ ...valid, budget: 0 }, /Budget must be a positive/],
+      [{ ...valid, budget: -5 }, /Budget must be a positive/],
+      [{ ...valid, budget: 'lots' }, /Budget must be a positive/],
+      [{ ...valid, budget: 1_000_001 }, /Budget is too high/],
+      [{ ...valid, ratePer1k: 0 }, /Rate per 1,000 views must be a positive/],
+      [{ ...valid, ratePer1k: 101 }, /Rate per 1,000 views is too high/],
+      [{ ...valid, platforms: ['myspace'] }, /platforms/i],
+      [{ ...valid, platforms: 'tiktok' }, /Platforms must be a list/],
+      [{ ...valid, spent: 0 }, /set by Weft/],
+      [{ ...valid, creatorsJoined: 10 }, /set by Weft/],
+    ];
+    for (const [input, message] of bad) expect(() => validateNewCampaign(input)).toThrow(message);
+    expect(validateNewCampaign({ ...valid, budget: 1_000_000, ratePer1k: 100 })).toMatchObject({ budget: 1_000_000, ratePer1k: 100 });
+  });
+
+  it('starts posted campaigns at zero spent and zero creators, never featured', async () => {
+    const created = await createCampaign({ ...valid, category: 'education', budget: 900, ratePer1k: 1, platforms: ['x'], featured: true });
+    expect(created).toMatchObject({ spent: 0, creatorsJoined: 0, budget: 900, category: 'education' });
+    expect(created.featured).toBeUndefined();
+    const listed = await getCampaign(created.id);
+    expect(listed).toMatchObject({ spent: 0, creatorsJoined: 0, budget: 900, platforms: ['x'] });
+    expect(listed!.featured).toBeUndefined();
+  });
+
+  it('still loads old campaigns that have none of the new fields', async () => {
+    fs.mkdirSync(path.join(dir, 'data'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'data', 'campaigns.json'), JSON.stringify([{ ...valid, id: 'old-one', createdAt: '2026-11-01T00:00:00.000Z' }]));
+    fs.writeFileSync(path.join(dir, 'seed', '01-old.json'), JSON.stringify({ ...valid, id: 'seed-old', featured: true, spent: 5, creatorsJoined: 2 }));
+    const list = await listCampaigns();
+    expect(list.map((c) => c.id)).toEqual(['old-one', 'seed-old']);
+    expect(list[0]).not.toHaveProperty('category');
+    expect(list[0]).not.toHaveProperty('budget');
+    expect(list[0].niche).toBe('education_research');
+    expect(list[1]).toMatchObject({ featured: true, spent: 5, creatorsJoined: 2, isSeed: true });
+  });
+
+  it('ships about 26 valid, fictional seed campaigns covering every category', async () => {
     delete process.env.WEFT_CAMPAIGN_SEED_DIR;
+    const seedDir = path.join(process.cwd(), 'campaign-seed');
+    const files = fs.readdirSync(seedDir).filter((f) => f.endsWith('.json'));
     const seeds = (await listCampaigns()).filter((c) => c.isSeed);
-    expect(seeds.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(seeds.map((c) => c.niche)).size).toBeGreaterThanOrEqual(4);
-    expect(seeds.filter((c) => c.referenceNotes).length).toBeGreaterThanOrEqual(2);
-    for (const c of seeds) expect(c.introBonus.length).toBeGreaterThan(0);
+    expect(seeds.length).toBe(files.length); // none skipped as invalid
+    expect(seeds.length).toBeGreaterThanOrEqual(24);
+    expect(seeds.length).toBeLessThanOrEqual(28);
+    expect(new Set(seeds.map((c) => c.id)).size).toBe(seeds.length);
+    for (const id of ['seed-tidewake-first-ten-minutes', 'seed-pennyloop-money-conversation', 'seed-framekit-redesign-in-one-take',
+      'seed-second-crack-neighbourhood-pour', 'seed-margin-notes-teach-it-back']) expect(seeds.map((c) => c.id)).toContain(id);
+
+    const perCategory = new Map<string, number>();
+    for (const c of seeds) perCategory.set(c.category!, (perCategory.get(c.category!) ?? 0) + 1);
+    for (const cat of CAMPAIGN_CATEGORIES) {
+      const n = perCategory.get(cat.id) ?? 0;
+      expect(n, cat.id).toBeGreaterThanOrEqual(1);
+      expect(n, cat.id).toBeLessThanOrEqual(3);
+    }
+    for (const cat of ['gaming', 'food', 'beauty', 'tech', 'fitness']) expect(perCategory.get(cat), cat).toBe(3);
+    expect(seeds.filter((c) => c.featured)).toHaveLength(4);
+    const notes = seeds.filter((c) => c.referenceNotes).length;
+    expect(notes).toBeGreaterThanOrEqual(2);
+    expect(notes).toBeLessThanOrEqual(3);
+
+    const now = Date.parse('2026-12-05T00:00:00.000Z');
+    const created = seeds.map((c) => Date.parse(c.createdAt));
+    expect(Math.min(...created)).toBeGreaterThanOrEqual(now - 24 * 86_400_000);
+    expect(Math.max(...created)).toBeLessThanOrEqual(now);
+    expect(Math.max(...created) - Math.min(...created)).toBeGreaterThanOrEqual(14 * 86_400_000);
+
+    for (const c of seeds) {
+      const cat = CAMPAIGN_CATEGORIES.find((x) => x.id === c.category);
+      expect(cat, c.id).toBeDefined();
+      expect(c.niche, c.id).toBe(cat!.field);
+      expect(c.budget!, c.id).toBeGreaterThanOrEqual(1000);
+      expect(c.budget!, c.id).toBeLessThanOrEqual(50_000);
+      expect(c.spent!, c.id).toBeGreaterThan(0);
+      expect(c.spent!, c.id).toBeLessThan(c.budget!);
+      expect(c.ratePer1k!, c.id).toBeGreaterThanOrEqual(0.5);
+      expect(c.ratePer1k!, c.id).toBeLessThanOrEqual(5);
+      expect(c.creatorsJoined!, c.id).toBeGreaterThanOrEqual(3);
+      expect(c.creatorsJoined!, c.id).toBeLessThanOrEqual(400);
+      expect(c.platforms!.length, c.id).toBeGreaterThan(0);
+      for (const p of c.platforms!) expect(CAMPAIGN_PLATFORMS).toContain(p);
+      // Reward text states the rate; the intro bonus is a flat amount well inside the budget.
+      expect(c.reward, c.id).toMatch(new RegExp(`^\\$${c.ratePer1k!.toFixed(2).replace('.', '\\.')} per 1,000 views`));
+      const bonus = /^\+\$(\d+) /.exec(c.introBonus);
+      expect(bonus, c.id).not.toBeNull();
+      expect(Number(bonus![1])).toBeLessThan(c.budget! / 20);
+    }
+
+    // Fictional brands only: no well-known real companies or trademarks in brand names or briefs.
+    const real = /\b(nike|adidas|apple|google|samsung|sony|nintendo|xbox|playstation|microsoft|amazon|starbucks|sephora|ulta|loreal|l'or[eé]al|glossier|fenty|peloton|fitbit|garmin|lululemon|spotify|netflix|disney|coca[- ]?cola|pepsi|mcdonald|chipotle|shopify|figma|notion|canva|duolingo|robinhood|venmo|paypal|airbnb|uber|zara|h&m|uniqlo|patagonia|logitech|razer|chewy|purina|red bull|monster)\b/i;
+    for (const c of seeds) expect(`${c.brand} ${c.title} ${c.brief}`, c.id).not.toMatch(real);
   });
 });
 

@@ -1,0 +1,19 @@
+{
+  "id": "seed-corvid-keys-build",
+  "title": "Build a keyboard together",
+  "brand": "Corvid Keys",
+  "category": "tech",
+  "brief": "Corvid Keys sells hot-swap mechanical keyboard kits that need no soldering. Build one from the box with a partner who has never opened a keyboard: one reads the steps, the other builds, then you swap for the keycaps. Put a sound test at the end. Desk-level camera, real-time audio for the typing test.",
+  "niche": "software",
+  "reward": "$3.50 per 1,000 views",
+  "introBonus": "+$60 when your build partner came through a mutual friend",
+  "budget": 14000,
+  "spent": 5100,
+  "ratePer1k": 3.5,
+  "creatorsJoined": 58,
+  "platforms": [
+    "youtube",
+    "tiktok"
+  ],
+  "createdAt": "2026-11-20T17:00:00.000Z"
+}

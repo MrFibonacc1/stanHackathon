@@ -1,0 +1,19 @@
+{
+  "id": "seed-stack-tide",
+  "title": "Beat my score in one try",
+  "brand": "Bramblecap Interactive",
+  "category": "gaming",
+  "brief": "Stack Tide is a free mobile puzzle game about stacking crates on a rocking boat. Set a score, then hand the phone to your partner and give them exactly one attempt to beat it. Film both reactions. No sped-up footage and no fake fails; the game is hard enough on its own.",
+  "niche": "creator_media",
+  "reward": "$1.50 per 1,000 views",
+  "introBonus": "+$30 when the challenger is someone a friend introduced",
+  "budget": 6000,
+  "spent": 1900,
+  "ratePer1k": 1.5,
+  "creatorsJoined": 112,
+  "platforms": [
+    "tiktok",
+    "instagram"
+  ],
+  "createdAt": "2026-11-19T17:00:00.000Z"
+}

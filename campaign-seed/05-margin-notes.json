@@ -2,9 +2,18 @@
   "id": "seed-margin-notes-teach-it-back",
   "title": "Teach it back in 45 seconds",
   "brand": "Margin Notes",
+  "category": "education",
   "brief": "Margin Notes is a study app that turns your own notes into questions. One of you explains a topic you are learning right now; the other, ideally a teacher, tutor or researcher, answers the questions the app makes from those notes. Show where the explanation breaks and how you fix it. Do not claim grades will improve.",
   "niche": "education_research",
-  "reward": "$120 per approved video",
+  "reward": "$1.25 per 1,000 views",
   "introBonus": "+$40 when your study partner came through a mutual friend",
+  "budget": 5000,
+  "spent": 1500,
+  "ratePer1k": 1.25,
+  "creatorsJoined": 63,
+  "platforms": [
+    "tiktok",
+    "instagram"
+  ],
   "createdAt": "2026-12-02T15:00:00.000Z"
 }

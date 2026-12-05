@@ -4,7 +4,7 @@
 // A match is a partner who fits the campaign niche and sits exactly two social hops from the viewer
 // (LinkedIn or Instagram, never an attribute-only link), together with the mutual friend who links them.
 // score = niche fit x strength(viewer, mutual) x strength(mutual, partner).
-import type { Campaign, CampaignFit, CampaignMatch, PersonLite } from '../api-client';
+import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignFit, type CampaignMatch, type CategoryCollab, type PersonLite } from '../api-client';
 import type { GraphIndex } from '../graph';
 import { buildPathResult } from '../graph/path';
 import { hopMap, resolveId, socialSteps } from '../graph/traverse';
@@ -178,31 +178,29 @@ export function buildIntroDraft(campaign: Campaign, viewer: PersonLite & { headl
 
 export interface MatchResult { matches: CampaignMatch[]; total: number }
 
-/**
- * Top matches for a viewer and a campaign, best score first, chosen so that they do not all hang on one mutual friend.
- * `total` counts every partner who fits and is one friend away, before the limit.
- */
-export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: Campaign, limit = 12): MatchResult {
-  const viewerId = resolveId(index, viewerRaw);
-  const viewer = viewerId ? index.people.get(viewerId) : undefined;
-  if (!viewerId || !viewer) return { matches: [], total: 0 };
+interface Verified { c: Candidate; rank: number; path: PathResult }
 
-  const pool = candidatesFor(index, viewerId, campaign.niche)
-    .map((c) => ({ c, rank: rankValue(c, campaign.niche) }))
+/** Every partner who fits `niche` and is one friend away, each pair checked against the engine's own path. */
+function verifiedCandidates(index: GraphIndex, viewerId: PersonId, niche: FieldId): Verified[] {
+  const pool = candidatesFor(index, viewerId, niche)
+    .map((c) => ({ c, rank: rankValue(c, niche) }))
     .sort((a, b) => b.rank - a.rank || a.c.partner.name.localeCompare(b.c.partner.name) || (a.c.partner.id < b.c.partner.id ? -1 : 1));
 
   // Build and verify each pair against the engine's path before it can be returned.
-  const verified: { c: Candidate; rank: number; path: PathResult }[] = [];
+  const verified: Verified[] = [];
   for (const { c, rank } of pool) {
     const path = buildPathResult(index, viewerId, 'all', [c.first, c.second]);
     if (verifyMatchPath(path, viewerId, c.mutual.id, c.partner.id)) verified.push({ c, rank, path });
   }
+  return verified;
+}
 
-  // Greedy pick: a mutual friend already used ranks lower each time, so the list is not one person's contacts.
+/** Greedy pick: a mutual friend already used ranks lower each time, so the list is not one person's contacts. */
+function pickDiverse(verified: Verified[], limit: number): Verified[] {
   const max = Math.max(0, Math.floor(Number(limit) || 0));
   const used = new Map<PersonId, number>();
   const remaining = [...verified];
-  const picked: typeof verified = [];
+  const picked: Verified[] = [];
   while (picked.length < max && remaining.length > 0) {
     let bestAt = 0, bestValue = -1;
     for (let i = 0; i < remaining.length; i++) {
@@ -213,9 +211,42 @@ export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: 
     used.set(next.c.mutual.id, (used.get(next.c.mutual.id) ?? 0) + 1);
     picked.push(next);
   }
-
   // Diversity decides who makes the list; the list itself reads best match first.
-  picked.sort((a, b) => b.c.score - a.c.score || b.rank - a.rank);
+  return picked.sort((a, b) => b.c.score - a.c.score || b.rank - a.rank);
+}
+
+/**
+ * Verified totals per (viewer, niche), cached on the index object: a new upload builds a new index, so the
+ * cache never outlives the web it was computed from. Many campaigns share a niche, so the board computes each once.
+ */
+const totalsCache = new WeakMap<GraphIndex, Map<string, number>>();
+
+/** How many partners fit `niche` and are one friend away from the viewer (verified). Cached per index. */
+export function nicheMatchTotal(index: GraphIndex, viewerId: PersonId, niche: FieldId): number {
+  let byKey = totalsCache.get(index);
+  if (!byKey) { byKey = new Map(); totalsCache.set(index, byKey); }
+  const key = `${viewerId}\u0000${niche}`;
+  let total = byKey.get(key);
+  if (total === undefined) {
+    total = verifiedCandidates(index, viewerId, niche).length;
+    byKey.set(key, total);
+  }
+  return total;
+}
+
+export interface MatchResult { matches: CampaignMatch[]; total: number }
+
+/**
+ * Top matches for a viewer and a campaign, best score first, chosen so that they do not all hang on one mutual friend.
+ * `total` counts every partner who fits and is one friend away, before the limit.
+ */
+export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: Campaign, limit = 12): MatchResult {
+  const viewerId = resolveId(index, viewerRaw);
+  const viewer = viewerId ? index.people.get(viewerId) : undefined;
+  if (!viewerId || !viewer) return { matches: [], total: 0 };
+
+  const verified = verifiedCandidates(index, viewerId, campaign.niche);
+  const picked = pickDiverse(verified, limit);
 
   const viewerLite = { ...lite(viewer), headline: viewer.headline };
   const matches: CampaignMatch[] = picked.map(({ c, path }) => ({
@@ -227,6 +258,32 @@ export function matchCampaign(index: GraphIndex, viewerRaw: PersonId, campaign: 
     introDraft: buildIntroDraft(campaign, viewerLite, lite(c.mutual), lite(c.partner)),
   }));
   return { matches, total: verified.length };
+}
+
+/**
+ * "Collab with" suggestions for a discover category: people one friend away who fit the category's field,
+ * picked and verified exactly like campaign matches. Unknown viewer or category gives an empty list.
+ */
+export function categoryCollabs(index: GraphIndex, viewerRaw: PersonId, category: CampaignCategoryId, limit = 6): CategoryCollab[] {
+  const def = CAMPAIGN_CATEGORIES.find((c) => c.id === category);
+  const viewerId = resolveId(index, viewerRaw);
+  if (!def || !viewerId || !index.people.get(viewerId)) return [];
+  const picked = pickDiverse(verifiedCandidates(index, viewerId, def.field), limit);
+  return picked.map(({ c, path }) => ({
+    partner: lite(c.partner),
+    mutual: lite(c.mutual),
+    score: Math.min(1, c.score),
+    reason: collabReason(c, def.label),
+    path,
+  }));
+}
+
+function collabReason(c: Candidate, categoryLabel: string): string {
+  const role = roleLine(c.partner);
+  const fit = c.fit.exact
+    ? `${role ? `${role}, w` : 'W'}orks in ${FIELD_LABELS[c.fit.field!]}`
+    : `${role ? `${role}, c` : 'C'}lose to ${categoryLabel} through ${FIELD_LABELS[c.fit.field!]}`;
+  return `${fit}. ${firstName(c.mutual.name)} knows you both.`;
 }
 
 /** How well the viewer themself suits the campaign, from their own fields and who they already know. */
@@ -242,7 +299,7 @@ export function viewerFit(index: GraphIndex, viewerRaw: PersonId, campaign: Camp
     const p = index.people.get(id);
     if (p && p.fields.includes(campaign.niche)) known += 1;
   }
-  const total = matchTotal ?? matchCampaign(index, viewerId, campaign, 0).total;
+  const total = matchTotal ?? nicheMatchTotal(index, viewerId, campaign.niche);
 
   // Own field carries most of it; a web that leans into the niche carries the rest.
   const base = own.exact ? (own.fit === FIT_PRIMARY ? 0.7 : 0.6) : own.fit > 0 ? 0.4 : 0.15;

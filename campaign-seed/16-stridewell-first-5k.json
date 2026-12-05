@@ -1,0 +1,19 @@
+{
+  "id": "seed-stridewell-first-5k",
+  "title": "Your first 5K, paced by a friend",
+  "brand": "Stridewell",
+  "category": "fitness",
+  "brief": "Stridewell is a running app that pairs two people on a shared pace plan. One of you runs a first 5K while the other paces through the app, in person or remotely. Film the warm-up, the hard middle kilometre and the finish. Real times on screen, even slow ones.",
+  "niche": "health",
+  "reward": "$1.75 per 1,000 views",
+  "introBonus": "+$45 when your pacer came through a mutual friend",
+  "budget": 11000,
+  "spent": 3900,
+  "ratePer1k": 1.75,
+  "creatorsJoined": 97,
+  "platforms": [
+    "instagram",
+    "tiktok"
+  ],
+  "createdAt": "2026-11-25T17:00:00.000Z"
+}

@@ -2,9 +2,19 @@
   "id": "seed-pennyloop-money-conversation",
   "title": "The money conversation you keep putting off",
   "brand": "Pennyloop",
+  "category": "finance",
   "brief": "Pennyloop is a budgeting app that sorts spending into three buckets: needs, plans and fun. Film an honest two-person conversation about one money habit each of you wants to change, with one person who works in finance explaining why the habit is common. Show the three buckets once. No investment advice, no promises about savings.",
   "niche": "finance",
-  "reward": "$220 per approved video",
+  "reward": "$4.00 per 1,000 views",
   "introBonus": "+$75 when your partner came through a mutual friend",
+  "budget": 22000,
+  "spent": 9200,
+  "ratePer1k": 4,
+  "creatorsJoined": 88,
+  "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube"
+  ],
   "createdAt": "2026-11-29T15:00:00.000Z"
 }
