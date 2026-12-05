@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+'use client';
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/components/ui/cn';
 import { groupLabel, groupOf, hash, type CampaignLook, type GroupKey } from './discoverData';
 
@@ -98,9 +100,44 @@ export function coverBackground(group: GroupKey, seed: string): string {
 
 type Variant = 'card' | 'hero' | 'header';
 
+/** The campaign's own image over the gradient art. Hides itself if it fails, so the art shows through. */
+function CoverImage({ src, variant, onState }: { src: string; variant: Variant; onState: (ok: boolean) => void }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    // An image that failed before hydration never fires onError here.
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) { setFailed(true); onState(false); }
+  }, [src, onState]);
+  if (failed) return null;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={src}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onLoad={() => onState(true)}
+        onError={() => { setFailed(true); onState(false); }}
+        className="absolute inset-0 -z-10 size-full object-cover"
+      />
+      {/* keeps white text readable on light photos */}
+      <span aria-hidden className={cn('pointer-events-none absolute inset-0 -z-10',
+        variant === 'card' ? 'bg-[linear-gradient(to_bottom,rgb(0_0_0/0.28)_0%,transparent_32%,transparent_45%,rgb(0_0_0/0.62)_100%)]'
+          : variant === 'hero' ? 'bg-gradient-to-t from-black/55 via-black/15 to-black/10'
+            : 'bg-gradient-to-t from-black/65 via-black/30 to-black/10')} />
+    </>
+  );
+}
+
 /**
- * Generated campaign cover: category gradient, a dot grid, the category motif drawn large off the edge,
- * and the brand set in big type. No images. White ink, so it reads the same in both themes.
+ * Campaign cover. With `coverUrl`: the image (object-cover) over the art, which shows if it fails.
+ * Without: the generated art: category gradient, a dot grid, the category motif drawn large off the edge,
+ * and the brand set in big type. White ink, so it reads the same in both themes.
  */
 export function Cover({ campaign, variant = 'card', className, children, style }: {
   campaign: CampaignLook; variant?: Variant; className?: string; children?: ReactNode; style?: CSSProperties;
@@ -108,16 +145,20 @@ export function Cover({ campaign, variant = 'card', className, children, style }
   const group = groupOf(campaign);
   const seed = campaign.brand + campaign.id;
   const tilt = (hash(seed) % 2 ? -1 : 1) * (8 + (hash(seed) % 9));
+  const url = campaign.coverUrl || null;
+  // Which url loaded; the art's motif and dot grid step back once the photo is in.
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const showArt = !url || loaded !== url;
   return (
     <div
       className={cn('relative isolate overflow-hidden text-white', className)}
       style={{ backgroundImage: coverBackground(group, seed), ...style }}
     >
       {/* dot grid */}
-      <span aria-hidden className="absolute inset-0 -z-10 opacity-[0.16]"
-        style={{ backgroundImage: 'radial-gradient(white 1.1px, transparent 1.4px)', backgroundSize: '18px 18px' }} />
+      {showArt && <span aria-hidden className="absolute inset-0 -z-10 opacity-[0.16]"
+        style={{ backgroundImage: 'radial-gradient(white 1.1px, transparent 1.4px)', backgroundSize: '18px 18px' }} />}
       {/* big motif bleeding off the right edge */}
-      <span
+      {showArt && <span
         aria-hidden
         className={cn(
           'pointer-events-none absolute -z-10 text-white/25',
@@ -126,7 +167,8 @@ export function Cover({ campaign, variant = 'card', className, children, style }
         style={{ rotate: `${tilt}deg`, aspectRatio: '1' }}
       >
         <Motif group={group} className="size-full" strokeWidth={variant === 'hero' ? 1 : 1.25} />
-      </span>
+      </span>}
+      {url && <CoverImage key={url} src={url} variant={variant} onState={(ok) => setLoaded(ok ? url : null)} />}
 
       {variant === 'card' && (
         <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-5">

@@ -1,18 +1,22 @@
 'use client';
 
-import { ArrowLeft, Eye, Megaphone, Plus, Users } from 'lucide-react';
+import { ArrowLeft, Eye, ImageIcon, Megaphone, Plus, Users } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import type { AdvertiserSession, BrandCampaignStats, CampaignTeam } from '@/lib/api-client';
-import { Avatar, Badge, ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui';
+import { ApiError, CAMPAIGN_CATEGORIES, api, type AdvertiserSession, type BrandCampaignStats, type CampaignTeam } from '@/lib/api-client';
+import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { Cover } from '@/components/campaigns/Cover';
+import { CoverPicker, type CoverValue } from '@/components/campaigns/CoverPicker';
+import { Modal } from '@/components/campaigns/Modal';
+import { InlineError } from './bits';
 import {
   BrandFrame, BrandTitle, Loaded, NoViews, SectionHead, Stat, StatusPill, VideoTile, ViewsChart, tableClass, theadClass, thClass,
   useBrandResource, videoGridClass,
 } from './analytics';
 import { categoryLabel } from './ReviewStep';
-import { compact, money } from './session';
+import { compact, money, tok } from './session';
 
 /* ---------- /brand/campaigns ---------- */
 
@@ -129,23 +133,119 @@ function Detail({ session, id }: { session: AdvertiserSession; id: string }) {
               </EmptyState>
             );
           }
-          return <CampaignBody c={c} teams={teams} teamCount={c.teams} />;
+          return <CampaignBody c={c} teams={teams} teamCount={c.teams} session={session} onCoverSaved={stats.refresh} />;
         }}
       </Loaded>
     </>
   );
 }
 
-function CampaignBody({ c, teams, teamCount }: { c: BrandCampaignStats; teams: CampaignTeam[]; teamCount: number }) {
+const DEMO_MESSAGE = "Demo campaigns can't be changed.";
+
+/** Brand: set, replace or remove an existing campaign's cover. */
+function ChangeCover({ session, c, current, onClose, onSaved }: {
+  session: AdvertiserSession; c: BrandCampaignStats; current: CoverValue | null;
+  onClose: () => void; onSaved: (v: CoverValue | null) => void;
+}) {
+  const [value, setValue] = useState<CoverValue | null>(current);
+  const [pickerBusy, setPickerBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(c.campaign.isSeed ? DEMO_MESSAGE : null);
+  const campaign = c.campaign;
+  const unchanged = (value?.coverUrl ?? null) === (current?.coverUrl ?? null);
+
+  const save = async () => {
+    if (saving || pickerBusy || unchanged) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.setCampaignCover(session.advertiserId, session.token, campaign.id, value ? { coverUrl: value.coverUrl, coverSource: value.coverSource } : { coverUrl: null });
+      onSaved(value);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 403 ? DEMO_MESSAGE
+        : err instanceof Error && err.message ? err.message : 'Could not save the cover. Try again.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Change cover"
+      subtitle="Upload an image creators see on the Campaigns board and the campaign page, or remove the current one."
+      onClose={onClose}
+      wide
+      footer={<>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button onClick={save} disabled={saving || pickerBusy || unchanged || !!campaign.isSeed}>
+          {saving ? 'Saving…' : value || !current ? 'Save cover' : 'Remove cover'}
+        </Button>
+      </>}
+    >
+      <div className="flex flex-col gap-4">
+        <CoverPicker
+          value={value}
+          onChange={setValue}
+          onBusyChange={setPickerBusy}
+          identity={{ advertiserId: session.advertiserId, token: tok(session) }}
+          newCampaign={false}
+          disabled={!!campaign.isSeed}
+          brand={campaign.brand || session.name}
+          category={campaign.category}
+          niche={CAMPAIGN_CATEGORIES.find((k) => k.id === campaign.category)?.field ?? campaign.niche}
+        />
+        {error && <InlineError>{error}</InlineError>}
+      </div>
+    </Modal>
+  );
+}
+
+function CampaignBody({ c, teams, teamCount, session, onCoverSaved }: {
+  c: BrandCampaignStats; teams: CampaignTeam[]; teamCount: number; session: AdvertiserSession; onCoverSaved: () => void;
+}) {
   const videos = c.videos.map((v) => ({ ...v, campaignTitle: undefined }));
+  // Saved here until the refreshed numbers come back with it.
+  const [saved, setSaved] = useState<{ value: CoverValue | null } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const fromServer: CoverValue | null = c.campaign.coverUrl ? { coverUrl: c.campaign.coverUrl, coverSource: c.campaign.coverSource ?? 'upload' } : null;
+  const cover = saved ? saved.value : fromServer;
+  const look = { ...c.campaign, coverUrl: cover?.coverUrl, coverSource: cover?.coverSource };
+  const close = useCallback(() => setEditing(false), []);
+  // A new campaign without an uploaded cover gets an AI one about 30 s after it is created: refresh quietly.
+  const [now] = useState(() => Date.now());
+  const fresh = !cover && now - Date.parse(c.campaign.createdAt) < 3 * 60_000;
+  useEffect(() => {
+    if (!fresh) return;
+    const timers = [15_000, 35_000, 60_000].map((ms) => window.setTimeout(onCoverSaved, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [fresh, onCoverSaved]);
   return (
     <div className="flex flex-col gap-8">
       <BrandTitle
         eyebrow={<div className="flex flex-wrap items-center gap-2"><StatusPill status={c.status} /><Badge>{categoryLabel(c.campaign.category)}</Badge></div>}
         title={c.campaign.title}
         sub={c.campaign.reward}
-        action={<ButtonLink href={`/campaigns/${encodeURIComponent(c.campaign.id)}`} variant="secondary" size="sm"><Eye size={15} strokeWidth={1.75} aria-hidden />As creators see it</ButtonLink>}
+        action={<>
+          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><ImageIcon size={15} strokeWidth={1.75} aria-hidden />Change cover</Button>
+          <ButtonLink href={`/campaigns/${encodeURIComponent(c.campaign.id)}`} variant="secondary" size="sm"><Eye size={15} strokeWidth={1.75} aria-hidden />As creators see it</ButtonLink>
+        </>}
       />
+
+      <Cover campaign={look} variant="header" className="rounded-[16px]">
+        <div className="relative flex min-h-[150px] flex-col justify-end p-5 sm:min-h-[180px] sm:p-7">
+          <p className="text-[14px] font-medium text-white/85">{c.campaign.brand}</p>
+          <p className="mt-1 max-w-[640px] text-[22px] font-bold leading-[28px] tracking-[-0.03em] [text-wrap:balance]">{c.campaign.title}</p>
+        </div>
+      </Cover>
+
+      {editing && (
+        <ChangeCover
+          session={session}
+          c={c}
+          current={cover}
+          onClose={close}
+          onSaved={(v) => { setSaved({ value: v }); setEditing(false); onCoverSaved(); }}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Views" value={compact(c.views)} sub={`${c.videos.length} video${c.videos.length === 1 ? '' : 's'}`} />

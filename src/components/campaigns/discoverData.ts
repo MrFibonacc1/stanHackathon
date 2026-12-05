@@ -23,7 +23,7 @@ export function categoryForField(field: FieldId): CampaignCategoryId | undefined
  * else the niche itself (several categories share `creator_media`, so guessing one would mislabel it).
  */
 /** The fields a cover or row key needs. */
-export type CampaignLook = Pick<Campaign, 'id' | 'brand' | 'niche' | 'category'>;
+export type CampaignLook = Pick<Campaign, 'id' | 'brand' | 'niche' | 'category'> & Partial<Pick<Campaign, 'coverUrl'>>;
 
 export function groupOf(c: CampaignLook): GroupKey {
   if (c.category && isCategoryId(c.category)) return c.category;

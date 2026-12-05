@@ -267,6 +267,24 @@ export function CampaignPage() {
   const retry = () => { setLoad({ state: 'loading' }); if (status === 'error') viewer.retry(); else setAttempt((n) => n + 1); };
   const detail = load.state === 'ready' ? load.detail : null;
 
+  // A campaign posted without a cover gets an AI one on the server about 30 s later: look again quietly.
+  const coverlessSince = detail && !detail.campaign.coverUrl ? detail.campaign.createdAt : null;
+  useEffect(() => {
+    if (!coverlessSince || who === null || key === null) return;
+    if (!(Date.now() - Date.parse(coverlessSince) < 3 * 60_000)) return;
+    let alive = true;
+    const look = () => api.campaign(id, who)
+      .then((fresh) => {
+        if (!alive || !fresh.campaign.coverUrl) return;
+        setLoad((cur) => cur.state === 'ready' && cur.forKey === key
+          ? { ...cur, detail: { ...cur.detail, campaign: { ...cur.detail.campaign, coverUrl: fresh.campaign.coverUrl, coverSource: fresh.campaign.coverSource } } }
+          : cur);
+      })
+      .catch(() => { /* quiet: the gradient stays */ });
+    const timers = [15_000, 35_000, 60_000].map((ms) => window.setTimeout(look, ms));
+    return () => { alive = false; timers.forEach((t) => window.clearTimeout(t)); };
+  }, [coverlessSince, id, who, key]);
+
   // The route's metadata only knows "Campaign"; name the tab after the campaign once it loads.
   const tabTitle = detail?.campaign.title || detail?.campaign.brand;
   useEffect(() => {

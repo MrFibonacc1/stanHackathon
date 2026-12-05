@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CAMPAIGN_CATEGORIES, api, type Campaign, type CampaignCategoryId, type CampaignPlatform, type NewCampaign,
 } from '@/lib/api-client';
@@ -8,6 +8,8 @@ import { Button, Spinner } from '@/components/ui';
 import { AlertIcon, CheckIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
 import { fieldClass } from './bits';
+import { CoverPicker, type CoverValue } from './CoverPicker';
+import { tokenFor } from './growth';
 
 function Field({ label, hint, optional, children, id }: { label: string; hint?: ReactNode; optional?: boolean; children: ReactNode; id?: string }) {
   return (
@@ -67,15 +69,18 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategor
   const [introBonus, setIntroBonus] = useState('');
   const [referenceUrl, setReferenceUrl] = useState('');
   const [referenceNotes, setReferenceNotes] = useState('');
+  const [cover, setCover] = useState<CoverValue | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const niche = CAMPAIGN_CATEGORIES.find((c) => c.id === category)?.field ?? 'creator_media';
+  const identity = useMemo(() => (createdBy ? { viewer: createdBy, token: tokenFor(createdBy) } : null), [createdBy]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || coverBusy) return;
     setBusy(true);
     setError(null);
-    const niche = CAMPAIGN_CATEGORIES.find((c) => c.id === category)?.field ?? 'creator_media';
     const b = num(budget);
     const r = num(ratePer1k);
     const body: NewCampaign = {
@@ -86,6 +91,7 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategor
       ...(referenceUrl.trim() ? { referenceUrl: referenceUrl.trim() } : {}),
       ...(referenceNotes.trim() ? { referenceNotes } : {}),
       ...(createdBy ? { createdBy } : {}),
+      ...(cover ? { coverUrl: cover.coverUrl, coverSource: cover.coverSource } : {}),
     };
     try {
       onCreated(await api.createCampaign(body));
@@ -141,6 +147,18 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategor
         </Field>
       </Section>
 
+      <Section title="Cover image">
+        <CoverPicker
+          value={cover}
+          onChange={setCover}
+          onBusyChange={setCoverBusy}
+          identity={identity}
+          brand={brand}
+          category={category}
+          niche={niche}
+        />
+      </Section>
+
       <Section title="Pay">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reward" id={id('reward')}>
@@ -177,7 +195,7 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategor
       )}
       <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col-reverse bg-surface gap-2 border-t border-border px-5 py-4 sm:-mx-7 sm:-mb-7 sm:flex-row sm:items-center sm:justify-end sm:px-7">
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={busy}>{busy && <Spinner size={14} />} Post campaign</Button>
+        <Button type="submit" disabled={busy || coverBusy}>{busy && <Spinner size={14} />} {coverBusy ? 'Finishing the cover…' : 'Post campaign'}</Button>
       </div>
     </form>
   );

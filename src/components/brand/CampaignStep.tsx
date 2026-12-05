@@ -8,6 +8,7 @@ import {
   type NewAdvertiserCampaign, type PayoutModel, type ViralFeature,
 } from '@/lib/api-client';
 import { Button, ButtonLink, Card, Input, PillButton } from '@/components/ui';
+import { CoverPicker, type CoverValue } from '@/components/campaigns/CoverPicker';
 import { cn } from '@/components/ui/cn';
 import { Field, InlineError, Notice, areaClass, selectClass } from './bits';
 import { FeatureCard } from './FeaturesStep';
@@ -71,6 +72,9 @@ export function CampaignStep({ session, profile, features, onFailure }: {
   const [team, setTeam] = useState<Team>('1');
   const [deadline, setDeadline] = useState('');
   const [minCredit, setMinCredit] = useState('');
+  const [cover, setCover] = useState<CoverValue | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const identity = useMemo(() => ({ advertiserId: session.advertiserId, token: tok(session) }), [session]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ campaign: Campaign; viralFeatures: ViralFeature[] } | null>(null);
@@ -104,9 +108,11 @@ export function CampaignStep({ session, profile, features, onFailure }: {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (coverBusy) return;
     const problem = validate();
     if (problem) return setError(problem);
-    const body: NewAdvertiserCampaign = {
+    // The server takes coverUrl/coverSource on create (not yet on the shared request type).
+    const body: NewAdvertiserCampaign & Partial<Pick<Campaign, 'coverUrl' | 'coverSource'>> = {
       title: title.trim().slice(0, 120),
       brief: brief.trim().slice(0, 1500),
       category,
@@ -117,6 +123,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
       teamSize: team === 'auto' ? 'auto' : Number(team),
       ...(deadline ? { deadline } : {}),
       ...(minCredit ? { minCreditScore: Math.round(num(minCredit)) } : {}),
+      ...(cover ? { coverUrl: cover.coverUrl, coverSource: cover.coverSource } : {}),
     };
     setBusy(true);
     setError(null);
@@ -153,7 +160,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
             <ButtonLink href="/brand/dashboard" variant="secondary">
               <LayoutDashboard size={16} strokeWidth={1.75} aria-hidden />Dashboard
             </ButtonLink>
-            <Button variant="ghost" onClick={() => { setDone(null); setTitle(''); }}>Create another</Button>
+            <Button variant="ghost" onClick={() => { setDone(null); setTitle(''); setCover(null); }}>Create another</Button>
           </div>
         </Card>
         {top.length > 0 && (
@@ -198,6 +205,22 @@ export function CampaignStep({ session, profile, features, onFailure }: {
               ))}
             </div>
           </fieldset>
+        </Card>
+
+        <Card className="flex flex-col gap-4 sm:p-7">
+          <div>
+            <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Cover image <span className="text-[14px] font-normal text-faint">· optional</span></h2>
+            <p className="mt-1 text-[13px] leading-[18px] text-muted">Shown on the creator Campaigns board and the campaign page.</p>
+          </div>
+          <CoverPicker
+            value={cover}
+            onChange={setCover}
+            onBusyChange={setCoverBusy}
+            identity={identity}
+            brand={session.name}
+            category={category}
+            niche={CAMPAIGN_CATEGORIES.find((c) => c.id === category)?.field ?? 'creator_media'}
+          />
         </Card>
 
         <Card className="flex flex-col gap-4 sm:p-7">
@@ -263,8 +286,8 @@ export function CampaignStep({ session, profile, features, onFailure }: {
             </p>
           )}
           {error && <div className="mt-4"><InlineError>{error}</InlineError></div>}
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy}>
-            {busy ? 'Creating…' : 'Create campaign'}
+          <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy || coverBusy}>
+            {busy ? 'Creating…' : coverBusy ? 'Finishing the cover…' : 'Create campaign'}
           </Button>
         </Card>
         <Notice icon={<Wallet />}>

@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ExternalLink, Eye, Heart, Rocket, Video } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   api, type AdvertiserDashboard, type AdvertiserSession, type BrandAnalytics, type BrandCampaignStats, type PersonLite, type TrackedVideo,
 } from '@/lib/api-client';
@@ -47,7 +47,9 @@ export function useBrandResource<K extends Kind>(kind: K, advertiserId: string, 
   const res: Res<DataOf<K>> = got && got.key === key && !(got.res.state === 'failed' && cached)
     ? got.res
     : cached ? { state: 'ready', data: cached } : { state: 'loading' };
-  return { res, retry: () => { setGot(null); setAttempt((n) => n + 1); } };
+  // Fetches again without a loading state (the current numbers stay up until the new ones arrive).
+  const refresh = useCallback(() => setAttempt((n) => n + 1), []);
+  return { res, retry: () => { setGot(null); setAttempt((n) => n + 1); }, refresh };
 }
 
 /** Analytics and dashboard trimmed to the campaigns picked in the "Showing" picker, plus the picker itself. */
