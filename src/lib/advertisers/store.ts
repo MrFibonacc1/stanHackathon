@@ -203,3 +203,28 @@ export async function deleteAdvertiserData(id: string): Promise<boolean> {
     return data.accounts.length < before;
   });
 }
+
+/** PATCH /api/advertisers/[id]: rename or change the website (the demo brand is read-only). */
+export async function updateAdvertiser(id: string, body: unknown): Promise<Advertiser> {
+  if (isSeedAdvertiserId(id)) throw new AdvertiserError('The demo brand cannot be changed.', 403);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AdvertiserError('Send a JSON object.');
+  const b = body as Record<string, unknown>;
+  for (const k of Object.keys(b)) if (!['name', 'website', 'token'].includes(k)) throw new AdvertiserError(`"${k}" cannot be changed here.`);
+  let name: string | undefined;
+  if (b.name !== undefined) {
+    name = clean(b.name);
+    if (name.length < 2) throw new AdvertiserError('Brand name is too short (at least 2 characters).');
+    if (name.length > ADVERTISER_LIMITS.name) throw new AdvertiserError(`Brand name is too long (at most ${ADVERTISER_LIMITS.name} characters).`);
+  }
+  const website = b.website === null || b.website === '' ? null : b.website !== undefined ? cleanUrl(b.website, 'Website') : undefined;
+  return locked(() => {
+    const data = load();
+    const a = data.accounts.find((x) => x.id === id);
+    if (!a) throw new AdvertiserError('That brand account does not exist.', 404);
+    if (name) a.name = name;
+    if (website === null) delete a.website;
+    else if (website) a.website = website;
+    save(data);
+    return toPublic(a, data);
+  });
+}

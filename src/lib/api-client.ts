@@ -575,6 +575,46 @@ export interface ConnectedChannel {
 }
 export interface TrackingPlatformInfo { platform: TrackedPlatform; live: boolean; note: string }
 
+// ---------- brand analytics (left-nav brand pages) ----------
+
+export interface BrandCreatorStats {
+  person: PersonLite;
+  creditScore: number;
+  archetype: string | null;       // personality type when known
+  campaigns: number;
+  videos: number;
+  views: number;
+}
+export interface BrandCampaignStats {
+  campaign: Campaign;
+  status: CampaignStatus | 'ended'; // 'ended' once the deadline passed
+  teams: number;
+  creators: Array<{ person: PersonLite; creditScore: number; archetype: string | null; videos: number; views: number; completed: boolean }>;
+  /** Creators' tracked videos for this campaign (live YouTube views), most viewed first. */
+  videos: Array<Omit<TrackedVideo, never> & { creator: PersonLite }>;
+  views: number; likes: number; comments: number;   // recorded results, else live tracked numbers
+  engagementRate: number | null;  // (likes + comments) / views
+  viewsSeries: { date: string; views: number }[];   // daily total, for a line chart
+  budgetUsd: number | null;
+  allocatedUsd: number;
+  remainingUsd: number | null;
+  estimatedSpendUsd: number;      // per-views: views x rate (capped at budget); fixed: promised to teams
+  costPer1kViews: number | null;
+}
+export interface BrandAnalytics {
+  advertiserId: string;
+  totals: {
+    campaigns: number; activeCampaigns: number; creators: number; videos: number;
+    views: number; likes: number; comments: number; budgetUsd: number; estimatedSpendUsd: number;
+  };
+  viewsSeries: { date: string; views: number }[];
+  campaigns: BrandCampaignStats[];
+  creators: BrandCreatorStats[];  // everyone on any of the brand's campaigns, most views first
+  topVideos: Array<TrackedVideo & { creator: PersonLite }>;
+  /** Money numbers are estimates; no money moves. */
+  final: boolean;
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -878,6 +918,13 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // brand pages (token in a header)
+  brandAnalytics: (advertiserId: string, token?: string) =>
+    request<BrandAnalytics>(`/api/advertisers/${encodeURIComponent(advertiserId)}/analytics`, token ? { headers: { 'x-weft-token': token } } : undefined),
+  updateBrand: (advertiserId: string, token: string, body: { name?: string; website?: string | null }) =>
+    request<Advertiser>(`/api/advertisers/${encodeURIComponent(advertiserId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify(body) }),
+  deleteBrand: (advertiserId: string, token: string) =>
+    request<{ deleted: boolean }>(`/api/advertisers/${encodeURIComponent(advertiserId)}`, { method: 'DELETE', headers: { 'x-weft-token': token } }),
   // view tracking (member token in a header for GET)
   trackedVideos: (viewer: PersonId, token?: string) =>
     request<{ videos: TrackedVideo[]; platforms: TrackingPlatformInfo[] }>(`/api/tracking${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),
