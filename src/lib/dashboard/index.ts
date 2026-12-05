@@ -14,6 +14,7 @@ import { teamsForCampaign } from '../teams';
 import { getCampaign } from '../campaigns/store';
 import { listGrowthByOwner } from '../growth/store';
 import { getProfile } from '../personality';
+import { trackedOf, trackedViewsByCampaign } from '../tracking';
 
 const money = (n: number) => Math.round(n * 100) / 100;
 /** Rate used for demo history with no campaign record (USD per 1,000 views). */
@@ -40,6 +41,8 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
   // ---- campaigns: teams I am on, with my split; outcomes for views
   const { outcomes, ratings } = allRecords();
   const mine = outcomes.filter((o) => o.creator === id);
+  const trackedByCampaign = trackedViewsByCampaign(id);
+  const trackedVideos = trackedOf(id);
   const teamRecords = readTeams().filter((t) => t.roster.includes(id));
   const campaigns: DashboardCampaign[] = [];
   for (const t of teamRecords) {
@@ -55,15 +58,17 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
       bonusUsd = team?.firstTimerBonus.find((b) => b.person.id === id)?.amountUsd ?? 0;
     } catch { /* keep going */ }
     const outcome = mine.filter((o) => o.campaignId === c.id).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+    const tracked = trackedByCampaign.get(c.id);
     const joined = t.joined.some((j) => j.person === id);
     // Per-1,000-views payouts: my share of the views-based payout once views are known.
-    if (amountUsd === null && c.payoutModel !== 'fixed_per_creator' && outcome?.views && c.ratePer1k) {
-      amountUsd = money((outcome.views / 1000) * c.ratePer1k / Math.max(1, t.size));
+    const knownViews = outcome?.views ?? tracked;
+    if (amountUsd === null && c.payoutModel !== 'fixed_per_creator' && knownViews && c.ratePer1k) {
+      amountUsd = money((knownViews / 1000) * c.ratePer1k / Math.max(1, t.size));
     }
     campaigns.push({
       campaignId: c.id, title: c.title, brand: c.brand, category: c.category,
       status: outcome?.completed ? 'completed' : joined ? 'in_progress' : 'invited',
-      teamSize: t.size, joined, views: outcome?.views ?? null,
+      teamSize: t.size, joined, views: outcome?.views ?? tracked ?? null, ...(outcome?.views === undefined && tracked !== undefined ? { viewsSource: 'tracked' as const } : {}),
       payoutUsd: amountUsd, bonusUsd, payoutModel: c.payoutModel ?? (c.ratePer1k ? 'per_1k_views' : 'fixed_per_creator'),
       ...(c.deadline ? { deadline: c.deadline } : {}),
     });
@@ -85,7 +90,10 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     });
   }
   // Views across everything delivered.
-  const viewsTotal = mine.reduce((t, o) => t + (o.views ?? 0), 0);
+  // Tracked videos count too, except campaigns whose views the brand already recorded.
+  const recorded = new Set(mine.filter((o) => typeof o.views === 'number').map((o) => o.campaignId));
+  const trackedViews = trackedVideos.filter((v) => !(v.campaignId && recorded.has(v.campaignId))).reduce((t, v) => t + (v.views ?? 0), 0);
+  const viewsTotal = mine.reduce((t, o) => t + (o.views ?? 0), 0) + trackedViews;
   const likesTotal = mine.reduce((t, o) => t + (o.likes ?? 0), 0);
   const viewsByCampaign = mine.filter((o) => (o.views ?? 0) > 0).map((o) => ({ campaignId: o.campaignId, views: o.views!, at: o.recordedAt }))
     .sort((a, b) => a.at.localeCompare(b.at));
@@ -158,6 +166,11 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
       recent: [...inbox.toApprove, ...inbox.incoming, ...inbox.outgoing].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),
     },
     campaigns: campaigns.sort((a, b) => (a.status === 'completed' ? 1 : 0) - (b.status === 'completed' ? 1 : 0)),
+    tracked: {
+      count: trackedVideos.length, views: trackedVideos.reduce((t, v) => t + (v.views ?? 0), 0),
+      verified: trackedVideos.filter((v) => v.verified).length,
+      top: [...trackedVideos].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 6),
+    },
     personality: personality ? { archetype: personality.archetype, secondary: personality.secondary, approximate: personality.approximate } : null,
     notifications: n.slice(0, 30),
     unread: n.filter((x) => x.actionable).length,

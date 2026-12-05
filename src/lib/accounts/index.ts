@@ -1,7 +1,7 @@
 // Signed-in accounts (Supabase Auth user → role, onboarding answers, linked member / brand).
 // Rows live in Supabase table `accounts` (server only, secret key). docs/plan/accounts-and-supabase.md
 import type { User } from '@supabase/supabase-js';
-import type { Account, AccountRoleChoice, OnboardingData, StoredIdentity, AdvertiserSession } from '../api-client';
+import type { Account, AccountRoleChoice, ConnectedChannel, OnboardingData, StoredIdentity, AdvertiserSession } from '../api-client';
 import { adminClient } from '../supabase/admin';
 import { checkMember } from '../store';
 import { createAdvertiser, getAdvertiser, requireAdvertiser } from '../advertisers/store';
@@ -21,6 +21,7 @@ interface AccountRow {
   member_token: string | null;
   advertiser_id: string | null;
   advertiser_token: string | null;
+  connections?: { youtube?: ConnectedChannel } | null;
 }
 
 /** Whole onboarding object; room for a 12,000-character pasted business brief plus the other answers. */
@@ -52,7 +53,7 @@ function toAccount(r: AccountRow): Account {
   }
   return {
     userId: r.user_id, email: r.email, name: r.name, role: r.role, onboarded: r.onboarded,
-    onboarding: r.onboarding ?? {}, member, advertiser, next: nextFor(r),
+    onboarding: r.onboarding ?? {}, member, advertiser, connections: r.connections ?? {}, next: nextFor(r),
   };
 }
 

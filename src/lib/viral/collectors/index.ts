@@ -2,3 +2,4 @@
 import './youtube';
 import './tiktok';
 import './instagram';
+import '../../tracking/job';

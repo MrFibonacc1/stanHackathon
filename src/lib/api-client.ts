@@ -507,6 +507,8 @@ export interface DashboardCampaign {
   deadline?: string;
   /** Fictional demo history of a seed persona (label it as demo). */
   demo?: boolean;
+  /** 'tracked' when views come from the creator's tracked video (live), not results the brand recorded. */
+  viewsSource?: 'tracked';
 }
 export interface CreatorDashboard {
   person: PersonLite;
@@ -529,10 +531,49 @@ export interface CreatorDashboard {
   credit: { score: number; band: CreditBand; history: { at: string; score: number }[]; topFactors: CreditFactor[] };
   intros: { waitingOnYou: number; outgoingOpen: number; recent: IntroRequest[] };
   campaigns: DashboardCampaign[];
+  /** Videos the creator added for view tracking (live YouTube views). */
+  tracked: { count: number; views: number; verified: number; top: TrackedVideo[] };
   personality: { archetype: string; secondary: string; approximate: boolean } | null;
   notifications: DashboardNotification[];   // newest first, max 30
   unread: number;                 // actionable notifications
 }
+
+// ---------- view tracking and connected channels (docs/plan/view-tracking.md) ----------
+
+export type TrackedPlatform = 'youtube' | 'tiktok' | 'instagram';
+/** A video a creator added for view tracking (YouTube live today; others later). */
+export interface TrackedVideo {
+  id: string;
+  platform: TrackedPlatform;
+  videoId: string;
+  url: string;
+  campaignId?: string;            // set when added for a campaign: views feed the payout estimate
+  title?: string;
+  thumbnailUrl?: string;
+  channelId?: string;
+  channelTitle?: string;
+  publishedAt?: string;
+  views?: number; likes?: number; comments?: number;
+  /** True when the video's channel is the creator's connected channel (proves it is theirs). */
+  verified: boolean;
+  status: 'tracking' | 'removed';
+  error?: string;
+  addedAt: string;
+  lastCheckedAt?: string;
+  nextCheckAt?: string;
+  snapshots: { at: string; views: number | null; likes: number | null; comments: number | null }[];
+}
+/** A channel proven with read-only sign-in ("Connect YouTube"). No tokens are stored. */
+export interface ConnectedChannel {
+  platform: 'youtube';
+  channelId: string;
+  title: string;
+  handle?: string;
+  avatarUrl?: string;
+  subscribers?: number;
+  connectedAt: string;
+}
+export interface TrackingPlatformInfo { platform: TrackedPlatform; live: boolean; note: string }
 
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
@@ -802,6 +843,8 @@ export interface Account {
   member: StoredIdentity | null;
   /** Brand: the linked brand account (store as `weft.advertiser` AdvertiserSession). */
   advertiser: AdvertiserSession | null;
+  /** Channels proven with read-only sign-in (YouTube today). */
+  connections?: { youtube?: ConnectedChannel };
   /** Where the UI should send this person next. */
   next: '/onboarding' | '/onboarding/creator' | '/onboarding/brand' | '/home' | '/explore' | '/brand/dashboard';
 }
@@ -835,6 +878,18 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // view tracking (member token in a header for GET)
+  trackedVideos: (viewer: PersonId, token?: string) =>
+    request<{ videos: TrackedVideo[]; platforms: TrackingPlatformInfo[] }>(`/api/tracking${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),
+  trackVideo: (body: { viewer: PersonId; token?: string; url: string; campaignId?: string }) =>
+    request<TrackedVideo>('/api/tracking', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  untrackVideo: (body: { viewer: PersonId; token?: string; id: string }) =>
+    request<{ removed: boolean }>('/api/tracking', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  refreshTracked: (body: { viewer: PersonId; token?: string }) =>
+    request<{ refreshed: number; videos: TrackedVideo[] }>('/api/tracking/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** Signed-in account: start "Connect YouTube" by navigating the browser to this URL (not fetch). */
+  connectYoutubeUrl: (next = '/home') => `/api/connect/youtube/start${qs({ next })}`,
+  disconnectYoutube: () => request<Account>('/api/connect/youtube', { method: 'DELETE' }),
   // creator home dashboard (token in a header)
   dashboard: (viewer: PersonId, token?: string) =>
     request<CreatorDashboard>(`/api/dashboard${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),
