@@ -760,6 +760,8 @@ export const api = {
     request<Account>('/api/account/onboarding', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   linkMember: (identity: StoredIdentity) =>
     request<Account>('/api/account/member', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ personId: identity.uploaderId, token: identity.deleteToken }) }),
+  /** Starts onboarding over: clears role and answers, unlinks upload and brand (nothing deleted). Clear weft.me / weft.advertiser too. */
+  resetAccount: () => request<Account>('/api/account/reset', { method: 'POST' }),
   createAccountBrand: (body: { name: string; website?: string }) =>
     request<Account>('/api/account/advertiser', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   upload: (payload: ParsedUpload) =>

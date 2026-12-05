@@ -167,3 +167,15 @@ export async function createBrand(user: User, body: unknown): Promise<Account> {
   if (!row.role) patch.role = 'advertiser';
   return toAccount(await update(user.id, patch));
 }
+
+/**
+ * Starts onboarding over (testing and "change my mind"): clears the role, answers and onboarded flag, and
+ * unlinks the upload and brand. Nothing is deleted: the upload and brand stay in the data, just not linked.
+ */
+export async function resetAccount(user: User): Promise<Account> {
+  await ensureAccount(user);
+  return toAccount(await update(user.id, {
+    role: null, onboarded: false, onboarding: {},
+    person_id: null, member_token: null, advertiser_id: null, advertiser_token: null,
+  }));
+}
