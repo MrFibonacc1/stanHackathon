@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type AdvertiserSession, type BusinessProfile, type ViralFeature } from '@/lib/api-client';
 import { Button, ButtonLink, Spinner } from '@/components/ui';
 import { AccountStep } from './AccountStep';
+import { BrandAppShell } from './BrandAppShell';
 import { BrandShell, FailureState, PageTitle, STEPS, StepIndicator, type StepIndex } from './bits';
 import { CampaignStep } from './CampaignStep';
 import { FeaturesStep } from './FeaturesStep';
@@ -36,7 +37,16 @@ export function BrandOnboarding() {
   if (session === undefined) {
     return <BrandShell><div className="grid min-h-[40vh] place-items-center"><Spinner size={20} /></div></BrandShell>;
   }
-  return <BrandShell>{session ? <Resumed key={`${session.advertiserId}|${stepParam}`} session={session} asked={STEP_PARAM[stepParam]} /> : <NewBrand />}</BrandShell>;
+  if (!session) return <BrandShell><NewBrand /></BrandShell>;
+  // A saved brand gets the sidebar shell; new brands keep the slim top bar while they sign up.
+  const active = stepParam === 'campaign' ? 'new' : stepParam === 'features' ? 'features' : 'profile';
+  return (
+    <BrandAppShell active={active} title="Set up">
+      <div className="mx-auto w-full max-w-[880px]">
+        <Resumed key={`${session.advertiserId}|${stepParam}`} session={session} asked={STEP_PARAM[stepParam]} />
+      </div>
+    </BrandAppShell>
+  );
 }
 
 function NewBrand() {
@@ -91,7 +101,12 @@ function Resumed({ session, asked }: { session: AdvertiserSession; asked: StepIn
   const current: StepIndex = step ?? (asked !== undefined && asked <= reached && asked > 0 ? asked : fallback);
   const website = boot.website;
   const setProfile = (p: BusinessProfile) => setBoot({ state: 'ready', profile: p, website });
-  const go = (i: StepIndex) => { setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = (i: StepIndex) => {
+    setStep(i);
+    // Inside the sidebar shell the main panel scrolls, not the window.
+    document.getElementById('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <>

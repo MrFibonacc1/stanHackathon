@@ -20,7 +20,7 @@ export interface AppShellProps {
   title?: string;
 }
 
-function toggleRail() {
+export function toggleRail() {
   const root = document.documentElement;
   const collapsed = root.getAttribute("data-sidebar") !== "collapsed";
   if (collapsed) root.setAttribute("data-sidebar", "collapsed");
