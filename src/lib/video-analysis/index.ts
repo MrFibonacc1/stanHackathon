@@ -21,7 +21,8 @@ export class AnalysisError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); }
 }
 
-export const ANALYSIS_LIMITS = { maxSeconds: 10 * 60, perCampaign: 3, timeoutMs: 120_000 } as const;
+/** Only videos up to 5 minutes are analysed for now (longer ones answer "we don't know that right now"). */
+export const ANALYSIS_LIMITS = { maxSeconds: 5 * 60, perCampaign: 3, timeoutMs: 120_000 } as const;
 /** Most new analyses per day (cost guard; env VIDEO_ANALYSIS_DAILY_MAX). */
 export function dailyMax(): number {
   const n = Number(process.env.VIDEO_ANALYSIS_DAILY_MAX);
@@ -202,6 +203,12 @@ export function analysesFor(videoIds: string[]): VideoAnalysis[] {
 
 // ---------------------------------------------------------------- running
 
+export const TOO_LONG_MESSAGE = "We don't know that right now: we only analyse videos up to 5 minutes for now.";
+/** Longer than we analyse for now. */
+export function tooLong(v: Pick<ViralVideo, 'durationSec'>): boolean {
+  return typeof v.durationSec === 'number' && v.durationSec > ANALYSIS_LIMITS.maxSeconds;
+}
+
 /** The YouTube link Gemini can read (public videos only), or null for other platforms. */
 export function youtubeUrlOf(v: Pick<ViralVideo, 'platform' | 'id' | 'url'>): string | null {
   if (v.platform !== 'youtube') return null;
@@ -214,7 +221,7 @@ export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | '
   if (video.sample) throw new AnalysisError('Sample videos are fictional and cannot be analysed.', 400);
   const url = youtubeUrlOf(video);
   if (!url) throw new AnalysisError('Only YouTube videos can be analysed for now.', 501);
-  if (typeof video.durationSec === 'number' && video.durationSec > ANALYSIS_LIMITS.maxSeconds) throw new AnalysisError('This video is too long to analyse (10 minutes max).', 400);
+  if (tooLong(video)) throw new AnalysisError(TOO_LONG_MESSAGE, 422);
   if (!opts.force) { const cached = getAnalysis(video.id); if (cached) return cached; }
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);

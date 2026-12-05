@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 import { getCampaign } from '@/lib/campaigns/store';
 import { campaignVideos } from '@/lib/campaign-trends';
 import { topVideosFor } from '@/lib/advertisers/features';
-import { ANALYSIS_LIMITS, tipsFrom } from '@/lib/video-analysis';
+import { ANALYSIS_LIMITS, tipsFrom, tooLong } from '@/lib/video-analysis';
 import type { CampaignCategoryId } from '@/lib/api-client';
 import { syncData } from '@/lib/data/files';
 import { fail, failFrom, json } from '@/lib/store/http';
@@ -17,7 +17,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     if (!campaign) return fail('That campaign does not exist.', 404);
     let videos = await campaignVideos(campaign.id, ANALYSIS_LIMITS.perCampaign * 2);
     if (!videos.length && campaign.category) videos = await topVideosFor(campaign.category as CampaignCategoryId);
-    return json(tipsFrom(campaign.id, videos.filter((v) => !v.sample).map((v) => v.id)));
+    return json(tipsFrom(campaign.id, videos.filter((v) => !v.sample && !tooLong(v)).map((v) => v.id)));
   } catch (err) {
     return failFrom(err);
   }

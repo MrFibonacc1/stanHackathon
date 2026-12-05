@@ -986,7 +986,8 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 
 export const api = {
   // viral video analysis
-  videoAnalysis: (videoId: string) => request<{ analysis: VideoAnalysis | null; configured: boolean }>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`),
+  /** tooLong + message ("We don't know that right now…") for videos over 5 minutes, which are not analysed for now. */
+  videoAnalysis: (videoId: string) => request<{ analysis: VideoAnalysis | null; configured: boolean; tooLong?: boolean; message?: string }>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`),
   /** Runs the analysis (about 20-60 s, cached after). 503 when not set up. */
   analyzeVideo: (videoId: string) => request<VideoAnalysis>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`, { method: 'POST' }),
   campaignViralTips: (campaignId: string) => request<CampaignViralTips>(`/api/campaigns/${encodeURIComponent(campaignId)}/viral-tips`),

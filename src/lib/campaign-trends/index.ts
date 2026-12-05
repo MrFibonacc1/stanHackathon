@@ -22,7 +22,7 @@ import { getViralStore } from '../viral/store';
 import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
-import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured } from '../video-analysis';
+import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
@@ -268,7 +268,7 @@ export function scheduleCampaignTrends(campaign: Campaign, extra?: RunOptions['e
 export async function analyzeTopVideos(campaignId: string, limit: number = ANALYSIS_LIMITS.perCampaign): Promise<number> {
   if (!geminiConfigured()) return 0;
   let done = 0;
-  for (const v of (await campaignVideos(campaignId, limit)).filter((x) => x.platform === 'youtube' && !x.sample)) {
+  for (const v of (await campaignVideos(campaignId, limit * 2)).filter((x) => x.platform === 'youtube' && !x.sample && !tooLong(x)).slice(0, limit)) {
     try { await analyzeVideo(v); done++; } catch (err) { console.warn(`[weft analysis] ${v.id}: ${(err as Error).message}`); }
   }
   return done;

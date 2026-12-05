@@ -1,7 +1,7 @@
 // GET  /api/viral/videos/[id]/analysis -> { analysis | null, configured }
 // POST /api/viral/videos/[id]/analysis -> VideoAnalysis (Gemini watches the public YouTube video; cached; daily cap)
 import { connection } from 'next/server';
-import { analyzeVideo, geminiConfigured, getAnalysis } from '@/lib/video-analysis';
+import { analyzeVideo, geminiConfigured, getAnalysis, TOO_LONG_MESSAGE, tooLong } from '@/lib/video-analysis';
 import { getViralStore } from '@/lib/viral/store';
 import { syncData } from '@/lib/data/files';
 import { fail, failFrom, json } from '@/lib/store/http';
@@ -14,7 +14,10 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   await connection();
   await syncData();
   try {
-    return json({ analysis: getAnalysis(await decode(ctx)), configured: geminiConfigured() });
+    const id = await decode(ctx);
+    const video = await getViralStore().getVideo(id);
+    const long = !!video && tooLong(video);
+    return json({ analysis: getAnalysis(id), configured: geminiConfigured(), ...(long ? { tooLong: true, message: TOO_LONG_MESSAGE } : {}) });
   } catch (err) {
     return failFrom(err);
   }

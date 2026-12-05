@@ -39,6 +39,7 @@ describe('video analysis', () => {
     process.env.GEMINI_API_KEY = 'test';
     await expect(analyzeVideo({ ...video, platform: 'tiktok', id: 'tiktok:1' }, { fetch: fake })).rejects.toMatchObject({ status: 501 });
     await expect(analyzeVideo({ ...video, sample: true }, { fetch: fake })).rejects.toMatchObject({ status: 400 });
+    await expect(analyzeVideo({ ...video, durationSec: 301 }, { fetch: fake })).rejects.toThrow(/don't know that right now/);
   });
   it('reads the first 10 seconds, every voice, moments and triggers from the link, and caches it', async () => {
     const a = await analyzeVideo(video, { fetch: fake });
