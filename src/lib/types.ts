@@ -155,6 +155,8 @@ export interface GraphData {
   viewerId: PersonId; web: WebId; version: number;
   nodes: GraphNode[]; links: GraphLink[];
   stats: { totalPeople: number; reachable: { 1: number; 2: number; 3: number }; truncated: boolean };
+  /** Present when a lens was applied: the ranked people, best first. */
+  lens?: { id: LensId; label: string; ranked: LensRank[] };
 }
 
 export type StepVia = 'li' | 'ig_mutual' | 'ig_follows' | 'ig_followed_by' | 'attr';
@@ -190,4 +192,16 @@ export interface FilterState {
   minStrength?: number; uploadersOnly?: boolean;
   focusId?: PersonId;           // always include this person and the path to them
   nodeBudget?: number;          // default 1500
+  /** A ranked collection: show only its top people (plus the viewer and the links between them). */
+  lens?: LensId;
+  lensLimit?: number;           // default 50, max 200
+}
+
+/** Ranked collections that shrink the web to the people that matter for one question. */
+export type LensId = 'compatible' | 'followed' | 'warmest' | 'bridges' | 'one_intro' | 'on_weft';
+export interface LensRank {
+  id: PersonId;
+  rank: number;                 // 1 = best
+  value: number;                // the metric, e.g. a 0..1 score or a follower count
+  valueLabel: string;           // "92% compatible", "1,240 followers seen", "ask Priya"
 }

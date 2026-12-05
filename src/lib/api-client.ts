@@ -1,5 +1,6 @@
 // Typed client for the HTTP API. Shared contract: see docs/plan/build-contract.md.
 import type {
+  LensId,
   Confidence, NetworkRole, TieCategory,
   FieldId, FilterState, GraphData, HopSummary, HubId, IntroducerRank, ParsedUpload,
   PathResult, Person, PersonId, WebId,
@@ -218,6 +219,48 @@ export interface ViralStatus {
   recentRuns: CollectorRun[];
 }
 
+// ---------- graph lenses ----------
+export interface LensInfo {
+  id: LensId;
+  label: string;                  // "Most compatible"
+  description: string;            // one line, plain words
+  count: number;                  // people this lens can rank for the viewer (0 = nothing to show)
+  note?: string;                  // honest caveat, e.g. "LinkedIn has no follower counts"
+}
+
+// ---------- roadmap to someone out of reach ----------
+export interface RoadmapRequest {
+  viewer: PersonId;
+  /** A person in the web... */
+  target?: PersonId;
+  /** ...or a description of someone not in it ("Ali Abdaal, productivity YouTuber"). One of the two is required. */
+  targetText?: string;
+  goal?: string;                  // "get on their podcast", max 200 chars
+  horizonWeeks?: 4 | 8 | 12;      // default 8
+}
+export type RoadmapStepKind = 'warm_intro' | 'get_closer' | 'content' | 'engage' | 'collab' | 'event' | 'reach_out';
+export interface RoadmapStep {
+  id: string;
+  week: number;                   // 1-based week to do it in
+  kind: RoadmapStepKind;
+  title: string;                  // short imperative
+  detail: string;                 // one or two sentences, only real facts
+  people?: PersonLite[];          // real people from the web this step involves
+  videoIds?: string[];            // viral tracker videos to use as inspiration
+}
+export interface RoadmapStage { title: string; weeks: string; goal: string; steps: RoadmapStep[] }
+export interface Roadmap {
+  target: { person?: PersonLite; label: string; fields: FieldId[]; company?: string; inWeb: boolean };
+  /** Where the viewer stands today. */
+  distance: { hops: number | null; explanation: string };
+  summary: string;
+  /** People to get closer to, in order, each one step nearer the target. Real people only. */
+  ladder: { person: PersonLite; why: string; hop: number | null }[];
+  stages: RoadmapStage[];         // usually 3: get closer, build visibility with content, make the ask
+  contentIdeas: { title: string; why: string; videoIds?: string[] }[];
+  source: 'ai' | 'template';
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -257,6 +300,7 @@ export const api = {
         qs({
           viewer, web: f.web, maxHops: f.maxHops, focus: f.focusId,
           fields: f.fields?.join(','), hub: f.hubId, search: f.search, budget: f.nodeBudget,
+          lens: f.lens, lensLimit: f.lensLimit,
         }),
     ),
   expand: (viewer: PersonId, node: string, web: WebId, offset = 0, limit = 200) =>
@@ -302,6 +346,9 @@ export const api = {
   viralVideo: (id: string) => request<ViralVideoDetail>(`/api/viral/videos/${encodeURIComponent(id)}`),
   viralNiches: () => request<(ViralNiche & { top: ViralVideo[] })[]>('/api/viral/niches'),
   viralStatus: () => request<ViralStatus>('/api/viral/status'),
+  lenses: (viewer: PersonId) => request<LensInfo[]>('/api/lenses' + qs({ viewer })),
+  roadmap: (body: RoadmapRequest) =>
+    request<Roadmap>('/api/roadmap', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
