@@ -270,9 +270,13 @@ export class JsonViralStore extends MemoryViralStore {
   private signature: Partial<Record<Part, string>> = {};
   private checkedAt = 0;
   constructor(readonly dir: string = viralDataDir()) { super(); this.reload(); }
+  /** Runtime data path; ignored by the bundler's file tracing (it is not part of the build). */
+  private file(p: Part): string {
+    return path.join(/*turbopackIgnore: true*/ this.dir, FILES[p]);
+  }
 
   private fileSignature(p: Part): string {
-    try { const st = fs.statSync(path.join(this.dir, FILES[p])); return `${st.size}:${st.mtimeMs}`; } catch { return '-'; }
+    try { const st = fs.statSync(this.file(p)); return `${st.size}:${st.mtimeMs}`; } catch { return '-'; }
   }
   private signatureOf(parts: Part[] = Object.keys(FILES) as Part[]): Partial<Record<Part, string>> {
     return Object.fromEntries(parts.map((p) => [p, this.fileSignature(p)]));
@@ -283,15 +287,15 @@ export class JsonViralStore extends MemoryViralStore {
   private reload() {
     const d = emptyViralData();
     const obj = <T extends object>(v: unknown, fallback: T): T => (v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : fallback);
-    d.videos = obj(readJson(path.join(this.dir, FILES.videos)), d.videos);
-    d.creators = obj(readJson(path.join(this.dir, FILES.creators)), d.creators);
-    d.snapshots = obj(readJson(path.join(this.dir, FILES.snapshots)), d.snapshots);
-    const runs = readJson<{ runs?: CollectorRun[]; nextRunId?: number }>(path.join(this.dir, FILES.runs));
+    d.videos = obj(readJson(this.file('videos')), d.videos);
+    d.creators = obj(readJson(this.file('creators')), d.creators);
+    d.snapshots = obj(readJson(this.file('snapshots')), d.snapshots);
+    const runs = readJson<{ runs?: CollectorRun[]; nextRunId?: number }>(this.file('runs'));
     if (runs && Array.isArray(runs.runs)) {
       d.runs = runs.runs;
       d.nextRunId = Math.max(runs.nextRunId ?? 1, ...d.runs.map((r) => r.id + 1));
     }
-    const ledger = readJson<{ youtube?: YoutubeUsage; igHashtags?: Record<string, IgHashtagUsage> }>(path.join(this.dir, FILES.ledger));
+    const ledger = readJson<{ youtube?: YoutubeUsage; igHashtags?: Record<string, IgHashtagUsage> }>(this.file('ledger'));
     if (ledger?.youtube) d.youtube = ledger.youtube;
     if (ledger?.igHashtags) d.igHashtags = obj(ledger.igHashtags, d.igHashtags);
     this.data = d;
@@ -308,7 +312,7 @@ export class JsonViralStore extends MemoryViralStore {
       const body = p === 'runs' ? { runs: this.data.runs, nextRunId: this.data.nextRunId }
         : p === 'ledger' ? { youtube: this.data.youtube, igHashtags: this.data.igHashtags }
           : this.data[p];
-      writeAtomic(path.join(this.dir, FILES[p]), JSON.stringify(body));
+      writeAtomic(this.file(p), JSON.stringify(body));
     }
     this.signature = { ...this.signature, ...this.signatureOf([...new Set(parts)]) };
     this.checkedAt = Date.now();
