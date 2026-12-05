@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/Button';
+import { useEffect, useRef, useState, type ReactNode, type SVGProps } from 'react';
+import { Badge, Button } from '@/components/ui';
 import { CheckIcon } from '@/components/ui/icons';
 import { FIELD_LABELS } from '@/lib/taxonomy';
 import type { FieldId, PathResult } from '@/lib/types';
@@ -12,73 +12,172 @@ export function roleLine(p: { position?: string; company?: string }): string | n
   if (p.position && p.company) return `${p.position} at ${p.company}`;
   return p.position || p.company || null;
 }
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  return ((parts[0][0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] ?? '' : '')).toUpperCase();
+}
 
-export function NicheChip({ niche }: { niche: FieldId }) {
+/** Card surface used across campaigns and matches. */
+export const cardClass = 'rounded-lg border border-border bg-surface shadow-sm';
+
+/* ---------- icons (1.75 stroke, same geometry family as the shared set) ---------- */
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+function Svg({ size = 16, children, ...rest }: IconProps) {
   return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-2 rounded-[6px] border border-border px-2.5 text-[12px] leading-none text-text">
-      <span aria-hidden className="size-2 rounded-full bg-l-field" />
-      {FIELD_LABELS[niche] ?? niche}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden {...rest}>
+      {children}
+    </svg>
+  );
+}
+export const PlusIcon = (p: IconProps) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>;
+export const UsersIcon = (p: IconProps) => (
+  <Svg {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.6 3 5.2" /></Svg>
+);
+export const SparkIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14l-6.6-2 6.6-2L12 3.5Z" /></Svg>
+);
+export const MegaphoneIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M3.5 10v4a1 1 0 0 0 1 1H7l7 4.5v-15L7 9H4.5a1 1 0 0 0-1 1Z" /><path d="M18 9a4 4 0 0 1 0 6M8 15l1.2 4.5" /></Svg>
+);
+export const ScriptIcon = (p: IconProps) => (
+  <Svg {...p}><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="M9 8.5h6M9 12h6M9 15.5h3.5" /></Svg>
+);
+export const WebIcon = (p: IconProps) => (
+  <Svg {...p}><circle cx="6" cy="7" r="2.25" /><circle cx="18" cy="6" r="2.25" /><circle cx="12" cy="18" r="2.25" /><path d="M8.1 7.9 10.6 16M16.6 7.8 13.2 16M8.2 6.8l7.6-.6" /></Svg>
+);
+
+/* ---------- small pieces ---------- */
+
+/** Round initials avatar. `tone` picks the fill: accent for "you", solid for a friend, soft for everyone else. */
+export function Monogram({ name, size = 40, tone = 'soft', className = '' }: {
+  name: string; size?: number; tone?: 'you' | 'solid' | 'soft' | 'square'; className?: string;
+}) {
+  const tones = {
+    you: 'bg-accent text-primary-ink',
+    solid: 'bg-primary text-primary-ink',
+    soft: 'bg-surface text-text ring-1 ring-inset ring-border-strong',
+    square: 'bg-surface-2 text-text ring-1 ring-inset ring-border',
+  } as const;
+  return (
+    <span
+      aria-hidden
+      className={`grid shrink-0 select-none place-items-center font-semibold tracking-[-0.01em] ${tone === 'square' ? 'rounded-[12px]' : 'rounded-full'} ${tones[tone]} ${className}`}
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) }}
+    >
+      {initials(name)}
     </span>
   );
 }
 
-/** Thin 0..100 meter with its number. Neutral colour: lime stays reserved for the path and the main action. */
-export function Meter({ value, label }: { value: number; label: string }) {
+export function Pill({ children, className = '', title }: { children: ReactNode; className?: string; title?: string }) {
+  return (
+    <span title={title} className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[12px] leading-none text-text ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+export function NicheChip({ niche }: { niche: FieldId }) {
+  return (
+    <Badge dot="var(--l-field)" className="shrink-0">{FIELD_LABELS[niche] ?? niche}</Badge>
+  );
+}
+
+/** Thin 0..100 meter with its number. */
+export function Meter({ value, label, wide = false }: { value: number; label: string; wide?: boolean }) {
   const v = pct(value);
   return (
-    <div className="flex items-center gap-3" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
-      <span className="relative h-[3px] w-16 overflow-hidden rounded-full bg-border">
+    <div className="flex items-center gap-2.5" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
+      <span className={`relative h-1 overflow-hidden rounded-full bg-surface-3 ${wide ? 'w-24' : 'w-14'}`}>
         <span className="absolute inset-y-0 left-0 rounded-full bg-text" style={{ width: `${v}%` }} />
       </span>
-      <span className="num text-[13px] leading-none">{v}</span>
+      <span className="font-mono text-[13px] leading-none tabular-nums text-text">{v}</span>
     </div>
   );
 }
 
-export function Stat({ label, children }: { label: string; children: ReactNode }) {
+export function SmallLabel({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`text-[12px] font-medium leading-[16px] text-muted ${className}`}>{children}</div>;
+}
+
+export function Stat({ label, children, mono = false }: { label: string; children: ReactNode; mono?: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="label-caps">{label}</div>
-      <div className="mt-1 text-[15px] leading-[22px]">{children}</div>
+      <SmallLabel>{label}</SmallLabel>
+      <div className={`mt-1 text-[15px] leading-[22px] text-text ${mono ? 'font-mono text-[14px]' : ''}`}>{children}</div>
     </div>
   );
 }
 
-/** You -> mutual friend -> partner, drawn as the lime thread. Stacks on phones. */
-export function PathChain({ path }: { path: PathResult }) {
-  const [you, mutual, partner] = path.people;
-  if (!you || !mutual || !partner) return null;
-  const labels = path.steps.map((s) => s.label);
-  const dots = ['#fff', 'var(--hop-1)', 'var(--hop-2)'];
-  const names = ['You', mutual.name, partner.name];
+/** Muted bullet list for "why" reasons. */
+export function Reasons({ items, className = '' }: { items: string[]; className?: string }) {
+  if (items.length === 0) return null;
   return (
-    <div className="rounded-[6px] border border-border bg-bg p-3 sm:p-4">
-      {/* Phones and screen readers: a short vertical thread. */}
-      <ol className="sm:sr-only">
-        {names.map((name, i) => (
-          <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
-            {i < 2 && <span aria-hidden className="absolute bottom-0 left-[5px] top-3 w-0.5 bg-accent" />}
-            <span aria-hidden className="relative mt-[4px] size-3 shrink-0 rounded-full border-2 border-bg" style={{ background: dots[i], boxShadow: '0 0 0 1px var(--accent)' }} />
-            <span className="min-w-0">
-              <span className="block text-[13px] font-medium leading-[18px]">{name}</span>
-              {i > 0 && <span className="block text-[12px] leading-[16px] text-muted">{labels[i - 1]}</span>}
-            </span>
-          </li>
+    <ul className={`flex flex-col gap-1.5 ${className}`}>
+      {items.map((r) => (
+        <li key={r} className="flex gap-2.5 text-[13px] leading-[19px] text-muted">
+          <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-faint" />
+          <span className="min-w-0">{r}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * You -> friend(s) -> them, drawn as avatars joined by the accent thread. Works for any path length.
+ * Horizontal when its container is at least 28rem wide, a short vertical thread otherwise.
+ */
+export function PathChain({ path }: { path: PathResult }) {
+  const people = path.people;
+  if (people.length < 2) return null;
+  const last = people.length - 1;
+  const tone = (i: number) => (i === 0 ? 'you' : i === last ? 'soft' : 'solid') as 'you' | 'solid' | 'soft';
+  const name = (i: number) => (i === 0 ? 'You' : people[i].name);
+  const role = (i: number) => (i === 0 ? null : i === last ? null : 'Mutual friend');
+  return (
+    <div className="@container rounded-[12px] border border-border bg-surface-2/60 px-4 py-4 sm:px-5">
+      <ol className="sr-only">
+        {people.map((p, i) => (
+          <li key={p.id}>{name(i)}{i > 0 ? `, ${path.steps[i - 1]?.label ?? ''}` : ''}</li>
         ))}
       </ol>
-      {/* Wider screens: the same chain on one line. */}
-      <div aria-hidden className="hidden grid-cols-[auto_minmax(48px,1fr)_auto_minmax(48px,1fr)_auto] items-center gap-x-2 gap-y-2 sm:grid">
-        {names.map((_, i) => (
-          <span key={`d${i}`} className="contents">
-            <span className="size-3 justify-self-center rounded-full border-2 border-bg" style={{ background: dots[i], boxShadow: '0 0 0 1px var(--accent)' }} />
-            {i < 2 && <span className="h-0.5 rounded-full bg-accent" />}
-          </span>
+
+      {/* Phones: vertical thread. */}
+      <div aria-hidden className="flex flex-col @md:hidden">
+        {people.map((p, i) => (
+          <div key={p.id} className="relative flex gap-3 pb-4 last:pb-0">
+            {i < last && <span className="absolute bottom-0 left-[15px] top-8 w-[2px] rounded-full bg-accent" />}
+            <Monogram name={p.name} size={32} tone={tone(i)} />
+            <div className="min-w-0 pt-0.5">
+              <div className="truncate text-[14px] font-medium leading-[18px]">{name(i)}</div>
+              {i > 0 && <div className="mt-0.5 text-[12px] leading-[16px] text-muted">{path.steps[i - 1]?.label}</div>}
+            </div>
+          </div>
         ))}
-        {names.map((name, i) => (
-          <span key={`n${i}`} className="contents">
-            <span className={`max-w-[150px] justify-self-center truncate text-[13px] leading-[18px] ${i === 1 ? "font-medium" : ""}`}>{name}</span>
-            {i < 2 && <span className="truncate text-center text-[12px] leading-[16px] text-muted">{labels[i]}</span>}
-          </span>
+      </div>
+
+      {/* Wider: one line. Connector labels sit above the thread, between the avatars. */}
+      <div aria-hidden className="hidden items-start pt-4 @md:flex">
+        {people.map((p, i) => (
+          <div key={p.id} className={`flex items-start ${i < last ? 'min-w-0 flex-1' : 'shrink-0'}`}>
+            <div className="flex w-[84px] shrink-0 flex-col items-center text-center">
+              <Monogram name={p.name} size={40} tone={tone(i)} />
+              <div className="mt-2 line-clamp-2 w-full break-words text-[13px] font-medium leading-[17px]">{name(i)}</div>
+              {role(i) && <div className="text-[11px] leading-[14px] text-faint">{role(i)}</div>}
+            </div>
+            {i < last && (
+              <div className="relative mx-[-22px] mt-[19px] min-w-[44px] flex-1">
+                <div className="h-[2px] rounded-full bg-accent" />
+                <div className="absolute inset-x-[28px] -top-[19px] truncate text-center text-[11px] leading-[14px] text-muted" title={path.steps[i]?.label}>
+                  {path.steps[i]?.label}
+                </div>
+              </div>
+            )}
+          </div>
         ))}
       </div>
     </div>
@@ -104,5 +203,30 @@ export function CopyButton({ text, label = 'Copy', onFallback }: { text: string;
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-[6px] bg-surface-2 ${className}`} />;
+  return <div aria-hidden className={`animate-pulse rounded-[10px] bg-surface-2 ${className}`} />;
 }
+
+/** Field style shared by the textareas and selects in the dialogs. */
+export const fieldClass =
+  'w-full rounded-[12px] border border-border bg-surface px-3.5 py-2.5 text-[15px] leading-[22px] text-text outline-none ' +
+  'placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-border-strong ' +
+  'focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_30%,transparent)]';
+
+/** Big bold page heading with a muted subline, Studio-style. */
+export function PageHeader({ title, sub, action, eyebrow }: { title: ReactNode; sub?: ReactNode; action?: ReactNode; eyebrow?: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div className="min-w-0">
+        {eyebrow && <div className="mb-3">{eyebrow}</div>}
+        <h1 className="text-[34px] font-bold leading-[38px] tracking-[-0.035em] text-text sm:text-[44px] sm:leading-[48px] lg:text-[52px] lg:leading-[56px]">
+          {title}
+        </h1>
+        {sub && <p className="mt-3 max-w-[600px] text-[15px] leading-[23px] text-muted sm:text-[16px] sm:leading-[25px]">{sub}</p>}
+      </div>
+      {action && <div className="flex shrink-0 gap-2">{action}</div>}
+    </header>
+  );
+}
+
+/** Content column inside the app shell's main panel. */
+export const pageClass = 'mx-auto w-full max-w-[1120px] min-[900px]:pt-4';

@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, type Campaign, type CampaignDetail, type CampaignMatch, type CampaignScript } from '@/lib/api-client';
-import { Button, ButtonLink } from '@/components/ui/Button';
-import { Spinner } from '@/components/ui/Spinner';
-import { AlertIcon, ArrowLeftIcon, CheckIcon } from '@/components/ui/icons';
+import { AppShell } from '@/components/shell';
+import { Button, ButtonLink, EmptyState, Spinner } from '@/components/ui';
+import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
-import { CampaignsNav } from './CampaignsNav';
-import { CopyButton, Meter, NicheChip, PathChain, Skeleton, Stat, firstName, pct, roleLine } from './bits';
+import {
+  CopyButton, Meter, Monogram, NicheChip, PathChain, Reasons, ScriptIcon, Skeleton, SmallLabel, SparkIcon, Stat, UsersIcon, WebIcon,
+  cardClass, fieldClass, firstName, pageClass, pct, roleLine,
+} from './bits';
 import { Modal } from './Modal';
 import { useViewer } from './useViewer';
 
@@ -24,23 +26,33 @@ function IntroDialog({ match, campaign, onClose }: { match: CampaignMatch; campa
       subtitle={<>To {match.partner.name}, for {campaign.brand}. Edit it, copy it, and send it wherever you two already talk. Weft never sends messages for you.</>}
       onClose={onClose}
       wide
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setText(match.introDraft)} disabled={text === match.introDraft}>Reset</Button>
+          <CopyButton text={text} label="Copy message" onFallback={() => area.current?.select()} />
+        </>
+      }
     >
-      <label htmlFor="intro-draft" className="label-caps">Your message to {match.mutual.name}</label>
+      <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3.5 py-3">
+        <Monogram name={match.mutual.name} size={32} tone="solid" />
+        <div className="min-w-0 text-[13px] leading-[18px]">
+          <div className="truncate font-medium text-text">To {match.mutual.name}</div>
+          <div className="truncate text-muted">{roleLine(match.mutual) ?? 'Your mutual friend'}</div>
+        </div>
+      </div>
+      <label htmlFor="intro-draft" className="mt-5 block text-[13px] font-medium leading-[18px]">Your message</label>
       <textarea
         id="intro-draft"
         ref={area}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={14}
-        className="mt-2 w-full resize-y rounded-[6px] border border-border bg-surface-2 p-3 text-[15px] leading-[22px] text-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        rows={12}
+        className={`${fieldClass} mt-1.5 resize-y`}
       />
-      <p className="mt-3 text-[13px] leading-[18px] text-muted">
-        Intro bonus on this campaign: <span className="text-text">{campaign.introBonus}</span>
+      <p className="mt-3 flex items-start gap-2 text-[13px] leading-[18px] text-muted">
+        <SparkIcon size={13} className="mt-[2px] shrink-0 text-accent" />
+        <span>Intro bonus on this campaign: <span className="font-medium text-text">{campaign.introBonus}</span></span>
       </p>
-      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="ghost" onClick={() => setText(match.introDraft)} disabled={text === match.introDraft}>Reset</Button>
-        <CopyButton text={text} label="Copy message" onFallback={() => area.current?.select()} />
-      </div>
     </Modal>
   );
 }
@@ -56,47 +68,47 @@ function scriptAsText(s: CampaignScript, partnerName: string): string {
   ].join('\n\n');
 }
 
-function ScriptView({ script, match, campaign }: { script: CampaignScript; match: CampaignMatch; campaign: Campaign }) {
+function ScriptDialog({ script, match, campaign, onClose }: { script: CampaignScript; match: CampaignMatch; campaign: Campaign; onClose: () => void }) {
   const partner = firstName(match.partner.name);
   return (
-    <div className="animate-fade mt-4 rounded-[6px] border border-border bg-bg p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h4 className="label-caps">Two-person script</h4>
-        <span className="num rounded-full border border-border px-2 py-0.5 text-[11px] uppercase tracking-[0.08em] text-muted">
-          {script.source === 'ai' ? 'Written by AI' : 'Template'}
-        </span>
-      </div>
-      <p className="mt-2 text-[13px] leading-[18px] text-muted">
+    <Modal
+      title="Two-person script"
+      subtitle={<>
+        For you and {match.partner.name}, for {campaign.brand}.{' '}
         {script.source === 'ai' ? 'Written by AI from the brief and both of your backgrounds.' : 'Built from the brief and both of your backgrounds, without AI.'}{' '}
         {campaign.referenceNotes ? "It follows the structure the brand described. Nobody's video was watched or analysed." : 'No video was watched or analysed.'}
-      </p>
+      </>}
+      onClose={onClose}
+      wide
+      footer={<CopyButton text={scriptAsText(script, partner)} label="Copy script" />}
+    >
+      <span className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+        {script.source === 'ai' ? 'Written by AI' : 'Template'}
+      </span>
       <div className="mt-5">
-        <div className="label-caps">Hook</div>
-        <p className="font-display mt-1 text-[22px] leading-[28px]">{script.hook}</p>
+        <SmallLabel>Hook</SmallLabel>
+        <p className="mt-1.5 text-[20px] font-semibold leading-[27px] tracking-[-0.02em]">{script.hook}</p>
       </div>
-      <div className="mt-5">
-        <div className="label-caps">Beats</div>
+      <div className="mt-6">
+        <SmallLabel>Beats</SmallLabel>
         <ol className="mt-2 flex flex-col">
           {script.beats.map((b, i) => (
-            <li key={i} className="flex gap-3 border-t border-border py-2.5 first:border-t-0">
-              <span className="num w-5 shrink-0 text-[13px] text-muted">{String(i + 1).padStart(2, '0')}</span>
+            <li key={i} className="flex gap-3 border-t border-border py-3 text-[14px] leading-[21px] first:border-t-0 first:pt-1">
+              <span className="w-6 shrink-0 pt-px font-mono text-[12px] text-faint">{String(i + 1).padStart(2, '0')}</span>
               <span>{b}</span>
             </li>
           ))}
         </ol>
       </div>
-      <div className="mt-5">
-        <div className="label-caps">Call to action</div>
-        <p className="mt-1">{script.cta}</p>
+      <div className="mt-4">
+        <SmallLabel>Call to action</SmallLabel>
+        <p className="mt-1.5 text-[14px] leading-[21px]">{script.cta}</p>
       </div>
-      <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-        <Stat label="You">{script.roles.you}</Stat>
-        <Stat label={partner}>{script.roles.partner}</Stat>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-[12px] bg-surface-2 p-4"><Stat label="You">{script.roles.you}</Stat></div>
+        <div className="rounded-[12px] bg-surface-2 p-4"><Stat label={partner}>{script.roles.partner}</Stat></div>
       </div>
-      <div className="mt-5 flex justify-end">
-        <CopyButton text={scriptAsText(script, partner)} label="Copy script" />
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -114,7 +126,7 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
 
   const getScript = async () => {
     if (script.state === 'loading') return;
-    if (script.state === 'ready') { setScript({ ...script, open: !script.open }); return; }
+    if (script.state === 'ready') { setScript({ ...script, open: true }); return; }
     setScript({ state: 'loading' });
     try {
       setScript({ state: 'ready', script: await api.campaignScript(campaign.id, viewerId, match.partner.id), open: true });
@@ -124,52 +136,48 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
   };
 
   return (
-    <li className="panel p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="num text-[13px] text-muted">{String(rank).padStart(2, '0')}</span>
-            <h3 className="text-[17px] font-medium leading-[26px]">{match.partner.name}</h3>
+    <li className={`${cardClass} min-w-0 p-5 sm:p-6`}>
+      <div className="flex items-start gap-3.5">
+        <Monogram name={match.partner.name} size={44} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.partner.name}</h3>
             {match.partner.isUploader && (
-              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] leading-[14px] text-muted">On Weft</span>
+              <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Weft</span>
             )}
           </div>
-          {role && <p className="text-muted">{role}</p>}
+          {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
         </div>
-        <div className="shrink-0 text-right">
-          <div className="label-caps mb-2">Match</div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <span className="font-mono text-[11px] text-faint">#{rank}</span>
           <Meter value={match.score} label={`Match strength ${pct(match.score)} out of 100`} />
         </div>
       </div>
 
-      <p className="mt-4 text-[15px] leading-[22px]">
+      <p className="mt-5 text-[14px] leading-[20px]">
         <span className="text-muted">One friend away, through </span>
         <span className="font-medium">{match.mutual.name}</span>
-        {roleLine(match.mutual) && <span className="text-muted"> ({roleLine(match.mutual)})</span>}
+        {roleLine(match.mutual) && <span className="text-muted"> · {roleLine(match.mutual)}</span>}
       </p>
       <div className="mt-3"><PathChain path={match.path} /></div>
 
-      <ul className="mt-4 flex flex-col gap-1.5">
-        {match.reasons.map((r) => (
-          <li key={r} className="flex gap-2 text-[13px] leading-[18px] text-muted">
-            <CheckIcon className="mt-px shrink-0" />{r}
-          </li>
-        ))}
-      </ul>
+      <Reasons items={match.reasons} className="mt-4" />
 
-      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
         <Button onClick={() => setIntro(true)}>Ask {mutual} for an intro</Button>
-        <Button variant="ghost" onClick={getScript} aria-expanded={script.state === 'ready' ? script.open : undefined} disabled={script.state === 'loading'}>
-          {script.state === 'loading' && <Spinner size={14} />}
-          {script.state === 'ready' ? (script.open ? 'Hide the script' : 'Show the script') : script.state === 'loading' ? 'Writing the script' : 'Get the script'}
+        <Button variant="secondary" onClick={getScript} disabled={script.state === 'loading'}>
+          {script.state === 'loading' ? <Spinner size={14} /> : <ScriptIcon />}
+          {script.state === 'loading' ? 'Writing the script' : script.state === 'ready' ? 'Open the script' : 'Get the script'}
         </Button>
-        <ButtonLink href={exploreHref} variant="quiet" prefetch={false} className="sm:ml-auto">See in web</ButtonLink>
+        <ButtonLink href={exploreHref} variant="ghost" prefetch={false} className="sm:ml-auto"><WebIcon /> See in web</ButtonLink>
       </div>
 
       {script.state === 'error' && (
         <p role="alert" className="mt-3 flex items-start gap-2 text-[13px] leading-[18px] text-danger"><AlertIcon className="mt-px shrink-0" />{script.message}</p>
       )}
-      {script.state === 'ready' && script.open && <ScriptView script={script.script} match={match} campaign={campaign} />}
+      {script.state === 'ready' && script.open && (
+        <ScriptDialog script={script.script} match={match} campaign={campaign} onClose={() => setScript({ ...script, open: false })} />
+      )}
       {intro && <IntroDialog match={match} campaign={campaign} onClose={() => setIntro(false)} />}
     </li>
   );
@@ -180,43 +188,46 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
 function Brief({ detail }: { detail: CampaignDetail }) {
   const { campaign: c, fit } = detail;
   return (
-    <aside className="lg:sticky lg:top-[88px] lg:self-start">
-      <div className="flex items-center gap-3">
-        <span className="label-caps truncate">{c.brand}</span>
-        <NicheChip niche={c.niche} />
-      </div>
-      <h1 className="font-display mt-4 text-[36px] leading-[40px] tracking-[-0.015em] md:text-[44px] md:leading-[48px]">{c.title}</h1>
-      <p className="mt-4 whitespace-pre-line text-[17px] leading-[26px] text-muted">{c.brief}</p>
+    <aside className="flex flex-col gap-4 xl:sticky xl:top-6 xl:self-start">
+      <div className={`${cardClass} p-5 sm:p-6`}>
+        <div className="flex items-center gap-3">
+          <Monogram name={c.brand} size={44} tone="square" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-semibold leading-[20px]">{c.brand}</div>
+            <div className="mt-0.5"><NicheChip niche={c.niche} /></div>
+          </div>
+        </div>
+        <h2 className="mt-5 text-[13px] font-medium leading-[18px] text-muted">The brief</h2>
+        <p className="mt-1.5 whitespace-pre-line text-[15px] leading-[23px]">{c.brief}</p>
 
-      <div className="panel mt-6 grid gap-4 p-5 sm:grid-cols-2">
-        <Stat label="Reward">{c.reward}</Stat>
-        <Stat label="Intro bonus">{c.introBonus}</Stat>
-        <p className="border-t border-border pt-3 text-[13px] leading-[18px] text-muted sm:col-span-2">
+        <div className="mt-5 grid gap-4 rounded-[12px] bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-1">
+          <Stat label="Reward" mono>{c.reward}</Stat>
+          <Stat label="Intro bonus"><span className="font-medium text-accent">{c.introBonus}</span></Stat>
+        </div>
+        <p className="mt-3 text-[12px] leading-[17px] text-muted">
           The bonus is paid when you make the video with someone a mutual friend introduced. Every match on this page qualifies.
         </p>
       </div>
 
       {(c.referenceNotes || c.referenceUrl) && (
-        <div className="panel mt-4 p-5">
-          <div className="label-caps">The structure the brand wants</div>
-          {c.referenceNotes && <p className="mt-2 whitespace-pre-line text-muted">{c.referenceNotes}</p>}
+        <div className={`${cardClass} p-5 sm:p-6`}>
+          <h2 className="text-[13px] font-medium leading-[18px] text-muted">The structure the brand wants</h2>
+          {c.referenceNotes && <p className="mt-2 whitespace-pre-line text-[14px] leading-[21px]">{c.referenceNotes}</p>}
           {c.referenceUrl && (
-            <a href={c.referenceUrl} target="_blank" rel="noreferrer noopener" className="mt-3 inline-block break-all text-[13px] underline decoration-border underline-offset-4 hover:decoration-text">
-              Reference video
+            <a href={c.referenceUrl} target="_blank" rel="noreferrer noopener" className="mt-3 inline-block break-all text-[13px] text-accent underline-offset-4 hover:underline">
+              Reference video ↗
             </a>
           )}
-          <p className="mt-3 text-[13px] leading-[18px] text-muted">These are the brand&apos;s own notes. Weft does not watch or analyse videos.</p>
+          <p className="mt-3 text-[12px] leading-[17px] text-faint">These are the brand&apos;s own notes. Weft does not watch or analyse videos.</p>
         </div>
       )}
 
-      <div className="panel mt-4 p-5">
+      <div className={`${cardClass} p-5 sm:p-6`}>
         <div className="flex items-center justify-between gap-4">
-          <div className="label-caps">Your fit</div>
-          <Meter value={fit.score} label="Your fit, out of 100" />
+          <h2 className="text-[13px] font-medium leading-[18px] text-muted">Your fit</h2>
+          <Meter value={fit.score} label="Your fit, out of 100" wide />
         </div>
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {fit.reasons.map((r) => <li key={r} className="text-[13px] leading-[18px] text-muted">{r}</li>)}
-        </ul>
+        <Reasons items={fit.reasons} className="mt-3" />
       </div>
     </aside>
   );
@@ -254,64 +265,89 @@ export function CampaignPage() {
   const detail = load.state === 'ready' ? load.detail : null;
 
   return (
-    <>
-      <CampaignsNav viewer={viewer} />
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-6 md:px-6 md:pb-[72px] md:pt-8 lg:px-[72px]">
-        <Link href={withViewer('/campaigns')} className="inline-flex min-h-10 items-center gap-2 text-[13px] text-muted transition-colors duration-[160ms] hover:text-text">
+    <AppShell active="campaigns" title={detail?.campaign.brand ?? 'Campaign'}>
+      <div className={pageClass}>
+        <Link href={withViewer('/campaigns')} className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text">
           <ArrowLeftIcon /> All campaigns
         </Link>
 
         {failed ? (
-          <div role="alert" className="panel mt-6 flex flex-col items-start gap-4 p-6">
-            <p className="flex items-start gap-2 text-danger"><AlertIcon className="mt-[3px] shrink-0" />{failed}</p>
-            <div className="flex gap-3">
-              <Button variant="ghost" size="sm" onClick={retry}>Try again</Button>
-              <ButtonLink href={withViewer('/campaigns')} variant="quiet" size="sm">Back to campaigns</ButtonLink>
-            </div>
+          <div role="alert" className="mt-6">
+            <EmptyState
+              icon={<AlertIcon size={20} />}
+              title="This campaign did not load"
+              actions={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={retry}>Try again</Button>
+                  <ButtonLink href={withViewer('/campaigns')} variant="ghost" size="sm">Back to campaigns</ButtonLink>
+                </div>
+              }
+            >
+              {failed}
+            </EmptyState>
           </div>
         ) : !detail ? (
-          <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-busy aria-label="Loading campaign">
-            <div><Skeleton className="h-4 w-28" /><Skeleton className="mt-5 h-12 w-4/5" /><Skeleton className="mt-5 h-28 w-full" /><Skeleton className="mt-6 h-24 w-full" /></div>
-            <div className="flex flex-col gap-4"><Skeleton className="h-56 w-full" /><Skeleton className="h-56 w-full" /></div>
+          <div aria-busy aria-label="Loading campaign">
+            <Skeleton className="mt-6 h-12 w-3/4 max-w-[560px]" /><Skeleton className="mt-4 h-5 w-1/2 max-w-[360px]" />
+            <div className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <Skeleton className="h-80 w-full rounded-[16px]" />
+              <div className="flex flex-col gap-4"><Skeleton className="h-64 w-full rounded-[16px]" /><Skeleton className="h-64 w-full rounded-[16px]" /></div>
+            </div>
           </div>
         ) : (
-          <div className={`mt-6 grid gap-10 transition-opacity duration-[160ms] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
-            <Brief detail={detail} />
-            <section aria-labelledby="matches-title" className="min-w-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 id="matches-title" className="font-display text-[32px] leading-[36px] tracking-[-0.01em]">Your matches</h2>
-                {viewerName && <p className="text-[13px] leading-[18px] text-muted">For {viewerName}. Each person fits the brief and is one friend away.</p>}
-              </div>
-              {detail.matches.length === 0 || !viewerId ? (
-                <div className="panel mt-6 p-6">
-                  <h3 className="text-[17px] font-medium leading-[26px]">No one a friend away fits yet.</h3>
-                  <p className="mt-2 max-w-[520px] text-muted">
-                    We only match you with people a real friend can introduce, so nobody is shown here until one exists. Grow your web:
-                    add your LinkedIn or Instagram export, or ask a friend to add theirs.
-                  </p>
-                  <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                    <ButtonLink href="/upload" size="sm">Grow your web</ButtonLink>
-                    <ButtonLink href={withViewer('/campaigns')} variant="ghost" size="sm">Try another campaign</ButtonLink>
-                  </div>
+          <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
+            <header className="mt-4">
+              <h1 className="max-w-[820px] text-[32px] font-bold leading-[36px] tracking-[-0.035em] sm:text-[44px] sm:leading-[48px] lg:text-[52px] lg:leading-[56px]">
+                {detail.campaign.title}
+              </h1>
+              <p className="mt-3 text-[15px] leading-[23px] text-muted sm:text-[16px]">
+                {detail.campaign.brand} · <span className="font-mono text-[14px] text-text">{detail.campaign.reward}</span>
+              </p>
+            </header>
+
+            <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
+              <Brief detail={detail} />
+              <section aria-labelledby="matches-title" className="min-w-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 id="matches-title" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">
+                    Your matches{detail.matches.length > 0 && viewerId ? <span className="ml-2 font-mono text-[15px] font-normal text-faint">{detail.matches.length}</span> : null}
+                  </h2>
+                  {viewerName && <p className="text-[13px] leading-[18px] text-muted">For {viewerName}. Each fits the brief and is one friend away.</p>}
                 </div>
-              ) : (
-                <ol className="mt-6 flex flex-col gap-4">
-                  {detail.matches.map((m, i) => (
-                    <MatchCard
-                      key={`${load.state === 'ready' ? load.forKey : ''}|${m.partner.id}`}
-                      match={m}
-                      campaign={detail.campaign}
-                      viewerId={viewerId}
-                      rank={i + 1}
-                      exploreHref={`/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(m.partner.id)}`}
-                    />
-                  ))}
-                </ol>
-              )}
-            </section>
+                {detail.matches.length === 0 || !viewerId ? (
+                  <div className="mt-5">
+                    <EmptyState
+                      icon={<UsersIcon size={20} />}
+                      title="No one a friend away fits yet"
+                      actions={
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <ButtonLink href="/upload" size="sm">Grow your web</ButtonLink>
+                          <ButtonLink href={withViewer('/campaigns')} variant="secondary" size="sm">Try another campaign</ButtonLink>
+                        </div>
+                      }
+                    >
+                      We only match you with people a real friend can introduce, so nobody is shown until one exists. Grow your web: add your LinkedIn or Instagram export, or ask a friend to add theirs.
+                    </EmptyState>
+                  </div>
+                ) : (
+                  <ol className="mt-5 flex flex-col gap-4">
+                    {detail.matches.map((m, i) => (
+                      <MatchCard
+                        key={`${load.state === 'ready' ? load.forKey : ''}|${m.partner.id}`}
+                        match={m}
+                        campaign={detail.campaign}
+                        viewerId={viewerId}
+                        rank={i + 1}
+                        exploreHref={`/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(m.partner.id)}`}
+                      />
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </div>
           </div>
         )}
-      </main>
-    </>
+      </div>
+    </AppShell>
   );
 }

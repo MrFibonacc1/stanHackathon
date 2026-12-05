@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, type CampaignListItem } from '@/lib/api-client';
-import { Button, ButtonLink } from '@/components/ui/Button';
+import { AppShell } from '@/components/shell';
+import { Badge, Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon, ArrowRightIcon } from '@/components/ui/icons';
-import { CampaignsNav } from './CampaignsNav';
-import { Meter, NicheChip, Skeleton, Stat } from './bits';
+import {
+  Meter, Monogram, MegaphoneIcon, NicheChip, PageHeader, PlusIcon, Skeleton, SparkIcon, UsersIcon, cardClass, pageClass,
+} from './bits';
 import { Modal } from './Modal';
 import { NewCampaignForm } from './NewCampaignForm';
 import { useViewer } from './useViewer';
@@ -15,39 +17,48 @@ import { useViewer } from './useViewer';
 function CampaignCard({ item, href }: { item: CampaignListItem; href: string }) {
   const { campaign: c, fit, matchCount } = item;
   return (
-    <li className="flex">
+    <li className="flex min-w-0">
       <Link
         href={href}
-        className="panel group flex w-full flex-col p-5 transition-colors duration-[160ms] hover:border-faint sm:p-6"
+        className={`${cardClass} group flex w-full min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform] duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-6`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="label-caps truncate">{c.brand}</span>
-          <NicheChip niche={c.niche} />
-        </div>
-        <h2 className="font-display mt-4 text-[26px] leading-[30px] tracking-[-0.01em]">{c.title}</h2>
-        <p className="mt-3 line-clamp-3 text-muted">{c.brief}</p>
-        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
-          <Stat label="Reward">{c.reward}</Stat>
-          <Stat label="Intro bonus">{c.introBonus}</Stat>
-        </div>
-        <div className="mt-auto pt-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border pt-4">
-          <div>
-            <div className="label-caps mb-2">Your fit</div>
-            <Meter value={fit.score} label="Your fit, out of 100" />
+        <div className="flex items-center gap-3">
+          <Monogram name={c.brand} size={40} tone="square" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[14px] font-semibold leading-[18px]">{c.brand}</div>
+            <div className="mt-0.5 truncate text-[12px] leading-[16px] text-faint">{c.isSeed ? 'Demo campaign' : 'Open campaign'}</div>
           </div>
-          <p className="flex items-center gap-2 text-[13px] leading-[18px]">
-            {matchCount > 0 ? (
-              <>
-                <span className="num text-[20px] leading-none text-text">{matchCount}</span>
-                <span className="text-muted">{matchCount === 1 ? 'person' : 'people'} one friend away</span>
-              </>
-            ) : (
-              <span className="text-muted">No one a friend away yet</span>
-            )}
-            <ArrowRightIcon className="text-muted transition-transform duration-[160ms] group-hover:translate-x-0.5 group-hover:text-text" />
-          </p>
         </div>
+        <div className="mt-4"><NicheChip niche={c.niche} /></div>
+
+        <h2 className="mt-3 text-[20px] font-semibold leading-[26px] tracking-[-0.02em]">{c.title}</h2>
+        <p className="mt-2 line-clamp-3 text-[14px] leading-[21px] text-muted">{c.brief}</p>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[14px] leading-[20px] text-text">{c.reward}</span>
+          <Badge tone="accent" className="max-w-full"><SparkIcon size={12} /><span className="min-w-0 truncate">{c.introBonus}</span></Badge>
+        </div>
+
+        <div className="mt-auto pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-4">
+            <div className="flex items-center gap-2.5 whitespace-nowrap">
+              <span className="text-[12px] text-muted">Your fit</span>
+              <Meter value={fit.score} label="Your fit, out of 100" />
+            </div>
+            <span className="flex items-center gap-1.5 text-[13px] leading-[18px]">
+              {matchCount > 0 ? (
+                <>
+                  <UsersIcon size={15} className="shrink-0 text-muted" />
+                  <span className="text-muted">
+                    <span className="font-mono font-medium text-text">{matchCount}</span> {matchCount === 1 ? 'person' : 'people'} one friend away
+                  </span>
+                </>
+              ) : (
+                <span className="text-faint">No one a friend away yet</span>
+              )}
+              <ArrowRightIcon className="shrink-0 text-faint transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-text" />
+            </span>
+          </div>
         </div>
       </Link>
     </li>
@@ -84,58 +95,58 @@ export function CampaignBoard() {
   const retry = () => { setLoad({ state: 'loading' }); if (status === 'error') viewer.retry(); else setAttempt((n) => n + 1); };
 
   return (
-    <>
-      <CampaignsNav viewer={viewer} />
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-16 pt-10 md:px-6 md:pb-[72px] md:pt-16 lg:px-[72px]">
-        <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="num text-[12px] tracking-[0.08em] text-muted">CAMPAIGNS</p>
-            <h1 className="font-display mt-4 max-w-[720px] text-[40px] leading-[44px] tracking-[-0.015em] md:text-[56px] md:leading-[60px]">
-              Paid work, <em>through</em> a friend.
-            </h1>
-            <p className="mt-4 max-w-[560px] text-[17px] leading-[26px] text-muted">
-              Pick a campaign. We find the collaborator who fits it and is one friend away, name the friend, and draft the
-              intro. Brands pay a bonus when that is how you met.
-            </p>
-          </div>
-          <Button variant="ghost" onClick={() => setPosting(true)} className="shrink-0 self-start md:self-auto">Post a campaign</Button>
-        </header>
+    <AppShell active="campaigns" title="Campaigns">
+      <div className={pageClass}>
+        <PageHeader
+          title="Campaigns"
+          sub="Paid work, through a friend. Pick a campaign and we find the collaborator who fits it and is one friend away, name the friend, and draft the intro."
+          action={<Button onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>}
+        />
 
         {status === 'empty' && (
-          <div className="panel mt-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted">No one has added a web yet, so there is nobody to match you with. Add yours to see who is one friend away.</p>
+          <div className={`${cardClass} mt-8 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+            <p className="text-[14px] leading-[21px] text-muted">No one has added a web yet, so there is nobody to match you with. Add yours to see who is one friend away.</p>
             <ButtonLink href="/upload" size="sm" className="shrink-0">Build your web</ButtonLink>
           </div>
         )}
 
-        <section aria-label="Open campaigns" aria-busy={loading || stale} className="mt-10">
+        <section aria-label="Open campaigns" aria-busy={loading || stale} className="@container mt-8 sm:mt-10">
           {failed ? (
-            <div role="alert" className="panel flex flex-col items-start gap-4 p-6">
-              <p className="flex items-start gap-2 text-danger"><AlertIcon className="mt-[3px] shrink-0" />{failed}</p>
-              <Button variant="ghost" size="sm" onClick={retry}>Try again</Button>
+            <div role="alert">
+              <EmptyState
+                icon={<AlertIcon size={20} />}
+                title="Campaigns did not load"
+                actions={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}
+              >
+                {failed}
+              </EmptyState>
             </div>
           ) : loading ? (
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Loading campaigns">
+            <ul className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3" aria-label="Loading campaigns">
               {[0, 1, 2].map((i) => (
-                <li key={i} className="panel p-6">
-                  <Skeleton className="h-4 w-24" /><Skeleton className="mt-5 h-8 w-4/5" /><Skeleton className="mt-4 h-16 w-full" /><Skeleton className="mt-8 h-10 w-full" />
+                <li key={i} className={`${cardClass} p-6`}>
+                  <div className="flex items-center gap-3"><Skeleton className="size-10 rounded-[12px]" /><Skeleton className="h-4 w-28" /></div>
+                  <Skeleton className="mt-6 h-6 w-4/5" /><Skeleton className="mt-3 h-14 w-full" /><Skeleton className="mt-8 h-8 w-full" />
                 </li>
               ))}
             </ul>
           ) : load.state === 'ready' && load.items.length === 0 ? (
-            <div className="panel flex flex-col items-start gap-4 p-6">
-              <p className="text-muted">No campaigns are open right now. Post the first one.</p>
-              <Button size="sm" onClick={() => setPosting(true)}>Post a campaign</Button>
-            </div>
+            <EmptyState
+              icon={<MegaphoneIcon size={20} />}
+              title="No campaigns are open"
+              actions={<Button size="sm" onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>}
+            >
+              Post the first one. It is matched against every web on Weft as soon as you post it.
+            </EmptyState>
           ) : load.state === 'ready' ? (
-            <ul className={`grid gap-4 transition-opacity duration-[160ms] md:grid-cols-2 xl:grid-cols-3 ${stale ? 'opacity-50' : ''}`}>
+            <ul className={`grid grid-cols-1 gap-4 transition-opacity duration-150 @xl:grid-cols-2 @4xl:grid-cols-3 ${stale ? 'opacity-50' : ''}`}>
               {load.items.map((item) => (
                 <CampaignCard key={item.campaign.id} item={item} href={withViewer(`/campaigns/${encodeURIComponent(item.campaign.id)}`)} />
               ))}
             </ul>
           ) : null}
         </section>
-      </main>
+      </div>
 
       {posting && (
         <Modal title="Post a campaign" subtitle="It is matched against every web on Weft as soon as you post it." onClose={() => setPosting(false)} wide>
@@ -146,14 +157,23 @@ export function CampaignBoard() {
           />
         </Modal>
       )}
-    </>
+    </AppShell>
   );
 }
 
-export function CampaignsFallback() {
-  return (
-    <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-24 md:px-6 lg:px-[72px]" aria-busy>
-      <Skeleton className="h-4 w-24" /><Skeleton className="mt-5 h-12 w-2/3 max-w-[520px]" /><Skeleton className="mt-10 h-64 w-full" />
-    </main>
+/**
+ * Suspense fallback. On the dynamic detail route the shell cannot render before the request
+ * (it reads the pathname), so `bare` skips it there.
+ */
+export function CampaignsFallback({ bare = false }: { bare?: boolean }) {
+  const body = (
+    <div className={pageClass} aria-busy>
+      <Skeleton className="h-12 w-2/3 max-w-[420px]" /><Skeleton className="mt-4 h-5 w-full max-w-[560px]" />
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-64 w-full rounded-[16px]" /><Skeleton className="h-64 w-full rounded-[16px]" />
+      </div>
+    </div>
   );
+  if (bare) return <div className="min-h-dvh bg-bg px-4 pt-10 md:px-10">{body}</div>;
+  return <AppShell active="campaigns" title="Campaigns">{body}</AppShell>;
 }

@@ -22,7 +22,7 @@ export interface ViewerState {
 
 /**
  * Who the page is shown for: ?viewer= in the URL, else the identity saved by the upload flow,
- * else the first uploader (the first demo persona).
+ * else the first uploader (the first demo persona). A pick in the sidebar switcher (`weft:viewer`) wins.
  */
 export function useViewer(): ViewerState {
   const router = useRouter();
@@ -34,6 +34,17 @@ export function useViewer(): ViewerState {
   const [error, setError] = useState<string | null>(null);
   const [myId, setMyId] = useState<PersonId | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Set when the sidebar's "view as" switcher changes the viewer (window event `weft:viewer`).
+  const [picked, setPicked] = useState<PersonId | null>(null);
+
+  useEffect(() => {
+    const onViewer = (e: Event) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (typeof id === 'string' && id) setPicked(id.trim().toLowerCase());
+    };
+    window.addEventListener('weft:viewer', onViewer);
+    return () => window.removeEventListener('weft:viewer', onViewer);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -53,11 +64,13 @@ export function useViewer(): ViewerState {
 
   const viewerId = useMemo<PersonId | null>(() => {
     if (!uploaders || uploaders.length === 0) return null;
+    if (picked && uploaders.some((u) => u.id === picked)) return picked;
     if (fromUrl && uploaders.some((u) => u.id === fromUrl)) return fromUrl;
     return myId ?? uploaders[0].id;
-  }, [uploaders, fromUrl, myId]);
+  }, [uploaders, picked, fromUrl, myId]);
 
   const setViewer = useCallback((id: PersonId) => {
+    setPicked(id);
     const next = new URLSearchParams(sp.toString());
     next.set('viewer', id);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
