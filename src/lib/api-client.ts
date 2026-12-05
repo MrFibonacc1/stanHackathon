@@ -131,6 +131,89 @@ export type AgentEvent =
 export const AGENT_MAX_MESSAGES = 12;
 export const AGENT_MAX_CHARS = 1000;
 
+// ---------- viral video tracker ----------
+export type VideoPlatform = 'youtube' | 'tiktok' | 'instagram';
+export type VideoSource = 'yt_search' | 'yt_chart' | 'tt_trends' | 'tt_hashtag' | 'ig_top' | 'ig_recent' | 'sample';
+export interface ViralNiche {
+  id: number;
+  name: string;                   // "comedy", "fitness"
+  label: string;                  // "Comedy"
+  field?: FieldId;                // closest Weft field, links niches to campaigns and people
+  youtubeQueries: string[];
+  tiktokHashtags: string[];
+  instagramHashtags: string[];
+}
+export interface ViralCreator {
+  id: string;                     // "<platform>:<platform_id>"
+  platform: VideoPlatform;
+  handle?: string;
+  displayName?: string;
+  followers?: number;
+  medianViews?: number;
+  updatedAt: string;
+}
+export interface ViralVideo {
+  id: string;                     // "<platform>:<platform_id>"
+  platform: VideoPlatform;
+  url: string;
+  title?: string;
+  thumbnailUrl?: string;
+  creatorId?: string;
+  creator?: Pick<ViralCreator, 'handle' | 'displayName' | 'followers'>;
+  nicheId?: number;
+  country?: string;               // ISO 3166-1 alpha-2
+  isShort?: boolean;
+  durationSec?: number;
+  publishedAt?: string;
+  firstSeenAt: string;
+  source: VideoSource;
+  latestViews?: number;           // Instagram has none
+  latestLikes?: number;
+  latestComments?: number;
+  latestShares?: number;
+  viralScore?: number;            // 0..100, within platform + niche, last 7 days
+  velocityPerHour?: number;       // views/hour (likes/hour on Instagram)
+  outlierRatio?: number;          // views / creator median (or / followers)
+  engagementRate?: number;
+  isViral?: boolean;
+  nextCheckAt?: string;
+  /** True for generated demo data, never real. The UI must label it. */
+  sample?: boolean;
+}
+export interface VideoSnapshot { videoId: string; capturedAt: string; views?: number; likes?: number; comments?: number; shares?: number }
+export type ViralSort = 'score' | 'velocity' | 'newest';
+export interface ViralFeedQuery {
+  platform?: VideoPlatform;
+  niche?: string;                 // niche name
+  country?: string;
+  window?: '24h' | '7d';
+  shortsOnly?: boolean;
+  viralOnly?: boolean;
+  sort?: ViralSort;
+  limit?: number;                 // default 30, max 100
+  offset?: number;
+}
+export interface ViralFeed { videos: ViralVideo[]; total: number; sampleData: boolean; updatedAt?: string }
+export interface ScoreBreakdown {
+  velocityPercentile: number; outlierPercentile: number; engagementPercentile: number;
+  weights: { velocity: number; outlier: number; engagement: number };
+  cohortSize: number;             // videos in the same platform + niche, last 7 days
+}
+export interface ViralVideoDetail { video: ViralVideo; snapshots: VideoSnapshot[]; breakdown?: ScoreBreakdown; niche?: ViralNiche }
+export interface CollectorRun {
+  id: number; platform: VideoPlatform | 'all'; job: string;
+  startedAt: string; finishedAt?: string; items: number; costUsd: number; quotaUnits: number;
+  status: 'running' | 'ok' | 'skipped' | 'error'; error?: string;
+}
+export interface ViralStatus {
+  sampleData: boolean;
+  platforms: Record<VideoPlatform, { enabled: boolean; reason?: string }>;
+  youtubeQuota: { usedToday: number; limit: number; searchesToday: number; searchLimit: number };
+  tiktokBudget: { spentThisMonthUsd: number; budgetUsd: number };
+  instagramHashtags: { usedThisWeek: number; limit: number };
+  recentRuns: CollectorRun[];
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -202,6 +285,14 @@ export const api = {
     request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit })),
   /** Streams the network agent's answer. Resolves after the 'done' or 'error' event; rejects only on network/abort. */
   agentStream: (body: AgentRequest, onEvent: (e: AgentEvent) => void, signal?: AbortSignal) => agentStream(body, onEvent, signal),
+  viralFeed: (q: ViralFeedQuery = {}) =>
+    request<ViralFeed>('/api/viral' + qs({
+      platform: q.platform, niche: q.niche, country: q.country, window: q.window,
+      shorts: q.shortsOnly ? 1 : undefined, viral: q.viralOnly ? 1 : undefined, sort: q.sort, limit: q.limit, offset: q.offset,
+    })),
+  viralVideo: (id: string) => request<ViralVideoDetail>(`/api/viral/videos/${encodeURIComponent(id)}`),
+  viralNiches: () => request<(ViralNiche & { top: ViralVideo[] })[]>('/api/viral/niches'),
+  viralStatus: () => request<ViralStatus>('/api/viral/status'),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
