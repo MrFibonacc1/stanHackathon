@@ -560,7 +560,7 @@ export const api = {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, platform }),
     }),
   /** Reads posts from connected accounts (or uses `posts` pasted/uploaded by the user), tags them and saves the profile. */
-  analyzeNiche: (uploader: PersonId, token: string, opts: { platforms?: CreatorPlatform[]; posts?: CreatorPost[] } = {}) =>
+  analyzeNiche: (uploader: PersonId, token: string, opts: { platforms?: CreatorPlatform[]; posts?: CreatorPost[]; bio?: string } = {}) =>
     request<NicheProfile>('/api/creator/analyze', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, ...opts }),
     }),
