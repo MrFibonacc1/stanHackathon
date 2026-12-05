@@ -400,6 +400,10 @@ export interface IntroRequest {
   introducerNote?: string;        // from the introducer when approving, max 280
   /** The introducer vouched for the requester when approving. */
   vouched: boolean;
+  approvedAt?: string;            // when the introducer approved (absent for direct asks)
+  acceptedAt?: string;            // when the target accepted
+  declinedBy?: PersonId;          // who declined (introducer or target), when status is 'declined'
+  declinedAt?: string;
   /** Set when the target was not a member: the invite the introducer sent (/join/<code>). */
   inviteCode?: string;
   incentive: IntroIncentive;

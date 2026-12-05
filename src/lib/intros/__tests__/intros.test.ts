@@ -67,6 +67,7 @@ describe('intro requests', () => {
     const approved = await respondIntro(r.id, { viewer: target.introducer, action: 'approve', vouch: true, note: 'Maya is great to work with' });
     expect(approved.status).toBe('awaiting_target');
     expect(approved.vouched).toBe(true);
+    expect(approved.approvedAt).toBeTruthy();
     expect(approved.inviteCode).toMatch(/\S+/); // target was not a member: invited by the introducer
 
     const v = await vouchesFor(MAYA);
@@ -83,6 +84,7 @@ describe('intro requests', () => {
     await respondIntro(r.id, { viewer: memberTarget.introducer, action: 'approve' });
     const done = await respondIntro(r.id, { viewer: memberTarget.id, action: 'accept' });
     expect(done.status).toBe('accepted');
+    expect(done.acceptedAt).toBeTruthy();
     const after = getCreditScore(memberTarget.introducer).factors.find((f) => f.key === 'network')!.effect;
     expect(after).toBeGreaterThan(before);
     const inbox = await introInbox(memberTarget.introducer, null);
@@ -96,6 +98,15 @@ describe('intro requests', () => {
     const r = await requestIntro({ viewer: MAYA, target: target.id });
     const stranger = [...idx.people.values()].find((p) => p.isUploader && ![MAYA, target.introducer].includes(p.id))!;
     await expect(respondIntro(r.id, { viewer: stranger.id, action: 'approve' })).rejects.toThrow(/not yours/);
+    // a fresh request to someone else, declined by the introducer
+    const other = [...idx.people.values()].find((p) => p.id !== target.id && p.id !== MAYA && !p.isUploader && !knowsDirectly(idx, MAYA, p.id)
+      && rankIntroducers(idx, MAYA, p.id, 25).some((x) => idx.people.get(x.introducer.id)?.isUploader));
+    if (other) {
+      const r2 = await requestIntro({ viewer: MAYA, target: other.id });
+      const declined = await respondIntro(r2.id, { viewer: r2.introducer!.id, action: 'decline' });
+      expect(declined).toMatchObject({ status: 'declined', declinedBy: r2.introducer!.id });
+      expect(declined.declinedAt).toBeTruthy();
+    }
   });
 });
 

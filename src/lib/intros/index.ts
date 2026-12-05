@@ -221,9 +221,10 @@ export async function respondIntro(idRaw: string, body: unknown, now = new Date(
       done('withdrawn');
     } else if (role === 'introducer' && r.status === 'awaiting_introducer') {
       if (action === 'accept') throw new IntroError('As the introducer, approve or decline.');
-      if (action === 'decline') done('declined');
+      if (action === 'decline') { done('declined'); r.declinedBy = me.id; r.declinedAt = at; }
       else {
         done('awaiting_target');
+        r.approvedAt = at;
         if (note) r.introducerNote = note;
         if (inviteCode) r.inviteCode = inviteCode;
         if (vouch) {
@@ -234,6 +235,8 @@ export async function respondIntro(idRaw: string, body: unknown, now = new Date(
     } else if (role === 'target' && r.status === 'awaiting_target') {
       if (action === 'approve') throw new IntroError('As the person being introduced, accept or decline.');
       done(action === 'accept' ? 'accepted' : 'declined');
+      if (action === 'accept') r.acceptedAt = at;
+      else { r.declinedBy = me.id; r.declinedAt = at; }
     } else if (role === 'target' && r.status === 'awaiting_introducer') {
       throw new IntroError('Waiting for the mutual connection to approve first.', 409);
     } else {
