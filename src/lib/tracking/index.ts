@@ -11,10 +11,10 @@ import type { PersonId } from '../types';
 import { dataDir, mirrorWrite } from '../data/files';
 import { checkMember } from '../store';
 import { getCampaign } from '../campaigns/store';
-import { fetchYoutube, nextCheckAfter, parseVideoUrl, PLATFORM_STATUS, TrackingError, type VideoStats } from './platforms';
+import { fetchYoutube, nextCheckAfter, parseVideoUrl, PLATFORM_STATUS, platformStatus, TrackingError, type VideoStats } from './platforms';
 import { connectedChannelFor } from './connections';
 
-export { TrackingError, parseVideoUrl, PLATFORM_STATUS };
+export { TrackingError, parseVideoUrl, PLATFORM_STATUS, platformStatus };
 
 export const TRACKING_LIMITS = { perPerson: 50, maxRecords: 20_000, snapshots: 200, manualRefreshMinutes: 10 } as const;
 

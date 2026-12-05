@@ -2,7 +2,7 @@
 // POST /api/tracking { viewer, token?, url, campaignId? } -> TrackedVideo (reads the views now: 1 YouTube quota unit)
 // DELETE /api/tracking { viewer, token?, id } -> { removed }
 import { connection } from 'next/server';
-import { PLATFORM_STATUS, trackedFor, trackVideo, untrackVideo } from '@/lib/tracking';
+import { platformStatus, trackedFor, trackVideo, untrackVideo } from '@/lib/tracking';
 import { syncData } from '@/lib/data/files';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const videos = trackedFor(url.searchParams.get('viewer'), request.headers.get('x-weft-token'));
-    const platforms = Object.entries(PLATFORM_STATUS).map(([platform, s]) => ({ platform, ...s }));
+    const platforms = Object.entries(platformStatus()).map(([platform, s]) => ({ platform, ...s }));
     return json({ videos, platforms });
   } catch (err) {
     return failFrom(err);

@@ -66,11 +66,16 @@ const round = (n: number) => Math.round(n);
 /** Answers (question id → 1..5) to 0-100 trait scores. Every question must be answered. */
 export function scoreTest(answers: unknown): BigFive {
   if (!answers || typeof answers !== 'object') throw new PersonalityError('Send "answers" as { "1": 4, "2": 5, ... }.');
-  const a = answers as Record<string, unknown>;
+  // An array is read as answers to questions 1..20 in order.
+  const a: Record<string, unknown> = Array.isArray(answers)
+    ? Object.fromEntries(answers.map((v, i) => [String(i + 1), v]))
+    : answers as Record<string, unknown>;
   const sums: Record<Trait, number> = { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 };
   for (const q of QUESTIONS) {
-    const v = Number(a[String(q.id)]);
-    if (!Number.isInteger(v) || v < 1 || v > 5) throw new PersonalityError(`Answer every question with 1 to 5 (question ${q.id} is missing).`);
+    const raw = a[String(q.id)];
+    if (raw === undefined || raw === null || raw === '') throw new PersonalityError(`Answer every question (question ${q.id} is missing).`);
+    const v = Number(raw);
+    if (!Number.isInteger(v) || v < 1 || v > 5) throw new PersonalityError(`Answers must be whole numbers from 1 to 5 (question ${q.id}).`);
     sums[q.trait] += q.reverse ? 6 - v : v;
   }
   // 4 items per trait: sum 4..20 → 0..100

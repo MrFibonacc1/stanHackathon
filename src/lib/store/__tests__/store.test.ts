@@ -128,7 +128,10 @@ describe('save / replace / delete', () => {
 
   it('replaces the file when the same uploader uploads again', async () => {
     const store = getStore();
-    const res = await store.saveUpload(upload(['another-new-zz']));
+    // someone without the current token cannot replace it
+    await expect(store.saveUpload(upload(['another-new-zz']))).rejects.toMatchObject({ status: 409 });
+    await expect(store.saveUpload(upload(['another-new-zz']), 'wrong-token')).rejects.toMatchObject({ status: 409 });
+    const res = await store.saveUpload(upload(['another-new-zz']), token);
     expect(res.uploaderId).toBe(ID);
     expect(res.deleteToken).not.toBe(token);
     expect(uploadFiles()).toEqual(['li%3Atemp-tester-zz.json']);

@@ -1,4 +1,4 @@
-// POST /api/upload (body: ParsedUpload) -> UploadResult
+// POST /api/upload (body: ParsedUpload; x-weft-token: current delete token when replacing your own upload) -> UploadResult
 import type { UploadResult } from '@/lib/api-client';
 import { completeInviteOnJoin, isExistingMember } from '@/lib/invites';
 import { MAX_BODY_BYTES, getStore, sanitizeUpload } from '@/lib/store';
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const { inviteCode, ...clean } = sanitizeUpload(body);
     let wasMember = true;
     try { wasMember = isExistingMember(clean.uploader); } catch { /* never block an upload on invites */ }
-    const result: UploadResult = await getStore().saveUpload(clean);
+    const result: UploadResult = await getStore().saveUpload(clean, request.headers.get('x-weft-token'));
     // Never fails the upload: a bad or mismatched code simply credits nothing.
     const invite = await completeInviteOnJoin(clean, inviteCode, result.uploaderId, wasMember);
     return json<UploadResult>(invite ? { ...result, invite } : result, 201);

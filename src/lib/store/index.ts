@@ -24,7 +24,8 @@ export { UploadError, sanitizeUpload, MAX_BODY_BYTES, LIMITS } from './validate'
 
 export interface GraphStore {
   /** Saves (or replaces) an uploader's data. Expects an already sanitised payload. Throws StoreError for seed ids. */
-  saveUpload(upload: ParsedUpload): Promise<UploadResult>;
+  /** `replaceToken`: the current delete token, required to replace an existing (non-seed) upload of the same person. */
+  saveUpload(upload: ParsedUpload, replaceToken?: string | null): Promise<UploadResult>;
   /** False when the uploader is unknown, is a seed persona, or the token does not match. */
   deleteUpload(uploaderId: PersonId, deleteToken: string): Promise<boolean>;
   /** Seed personas first (file order), then real uploads, oldest first. */
@@ -182,7 +183,7 @@ function index(): GraphIndex {
 }
 
 class JsonFileStore implements GraphStore {
-  async saveUpload(data: ParsedUpload): Promise<UploadResult> {
+  async saveUpload(data: ParsedUpload, replaceToken?: string | null): Promise<UploadResult> {
     let uploaderId: PersonId;
     try { uploaderId = uploaderIdFor(data.uploader); } catch {
       throw new StoreError('Add your LinkedIn profile URL or your Instagram handle so your web can join the others');
@@ -192,6 +193,12 @@ class JsonFileStore implements GraphStore {
     const claims = (u: ParsedUpload['uploader']) => (!!li && u.linkedin === li) || (!!ig && u.instagram === ig);
     if (s.loaded.some((l) => l.isSeed && (l.upload.uploaderId === uploaderId || claims(l.upload.data.uploader)))) {
       throw new StoreError('That profile belongs to a demo persona and cannot be replaced', 409);
+    }
+    // Replacing someone's existing upload needs its current token (from the browser or account that made it),
+    // so nobody can take over another member's LinkedIn / Instagram identity by uploading with their handle.
+    const existing = s.loaded.filter((l) => !l.isSeed && (l.upload.uploaderId === uploaderId || claims(l.upload.data.uploader)));
+    if (existing.some((l) => !replaceToken || !sameToken(l.upload.deleteToken, replaceToken))) {
+      throw new StoreError('This LinkedIn or Instagram profile is already on Stan Campaigns. Sign in to the account that added it (or use the same browser) to update it.', 409);
     }
     const { uploadsDir } = dirs();
     const target = path.join(uploadsDir, fileNameFor(uploaderId));

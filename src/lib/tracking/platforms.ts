@@ -52,10 +52,16 @@ export function parseVideoUrl(raw: string): { platform: TrackedPlatform; videoId
 }
 
 export const PLATFORM_STATUS: Record<TrackedPlatform, { live: boolean; note: string }> = {
-  youtube: { live: true, note: 'Views, likes and comments from the YouTube Data API.' },
+  youtube: { live: true, note: 'Views, likes and comments from the YouTube Data API.' }, // live only with YOUTUBE_API_KEY: see platformStatus()
   tiktok: { live: false, note: 'TikTok view tracking is coming soon (needs TikTok app review or a paid data source).' },
   instagram: { live: false, note: 'Instagram view tracking is coming soon (needs a Meta app review).' },
 };
+
+/** Status with YouTube marked not live when this server has no API key. */
+export function platformStatus(): Record<TrackedPlatform, { live: boolean; note: string }> {
+  const hasKey = !!process.env.YOUTUBE_API_KEY?.trim();
+  return { ...PLATFORM_STATUS, youtube: hasKey ? PLATFORM_STATUS.youtube : { live: false, note: 'View tracking is not set up on this server yet.' } };
+}
 
 const num = (v: unknown): number | undefined => {
   const n = Number(v);

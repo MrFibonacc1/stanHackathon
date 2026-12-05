@@ -40,8 +40,9 @@ function richPayload(uploader: { name: string; linkedin?: string; instagram?: st
   p.linkedin.connections = Array.from({ length: rows }, (_, i) => ({ slug: `rich-conn-${i}-zz`, firstName: 'Conn', lastName: `N${i}`, connectedOn: '2026-01-10' }));
   return p;
 }
-async function upload(body: unknown): Promise<{ status: number; result: UploadResult }> {
-  const res = await uploadRoute(new Request('http://x/api/upload', { method: 'POST', body: JSON.stringify(body) }));
+let testerToken = '';
+async function upload(body: unknown, token?: string): Promise<{ status: number; result: UploadResult }> {
+  const res = await uploadRoute(new Request('http://x/api/upload', { method: 'POST', body: JSON.stringify(body), ...(token ? { headers: { 'x-weft-token': token } } : {}) }));
   return { status: res.status, result: (await res.json()) as UploadResult };
 }
 async function rejects(body: unknown, status: number) {
@@ -103,6 +104,7 @@ describe('creating invites', () => {
   it('requires a real member to prove it with their delete token', async () => {
     const { status, result } = await upload(payload({ name: 'Token Tester', linkedin: 'token-tester-zz' }));
     expect(status).toBe(201);
+    testerToken = result.deleteToken;
     const t = stranger().id;
     await rejects({ inviter: result.uploaderId, target: t }, 403);
     await rejects({ inviter: result.uploaderId, target: t, inviterToken: 'wrong-token-value-here' }, 403);
@@ -311,13 +313,15 @@ describe('general invite link', () => {
     const seed = await upload(richPayload({ name: 'Omar', linkedin: 'omar-haddad' }, invite.code));
     expect(seed.status).toBeGreaterThanOrEqual(400);
     // An existing member re-uploading with the code earns nothing.
-    const existing = await upload(richPayload({ name: 'Token Tester', linkedin: 'token-tester-zz' }, invite.code));
+    // without their token it is refused (no taking over someone else's profile)
+    expect((await upload(richPayload({ name: 'Token Tester', linkedin: 'token-tester-zz' }, invite.code))).status).toBe(409);
+    const existing = await upload(richPayload({ name: 'Token Tester', linkedin: 'token-tester-zz' }, invite.code), testerToken);
     expect(existing.status).toBe(201);
     expect(existing.result.invite).toBeUndefined();
     // The inviter (a real member) using their own link earns nothing.
     const me = await member('self-host-zz');
     const own = await createInvite(me);
-    expect((await upload(richPayload({ name: 'Member self-host-zz', linkedin: 'self-host-zz' }, own.invite.code))).result.invite).toBeUndefined();
+    expect((await upload(richPayload({ name: 'Member self-host-zz', linkedin: 'self-host-zz' }, own.invite.code), me.inviterToken)).result.invite).toBeUndefined();
     const after = await rewardsSummary(PRIYA);
     expect(after.earnedUsd).toBe(before.earnedUsd);
     expect(after.invitesSent.find((i) => i.id === invite.id)!.joinedCount).toBe(before.invitesSent.find((i) => i.id === invite.id)!.joinedCount);

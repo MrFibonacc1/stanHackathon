@@ -923,10 +923,11 @@ export const api = {
   resetAccount: () => request<Account>('/api/account/reset', { method: 'POST' }),
   createAccountBrand: (body: { name: string; website?: string }) =>
     request<Account>('/api/account/advertiser', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-  upload: (payload: ParsedUpload) =>
+  /** `replaceToken`: your current delete token (weft.me / account.member) when re-uploading; required to replace an existing upload (409 otherwise). */
+  upload: (payload: ParsedUpload, replaceToken?: string) =>
     request<UploadResult>('/api/upload', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(replaceToken ? { 'x-weft-token': replaceToken } : {}) },
       body: JSON.stringify(payload),
     }),
   uploaders: () => request<UploaderSummary[]>('/api/uploaders'),
@@ -1045,7 +1046,7 @@ export const api = {
   rate: (campaignId: string, body: { from: string; token?: string; to: string; stars: 1 | 2 | 3 | 4 | 5; note?: string }) =>
     request<Rating>(`/api/campaigns/${encodeURIComponent(campaignId)}/rate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   deleteMe: (uploader: PersonId, token: string) =>
-    request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
+    request<{ ok: boolean }>('/api/me' + qs({ uploader }), { method: 'DELETE', headers: { 'x-weft-token': token } }),
 };
 
 export function readIdentity(): StoredIdentity | null {

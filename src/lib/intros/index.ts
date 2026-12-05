@@ -95,6 +95,19 @@ function member(idRaw: unknown, token: unknown, what = 'You'): { id: PersonId; i
   return { id: m.id, isSeed: m.isSeed };
 }
 
+/**
+ * A tie the other person's own data confirms (their upload lists you, or a seed persona's does), so nobody can
+ * vouch for someone by adding them to their own upload. LinkedIn connection or mutual Instagram follow.
+ */
+export function confirmedTie(index: GraphIndex, from: PersonId, about: PersonId): boolean {
+  if (!knowsDirectly(index, from, about)) return false;
+  const [a, b] = from < about ? [from, about] : [about, from];
+  const li = index.edges.get(`li|${a}|${b}`);
+  if (li?.attestedBy.includes(about)) return true;
+  const there = index.edges.get(`ig|${from}>${about}`), back = index.edges.get(`ig|${about}>${from}`);
+  return !!there && !!back && (there.attestedBy.includes(about) || back.attestedBy.includes(about));
+}
+
 /** A real two-sided tie: LinkedIn connection or mutual Instagram follow. */
 export function knowsDirectly(index: GraphIndex, a: PersonId, b: PersonId): boolean {
   return socialSteps(index, 'social', a).some((s) => s.to === b && (s.via === 'li' || s.via === 'ig_mutual'));
@@ -273,6 +286,7 @@ export async function introInbox(viewerRaw: unknown, token: unknown): Promise<In
 function addVouch(data: IntrosFile, idx: GraphIndex, fromId: PersonId, aboutId: PersonId, note: string | undefined, introId: string | undefined, at: string): Vouch {
   if (fromId === aboutId) throw new IntroError('You cannot vouch for yourself.');
   if (!knowsDirectly(idx, fromId, aboutId)) throw new IntroError('You can only vouch for people you are directly connected with.', 403);
+  if (!confirmedTie(idx, fromId, aboutId)) throw new IntroError("You can vouch once your connection shows up in their own data too (they need to upload theirs).", 403);
   const from = getPerson(idx, fromId), about = getPerson(idx, aboutId);
   if (!from || !about) throw new IntroError('That person is not in the web.', 404);
   const existing = data.vouches.find((v) => v.from.id === fromId && v.about.id === aboutId);
@@ -339,6 +353,25 @@ export function introCounts(): Map<PersonId, { vouches: string[]; intros: string
   const get = (id: PersonId) => out.get(id) ?? out.set(id, { vouches: [], intros: [] }).get(id)!;
   const { requests, vouches } = loadIntros();
   for (const v of vouches) get(v.about.id).vouches.push(v.createdAt);
-  for (const r of requests) if (r.status === 'accepted' && r.introducer) get(r.introducer.id).intros.push(r.closedAt ?? r.updatedAt);
+  // Intros that went through an invite are already counted by the invite once the target joined.
+  for (const r of requests) if (r.status === 'accepted' && r.introducer && !r.inviteCode) get(r.introducer.id).intros.push(r.closedAt ?? r.updatedAt);
   return out;
+}
+
+/**
+ * After a member deletes their data: drop vouches they gave or received and close their open intro requests,
+ * so nothing keeps showing their name or counting towards anyone's score.
+ */
+export async function forgetPerson(personId: PersonId, now = new Date()): Promise<void> {
+  await locked(() => {
+    const data = loadIntros();
+    const before = JSON.stringify(data);
+    data.vouches = data.vouches.filter((v) => v.from.id !== personId && v.about.id !== personId);
+    const at = now.toISOString();
+    for (const r of data.requests) {
+      const involved = r.requester.id === personId || r.target.id === personId || r.introducer?.id === personId;
+      if (involved && OPEN.includes(r.status)) { r.status = 'withdrawn'; r.updatedAt = at; r.closedAt = at; }
+    }
+    if (JSON.stringify(data) !== before) save(data);
+  });
 }
