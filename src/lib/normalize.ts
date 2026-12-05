@@ -35,7 +35,8 @@ export function igUsername(raw: string): string | null {
   if (!s) return null;
   const at = s.indexOf('instagram.com/');
   if (at >= 0) {
-    s = s.slice(at + 'instagram.com/'.length).split(/[/?#]/)[0];
+    // "instagram.com/_u/<name>" is the app-link form newer exports (and the upload form) use.
+    s = s.slice(at + 'instagram.com/'.length).replace(/^_u\//, '').split(/[/?#]/)[0];
     if (IG_RESERVED.has(s)) return null;
   }
   s = s.replace(/^@+/, '').replace(/\.+$/, '');

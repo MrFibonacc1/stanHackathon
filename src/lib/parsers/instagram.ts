@@ -60,8 +60,8 @@ function entryToRef(entry: unknown): IgRef | null {
   if (!entry || typeof entry !== 'object') return null;
   const e = entry as { title?: unknown; string_list_data?: unknown };
   const sld = Array.isArray(e.string_list_data) ? e.string_list_data[0] : undefined;
-  if (!sld || typeof sld !== 'object') return null;
-  const item = sld as { value?: unknown; href?: unknown; timestamp?: unknown };
+  // Some entries carry the username only in `title`, with an empty string_list_data.
+  const item = (sld && typeof sld === 'object' ? sld : {}) as { value?: unknown; href?: unknown; timestamp?: unknown };
   const username =
     (typeof item.value === 'string' ? igUsername(item.value) : null) ??
     (typeof e.title === 'string' ? igUsername(e.title) : null) ??

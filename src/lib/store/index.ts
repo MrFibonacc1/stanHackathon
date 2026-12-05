@@ -2,7 +2,7 @@
 // Uploads are the source of truth: seed/*.json (read-only ParsedUpload files) plus
 // <data dir>/uploads/*.json (stored Upload records). The derived GraphIndex is cached on
 // globalThis and rebuilt lazily after any change. All graph logic lives in @/lib/graph.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -112,8 +112,11 @@ function readJson(file: string): unknown {
     return null;
   }
 }
-function fileNameFor(id: PersonId): string {
-  return `${encodeURIComponent(id).replace(/\*/g, '%2A').slice(0, 200)}.json`;
+/** One file per uploader. Long (e.g. non-ASCII) ids get a hash suffix instead of being cut, so two ids never share a file. */
+export function fileNameFor(id: PersonId): string {
+  const enc = encodeURIComponent(id).replace(/\*/g, '%2A');
+  if (enc.length <= 200) return `${enc}.json`;
+  return `${enc.slice(0, 160)}~${createHash('sha256').update(id).digest('hex').slice(0, 32)}.json`;
 }
 function writeAtomic(file: string, contents: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -309,5 +312,9 @@ export function checkMember(id: PersonId, token?: string | null): MemberCheck | 
 const STORE_KEY = Symbol.for('weft.store.instance');
 export function getStore(): GraphStore {
   const g = globalThis as unknown as Record<symbol, GraphStore | undefined>;
-  return (g[STORE_KEY] ??= new JsonFileStore());
+  // After a hot reload in `next dev` the cached instance still runs the old module's code; replace it.
+  // All state lives in the separate globalThis State, so a new instance loses nothing.
+  const cur = g[STORE_KEY];
+  if (cur instanceof JsonFileStore) return cur;
+  return (g[STORE_KEY] = new JsonFileStore());
 }

@@ -59,15 +59,19 @@ function parseCsv(text: string, headerMarkers: string[]): { rows: Row[]; fields:
   let headerFound = false;
   let pos = 0;
   for (let i = 0; i < 15 && pos <= body.length; i++) {
-    let end = body.indexOf('\n', pos);
-    if (end === -1) end = body.length;
+    // Lines may end in \n, \r\n or a bare \r (CSV re-saved by older Mac spreadsheet apps).
+    const nl = /\r\n|\r|\n/g;
+    nl.lastIndex = pos;
+    const hit = nl.exec(body);
+    const end = hit ? hit.index : body.length;
     const line = body.slice(pos, end).toLowerCase();
     if (headerMarkers.every((mk) => line.includes(mk))) {
       offset = pos;
       headerFound = true;
       break;
     }
-    pos = end + 1;
+    if (!hit) break;
+    pos = end + hit[0].length;
   }
   const res = Papa.parse<Row>(body.slice(offset), {
     header: true,

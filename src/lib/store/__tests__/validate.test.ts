@@ -101,3 +101,23 @@ describe('instagram signals and topics', () => {
     expect(sanitizeIgTopics([])).toBeUndefined();
   });
 });
+
+describe('sanitizeUpload edge cases', () => {
+  it('reads an Instagram handle typed as an instagram.com/_u/ link', async () => {
+    const { igUsername } = await import('../../normalize');
+    expect(igUsername('https://www.instagram.com/_u/Jordan.Avery/')).toBe('jordan.avery');
+    const clean = sanitizeUpload({ ...base(), uploader: { name: 'J', instagram: 'https://www.instagram.com/_u/jordan.avery' } });
+    expect(clean.uploader.instagram).toBe('jordan.avery');
+  });
+
+  it('drops phone numbers from free text, like the browser parser does', () => {
+    const b = base();
+    b.linkedin.connections[0].position = 'Call me 416-555-0199';
+    b.uploader.name = 'Test Person +1 (416) 555 0199';
+    const clean = sanitizeUpload(b);
+    expect(clean.linkedin!.connections[0].position).toBe('Call me');
+    expect(clean.uploader.name).toBe('Test Person');
+    expect(clean.linkedin!.positions[0].start).toBe('2022-01');
+    expect(clean.consent.acceptedAt).toBe('2026-12-05T10:00:00.000Z');
+  });
+});

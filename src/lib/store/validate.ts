@@ -21,11 +21,14 @@ export const INVITE_CODE = /^[A-Za-z0-9_-]{10,64}$/;
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const EMAIL = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi;
+/** Same rule as the browser parser's cleanText: a run of 9+ digits with phone punctuation is a phone number. */
+const PHONE = /(?:\+|\b)\d[\d\s().-]{8,}\d\b/g;
+const stripPhones = (s: string) => s.replace(PHONE, (m) => (m.replace(/\D/g, '').length >= 9 ? '' : m));
 
-/** Trimmed string without control characters or e-mail addresses; undefined when empty. */
+/** Trimmed string without control characters, e-mail addresses or phone numbers; undefined when empty. */
 function str(v: unknown, max = 200): string | undefined {
   if (typeof v !== 'string' && typeof v !== 'number') return undefined;
-  const s = String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(EMAIL, '').replace(/\s+/g, ' ').trim();
+  const s = stripPhones(String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(EMAIL, '')).replace(/\s+/g, ' ').trim();
   return s ? s.slice(0, max) : undefined;
 }
 /** ISO date or date-time; anything else is dropped. */

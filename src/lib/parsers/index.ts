@@ -85,6 +85,28 @@ async function isZip(file: Blob): Promise<boolean> {
 }
 
 /**
+ * Decodes a loose file. Exports are UTF-8, but a CSV re-saved by a spreadsheet app may be UTF-16
+ * (with a byte-order mark) or Windows-1252; reading those as UTF-8 garbles every name.
+ */
+export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    try {
+      return new TextDecoder('windows-1252').decode(bytes);
+    } catch {
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+  }
+}
+
+async function readText(file: Blob): Promise<string> {
+  return decodeText(new Uint8Array(await file.arrayBuffer()));
+}
+
+/**
  * Reads only the entries we use from a zip (media and contacts are never opened). Most files are
  * matched by basename; Instagram DMs are matched by path and counted on the spot.
  */
@@ -238,7 +260,7 @@ export async function parseFiles(
         summary.files.push({ name, source: 'unknown', kind: 'unknown', rows: 0 });
         continue;
       }
-      const text = await file.text();
+      const text = await readText(file);
       const sniffed = sniffContent(text, byName);
       // Content wins when it is conclusive; otherwise trust the filename.
       const kind: FileKind = sniffed !== 'unknown' ? sniffed : byName;

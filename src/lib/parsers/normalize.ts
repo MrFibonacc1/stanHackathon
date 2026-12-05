@@ -2,6 +2,7 @@
 // src/lib/normalize.ts; the coordinator de-duplicates later). Same behaviour.
 
 const IG_RE = /^[a-z0-9._]{1,30}$/;
+const IG_RESERVED = new Set(['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'direct', 'tv', '_u']);
 
 function safeDecode(s: string): string {
   try {
@@ -53,6 +54,8 @@ export function igUsername(raw: string): string | null {
       const segs = u.pathname.split('/').filter(Boolean);
       if (segs[0] === '_u') segs.shift();
       s = segs[0] ?? '';
+      // Links to posts, reels, login pages etc. are not profiles (the HTML export has a few).
+      if (IG_RESERVED.has(s.toLowerCase())) return null;
     } catch {
       return null;
     }

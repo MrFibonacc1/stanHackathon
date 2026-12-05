@@ -15,9 +15,19 @@ export function json<T>(body: T, status = 200): Response {
 export function fail(message: string, status = 400): Response {
   return Response.json({ error: message }, { status, headers: NO_STORE });
 }
+/**
+ * Also matches a StoreError / UploadError thrown by an older copy of its module: in `next dev` a hot
+ * reload gives the route new classes while objects kept on globalThis still throw the old ones,
+ * and `instanceof` alone turned those into a 500.
+ */
+function isExpectedError(err: unknown): err is { message: string; status: number } {
+  if (!(err instanceof Error) || (err.name !== 'StoreError' && err.name !== 'UploadError')) return false;
+  const status = (err as { status?: unknown }).status;
+  return typeof status === 'number' && status >= 400 && status < 500;
+}
 /** Maps thrown errors to `{ error }` responses; unknown errors become a 500 without leaking internals. */
 export function failFrom(err: unknown): Response {
-  if (err instanceof UploadError || err instanceof StoreError) return fail(err.message, err.status);
+  if (err instanceof UploadError || err instanceof StoreError || isExpectedError(err)) return fail(err.message, err.status);
   console.error('[weft api]', err);
   return fail('Something went wrong on our side. Please try again.', 500);
 }
