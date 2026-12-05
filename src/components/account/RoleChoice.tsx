@@ -13,7 +13,7 @@ type Photo = { src: string; alt: string; by: string; page: string };
 type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; photo: Photo; tone: Tone };
 
 /** Street-art photos from Unsplash (free licence), served from Unsplash's image CDN as they ask. */
-const img = (id: string) => `https://images.unsplash.com/${id}?w=520&h=560&fit=crop&auto=format&q=80`;
+const img = (id: string) => `https://images.unsplash.com/${id}?w=560&h=1120&fit=crop&auto=format&q=80`;
 
 const CHOICES: Choice[] = [
   { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', photo: { src: img('photo-1780415472356-798e9f585fe9'), alt: 'A bright street-art mural of a woman’s face', by: 'Rafael Garcin', page: 'https://unsplash.com/photos/v06fHkkM-9o' }, tone: 'rose' },
@@ -21,7 +21,7 @@ const CHOICES: Choice[] = [
   { id: 'advertiser', tag: 'Grow a brand', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', photo: { src: img('photo-1588534876452-40665fb90ad5'), alt: 'A shop wall painted with a big “Welcome to the world” graffiti tag', by: 'Marco Saponaro', page: 'https://unsplash.com/photos/HknUjV73gPQ' }, tone: 'peach' },
 ];
 
-function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
+function SplitCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
   const t = TONES[c.tone];
   return (
     <button
@@ -49,6 +49,34 @@ function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () 
   );
 }
 
+/** The whole card is the photo; words sit on a dark fade at the bottom. */
+function PhotoCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
+  const t = TONES[c.tone];
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={busy}
+      style={{ '--tone-deep': t.deep } as CSSProperties}
+      className="group relative isolate flex h-[560px] w-[270px] shrink-0 flex-col justify-end overflow-hidden rounded-[30px] text-left shadow-[0_22px_44px_-22px_rgba(80,50,0,0.6)] ring-4 ring-white transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_32px_56px_-22px_rgba(80,50,0,0.65)] disabled:opacity-70"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by its URL */}
+      <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_22%,transparent_42%,rgba(10,8,20,0.88)_78%)]" />
+      <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-white/90 px-3.5 py-1 text-[12px] font-semibold text-[#1f1f2b] shadow-sm backdrop-blur">{c.tag}</span>
+      <span className="flex flex-col items-center px-6 pb-7 text-center">
+        <span className="text-[28px] font-extrabold leading-[1.05] tracking-[-0.035em] text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.45)]">{c.title}</span>
+        <span className="mt-2.5 text-[14px] leading-[1.5] text-white/85">{c.body}</span>
+        <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold text-[#1f1f2b] transition-colors duration-200 group-hover:bg-[var(--tone-deep)] group-hover:text-white">
+          {c.cta}<ArrowRight size={15} strokeWidth={2.25} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+type Format = 'photo' | 'split';
+
 /** /onboarding: three cards. Creators and businesses start their setup; explorers go to the demo web. */
 export function RoleChoice() {
   const router = useRouter();
@@ -57,6 +85,7 @@ export function RoleChoice() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const auto = useRef(false);
+  const [format, setFormat] = useState<Format>('photo');
 
   const choose = async (role: AccountRoleChoice) => {
     setBusy(true);
@@ -95,9 +124,19 @@ export function RoleChoice() {
     <div className="w-full max-w-[1040px]">
       <h1 className="sr-only">{first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}</h1>
       <div className="flex flex-wrap justify-center gap-6">
-        {CHOICES.map((c) => <ChoiceCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />)}
+        {CHOICES.map((c) => (format === 'photo' ? <PhotoCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} /> : <SplitCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />))}
       </div>
-      <p className="mt-8 text-center text-[12px] text-[#1f1f2b]/55">
+      <div className="mt-8 flex justify-center">
+        <div role="group" aria-label="Card style" className="flex rounded-full bg-white/70 p-1 backdrop-blur">
+          {(['photo', 'split'] as Format[]).map((f) => (
+            <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}
+              className={cn('h-8 rounded-full px-4 text-[12px] font-semibold transition-colors', format === f ? 'bg-[#1f1f2b] text-white' : 'text-[#1f1f2b]/70 hover:text-[#1f1f2b]')}>
+              {f === 'photo' ? 'Full photo' : 'Photo + text'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-4 text-center text-[12px] text-[#1f1f2b]/55">
         Photos on <a href="https://unsplash.com" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">Unsplash</a> by{' '}
         {CHOICES.map((c, i) => (
           <span key={c.id}>{i > 0 && (i === CHOICES.length - 1 ? ' and ' : ', ')}<a href={c.photo.page} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">{c.photo.by}</a></span>
