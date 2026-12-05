@@ -110,7 +110,7 @@
 .wx select:focus { border-color: var(--x-border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--x-accent) 30%, transparent); }
 
 /* ---------- lens picker: "Show: Everyone / Most compatible / …" */
-.wx-top { padding: 0 200px; }
+.wx-top { padding: 0 224px; }
 .wx-lens { position: relative; flex: none; }
 .wx .wx-lens-btn {
   display: inline-flex; align-items: center; gap: 7px; height: 44px; max-width: 260px; padding: 0 12px 0 16px; border-radius: 999px;
@@ -514,6 +514,8 @@
 .wx .wx-viewseg button:hover:not(:disabled) { color: var(--x-text); }
 .wx .wx-viewseg button[data-active] { background: var(--x-surface); color: var(--x-text); box-shadow: 0 0 0 1px var(--x-border), var(--x-shadow-sm); }
 :root[data-theme="dark"] .wx .wx-viewseg button[data-active] { background: var(--x-surface-3); box-shadow: none; }
+.wx .wx-viewseg button[data-word] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 500 12.5px/1 var(--x-sans); letter-spacing: 0; }
+@media (max-width: 1440px) { .wx .wx-viewseg button[data-word] span { display: none; } }
 .wx-hint { position: absolute; z-index: 12; top: var(--x-top); left: calc(var(--x-left-w) + var(--x-inset) + (100% - var(--x-left-w) - var(--x-inset) - var(--x-ask-w)) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 4px 0 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; color: var(--x-muted); animation: wx-fade 200ms var(--x-ease) both; }
 .wx-hint .wx-link { font-weight: 500; }
 .wx .wx-hint .wx-icon-btn { width: 28px; height: 28px; }
@@ -531,7 +533,7 @@
 }
 @media (max-width: 1280px) {
   .wx-legend-hint { display: none; }
-  .wx-top { justify-content: flex-start; padding-left: 0; padding-right: 184px; }
+  .wx-top { justify-content: flex-start; padding-left: 0; padding-right: 222px; }
 }
 @media (max-width: 900px) {
   .wx { --x-inset: 8px; --x-top: 60px; }

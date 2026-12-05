@@ -26,3 +26,5 @@ export const IconRetry = (p: P) => <Svg {...p}><path d="M13.5 8a5.5 5.5 0 1 1-1.
 export const IconCoach = (p: P) => <Svg {...p}><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V4.5Z" /><path d="M6 6.7h.01M8 6.7h.01M10 6.7h.01" /></Svg>;
 export const IconFlag = (p: P) => <Svg {...p}><path d="M3.5 14V2.5M3.5 3h8l-1.8 2.75L11.5 8.5h-8" /></Svg>;
 export const IconUserPlus = (p: P) => <Svg {...p}><circle cx="6.5" cy="5.5" r="2.8" /><path d="M1.8 13.5c.5-2.4 2.4-4 4.7-4s4.2 1.6 4.7 4M12.5 5v4M10.5 7h4" /></Svg>;
+export const IconRings = (p: P) => <Svg {...p}><circle cx="8" cy="8" r="6" /><circle cx="8" cy="8" r="3" /><circle cx="8" cy="8" r=".6" fill="currentColor" /></Svg>;
+export const IconColumns = (p: P) => <Svg {...p}><rect x="1.8" y="3" width="3.4" height="10" rx="1" /><rect x="6.3" y="3" width="3.4" height="10" rx="1" /><rect x="10.8" y="3" width="3.4" height="10" rx="1" /></Svg>;

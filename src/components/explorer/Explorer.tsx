@@ -24,7 +24,9 @@ import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { InviteDialog } from '@/components/invites/InviteDialog';
 import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
-import { TopBar, type ExplorerView } from './TopBar';
+import { TopBar, type CanvasView, type ExplorerView } from './TopBar';
+import { Columns } from '@/components/webviews/Columns';
+import { Rings } from '@/components/webviews/Rings';
 import { DEFAULT_LENS_LIMIT, ROLE_LABELS, errText, parseLens, parseLensLimit, parseUrlMode, parseWeb, plural, webOption, type LensLimit, type PanelMode } from './meta';
 import { useLoad } from './useLoad';
 import './explorer.css';
@@ -46,11 +48,10 @@ const getSheetServer = () => false;
 
 interface Highlight { key: string; label: string; ids: string[] }
 
-type CanvasView = '2d' | '3d';
 const VIEW_KEY = 'weft.view';
 /** Nodes asked of the server per view: 3D gets fewer, the flat view can carry many more. */
-const BUDGET: Record<CanvasView, number> = { '3d': 1500, '2d': 4000 };
-const parseView = (v: string | null): CanvasView | null => (v === '2d' || v === '3d' ? v : null);
+const BUDGET: Record<CanvasView, number> = { '3d': 1500, '2d': 4000, rings: 4000, columns: 4000 };
+const parseView = (v: string | null): CanvasView | null => (v === '2d' || v === '3d' || v === 'rings' || v === 'columns' ? v : null);
 function readStoredView(): CanvasView | null {
   try {
     return parseView(localStorage.getItem(VIEW_KEY));
@@ -551,7 +552,10 @@ export function Explorer() {
   const activeRole = highlight?.key.startsWith('role-') ? (highlight.key.slice(5) as NetworkRole) : null;
   const wo = webOption(web);
   const emptyWeb = !!graph && !graphLoading && peopleCount <= 1;
-  const panelOpen = !!selectedId;
+  // Columns shows the routes itself; the person panel opens there only on request ("Details").
+  const [colsDetails, setColsDetails] = useState<string | null>(null);
+  const panelHidden = view === 'columns' && !!selectedPersonId && colsDetails !== selectedPersonId;
+  const panelOpen = !!selectedId && !panelHidden;
   const [vh, setVh] = useState(800);
   useEffect(() => {
     const on = () => setVh(window.innerHeight);
@@ -646,6 +650,38 @@ export function Explorer() {
         {(!graph || !view) && <ExplorerSkeleton />}
       </div>
 
+      {graph && view === 'rings' && (
+        <Rings
+          graph={graph}
+          selectedId={selectedId}
+          path={shownPath}
+          highlightIds={highlightIds}
+          hoveredId={listHover}
+          viewerName={viewerName}
+          maxHops={maxHops}
+          onPick={pickPerson}
+          onDraft={draftFromAgent}
+          onClear={clearSelection}
+          onDeeper={() => { keepFocus(); setMaxHops(3); }}
+        />
+      )}
+      {graph && view === 'columns' && viewerId && (
+        <Columns
+          graph={graph}
+          source={source}
+          viewerId={viewerId}
+          viewerName={viewerName}
+          selectedId={selectedId}
+          detail={detailShown}
+          detailError={detailError}
+          path={shownPath}
+          onPick={pickPerson}
+          onDraft={draftFromAgent}
+          onClear={clearSelection}
+          detailsOpen={!panelHidden}
+          onDetails={() => setColsDetails(selectedPersonId)}
+        />
+      )}
       {graph && view === 'list' && <ListView graph={graph} selectedId={selectedId} notice={notice} onPick={pickPerson} onHover={setListHover} />}
 
       {emptyWeb && lensOn && (
@@ -781,7 +817,7 @@ export function Explorer() {
         )}
       </LeftPanel>
 
-      {selectedIsHub && selectedNode ? (
+      {panelHidden ? null : selectedIsHub && selectedNode ? (
         <HubPanel hub={selectedNode} members={hubMembers} onPick={pickPerson} onClose={clearSelection} />
       ) : selectedPersonId ? (
         <PersonPanel
@@ -805,7 +841,7 @@ export function Explorer() {
         />
       ) : null}
 
-      {view && view !== 'list' && (
+      {(view === '2d' || view === '3d') && (
         <Legend web={web} hasPath={pathIds.length > 1} hint={!panelOpen && !highlight && !askOpen} colorBy={colorBy} activeRole={activeRole} onRole={highlightRole} flat={view === '2d'} />
       )}
 
@@ -823,7 +859,7 @@ export function Explorer() {
         </div>
       )}
 
-      {highlight && view && view !== 'list' && (
+      {highlight && view && view !== 'list' && view !== 'columns' && (
         <div className="wx-highlight wx-glass" role="status">
           <i className="wx-highlight-dot" aria-hidden />
           <span className="wx-highlight-label">{highlight.label}</span>

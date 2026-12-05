@@ -2,17 +2,25 @@
 
 import { useEffect, useRef } from 'react';
 import type { WebId } from '@/lib/types';
-import { IconCube, IconList, IconTarget } from './icons';
+import { IconColumns, IconCube, IconList, IconRings, IconTarget } from './icons';
 import { WEB_OPTIONS, webColor } from './meta';
 
-export type ExplorerView = '2d' | '3d' | 'list';
+export type CanvasView = 'rings' | 'columns' | '2d' | '3d';
+export type ExplorerView = CanvasView | 'list';
+
+const VIEWS: { id: CanvasView; label: string; title: string; icon?: React.ReactNode }[] = [
+  { id: 'rings', label: 'Rings', title: 'Rings: you in the middle, the closest people round you', icon: <IconRings /> },
+  { id: 'columns', label: 'Columns', title: 'Columns: routes from you to the people you want to reach', icon: <IconColumns /> },
+  { id: '2d', label: '2D', title: 'Flat web: fastest, best for large webs' },
+  { id: '3d', label: '3D', title: '3D web' },
+];
 
 interface Props {
   web: WebId;
   onWeb: (web: WebId) => void;
   view: ExplorerView;
   /** The canvas view the list button returns to. */
-  canvasView: '2d' | '3d';
+  canvasView: CanvasView;
   onView: (v: ExplorerView) => void;
   canUse3d: boolean;
   onRecenter: () => void;
@@ -60,18 +68,21 @@ export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecen
       </div>
       <div className="wx-tools wx-glass">
         <div className="wx-viewseg" role="radiogroup" aria-label="Web view">
-          {(['2d', '3d'] as const).map((v) => (
+          {VIEWS.map((v) => (
             <button
-              key={v}
+              key={v.id}
               type="button"
               role="radio"
-              aria-checked={view === v}
-              data-active={view === v || undefined}
-              disabled={v === '3d' && !canUse3d}
-              onClick={() => onView(v)}
-              title={v === '2d' ? 'Flat web: fastest, best for large webs' : canUse3d ? '3D web' : '3D is not available on this device'}
+              aria-checked={view === v.id}
+              aria-label={v.icon ? v.label : undefined}
+              data-active={view === v.id || undefined}
+              data-word={v.icon ? '' : undefined}
+              disabled={v.id === '3d' && !canUse3d}
+              onClick={() => onView(v.id)}
+              title={v.id === '3d' && !canUse3d ? '3D is not available on this device' : v.title}
             >
-              {v.toUpperCase()}
+              {v.icon}
+              {v.icon ? <span>{v.label}</span> : v.label}
             </button>
           ))}
         </div>
@@ -85,9 +96,11 @@ export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecen
         >
           {view === 'list' ? <IconCube /> : <IconList />}
         </button>
-        <button type="button" className="wx-icon-btn" onClick={onRecenter} disabled={view === 'list'} title="Recenter" aria-label="Recenter the web">
-          <IconTarget />
-        </button>
+        {(view === '2d' || view === '3d') && (
+          <button type="button" className="wx-icon-btn" onClick={onRecenter} title="Recenter" aria-label="Recenter the web">
+            <IconTarget />
+          </button>
+        )}
       </div>
     </div>
   );
