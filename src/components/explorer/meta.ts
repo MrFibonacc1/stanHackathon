@@ -73,7 +73,6 @@ export type PanelMode = 'web' | 'outreach' | 'companies' | 'gaps';
 export const PANEL_MODES: { id: PanelMode; label: string; hint: string }[] = [
   { id: 'web', label: 'Web', hint: 'Search, depth and fields' },
   { id: 'outreach', label: 'Outreach', hint: 'Who to reach next' },
-  { id: 'companies', label: 'Companies', hint: 'Who can get you in' },
   { id: 'gaps', label: 'Gaps', hint: 'Where your web is thin' },
 ];
 /** `?mode=` from the URL: a panel mode, or "coach" (opens the coach over the web view). */

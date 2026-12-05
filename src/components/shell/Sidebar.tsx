@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  Building2,
   Compass,
-  Flame,
   Gift,
   House,
   Megaphone,
@@ -35,14 +33,12 @@ const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] 
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
   { id: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Route },
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
-  { id: "viral", href: "/viral", label: "Trending", Icon: Flame },
-  { id: "rewards", href: "/rewards", label: "Rewards", Icon: Gift },
+  { id: "web", href: "/explore?mode=outreach", label: "Outreach", Icon: Send },
   { id: "upload", href: "/upload", label: "Add your data", Icon: Upload },
 ];
 
-const VIEWS: { mode: string; label: string; Icon: LucideIcon }[] = [
-  { mode: "outreach", label: "Outreach", Icon: Send },
-  { mode: "companies", label: "Companies", Icon: Building2 },
+const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?: ShellActive }[] = [
+  { mode: "rewards", label: "Rewards", Icon: Gift, href: "/rewards", id: "rewards" },
   { mode: "gaps", label: "Gaps", Icon: Compass },
   { mode: "coach", label: "Coach", Icon: MessageCircle },
 ];
@@ -114,11 +110,15 @@ function NavLinks({
       <nav aria-label="Main" className="flex flex-col gap-1">
         {NAV.map((n) => (
           <NavRow
-            key={n.id}
+            key={n.href}
             href={withViewer(n.href)}
             label={n.label}
             Icon={n.Icon}
-            active={active === n.id && !(n.id === "web" && mode && VIEWS.some((v) => v.mode === mode))}
+            active={
+              n.href === "/explore?mode=outreach"
+                ? active === "web" && mode === "outreach"
+                : active === n.id && !(n.id === "web" && mode && (mode === "outreach" || VIEWS.some((v) => v.mode === mode)))
+            }
             rail={rail}
             onNavigate={onNavigate}
           />
@@ -131,10 +131,10 @@ function NavLinks({
           {VIEWS.map((v) => (
             <NavRow
               key={v.mode}
-              href={withViewer(`/explore?mode=${v.mode}`)}
+              href={withViewer(v.href ?? `/explore?mode=${v.mode}`)}
               label={v.label}
               Icon={v.Icon}
-              active={active === "web" && mode === v.mode}
+              active={v.id ? active === v.id : active === "web" && mode === v.mode}
               rail={rail}
               onNavigate={onNavigate}
             />
