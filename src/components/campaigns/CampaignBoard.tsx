@@ -7,11 +7,13 @@ import { isFieldId } from '@/lib/taxonomy';
 import { AppShell } from '@/components/shell';
 import { Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon } from '@/components/ui/icons';
-import { MegaphoneIcon, PageHeader, PlusIcon, Skeleton, cardClass, pageClass } from './bits';
+import { MegaphoneIcon, PageHeader, PlusIcon, Skeleton, UsersIcon, cardClass, pageClass } from './bits';
 import {
   categoryForField, featuredOf, isCategoryId, groupCampaigns, itemMatches, money, queryTokens, type GroupKey,
 } from './discoverData';
 import { CardSkeleton, CollabStrip, DiscoverCard, HeroCarousel, Row, SearchPill } from './Discover';
+import { GrowBanner, MyGrowthRow, growthHref } from './growth';
+import { GrowthForm } from './GrowthForm';
 import { Modal } from './Modal';
 import { NewCampaignForm } from './NewCampaignForm';
 import { useViewer } from './useViewer';
@@ -41,15 +43,18 @@ export function CampaignBoard() {
   const [postCategory, setPostCategory] = useState<CampaignCategoryId | undefined>(undefined);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<GroupKey | null>(null);
+  const [growing, setGrowing] = useState(false);
 
   // `/campaigns?post=1&niche=<FieldId>` (or `&category=<id>`) opens the post form preselected (used by Trending).
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
+    // `/campaigns?grow=1` (or `/campaigns/grow`) opens the growth form. Reading the URL once on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (sp.get('grow') === '1') setGrowing(true);
     if (sp.get('post') !== '1') return;
     const cat = sp.get('category');
     const n = sp.get('niche');
     // Reading the URL once on mount; nothing else drives this state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPostCategory(cat && isCategoryId(cat) ? cat : n && isFieldId(n) ? categoryForField(n) : undefined);
     setPosting(true);
   }, []);
@@ -106,7 +111,14 @@ export function CampaignBoard() {
           sub={load.state === 'ready' && items.length > 0
             ? <>Paid work, made better with a friend. {rowSub(items.length, totalLeft, 0)}, each with people one friend away who fit it.</>
             : 'Paid work, made better with a friend. Every campaign shows who fits it and is one friend away.'}
-          action={<Button onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {status === 'ready' && viewerId && (
+                <Button variant="secondary" onClick={() => setGrowing(true)}><UsersIcon /> Grow with a collab</Button>
+              )}
+              <Button onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>
+            </div>
+          }
         />
 
         {status === 'empty' && (
@@ -149,6 +161,13 @@ export function CampaignBoard() {
             <div className={`flex flex-col gap-12 transition-opacity duration-150 sm:gap-14 ${stale ? 'opacity-50' : ''}`}>
               {!searching && <HeroCarousel items={hero} hrefFor={hrefFor} now={now} />}
 
+              {!searching && collabViewer && (
+                <div className="flex flex-col gap-6">
+                  <GrowBanner onStart={() => setGrowing(true)} />
+                  <MyGrowthRow viewer={collabViewer} />
+                </div>
+              )}
+
               {!searching && easiest.length > 0 && (
                 <Row id="row-easiest" title="Easiest to start" sub="The most people one friend away who fit">
                   {easiest.map((it) => <DiscoverCard key={it.campaign.id} item={it} href={hrefFor(it.campaign)} now={now} />)}
@@ -190,6 +209,21 @@ export function CampaignBoard() {
           <SearchPill value={query} onChange={setQuery} onSubmit={jump} suggestions={groups.map((g) => g.label)} />
         )}
       </div>
+
+      {growing && viewerId && (
+        <Modal
+          title="Grow with a collab"
+          subtitle="We match you with the creators who fit you best and hand you ideas you can film together."
+          onClose={() => setGrowing(false)}
+          wide
+        >
+          <GrowthForm
+            viewer={viewerId}
+            onCancel={() => setGrowing(false)}
+            onCreated={(g) => router.push(growthHref(g.id, viewerId))}
+          />
+        </Modal>
+      )}
 
       {posting && (
         <Modal title="Post a campaign" subtitle="It is matched against every web on Weft as soon as you post it." onClose={() => setPosting(false)} wide>
