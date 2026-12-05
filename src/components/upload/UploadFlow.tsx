@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
-import { api, writeIdentity } from "@/lib/api-client";
+import { ApiError, api, readIdentity, writeIdentity } from "@/lib/api-client";
 import { finalizeUpload, parseFiles, type ParseSummary } from "@/lib/parsers";
 import type { ParsedUpload } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -300,7 +300,7 @@ export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
     setPhase("building");
     const started = Date.now();
     try {
-      const res = await api.upload(payload);
+      const res = await api.upload(payload, readIdentity()?.deleteToken || undefined);
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
       if (onUploaded) {
         const sm = parsed.summary;
@@ -332,7 +332,9 @@ export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
       setPhase("form");
       const msg = err instanceof Error ? err.message : "";
       setSubmitError(
-        `We could not save your web${msg ? ` (${msg})` : ""}. Nothing was lost: your files are still loaded here. Try again in a moment.`,
+        err instanceof ApiError && err.status === 409
+          ? "This profile is already on Stan Campaigns. Sign in to the account that added it to update it."
+          : `We could not save your web${msg ? ` (${msg})` : ""}. Nothing was lost: your files are still loaded here. Try again in a moment.`,
       );
     }
   };

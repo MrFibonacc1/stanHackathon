@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { api, writeIdentity } from '@/lib/api-client';
+import { ApiError, api, readIdentity, writeIdentity } from '@/lib/api-client';
 import { finalizeUpload, parseFiles, type ParseSummary, type PartialUpload } from '@/lib/parsers';
 import { Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -96,7 +96,7 @@ export function QuickConnect({ defaultName, onDone }: {
       const linkedin = liSlug ? `https://www.linkedin.com/in/${liSlug}` : typedLi ? typed : undefined;
       const instagram = igUser ?? (!typedLi && typed ? typed : undefined);
       const payload = finalizeUpload(parsed.partial, { name, linkedin, instagram, headline: g.headline, location: g.location });
-      const res = await api.upload(payload);
+      const res = await api.upload(payload, readIdentity()?.deleteToken || undefined);
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name });
       const sm = parsed.summary;
       await onDone(
@@ -108,7 +108,9 @@ export function QuickConnect({ defaultName, onDone }: {
         },
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not build your web. Try again.');
+      setError(err instanceof ApiError && err.status === 409
+        ? 'This profile is already on Stan Campaigns. Sign in to the account that added it to update it.'
+        : err instanceof Error ? err.message : 'We could not build your web. Try again.');
       setBusy(false);
     }
   };
