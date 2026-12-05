@@ -90,12 +90,7 @@ export function RoleChoice() {
 
   return (
     <div className="w-full max-w-[1040px]">
-      <div className="mx-auto mb-10 max-w-[560px] text-center">
-        <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.04em] text-[#1f1f2b] [text-wrap:balance] sm:text-[44px]">
-          {first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}
-        </h1>
-        <p className="mt-3 text-[16px] leading-[1.5] text-[#1f1f2b]/70">Pick one. You can change it later.</p>
-      </div>
+      <h1 className="sr-only">{first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}</h1>
       <div className="flex flex-wrap justify-center gap-6">
         {CHOICES.map((c) => <ChoiceCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />)}
       </div>
