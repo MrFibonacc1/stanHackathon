@@ -3087,6 +3087,10 @@
     "at": "2019-05-20"
    },
    {
+    "username": "blogto",
+    "at": "2019-05-17"
+   },
+   {
     "username": "ethan.wang",
     "at": "2019-05-15"
    },
@@ -3210,6 +3214,86 @@
     "username": "itschidihuang",
     "at": "2018-01-04"
    }
+  ],
+  "signals": {
+   "andre.c": {
+    "dmReceived": 1,
+    "lastDmAt": "2025-12-31",
+    "likesGiven": 3
+   },
+   "connor.z": {
+    "commentsGiven": 4,
+    "likesGiven": 1
+   },
+   "connorreid": {
+    "dmSent": 1,
+    "lastDmAt": "2026-03-30"
+   },
+   "david.a": {
+    "dmSent": 1,
+    "lastDmAt": "2026-11-03"
+   },
+   "grace_28": {
+    "commentsGiven": 5,
+    "likesGiven": 8
+   },
+   "itsseoyeonkowalski": {
+    "dmSent": 3,
+    "lastDmAt": "2025-10-30"
+   },
+   "jamal_17": {
+    "commentsGiven": 4,
+    "likesGiven": 8
+   },
+   "jonah_okonkwo": {
+    "commentsGiven": 1,
+    "likesGiven": 1
+   },
+   "kaur.nikhil": {
+    "dmSent": 1,
+    "lastDmAt": "2025-05-03"
+   },
+   "kwamecohen": {
+    "dmReceived": 3,
+    "lastDmAt": "2025-09-25",
+    "likesGiven": 2
+   },
+   "linamacdonald": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-11-05",
+    "likesGiven": 3
+   },
+   "mira_99": {
+    "dmSent": 1,
+    "lastDmAt": "2025-12-05"
+   },
+   "omarhaddad": {
+    "dmSent": 6,
+    "dmReceived": 4,
+    "lastDmAt": "2026-08-02"
+   },
+   "tariqmorin": {
+    "likesGiven": 8
+   },
+   "the.kavya": {
+    "dmSent": 38,
+    "dmReceived": 37,
+    "lastDmAt": "2026-09-20",
+    "likesGiven": 7,
+    "commentsGiven": 1,
+    "storyLikes": 3
+   },
+   "zarakhan97": {
+    "commentsGiven": 5,
+    "likesGiven": 4
+   }
+  },
+  "topics": [
+   "Fashion",
+   "Food",
+   "Marketing",
+   "Restaurants",
+   "Film"
   ]
  },
  "niches": [
@@ -3219,7 +3303,7 @@
   "Food"
  ],
  "stats": {
-  "rowsSeen": 677,
+  "rowsSeen": 678,
   "rowsDropped": 0
  }
 }

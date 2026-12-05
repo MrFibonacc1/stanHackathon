@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, ParsedUpload } from '../src/lib/types';
+import type { IgRef, IgSignals, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, ParsedUpload } from '../src/lib/types';
 
 const SEED = 20261206;
 const OUT_DIR = process.env.WEFT_SEED_DIR || path.join(__dirname, '..', 'seed');
@@ -294,6 +294,41 @@ function mirrorSignals(s: LiSignals): LiSignals {
 }
 const DAY = 864e5;
 
+/**
+ * Instagram DMs between uploaders, from the first persona's side (the other side gets the mirror).
+ * Maya and Lena talk a lot; the others less. Only between accounts that follow each other at least one way.
+ */
+const IG_DMS: Record<string, IgSignals> = {
+  'U1|U7': { dmSent: 38, dmReceived: 41, lastDmAt: '2026-12-01', likesGiven: 12, commentsGiven: 3, storyLikes: 9 },
+  'U1|U2': { dmSent: 9, dmReceived: 7, lastDmAt: '2026-10-19', likesGiven: 5 },
+  'U3|U5': { dmSent: 4, dmReceived: 6, lastDmAt: '2026-08-02', storyLikes: 2 },
+};
+/** Toronto creator / brand accounts several uploaders follow, so `follows` hubs appear. Never U8 (kept off the Instagram graph). */
+const SHARED_FOLLOWS: [string, string[]][] = [
+  ['blogto', ['U1', 'U2', 'U3', 'U5', 'U7']],
+  ['tiff_net', ['U2', 'U5', 'U6', 'U7']],
+  ['designto', ['U1', 'U2', 'U7']],
+  ['curiocity.toronto', ['U3', 'U5', 'U6']],
+];
+/** Each Instagram uploader's own interest topics, as Instagram's "other categories used to reach you" would list them. */
+const IG_TOPICS: Record<string, string[]> = {
+  U1: ['Technology', 'Rock climbing', 'Coffee', 'Startups', 'Toronto events'],
+  U2: ['Design', 'Illustration', 'Ceramics', 'Personal finance', 'Toronto events'],
+  U3: ['Investing', 'Squash', 'Startups', 'Restaurants'],
+  U5: ['Fashion', 'Food', 'Marketing', 'Restaurants', 'Film'],
+  U6: ['Artificial intelligence', 'Cycling', 'Technology', 'Science'],
+  U7: ['Film', 'Photography', 'Food', 'Design', 'Toronto events'],
+  U8: ['Video games', 'Technology', 'Frisbee', 'Anime'],
+};
+const IG_SIGNAL_KEYS = ['dmSent', 'dmReceived', 'lastDmAt', 'likesGiven', 'commentsGiven', 'storyLikes'];
+function mirrorIg(s: IgSignals): IgSignals {
+  const out: IgSignals = {};
+  if (s.dmReceived !== undefined) out.dmSent = s.dmReceived;
+  if (s.dmSent !== undefined) out.dmReceived = s.dmSent;
+  if (s.lastDmAt) out.lastDmAt = s.lastDmAt;
+  return out;
+}
+
 const BRANDS = ['blogto', 'torontolife', 'narcity', 'tiff_net', 'raptors', 'bluejays', 'cbc', 'shopify', 'wealthsimple',
   'agotoronto', 'romtoronto', 'hotdocs', 'uoft', 'uofwaterloo', 'torontomet', 'thestar', 'curiocity.toronto', 'stlawrencemarket',
   'evergreenbrickworks', 'torontofc', 'collisionconf', 'marsdd', 'designto', 'thepowerplantto'];
@@ -487,6 +522,46 @@ function generate(): Map<string, ParsedUpload> {
     for (const h of rng.sample(extraSrc, wantFollowers - fers.size)) fers.set(h, rng.date(2018, TODAY));
   }
 
+  // --- shared Toronto follows (a separate generator, so everything above is unchanged)
+  const frng = makeRng(SEED + 11);
+  for (const [account, keys] of SHARED_FOLLOWS) {
+    for (const k of keys) if (!following.get(k)!.has(account)) following.get(k)!.set(account, frng.date(2018, TODAY));
+  }
+
+  // --- Instagram closeness signals (counts only), again from their own generator.
+  const irng = makeRng(SEED + 13);
+  const igSignals = new Map<string, Map<string, IgSignals>>();
+  const uploaderIg = new Set(PERSONAS.flatMap((p) => (p.ig ? [p.ig] : [])));
+  const brandSet = new Set(BRANDS);
+  const igDay = (from: number, to: number) => day(from + Math.floor(irng.next() * (to - from)));
+  for (const p of PERSONAS) {
+    if (!p.ig) continue;
+    const m = new Map<string, IgSignals>();
+    igSignals.set(p.key, m);
+    const fol = following.get(p.key)!, fers = followers.get(p.key)!;
+    const known = [...new Set([...fol.keys(), ...fers.keys()])].filter((h) => !uploaderIg.has(h)).sort();
+    for (const h of irng.sample(known, irng.int(14, 22))) {
+      const tier = irng.next();
+      let sig: IgSignals;
+      if (brandSet.has(h)) sig = { likesGiven: irng.int(2, 14), storyLikes: some(irng.int(0, 3)) };
+      else if (tier < 0.25 && fol.has(h) && fers.has(h)) { // close: two-way DMs
+        sig = { dmSent: irng.int(6, 40), dmReceived: irng.int(5, 38), lastDmAt: igDay(TODAY - 90 * DAY, TODAY),
+          likesGiven: some(irng.int(0, 12)), commentsGiven: some(irng.int(0, 4)), storyLikes: some(irng.int(0, 8)) };
+      } else if (tier < 0.45) { // a short exchange one way
+        sig = irng.next() < 0.5
+          ? { dmSent: irng.int(1, 4), lastDmAt: igDay(TODAY - 700 * DAY, TODAY - 20 * DAY) }
+          : { dmReceived: irng.int(1, 3), lastDmAt: igDay(TODAY - 700 * DAY, TODAY - 20 * DAY), likesGiven: some(irng.int(0, 3)) };
+      } else if (tier < 0.65) sig = { commentsGiven: irng.int(1, 5), likesGiven: irng.int(1, 9) };
+      else sig = irng.next() < 0.5 ? { likesGiven: irng.int(1, 8) } : { storyLikes: irng.int(1, 6) };
+      m.set(h, JSON.parse(JSON.stringify(sig)));
+    }
+  }
+  for (const [pair, sig] of Object.entries(IG_DMS)) {
+    const [a, b] = pair.split('|');
+    igSignals.get(a)!.set(persona(b).ig!, sig);
+    igSignals.get(b)!.set(persona(a).ig!, mirrorIg(sig));
+  }
+
   // --- assemble uploads
   const uploaderBySlug = new Map(PERSONAS.map((p) => [p.slug, p]));
   const byDateDesc = <T extends { d?: string }>(a: T, b: T) => (a.d! < b.d! ? 1 : a.d! > b.d! ? -1 : 0);
@@ -503,7 +578,11 @@ function generate(): Map<string, ParsedUpload> {
     const refs = (m: Map<string, string>): IgRef[] =>
       [...m.entries()].map(([username, at]) => ({ username, at }))
         .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.username < b.username ? -1 : 1));
-    const instagram = p.ig ? { followers: refs(followers.get(p.key)!), following: refs(following.get(p.key)!) } : undefined;
+    const igSig = p.ig ? Object.fromEntries([...igSignals.get(p.key)!.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) : {};
+    const instagram = p.ig ? {
+      followers: refs(followers.get(p.key)!), following: refs(following.get(p.key)!),
+      signals: igSig, topics: IG_TOPICS[p.key] ?? [],
+    } : undefined;
     const rowsSeen = connections.length + p.positions.length + p.education.length + p.skills.length +
       (instagram ? instagram.followers.length + instagram.following.length : 0);
     const upload: ParsedUpload = {
@@ -707,6 +786,42 @@ export function checkSeed(uploads: ParsedUpload[]): SeedCheck {
   const silentOld = u1.linkedin!.connections.filter((c) => !c.signals && (c.connectedOn ?? '9') < '2021-01-01').length;
   facts.mayaOldSilentContacts = silentOld;
   must(silentOld >= 10, `Maya has ${silentOld} old signal-free contacts (want >= 10)`);
+
+  // 9. Instagram closeness: counts only, on accounts in the lists; Maya–Lena two-way DMs; shared follows make hubs
+  let igWith = 0;
+  const followCount = new Map<string, number>();
+  for (const u of uploads) {
+    if (!u.instagram) continue;
+    const name = u.uploader.name;
+    const listed = new Set([...u.instagram.followers, ...u.instagram.following].map((r) => r.username));
+    for (const r of u.instagram.following) followCount.set(r.username, (followCount.get(r.username) ?? 0) + 1);
+    const sigs = u.instagram.signals ?? {};
+    must(Object.keys(sigs).length >= 10, `${name}: only ${Object.keys(sigs).length} Instagram accounts with signals`);
+    must((u.instagram.topics ?? []).length >= 3, `${name}: no Instagram topics`);
+    for (const [h, s] of Object.entries(sigs)) {
+      igWith++;
+      const where = `${name} -> @${h}`;
+      must(listed.has(h) && h !== u.uploader.instagram, `${where}: signal on an account outside the lists`);
+      must(Object.keys(s).length > 0 && Object.keys(s).every((k) => IG_SIGNAL_KEYS.includes(k)), `${where}: unexpected Instagram signal field`);
+      for (const k of ['dmSent', 'dmReceived', 'likesGiven', 'commentsGiven', 'storyLikes'] as const) {
+        must(s[k] === undefined || (Number.isInteger(s[k]) && s[k]! > 0 && s[k]! <= 500), `${where}: bad ${k}`);
+      }
+      must(s.lastDmAt === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(s.lastDmAt) && s.lastDmAt <= '2026-12-05'), `${where}: bad lastDmAt`);
+      must(!(s.dmSent || s.dmReceived) || !!s.lastDmAt, `${where}: DMs without a date`);
+      const other = byIg.get(h);
+      if (other && (s.dmSent || s.dmReceived)) {
+        const back = other.instagram?.signals?.[u.uploader.instagram!];
+        must(!!back && back.dmSent === s.dmReceived && back.dmReceived === s.dmSent && back.lastDmAt === s.lastDmAt,
+          `${where}: Instagram DMs do not mirror the other side`);
+      }
+    }
+  }
+  facts.igAccountsWithSignals = igWith;
+  const ml = u1.instagram?.signals?.[u7.uploader.instagram!];
+  must(!!ml && (ml.dmSent ?? 0) >= 20 && (ml.dmReceived ?? 0) >= 20, 'U1–U7 (Maya–Lena) must have two-way Instagram DMs');
+  const hubs = [...followCount.entries()].filter(([h, n]) => n >= 3 && !byIg.has(h)).map(([h]) => h).sort();
+  facts.sharedFollows = hubs.slice(0, 8).join(', ');
+  must(hubs.length >= 3 && hubs.includes('blogto'), `only ${hubs.length} accounts followed by 3+ uploaders (want >= 3, incl. blogto)`);
 
   return { ok: failures.length === 0, failures, facts };
 }

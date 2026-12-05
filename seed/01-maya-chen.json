@@ -2391,6 +2391,10 @@
     "at": "2020-04-23"
    },
    {
+    "username": "designto",
+    "at": "2020-03-31"
+   },
+   {
     "username": "camiladasilva",
     "at": "2020-03-18"
    },
@@ -2562,6 +2566,116 @@
     "username": "kenji_macdonald",
     "at": "2018-01-25"
    }
+  ],
+  "signals": {
+   "aiden_thompson": {
+    "dmSent": 2,
+    "lastDmAt": "2025-04-10"
+   },
+   "ali.ethan": {
+    "dmReceived": 2,
+    "lastDmAt": "2025-09-10",
+    "likesGiven": 1
+   },
+   "chloem.to": {
+    "dmSent": 1,
+    "lastDmAt": "2026-02-01"
+   },
+   "connoribrahim": {
+    "likesGiven": 2
+   },
+   "dmitriv.to": {
+    "dmSent": 33,
+    "dmReceived": 24,
+    "lastDmAt": "2026-10-30",
+    "likesGiven": 2,
+    "commentsGiven": 1,
+    "storyLikes": 1
+   },
+   "gagnon.isabel": {
+    "likesGiven": 6
+   },
+   "itschloeiyer": {
+    "likesGiven": 2
+   },
+   "itsinesfraser": {
+    "dmSent": 3,
+    "lastDmAt": "2025-09-22"
+   },
+   "itsjuliatremblay": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-09-15",
+    "likesGiven": 1
+   },
+   "itslucianguyen": {
+    "dmSent": 36,
+    "dmReceived": 15,
+    "lastDmAt": "2026-09-21",
+    "likesGiven": 3,
+    "commentsGiven": 4,
+    "storyLikes": 2
+   },
+   "itsnoahcheng": {
+    "likesGiven": 4
+   },
+   "itsvalentinadas": {
+    "dmSent": 17,
+    "dmReceived": 35,
+    "lastDmAt": "2026-12-01",
+    "likesGiven": 8,
+    "commentsGiven": 2
+   },
+   "jamal.t": {
+    "dmSent": 1,
+    "lastDmAt": "2025-04-04"
+   },
+   "javiersingh60": {
+    "commentsGiven": 4,
+    "likesGiven": 7
+   },
+   "keisha.yilmaz": {
+    "dmSent": 2,
+    "lastDmAt": "2025-03-06"
+   },
+   "lena.films": {
+    "dmSent": 38,
+    "dmReceived": 41,
+    "lastDmAt": "2026-12-01",
+    "likesGiven": 12,
+    "commentsGiven": 3,
+    "storyLikes": 9
+   },
+   "mira_99": {
+    "dmSent": 4,
+    "lastDmAt": "2025-11-24"
+   },
+   "priya.draws": {
+    "dmSent": 9,
+    "dmReceived": 7,
+    "lastDmAt": "2026-10-19",
+    "likesGiven": 5
+   },
+   "sanjayn.to": {
+    "commentsGiven": 3,
+    "likesGiven": 5
+   },
+   "seoyeonbailey14": {
+    "storyLikes": 4
+   },
+   "tariq.k": {
+    "storyLikes": 4
+   },
+   "yarap.to": {
+    "commentsGiven": 1,
+    "likesGiven": 9
+   }
+  },
+  "topics": [
+   "Technology",
+   "Rock climbing",
+   "Coffee",
+   "Startups",
+   "Toronto events"
   ]
  },
  "niches": [
@@ -2571,7 +2685,7 @@
   "Climbing"
  ],
  "stats": {
-  "rowsSeen": 464,
+  "rowsSeen": 465,
   "rowsDropped": 0
  }
 }

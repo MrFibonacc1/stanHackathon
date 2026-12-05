@@ -1,0 +1,44 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Sam Kowalski"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796371628000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Sam Kowalski",
+      "timestamp_ms": 1791605221000,
+      "content": "see you at the screening",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Sam Kowalski",
+      "timestamp_ms": 1788716629000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    }
+  ],
+  "title": "Sam Kowalski",
+  "is_still_participant": true,
+  "thread_path": "inbox/sam.k.photo_17842233445",
+  "magic_words": []
+}

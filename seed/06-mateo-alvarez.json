@@ -1383,6 +1383,10 @@
     "at": "2021-05-06"
    },
    {
+    "username": "curiocity.toronto",
+    "at": "2020-11-23"
+   },
+   {
     "username": "andrea.to",
     "at": "2020-10-19"
    },
@@ -1478,6 +1482,91 @@
     "username": "morales.felix",
     "at": "2018-03-01"
    }
+  ],
+  "signals": {
+   "aditi_99": {
+    "commentsGiven": 2,
+    "likesGiven": 4
+   },
+   "aditij.to": {
+    "storyLikes": 1
+   },
+   "andrea.to": {
+    "dmSent": 6,
+    "dmReceived": 37,
+    "lastDmAt": "2026-11-30",
+    "likesGiven": 2,
+    "commentsGiven": 4,
+    "storyLikes": 6
+   },
+   "anikapopov78": {
+    "dmSent": 1,
+    "lastDmAt": "2026-03-24"
+   },
+   "antoinejames": {
+    "dmSent": 2,
+    "lastDmAt": "2025-09-20"
+   },
+   "biancah.to": {
+    "commentsGiven": 1,
+    "likesGiven": 2
+   },
+   "curiocity.toronto": {
+    "likesGiven": 6
+   },
+   "itsdanielapatel": {
+    "dmReceived": 2,
+    "lastDmAt": "2025-08-25",
+    "likesGiven": 3
+   },
+   "jamal.p": {
+    "commentsGiven": 4,
+    "likesGiven": 1
+   },
+   "jamalliu92": {
+    "dmReceived": 1,
+    "lastDmAt": "2025-10-09",
+    "likesGiven": 1
+   },
+   "mariam.f": {
+    "storyLikes": 2
+   },
+   "mariam.m": {
+    "storyLikes": 6
+   },
+   "nadial.to": {
+    "dmSent": 1,
+    "lastDmAt": "2025-05-12"
+   },
+   "saharhakimi29": {
+    "storyLikes": 1
+   },
+   "the.jia": {
+    "storyLikes": 2
+   },
+   "the.jin": {
+    "commentsGiven": 5,
+    "likesGiven": 4
+   },
+   "torontolife": {
+    "likesGiven": 8,
+    "storyLikes": 1
+   },
+   "vikram_92": {
+    "storyLikes": 2
+   },
+   "yang.marco": {
+    "likesGiven": 2
+   },
+   "yang.yara": {
+    "likesGiven": 8
+   }
+  },
+  "topics": [
+   "Artificial intelligence",
+   "Cycling",
+   "Technology",
+   "Science"
   ]
  },
  "niches": [
@@ -1487,7 +1576,7 @@
   "Cycling"
  ],
  "stats": {
-  "rowsSeen": 241,
+  "rowsSeen": 242,
   "rowsDropped": 0
  }
 }

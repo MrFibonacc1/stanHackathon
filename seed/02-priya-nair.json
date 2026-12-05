@@ -2921,6 +2921,10 @@
     "at": "2019-11-26"
    },
    {
+    "username": "blogto",
+    "at": "2019-11-26"
+   },
+   {
     "username": "ahmed.p",
     "at": "2019-11-16"
    },
@@ -3064,6 +3068,114 @@
     "username": "weigoldberg",
     "at": "2018-01-11"
    }
+  ],
+  "signals": {
+   "akira_27": {
+    "dmSent": 3,
+    "lastDmAt": "2025-03-16"
+   },
+   "antoinejames": {
+    "commentsGiven": 4,
+    "likesGiven": 1
+   },
+   "daniela.i": {
+    "dmReceived": 2,
+    "lastDmAt": "2025-12-25",
+    "likesGiven": 3
+   },
+   "emeka.takahashi": {
+    "dmSent": 19,
+    "dmReceived": 24,
+    "lastDmAt": "2026-11-14",
+    "likesGiven": 3,
+    "commentsGiven": 1,
+    "storyLikes": 5
+   },
+   "itsananyashah": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-02-07",
+    "likesGiven": 1
+   },
+   "itskatarinabailey": {
+    "commentsGiven": 4,
+    "likesGiven": 2
+   },
+   "itskeishakhan": {
+    "dmSent": 4,
+    "lastDmAt": "2025-04-01"
+   },
+   "jamal_44": {
+    "dmReceived": 3,
+    "lastDmAt": "2025-11-23"
+   },
+   "mariam.s": {
+    "dmSent": 3,
+    "lastDmAt": "2026-03-31"
+   },
+   "mariamc.to": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-03-24",
+    "likesGiven": 3
+   },
+   "maya.builds": {
+    "dmSent": 7,
+    "dmReceived": 9,
+    "lastDmAt": "2026-10-19"
+   },
+   "mira_99": {
+    "storyLikes": 1
+   },
+   "nia.agarwal": {
+    "commentsGiven": 3,
+    "likesGiven": 2
+   },
+   "noahcastillo32": {
+    "likesGiven": 4
+   },
+   "omarikhan12": {
+    "commentsGiven": 3,
+    "likesGiven": 1
+   },
+   "paololavoie": {
+    "dmSent": 38,
+    "dmReceived": 32,
+    "lastDmAt": "2026-09-15",
+    "likesGiven": 10,
+    "commentsGiven": 1,
+    "storyLikes": 6
+   },
+   "the.ravi": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-04-08"
+   },
+   "the.rosa": {
+    "commentsGiven": 5,
+    "likesGiven": 2
+   },
+   "the.seoyeon": {
+    "commentsGiven": 3,
+    "likesGiven": 5
+   },
+   "vikram_92": {
+    "dmSent": 1,
+    "lastDmAt": "2026-07-26"
+   },
+   "weigoldberg": {
+    "commentsGiven": 1,
+    "likesGiven": 8
+   },
+   "zainab.sandhu": {
+    "dmReceived": 3,
+    "lastDmAt": "2025-12-27",
+    "likesGiven": 3
+   }
+  },
+  "topics": [
+   "Design",
+   "Illustration",
+   "Ceramics",
+   "Personal finance",
+   "Toronto events"
   ]
  },
  "niches": [
@@ -3073,7 +3185,7 @@
   "Ceramics"
  ],
  "stats": {
-  "rowsSeen": 609,
+  "rowsSeen": 610,
   "rowsDropped": 0
  }
 }

@@ -1,9 +1,14 @@
 // Browser-safe parsers for LinkedIn and Instagram data exports. No Node APIs.
 // Everything is built from allow-lists: emails, phone numbers and message text are never copied.
-// Messages, endorsements and recommendations are only counted (see ./signals).
+// Messages, endorsements and recommendations are only counted (see ./signals); Instagram DMs,
+// likes, comments and story likes likewise (see ./igsignals).
 import JSZip from 'jszip';
-import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, ParsedUpload } from '../types';
+import type { IgRef, IgSignals, LiConnectionRow, LiEducationRow, LiPositionRow, ParsedUpload } from '../types';
 import { classifyByName, sniffContent, type FileKind } from './detect';
+import {
+  buildIgSignals, createDmTally, isInboxPath, parseIgActivity, parseIgTopics, tallyIgThread, MAX_TOPICS,
+  type IgActivityCounts, type IgSignalSources, type IgSignalSummary,
+} from './igsignals';
 import {
   igUsernameFromZipName, mergeIgRefs, parseInstagramFollowersJson, parseInstagramFollowingJson,
   parseInstagramHtml, parseInstagramProfileJson,
@@ -22,6 +27,7 @@ import {
 export * from './linkedin';
 export * from './signals';
 export * from './instagram';
+export * from './igsignals';
 export { classifyByName, sniffContent, type FileKind } from './detect';
 export { liSlugFromUrl, igUsername } from './normalize';
 
@@ -37,6 +43,10 @@ export interface ParseSummary {
   /** Present when at least one signal file (messages, endorsements, recommendations, invitations) was read. Counts only. */
   signals?: SignalSummary;
   instagram?: { followers: number; following: number; mutual: number };
+  /** Present when at least one Instagram closeness file (DMs, likes, comments, story likes) was read. Counts only. */
+  igSignals?: IgSignalSummary;
+  /** The uploader's own Instagram interest topics. */
+  igTopics?: string[];
   warnings: string[];
   /** Best guesses read from the files, to prefill the form. `linkedin` (own slug) is an addition to the contract. */
   guess: { name?: string; linkedin?: string; instagram?: string; headline?: string; location?: string };
@@ -49,7 +59,7 @@ export type ProgressFn = (pct: number, label: string) => void;
 export const MAX_ZIP_BYTES = 500 * 1024 * 1024;
 const MAX_TEXT_BYTES = 150 * 1024 * 1024;
 
-interface VFile { name: string; kind: FileKind; text: string; zipName?: string }
+interface VFile { name: string; kind: FileKind; text: string; zipName?: string; path?: string }
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
@@ -57,7 +67,13 @@ const USED: ReadonlySet<FileKind> = new Set<FileKind>([
   'li.connections', 'li.profile', 'li.positions', 'li.education', 'li.skills', 'li.invitations',
   'li.messages', 'li.endorsements_received', 'li.endorsements_given', 'li.recommendations_received', 'li.recommendations_given',
   'ig.followers', 'ig.following', 'ig.profile', 'ig.html',
+  'ig.dm', 'ig.likes', 'ig.comments', 'ig.story_likes', 'ig.topics',
 ]);
+/** How often to hand control back to the browser while counting DM threads. */
+const DM_BATCH = 25;
+
+/** State shared while opening files: DMs are counted as they are read, so their text is never kept. */
+interface OpenCtx { dms: ReturnType<typeof createDmTally>; progress: (fraction: number, label: string) => void }
 
 async function isZip(file: Blob): Promise<boolean> {
   try {
@@ -68,9 +84,12 @@ async function isZip(file: Blob): Promise<boolean> {
   }
 }
 
-/** Reads only the entries we use from a zip (matched by basename; media and contacts are never opened). */
+/**
+ * Reads only the entries we use from a zip (media and contacts are never opened). Most files are
+ * matched by basename; Instagram DMs are matched by path and counted on the spot.
+ */
 async function expandZip(
-  data: ArrayBuffer | Uint8Array, zipName: string, out: VFile[], summary: ParseSummary, depth = 0,
+  data: ArrayBuffer | Uint8Array, zipName: string, out: VFile[], summary: ParseSummary, ctx: OpenCtx, depth = 0,
 ): Promise<void> {
   let zip: JSZip;
   try {
@@ -82,25 +101,42 @@ async function expandZip(
   }
   let found = 0;
   let sawIgHtml = false;
-  for (const entry of Object.values(zip.files)) {
-    if (entry.dir) continue;
+  let sawLists = false;
+  const entries = Object.values(zip.files).filter((e) => !e.dir);
+  let dmBatch = 0;
+  for (let idx = 0; idx < entries.length; idx++) {
+    const entry = entries[idx];
     const path = entry.name;
     const base = baseName(path);
     if (path.includes('__MACOSX/') || base.startsWith('.')) continue;
     if (depth === 0 && /\.zip$/i.test(base)) {
-      await expandZip(await entry.async('uint8array'), zipName, out, summary, depth + 1);
+      await expandZip(await entry.async('uint8array'), zipName, out, summary, ctx, depth + 1);
       found++;
       continue;
     }
     const kind = classifyByName(base);
     if (!USED.has(kind)) continue;
+    // The Threads app has its own followers.json / following.json; those are not Instagram follows.
+    if ((kind === 'ig.followers' || kind === 'ig.following') && /(^|\/)threads\//i.test(path)) continue;
+    if (kind === 'ig.dm') {
+      if (!isInboxPath(path) || !/(^|\/)inbox\//i.test(path)) continue; // message requests are not conversations
+      tallyIgThread(await entry.async('string'), path, ctx.dms);
+      found++;
+      if (++dmBatch >= DM_BATCH) {
+        dmBatch = 0;
+        ctx.progress(idx / entries.length, `Counting messages (${ctx.dms.messages.toLocaleString('en-US')})`);
+        await tick();
+      }
+      continue;
+    }
     if (kind === 'ig.html') sawIgHtml = true;
-    out.push({ name: base, kind, text: await entry.async('string'), zipName });
+    if (kind === 'ig.followers' || kind === 'ig.following' || kind === 'ig.html') sawLists = true;
+    out.push({ name: base, kind, text: await entry.async('string'), zipName, path });
     found++;
     await tick();
   }
+  const source = /linkedin/i.test(zipName) ? 'linkedin' : /^instagram-/i.test(zipName) ? 'instagram' : 'unknown';
   if (!found) {
-    const source = /linkedin/i.test(zipName) ? 'linkedin' : /^instagram-/i.test(zipName) ? 'instagram' : 'unknown';
     summary.files.push({ name: zipName, source, kind: 'unknown', rows: 0 });
     summary.warnings.push(
       source === 'instagram'
@@ -109,6 +145,8 @@ async function expandZip(
           ? `${zipName}: no Connections.csv inside. Request the export again with "Connections" ticked.`
           : `${zipName}: no LinkedIn or Instagram export files found inside.`,
     );
+  } else if (source === 'instagram' && depth === 0 && !sawLists) {
+    summary.warnings.push(`${zipName}: no followers/following files inside. Re-export with "Followers and following" ticked, format JSON, date range All time.`);
   }
   if (sawIgHtml) summary.warnings.push('Instagram export is in HTML format: dates are missing. Re-export as JSON for best results.');
 }
@@ -149,6 +187,7 @@ const KIND_LABEL: Record<FileKind, string> = {
   'li.endorsements_received': 'endorsements received', 'li.endorsements_given': 'endorsements given',
   'li.recommendations_received': 'recommendations received', 'li.recommendations_given': 'recommendations given',
   'ig.followers': 'followers', 'ig.following': 'following',
+  'ig.dm': 'messages', 'ig.likes': 'likes', 'ig.comments': 'comments', 'ig.story_likes': 'story likes', 'ig.topics': 'topics',
   'ig.profile': 'profile', 'ig.html': 'html', 'li.ignored': 'ignored', 'ig.ignored': 'ignored', unknown: 'unknown',
 };
 const sourceOf = (k: FileKind): DetectedFile['source'] => (k.startsWith('li.') ? 'linkedin' : k.startsWith('ig.') ? 'instagram' : 'unknown');
@@ -168,6 +207,7 @@ export async function parseFiles(
   const vfiles: VFile[] = [];
   let zipIgUsername: string | undefined;
   const list = Array.from(files ?? []);
+  const ctx: OpenCtx = { dms: createDmTally(), progress: () => {} };
 
   // 1. Open: expand zips, read and classify loose files.
   for (let i = 0; i < list.length; i++) {
@@ -183,7 +223,9 @@ export async function parseFiles(
           summary.warnings.push(`${name} is too large to open in the browser. Upload just the followers_and_following JSON files, or re-export with only that category.`);
           continue;
         }
-        await expandZip(await file.arrayBuffer(), name, vfiles, summary);
+        const lo = (i / Math.max(1, list.length)) * 40;
+        ctx.progress = (fraction, label) => progress(lo + fraction * (40 / Math.max(1, list.length)), label);
+        await expandZip(await file.arrayBuffer(), name, vfiles, summary, ctx);
         continue;
       }
       const byName = classifyByName(name);
@@ -203,6 +245,12 @@ export async function parseFiles(
       if (kind === 'ig.html') summary.warnings.push(`${name}: Instagram HTML export, dates are missing. Re-export as JSON for best results.`);
       if (!USED.has(kind)) {
         summary.files.push({ name, source: sourceOf(kind), kind: KIND_LABEL[kind], rows: 0 });
+        continue;
+      }
+      if (kind === 'ig.dm') {
+        // A folder drop keeps the inbox path; a single loose file does not.
+        const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || name;
+        if (isInboxPath(rel)) tallyIgThread(text, rel, ctx.dms);
         continue;
       }
       vfiles.push({ name, kind, text });
@@ -228,6 +276,14 @@ export async function parseFiles(
   let profileName: string | undefined;
   const sources: LiSignalSources = {};
   let sawSignals = false;
+  const igSources: IgSignalSources = ctx.dms.files ? { dms: ctx.dms } : {};
+  let igTopics: string[] = [];
+  const addActivity = (key: 'likes' | 'comments' | 'storyLikes', text: string): number => {
+    const into: IgActivityCounts = (igSources[key] ??= { counts: new Map(), rows: 0 });
+    const before = into.rows;
+    parseIgActivity(text, into);
+    return into.rows - before;
+  };
   const addRefs = (key: 'endorsementsReceived' | 'endorsementsGiven' | 'recommendationsReceived' | 'recommendationsGiven', refs: LiPersonRef[]) => {
     sources[key] = (sources[key] ?? []).concat(refs);
     sawSignals = true;
@@ -333,6 +389,21 @@ export async function parseFiles(
           sawIg = true;
           break;
         }
+        case 'ig.likes':
+          rows = addActivity('likes', vf.text);
+          break;
+        case 'ig.comments':
+          rows = addActivity('comments', vf.text);
+          break;
+        case 'ig.story_likes':
+          rows = addActivity('storyLikes', vf.text);
+          break;
+        case 'ig.topics': {
+          const t = parseIgTopics(vf.text);
+          igTopics = [...new Map([...igTopics, ...t].map((x) => [x.toLowerCase(), x])).values()].slice(0, MAX_TOPICS);
+          rows = t.length;
+          break;
+        }
         case 'ig.profile': {
           const p = parseInstagramProfileJson(vf.text);
           if (p) {
@@ -348,6 +419,10 @@ export async function parseFiles(
     }
     summary.files.push({ name: vf.name, source: sourceOf(vf.kind), kind: KIND_LABEL[vf.kind], rows });
     vf.text = ''; // let the raw file (and any message text in it) be collected
+  }
+
+  if (ctx.dms.files) {
+    summary.files.push({ name: 'messages/inbox', source: 'instagram', kind: 'messages', rows: ctx.dms.messages });
   }
 
   // 3. Merge.
@@ -378,9 +453,23 @@ export async function parseFiles(
     for (const f of following) if (followerSet.has(f.username)) mutual++;
     partial.instagram = { followers, following };
     summary.instagram = { followers: followers.length, following: following.length, mutual };
+    if (igSources.dms || igSources.likes || igSources.comments || igSources.storyLikes) {
+      const own = igOwn ?? zipIgUsername;
+      const r = buildIgSignals({ followers, following }, igSources, { username: own, names: [igName, profileName, invName] });
+      if (Object.keys(r.signals).length) partial.instagram.signals = r.signals;
+      summary.igSignals = r.summary;
+      summary.warnings.push(...r.warnings);
+    }
+    if (igTopics.length) {
+      partial.instagram.topics = igTopics;
+      summary.igTopics = igTopics;
+    }
     kept += followers.length + following.length;
     if (!followerLists.length) summary.warnings.push('Instagram: no followers file found (only following).');
     if (!followingLists.length) summary.warnings.push('Instagram: no following file found (only followers).');
+  }
+  if (!sawIg && (igSources.dms || igSources.likes || igSources.comments || igSources.storyLikes || igTopics.length)) {
+    summary.warnings.push('Instagram messages, likes, comments and topics are only used together with followers_1.json and following.json. Add them to count these.');
   }
   if (!connLists.length && (sources.messages || sources.endorsementsReceived || sources.endorsementsGiven || sources.recommendationsReceived || sources.recommendationsGiven)) {
     summary.warnings.push('Messages, endorsements and recommendations are only used together with Connections.csv. Add it to count them.');
@@ -453,6 +542,10 @@ export function finalizeUpload(partial: PartialUpload, uploader: UploaderInput):
       followers: partial.instagram.followers.filter((r) => r.username !== instagram),
       following: partial.instagram.following.filter((r) => r.username !== instagram),
     };
+    const signals: Record<string, IgSignals> = {};
+    for (const [u, sig] of Object.entries(partial.instagram.signals ?? {})) if (u !== instagram) signals[u] = { ...sig };
+    if (Object.keys(signals).length) out.instagram.signals = signals;
+    if (partial.instagram.topics?.length) out.instagram.topics = [...partial.instagram.topics];
   }
   const niches = dedupeBy((uploader.niches ?? []).map((n) => cleanText(n)).filter(Boolean), (n) => n);
   if (niches.length) out.niches = niches;

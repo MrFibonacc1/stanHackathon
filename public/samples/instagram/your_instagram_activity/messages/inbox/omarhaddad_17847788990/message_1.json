@@ -1,0 +1,34 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Omar Haddad"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Omar Haddad",
+      "timestamp_ms": 1775398045000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Omar Haddad",
+      "timestamp_ms": 1757970600000,
+      "content": "sending you the link now",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    }
+  ],
+  "title": "Omar Haddad",
+  "is_still_participant": true,
+  "thread_path": "inbox/omarhaddad_17847788990",
+  "magic_words": []
+}

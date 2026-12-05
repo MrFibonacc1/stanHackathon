@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITS, UploadError, sanitizeUpload } from '../validate';
+import { LIMITS, MAX_SIGNAL_COUNT, UploadError, sanitizeIgSignals, sanitizeIgTopics, sanitizeUpload } from '../validate';
 
 const base = () => ({
   version: 1,
@@ -56,5 +56,48 @@ describe('sanitizeUpload', () => {
     const clean = sanitizeUpload({ ...b, uploader: { name: '', instagram: 'only.ig' }, linkedin: undefined });
     expect(clean.uploader).toEqual({ name: 'only.ig', instagram: 'only.ig' });
     expect(clean.linkedin).toBeUndefined();
+  });
+});
+
+describe('instagram signals and topics', () => {
+  const withIg = (instagram: Record<string, unknown>) => sanitizeUpload({
+    ...base(), linkedin: undefined,
+    instagram: { followers: [{ username: 'jane.doe' }], following: [], ...instagram },
+  });
+
+  it('normalizes usernames, clamps counts, keeps ISO dates and drops everything else', () => {
+    const clean = withIg({
+      signals: {
+        '@Jane.Doe': { dmSent: 3.7, dmReceived: 2, lastDmAt: '2026-11-02', text: 'TOPSECRET hi', reactions: ['x'] },
+        'jane.doe': { dmSent: 99 }, // duplicate after normalizing: first wins
+        'https://www.instagram.com/Lena.Films/': { likesGiven: 1e9, storyLikes: -2, commentsGiven: '4', lastDmAt: 'yesterday' },
+        'bad name': { dmSent: 1 },
+        'test.person': { dmSent: 5 }, // the uploader's own handle
+        'empty.one': { dmSent: 0, link: 'https://x.y' },
+        'not.obj': 'Lena Park',
+      },
+      topics: ['  Design ', 'design', 'Film', '', 7, 'https://spam.example', 'x'.repeat(61), 'mail me@example.com'],
+      displayName: 'Lena Park',
+    });
+    expect(clean.instagram!.signals).toEqual({
+      'jane.doe': { dmSent: 3, dmReceived: 2, lastDmAt: '2026-11-02' },
+      'lena.films': { likesGiven: MAX_SIGNAL_COUNT },
+    });
+    expect(clean.instagram!.topics).toEqual(['Design', 'Film', 'mail']);
+    expect(JSON.stringify(clean)).not.toMatch(/TOPSECRET|reactions|Lena Park|https?:|displayName/);
+  });
+
+  it('caps the number of entries instead of rejecting', () => {
+    const many = Object.fromEntries(Array.from({ length: LIMITS.igSignals + 50 }, (_, i) => [`acct.${i}`, { likesGiven: 1 }]));
+    expect(Object.keys(sanitizeIgSignals(many)!)).toHaveLength(LIMITS.igSignals);
+    const topics = Array.from({ length: LIMITS.igTopics + 10 }, (_, i) => `Topic ${i}`);
+    expect(sanitizeIgTopics(topics)).toHaveLength(LIMITS.igTopics);
+  });
+
+  it('leaves signals and topics out when nothing valid is sent', () => {
+    const clean = withIg({ signals: 'nope', topics: { a: 1 } });
+    expect(clean.instagram).toEqual({ followers: [{ username: 'jane.doe' }], following: [] });
+    expect(sanitizeIgSignals([])).toBeUndefined();
+    expect(sanitizeIgTopics([])).toBeUndefined();
   });
 });

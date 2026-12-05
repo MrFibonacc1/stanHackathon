@@ -2666,6 +2666,10 @@
     "at": "2023-05-28"
    },
    {
+    "username": "blogto",
+    "at": "2023-05-06"
+   },
+   {
     "username": "abdi.yara",
     "at": "2023-04-03"
    },
@@ -2886,6 +2890,10 @@
     "at": "2019-12-23"
    },
    {
+    "username": "tiff_net",
+    "at": "2019-12-03"
+   },
+   {
     "username": "the.rachel",
     "at": "2019-09-30"
    },
@@ -3025,6 +3033,102 @@
     "username": "itslucianakamura",
     "at": "2018-01-03"
    }
+  ],
+  "signals": {
+   "aishaw.to": {
+    "dmSent": 4,
+    "lastDmAt": "2026-03-05"
+   },
+   "alejandro_santos": {
+    "dmReceived": 3,
+    "lastDmAt": "2026-02-15",
+    "likesGiven": 2
+   },
+   "chidi.n": {
+    "likesGiven": 3
+   },
+   "diegob.to": {
+    "likesGiven": 3
+   },
+   "dmitritremblay73": {
+    "dmSent": 20,
+    "dmReceived": 10,
+    "lastDmAt": "2026-10-27",
+    "likesGiven": 4
+   },
+   "gabrielhussain29": {
+    "commentsGiven": 3,
+    "likesGiven": 2
+   },
+   "hossain.zainab": {
+    "storyLikes": 5
+   },
+   "itsandrebaptiste": {
+    "likesGiven": 3
+   },
+   "itschiaragagnon": {
+    "commentsGiven": 3,
+    "likesGiven": 6
+   },
+   "itssamirmalik": {
+    "dmSent": 3,
+    "lastDmAt": "2026-03-31"
+   },
+   "itssaraclarke": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-09-22",
+    "likesGiven": 2
+   },
+   "leila_reid": {
+    "storyLikes": 3
+   },
+   "maya.builds": {
+    "dmSent": 41,
+    "dmReceived": 38,
+    "lastDmAt": "2026-12-01"
+   },
+   "mira_20": {
+    "dmReceived": 3,
+    "lastDmAt": "2026-01-07"
+   },
+   "narcity": {
+    "likesGiven": 5,
+    "storyLikes": 1
+   },
+   "naveen_2": {
+    "likesGiven": 8
+   },
+   "noah_2": {
+    "storyLikes": 5
+   },
+   "olivia.kim": {
+    "storyLikes": 1
+   },
+   "oliviag.to": {
+    "dmSent": 4,
+    "lastDmAt": "2026-09-12"
+   },
+   "samirk.to": {
+    "dmSent": 1,
+    "lastDmAt": "2026-01-14"
+   },
+   "samirm.to": {
+    "storyLikes": 3
+   },
+   "stlawrencemarket": {
+    "likesGiven": 6,
+    "storyLikes": 1
+   },
+   "the.naveen": {
+    "storyLikes": 2
+   }
+  },
+  "topics": [
+   "Film",
+   "Photography",
+   "Food",
+   "Design",
+   "Toronto events"
   ]
  },
  "niches": [
@@ -3034,7 +3138,7 @@
   "Photography"
  ],
  "stats": {
-  "rowsSeen": 646,
+  "rowsSeen": 648,
   "rowsDropped": 0
  }
 }

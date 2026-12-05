@@ -1,0 +1,116 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Maya Chen"
+    },
+    {
+      "name": "Priya Nair"
+    },
+    {
+      "name": "Omar Haddad"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1796318344000,
+      "content": "what lens was that",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1796286803000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1796117469000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796035251000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1795638426000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1795235371000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1795113137000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1795062799000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1794926831000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794898407000,
+      "content": "that shot is so good",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1794649373000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1794607044000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794586604000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1794262134000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "weekend crew",
+  "is_still_participant": true,
+  "thread_path": "inbox/weekendcrew_17840011223",
+  "magic_words": []
+}

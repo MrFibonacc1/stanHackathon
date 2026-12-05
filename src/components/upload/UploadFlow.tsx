@@ -47,6 +47,13 @@ const SAMPLE_LOOSE = [
   "/samples/linkedin/Recommendations_Given.csv",
   "/samples/instagram/connections/followers_and_following/followers_1.json",
   "/samples/instagram/connections/followers_and_following/following.json",
+  "/samples/instagram/your_instagram_activity/likes/liked_posts.json",
+  "/samples/instagram/your_instagram_activity/likes/liked_comments.json",
+  "/samples/instagram/your_instagram_activity/comments/post_comments_1.json",
+  "/samples/instagram/your_instagram_activity/comments/reels_comments.json",
+  "/samples/instagram/your_instagram_activity/story_interactions/story_likes.json",
+  "/samples/instagram/ads_information/instagram_ads_and_businesses/other_categories_used_to_reach_you.json",
+  "/samples/instagram/personal_information/personal_information/personal_information.json",
 ];
 const SAMPLE_ME = { name: "Jordan Avery", linkedin: "https://www.linkedin.com/in/jordan-avery", instagram: "jordan.avery" };
 
@@ -194,7 +201,7 @@ export function UploadFlow() {
       setSampleState("error");
       return;
     }
-    const isIg = (f: File) => /^instagram-|^followers|^following/i.test(f.name);
+    const isIg = (f: File) => /^(instagram-|followers|following|liked_|post_comments|reels_comments|story_likes|other_categories|personal_information)/i.test(f.name);
     const next = { linkedin: got.filter((f) => !isIg(f)), instagram: got.filter(isIg) };
     touched.current = { name: false, linkedin: false, instagram: false };
     setName("");
@@ -432,8 +439,9 @@ export function UploadFlow() {
             <LockIcon className="mt-px shrink-0" />
             <span>
               Files are read in this browser tab. We keep names, companies, job titles and public profile links only.
-              Emails and phone numbers never leave your device. If you add your LinkedIn messages, they are read here
-              only to count how often you talk with each person. The text itself never leaves your device.
+              Emails and phone numbers never leave your device. If you add your LinkedIn messages or Instagram DMs,
+              likes and comments, they are read here only to count how often you interact with each person. DM and
+              message text never leaves your device.
             </span>
           </p>
         </section>

@@ -1,0 +1,50 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Andr\u00c3\u00a9 Dubois"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Andr\u00c3\u00a9 Dubois",
+      "timestamp_ms": 1794962177000,
+      "content": "what lens was that",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Andr\u00c3\u00a9 Dubois",
+      "timestamp_ms": 1790016239000,
+      "content": "see you at the screening",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1787600793000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1781413402000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Andr\u00c3\u00a9 Dubois",
+  "is_still_participant": true,
+  "thread_path": "inbox/andre.draws_17845544332",
+  "magic_words": []
+}

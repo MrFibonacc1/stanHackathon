@@ -40,10 +40,51 @@ function signalLines(s: NonNullable<ParseSummary["signals"]>): string[] {
   return out;
 }
 
+/** The same, for Instagram. Usernames and display names are not shown here, only counts and the uploader's own topics. */
+function igSignalLines(s: NonNullable<ParseSummary["igSignals"]>): string[] {
+  const out: string[] = [];
+  if (s.dmPeople) out.push(`${plural(s.dmPeople, "person", "people")} you DM`);
+  if (s.twoWayDms) out.push(`${plural(s.twoWayDms, "chat goes", "chats go")} both ways`);
+  if (s.likes) out.push(`${plural(s.likes, "like", "likes")} on accounts you know`);
+  if (s.comments) out.push(plural(s.comments, "comment", "comments"));
+  if (s.storyLikes) out.push(plural(s.storyLikes, "story like", "story likes"));
+  if (s.groupThreads) out.push(`${plural(s.groupThreads, "group chat", "group chats")} skipped`);
+  return out;
+}
+
+function Closeness({ title, count, lines, topics, children }: {
+  title: string; count: React.ReactNode; lines: string[]; topics?: string[]; children: React.ReactNode;
+}) {
+  return (
+    <div className="border-t border-border p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="label-caps">{title}</h3>
+        <span className="text-[13px] leading-[18px] text-muted">{count}</span>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {lines.map((line) => (
+          <li key={line} className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
+            {line}
+          </li>
+        ))}
+        {topics && topics.length > 0 && (
+          <li className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
+            your topics: {topics.slice(0, 6).join(", ")}
+            {topics.length > 6 ? ` and ${topics.length - 6} more` : ""}
+          </li>
+        )}
+      </ul>
+      <p className="mt-3 text-[13px] leading-[18px] text-muted">{children}</p>
+    </div>
+  );
+}
+
 export function Preview({ summary, extra }: { summary: ParseSummary; extra: PreviewCounts }) {
   const li = summary.linkedin;
   const ig = summary.instagram;
   const signals = summary.signals ? signalLines(summary.signals) : [];
+  const igSignals = summary.igSignals ? igSignalLines(summary.igSignals) : [];
+  const igTopics = ig ? summary.igTopics ?? [] : [];
   return (
     <div className="panel overflow-hidden">
       <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3">
@@ -56,25 +97,31 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
       </div>
 
       {summary.signals && signals.length > 0 && (
-        <div className="border-t border-border p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 className="label-caps">How close you are</h3>
-            <span className="text-[13px] leading-[18px] text-muted">
-              <span className="num text-text">{summary.signals.connectionsWithSignals.toLocaleString("en-US")}</span>{" "}
-              {summary.signals.connectionsWithSignals === 1 ? "connection has" : "connections have"} closeness signals
-            </span>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {signals.map((line) => (
-              <li key={line} className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
-                {line}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-[13px] leading-[18px] text-muted">
-            Only these counts are used. Message text was read in this browser to count it and never leaves your device.
-          </p>
-        </div>
+        <Closeness
+          title={ig && igSignals.length ? "How close you are on LinkedIn" : "How close you are"}
+          count={<>
+            <span className="num text-text">{summary.signals.connectionsWithSignals.toLocaleString("en-US")}</span>{" "}
+            {summary.signals.connectionsWithSignals === 1 ? "connection has" : "connections have"} closeness signals
+          </>}
+          lines={signals}
+        >
+          Only these counts are used. Message text was read in this browser to count it and never leaves your device.
+        </Closeness>
+      )}
+
+      {ig && (igSignals.length > 0 || igTopics.length > 0) && (
+        <Closeness
+          title={summary.signals && signals.length ? "How close you are on Instagram" : "How close you are"}
+          count={summary.igSignals ? <>
+            <span className="num text-text">{summary.igSignals.accounts.toLocaleString("en-US")}</span>{" "}
+            {summary.igSignals.accounts === 1 ? "account has" : "accounts have"} closeness signals
+          </> : null}
+          lines={igSignals}
+          topics={igTopics}
+        >
+          Only these counts and your own topics are used. DM text, reactions and links were read in this browser to
+          count them and never leave your device. Group chats are not counted.
+        </Closeness>
       )}
 
       <div className="border-t border-border p-4">

@@ -1,0 +1,44 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Zara Okoye"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1756390723000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1747393090000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1743812906000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    }
+  ],
+  "title": "Zara Okoye",
+  "is_still_participant": true,
+  "thread_path": "inbox/zara_eats_17849900112",
+  "magic_words": []
+}

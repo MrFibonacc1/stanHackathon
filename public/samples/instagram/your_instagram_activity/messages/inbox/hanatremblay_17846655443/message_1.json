@@ -1,0 +1,68 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Hana Tremblay"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1792168416000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1791344129000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Hana Tremblay",
+      "timestamp_ms": 1780314359000,
+      "content": "thank you!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Hana Tremblay",
+      "timestamp_ms": 1775901502000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Hana Tremblay",
+      "timestamp_ms": 1774800071000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1774601185000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Hana Tremblay",
+      "timestamp_ms": 1768306158000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Hana Tremblay",
+  "is_still_participant": true,
+  "thread_path": "inbox/hanatremblay_17846655443",
+  "magic_words": []
+}

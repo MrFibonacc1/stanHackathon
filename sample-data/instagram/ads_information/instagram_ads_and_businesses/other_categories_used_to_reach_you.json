@@ -1,0 +1,34 @@
+{
+  "label_values": [
+    {
+      "label": "Name",
+      "vec": [
+        {
+          "value": "Design"
+        },
+        {
+          "value": "Film"
+        },
+        {
+          "value": "Photography"
+        },
+        {
+          "value": "Caf\u00c3\u00a9s"
+        },
+        {
+          "value": "Startups"
+        },
+        {
+          "value": "Basketball"
+        },
+        {
+          "value": "Illustration"
+        },
+        {
+          "value": "Toronto events"
+        }
+      ]
+    }
+  ],
+  "fbid": "0000000000"
+}

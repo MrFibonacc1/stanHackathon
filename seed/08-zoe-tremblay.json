@@ -1283,6 +1283,84 @@
     "username": "chidiasante",
     "at": "2018-04-14"
    }
+  ],
+  "signals": {
+   "aaliyah.s": {
+    "commentsGiven": 2,
+    "likesGiven": 4
+   },
+   "abdi.sara": {
+    "dmSent": 4,
+    "lastDmAt": "2025-08-31"
+   },
+   "ananya.p": {
+    "commentsGiven": 5,
+    "likesGiven": 3
+   },
+   "bens.to": {
+    "storyLikes": 5
+   },
+   "camila_92": {
+    "dmSent": 4,
+    "lastDmAt": "2026-05-12"
+   },
+   "hannah.garcia": {
+    "dmSent": 3,
+    "lastDmAt": "2026-04-04"
+   },
+   "itsakirakumar": {
+    "dmSent": 1,
+    "lastDmAt": "2026-11-10"
+   },
+   "itskatarinajackson": {
+    "dmReceived": 2,
+    "lastDmAt": "2025-09-29",
+    "likesGiven": 3
+   },
+   "itsthandilopez": {
+    "commentsGiven": 2,
+    "likesGiven": 5
+   },
+   "ivan_martin": {
+    "storyLikes": 4
+   },
+   "jiam.to": {
+    "storyLikes": 2
+   },
+   "marcojames": {
+    "storyLikes": 2
+   },
+   "noor.hernandez": {
+    "dmSent": 23,
+    "dmReceived": 28,
+    "lastDmAt": "2026-10-19",
+    "likesGiven": 11,
+    "commentsGiven": 2,
+    "storyLikes": 2
+   },
+   "rohan.p": {
+    "likesGiven": 5
+   },
+   "weiy.to": {
+    "dmSent": 2,
+    "lastDmAt": "2025-12-27"
+   },
+   "zainab_5": {
+    "dmSent": 7,
+    "dmReceived": 6,
+    "lastDmAt": "2026-11-30",
+    "commentsGiven": 3,
+    "storyLikes": 2
+   },
+   "zhang.anika": {
+    "likesGiven": 7
+   }
+  },
+  "topics": [
+   "Video games",
+   "Technology",
+   "Frisbee",
+   "Anime"
   ]
  },
  "niches": [

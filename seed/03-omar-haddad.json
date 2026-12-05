@@ -1829,6 +1829,10 @@
     "at": "2019-12-05"
    },
    {
+    "username": "curiocity.toronto",
+    "at": "2019-10-25"
+   },
+   {
     "username": "dmitriv.to",
     "at": "2019-08-20"
    },
@@ -1880,6 +1884,76 @@
     "username": "itslucianakamura",
     "at": "2018-04-02"
    }
+  ],
+  "signals": {
+   "amir_hernandez": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-08-02",
+    "likesGiven": 1
+   },
+   "ethan_19": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-01-01",
+    "likesGiven": 3
+   },
+   "kareem_leblanc": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-11-09"
+   },
+   "lina_osei": {
+    "dmReceived": 1,
+    "lastDmAt": "2026-06-11"
+   },
+   "marsdd": {
+    "likesGiven": 7,
+    "storyLikes": 1
+   },
+   "neha.d": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-02-05",
+    "likesGiven": 1
+   },
+   "noor.kapoor": {
+    "dmReceived": 2,
+    "lastDmAt": "2026-02-09",
+    "likesGiven": 1
+   },
+   "raptors": {
+    "likesGiven": 2
+   },
+   "sanjayn.to": {
+    "likesGiven": 2
+   },
+   "sofiarossi.co": {
+    "dmSent": 4,
+    "dmReceived": 6,
+    "lastDmAt": "2026-08-02",
+    "storyLikes": 2
+   },
+   "the.akira": {
+    "likesGiven": 1
+   },
+   "vikram_liu": {
+    "storyLikes": 5
+   },
+   "yaranakamura": {
+    "storyLikes": 2
+   },
+   "zainab.c": {
+    "dmSent": 1,
+    "lastDmAt": "2025-03-01"
+   },
+   "zainaba.to": {
+    "dmReceived": 3,
+    "lastDmAt": "2025-01-13",
+    "likesGiven": 2
+   }
+  },
+  "topics": [
+   "Investing",
+   "Squash",
+   "Startups",
+   "Restaurants"
   ]
  },
  "niches": [
@@ -1889,7 +1963,7 @@
   "Squash"
  ],
  "stats": {
-  "rowsSeen": 307,
+  "rowsSeen": 308,
   "rowsDropped": 0
  }
 }

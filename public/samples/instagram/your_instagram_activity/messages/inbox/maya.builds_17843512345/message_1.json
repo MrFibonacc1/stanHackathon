@@ -1,0 +1,182 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Maya Chen"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796414866000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796285983000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796268629000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1796028659000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1795835895000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1795577557000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1795455062000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1795027760000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794225069000,
+      "content": "see you at the screening",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794147254000,
+      "content": "let me know when you are back in town",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1793998372000,
+      "content": "sending you the link now",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1793565202000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1793361047000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1793281956000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1793027549000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1792950471000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1792910977000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1792878884000,
+      "content": "see you at the screening",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1792693981000,
+      "content": "what lens was that",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1792644843000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1792420656000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1791915272000,
+      "content": "thank you!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1791886134000,
+      "content": "thank you!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1791398273000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1791251443000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Maya Chen",
+      "timestamp_ms": 1791165973000,
+      "content": "sending you the link now",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Maya Chen",
+  "is_still_participant": true,
+  "thread_path": "inbox/maya.builds_17843512345",
+  "magic_words": []
+}

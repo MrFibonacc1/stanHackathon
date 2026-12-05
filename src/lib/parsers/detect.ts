@@ -6,6 +6,8 @@ export type FileKind =
   | 'li.messages' | 'li.endorsements_received' | 'li.endorsements_given'
   | 'li.recommendations_received' | 'li.recommendations_given'
   | 'ig.followers' | 'ig.following' | 'ig.profile' | 'ig.html'
+  /** Optional Instagram closeness files. DMs, likes, comments and story likes are only counted per account. */
+  | 'ig.dm' | 'ig.likes' | 'ig.comments' | 'ig.story_likes' | 'ig.topics'
   /** Recognized as part of an export but deliberately not read (contacts, blocked lists, ...). */
   | 'li.ignored' | 'ig.ignored'
   | 'unknown';
@@ -26,6 +28,11 @@ export function classifyByName(name: string): FileKind {
   if (/^following(_\d+)?(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.following';
   if (/^personal_information\.json$/i.test(base)) return 'ig.profile';
   if (/^(followers(_\d+)?|following(_\d+)?)\.html?$/i.test(base)) return 'ig.html';
+  if (/^message_\d+(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.dm';
+  if (/^liked_(posts|comments)(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.likes';
+  if (/^(post_comments(_\d+)?|reels_comments)(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.comments';
+  if (/^story_likes(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.story_likes';
+  if (/^(other_categories_used_to_reach_you|your_topics)(\s*\(\d+\))?\.json$/i.test(base)) return 'ig.topics';
   if (IG_IGNORED.test(base)) return 'ig.ignored';
   if (LI_IGNORED.test(base)) return 'li.ignored';
   return 'unknown';
@@ -43,7 +50,10 @@ export function sniffContent(text: string, nameHint: FileKind = 'unknown'): File
     } catch {
       return 'unknown';
     }
+    const IG_SIGNAL_KINDS: FileKind[] = ['ig.dm', 'ig.likes', 'ig.comments', 'ig.story_likes', 'ig.topics'];
     if (Array.isArray(root)) {
+      // Newer likes / comments files are bare arrays too; their name is the only reliable hint.
+      if (IG_SIGNAL_KINDS.includes(nameHint)) return nameHint;
       const first = root[0];
       const isList = root.length === 0 || (first && typeof first === 'object' && 'string_list_data' in (first as object));
       if (!isList) return 'unknown';
@@ -55,6 +65,12 @@ export function sniffContent(text: string, nameHint: FileKind = 'unknown'): File
       if (keys.includes('relationships_following')) return 'ig.following';
       if (keys.includes('relationships_followers')) return 'ig.followers';
       if (keys.includes('profile_user')) return 'ig.profile';
+      if (keys.includes('participants') && keys.includes('messages')) return 'ig.dm';
+      if (keys.includes('likes_media_likes') || keys.includes('likes_comment_likes')) return 'ig.likes';
+      if (keys.some((k) => k.startsWith('comments_'))) return 'ig.comments';
+      if (keys.includes('story_activities_story_likes')) return 'ig.story_likes';
+      if (keys.includes('topics_your_topics') || keys.includes('inferred_topics')) return 'ig.topics';
+      if (IG_SIGNAL_KINDS.includes(nameHint)) return nameHint;
       if (keys.some((k) => k.startsWith('relationships_'))) return 'ig.ignored';
     }
     return 'unknown';

@@ -1,0 +1,92 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Lena Park"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1796201678000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1795619936000,
+      "content": "coffee on thursday?",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794280424000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Lena Park",
+      "timestamp_ms": 1792808275000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1792664257000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1791621777000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Lena Park",
+      "timestamp_ms": 1790451847000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Lena Park",
+      "timestamp_ms": 1790035317000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Lena Park",
+      "timestamp_ms": 1786112094000,
+      "content": "that shot is so good",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1783077955000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Lena Park",
+      "timestamp_ms": 1781944137000,
+      "content": "let me know when you are back in town",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Lena Park",
+  "is_still_participant": true,
+  "thread_path": "inbox/lena.films_17840099887",
+  "magic_words": []
+}

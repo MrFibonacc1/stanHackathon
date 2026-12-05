@@ -1,0 +1,146 @@
+{
+  "participants": [
+    {
+      "name": "Jordan Avery"
+    },
+    {
+      "name": "Priya Nair"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1794929828000,
+      "content": "thank you!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794312756000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1794116587000,
+      "content": "sending you the link now",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1793990119000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1793771786000,
+      "content": "thank you!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1793441555000,
+      "content": "omg same",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1792356519000,
+      "content": "on my way",
+      "is_geoblocked_for_viewer": false,
+      "share": {
+        "link": "https://www.instagram.com/p/FAKE123/",
+        "share_text": "fake shared post"
+      }
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1791617339000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1791428685000,
+      "content": "are you around this weekend?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1791297199000,
+      "content": "coffee on thursday?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1789887341000,
+      "content": "haha yes",
+      "is_geoblocked_for_viewer": false,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Jordan Avery"
+        }
+      ]
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1789689899000,
+      "content": "did you try the new place on ossington",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1789605240000,
+      "content": "that was fun",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1788760766000,
+      "content": "congrats!!",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Jordan Avery",
+      "timestamp_ms": 1788723049000,
+      "content": "what lens was that",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1787225724000,
+      "content": "coffee on thursday?",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1786994152000,
+      "content": "see you at the screening",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1786525412000,
+      "content": "sending you the link now",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1786522781000,
+      "content": "lol",
+      "is_geoblocked_for_viewer": false
+    },
+    {
+      "sender_name": "Priya Nair",
+      "timestamp_ms": 1786215607000,
+      "content": "what lens was that",
+      "is_geoblocked_for_viewer": false
+    }
+  ],
+  "title": "Priya Nair",
+  "is_still_participant": true,
+  "thread_path": "inbox/priya.draws_17841122334",
+  "magic_words": []
+}

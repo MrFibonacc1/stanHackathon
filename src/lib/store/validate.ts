@@ -2,11 +2,13 @@
 // Rebuilds the payload from a whitelist of fields, so anything else (emails, phone numbers,
 // unknown keys) is dropped even if a client sends it.
 import { igUsername, liSlugFromUrl } from '../normalize';
-import type { IgRef, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, ParsedUpload } from '../types';
+import type { IgRef, IgSignals, LiConnectionRow, LiEducationRow, LiPositionRow, LiSignals, ParsedUpload } from '../types';
 
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 export const LIMITS = {
   connections: 30_000, igRefs: 100_000, positions: 200, education: 50, skills: 500, niches: 30,
+  /** Instagram accounts with closeness signals, and the uploader's own topics. Extra entries are dropped, not rejected. */
+  igSignals: 5_000, igTopics: 40,
 } as const;
 
 export class UploadError extends Error {
@@ -64,6 +66,59 @@ export function sanitizeSignals(v: unknown): LiSignals | undefined {
   const last = typeof v.lastMessageAt === 'string' ? date(v.lastMessageAt) : undefined;
   if (last && !Number.isNaN(Date.parse(last))) out.lastMessageAt = last;
   return Object.keys(out).length ? out : undefined;
+}
+
+const IG_SIGNAL_COUNTS = ['dmSent', 'dmReceived', 'likesGiven', 'commentsGiven', 'storyLikes'] as const;
+
+/** Instagram counts for one account, rebuilt from a whitelist like `sanitizeSignals`. Undefined when nothing valid is left. */
+export function sanitizeIgSignal(v: unknown): IgSignals | undefined {
+  if (!isObj(v)) return undefined;
+  const out: IgSignals = {};
+  for (const k of IG_SIGNAL_COUNTS) {
+    const n = v[k];
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.min(MAX_SIGNAL_COUNT, Math.floor(n));
+  }
+  const last = typeof v.lastDmAt === 'string' ? date(v.lastDmAt) : undefined;
+  if (last && !Number.isNaN(Date.parse(last))) out.lastDmAt = last;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * `instagram.signals`: keys normalized to lowercase usernames (invalid ones, the uploader's own and
+ * duplicates dropped), values whitelisted, at most LIMITS.igSignals entries. Undefined when empty.
+ */
+export function sanitizeIgSignals(v: unknown, own?: string): Record<string, IgSignals> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, IgSignals> = {};
+  let n = 0;
+  for (const [rawKey, raw] of Object.entries(v)) {
+    if (n >= LIMITS.igSignals) break;
+    const u = igUsername(rawKey);
+    if (!u || u.length > 60 || u === own || Object.prototype.hasOwnProperty.call(out, u)) continue;
+    const sig = sanitizeIgSignal(raw);
+    if (!sig) continue;
+    out[u] = sig;
+    n++;
+  }
+  return n ? out : undefined;
+}
+
+/** `instagram.topics`: trimmed strings up to 60 characters, de-duplicated ignoring case, at most LIMITS.igTopics. */
+export function sanitizeIgTopics(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const t of v) {
+    if (out.length >= LIMITS.igTopics) break;
+    if (typeof t !== 'string') continue;
+    const s = str(t, 200);
+    if (!s || s.length > 60 || /https?:|www\./i.test(s)) continue;
+    const k = s.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(s);
+  }
+  return out.length ? out : undefined;
 }
 
 /** Returns a clean ParsedUpload or throws UploadError. */
@@ -137,7 +192,12 @@ export function sanitizeUpload(input: unknown): ParsedUpload {
       }
       return out;
     };
-    ig = { followers: refs(input.instagram.followers, 'Instagram followers'), following: refs(input.instagram.following, 'Instagram following') };
+    ig = compact({
+      followers: refs(input.instagram.followers, 'Instagram followers'),
+      following: refs(input.instagram.following, 'Instagram following'),
+      signals: sanitizeIgSignals(input.instagram.signals, instagram),
+      topics: sanitizeIgTopics(input.instagram.topics),
+    });
   }
 
   if (!li && !ig) throw new UploadError('Nothing to build a web from: add a LinkedIn or Instagram export');

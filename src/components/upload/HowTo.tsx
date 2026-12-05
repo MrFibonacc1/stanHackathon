@@ -35,7 +35,9 @@ const INSTAGRAM: Step[] = [
   },
   { title: <>Tap <B>Create export</B>, pick your Instagram profile, then <B>Export to device</B>.</> },
   {
-    title: <>Under <B>Customize information</B>, clear everything and tick only <B>Followers and following</B>.</>,
+    title: <>Under <B>Customize information</B>, clear everything and tick <B>Followers and following</B>.</>,
+    detail:
+      "Optional, for a fuller web: also tick Messages, Likes, Comments, Story interactions and Ads information. We only count them per account, in your browser. DM text never leaves your device, and group chats are skipped.",
   },
   {
     title: <>Set <B>Date range: All time</B> and <B>Format: JSON</B>.</>,
