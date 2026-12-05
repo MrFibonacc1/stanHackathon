@@ -62,7 +62,9 @@ function Timeline({ intro, viewerId }: { intro: IntroRequest; viewerId: PersonId
     { key: 'ask', label: `${name(intro.requester)} asked`, state: 'done' },
   ];
   if (intro.introducer) {
-    const passed = s === 'awaiting_target' || s === 'accepted' || !!intro.introducerNote || intro.vouched || !!intro.inviteCode;
+    // Newer records say who declined; older ones fall back to a guess from what the mutual left behind.
+    const declinedByIntroducer = s === 'declined' && (intro.declinedBy ? intro.declinedBy === intro.introducer.id : !intro.approvedAt && !intro.introducerNote && !intro.vouched && !intro.inviteCode);
+    const passed = !!intro.approvedAt || s === 'awaiting_target' || s === 'accepted' || (s === 'declined' && !declinedByIntroducer) || !!intro.introducerNote || intro.vouched || !!intro.inviteCode;
     steps.push({
       key: 'approve',
       label: `${name(intro.introducer)} ${passed ? 'approved' : s === 'declined' ? 'declined' : will(intro.introducer, 'approve')}`,
