@@ -1,44 +1,50 @@
 'use client';
 
-import { ArrowRight, Check } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AccountRoleChoice } from '@/lib/api-client';
-import { ButtonLink } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
-import { AccountsUnavailable, ErrorLine, Loading, StepCard, StepTitle, ToneButton } from './OnboardingShell';
-import { useAccount } from './useAccount';
-import { accountApi } from './useAccount';
-import { BusinessArt, CreatorArt, GlowCard } from './RoleArt';
+import { AccountsUnavailable, ErrorLine, Loading } from './OnboardingShell';
+import { CreatorScene, ExploreScene, ShopScene, TONES, type Tone } from './scenes';
+import { accountApi, useAccount } from './useAccount';
 
-const CHOICES: { role: AccountRoleChoice; title: string; body: string; points: string[]; Art: ComponentType<{ size?: number }>; glow: string; tick: string }[] = [
-  {
-    role: 'creator',
-    title: "I'm a creator",
-    body: 'Influencer, creator or anyone who posts.',
-    points: ['Connect your social accounts', 'Get matched with collaborators one friend away', 'Join paid brand campaigns'],
-    Art: CreatorArt,
-    glow: '217 70 239',
-    tick: 'text-fuchsia-500',
-  },
-  {
-    role: 'advertiser',
-    title: "I'm a business",
-    body: 'A brand or company that wants creators.',
-    points: ['Tell us about your business in one paste', 'See what could go viral in your niche', 'Fund campaigns creators join as teams'],
-    Art: BusinessArt,
-    glow: '59 130 246',
-    tick: 'text-blue-500',
-  },
+type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; art: ReactNode; tone: Tone };
+
+const CHOICES: Choice[] = [
+  { id: 'creator', tag: 'Creators', title: "I'm a creator", body: 'Connect your accounts, meet collaborators one friend away and join paid campaigns.', cta: 'Start creating', art: <CreatorScene />, tone: 'rose' },
+  { id: 'explore', tag: 'Just looking', title: 'Just exploring', body: 'Take a look around a demo web first. No account, nothing to fill in.', cta: 'Take a look', art: <ExploreScene />, tone: 'sky' },
+  { id: 'advertiser', tag: 'Businesses', title: "I'm a business", body: 'Tell us about your business in one paste and fund campaigns creators love.', cta: 'Find creators', art: <ShopScene />, tone: 'peach' },
 ];
 
-/** /onboarding: pick a role once, then go to that role's flow. */
+function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
+  const t = TONES[c.tone];
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={busy}
+      style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
+      className="group flex w-full flex-col overflow-hidden rounded-[28px] bg-white p-3 text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:shadow-[0_26px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70 sm:hover:-rotate-1"
+    >
+      <span className="block text-center text-[12px] font-medium text-[#9a9aa6]">{c.tag}</span>
+      <span className="mt-2 block h-[180px] overflow-hidden rounded-[22px] bg-[var(--tone-bg)] px-4 pt-3 transition-transform duration-300 group-hover:scale-[1.02]">{c.art}</span>
+      <span className="flex flex-1 flex-col items-center px-4 pb-4 pt-6 text-center">
+        <span className="text-[22px] font-bold tracking-[-0.03em] text-[#1f1f2b]">{c.title}</span>
+        <span className="mt-2 text-[14px] leading-[1.5] text-[#6b6b78]">{c.body}</span>
+        <span className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--tone-btn)] px-6 text-[14px] font-semibold text-[var(--tone-ink)] transition-colors duration-200 group-hover:bg-[var(--tone-deep)] group-hover:text-white">
+          {c.cta}<ArrowRight size={15} strokeWidth={2.25} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** /onboarding: three cards. Creators and businesses start their setup; explorers go to the demo web. */
 export function RoleChoice() {
   const router = useRouter();
   const acc = useAccount();
   const pre = useSearchParams().get('role');
-  const [picked, setPicked] = useState<AccountRoleChoice | null>(pre === 'creator' || pre === 'advertiser' ? pre : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const auto = useRef(false);
@@ -61,68 +67,35 @@ export function RoleChoice() {
     if (acc.state !== 'ready' || auto.current) return;
     const a = acc.account;
     if (a.onboarded || a.role) { auto.current = true; router.replace(a.next === '/onboarding' ? (a.role === 'creator' ? '/onboarding/creator' : '/onboarding/brand') : a.next); return; }
-    if (picked && pre) { auto.current = true; const r = picked; void Promise.resolve().then(() => choose(r)); }
+    if (pre === 'creator' || pre === 'advertiser') { auto.current = true; const r = pre; void Promise.resolve().then(() => choose(r)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acc.state]);
 
   if (acc.state === 'loading') return <Loading />;
   if (acc.state === 'unavailable') return <AccountsUnavailable />;
-  if (acc.state === 'signed-out') {
-    return (
-      <div className="text-center">
-        <StepTitle title="Sign in to continue" sub="Create an account or sign in to set up your profile." />
-        <div className="flex justify-center gap-2"><ButtonLink href="/signup">Create account</ButtonLink><ButtonLink href="/login" variant="secondary">Sign in</ButtonLink></div>
-      </div>
-    );
-  }
-  if (acc.state === 'error') return <ErrorLine>{acc.message}</ErrorLine>;
 
-  const first = acc.account.name?.split(/\s+/)[0];
+  const signedIn = acc.state === 'ready';
+  const pick = (c: Choice) => {
+    if (c.id === 'explore') { router.push('/explore?demo=1'); return; }
+    if (!signedIn) { router.push(`/signup?role=${c.id}`); return; }
+    void choose(c.id);
+  };
+  const first = signedIn ? acc.account.name?.split(/\s+/)[0] : null;
+
   return (
-    <StepCard tone="lemon" width="wide">
-      <StepTitle
-
-        title={first ? <>Hi {first}, how will you use it?</> : 'How will you use it?'}
-        sub="Pick one so we can set things up for you. You can change it until setup is done."
-      />
-      <div role="radiogroup" aria-label="Account type" className="mx-auto grid max-w-[820px] gap-4 sm:grid-cols-2">
-        {CHOICES.map((c) => {
-          const on = picked === c.role;
-          return (
-            <GlowCard
-              key={c.role}
-              role="radio"
-              aria-checked={on}
-              glow={c.glow}
-              selected={on}
-              onClick={() => setPicked(c.role)}
-              className="flex flex-col p-7 sm:p-8"
-            >
-              <span className={cn('absolute right-6 top-6 grid size-6 place-items-center rounded-full border transition-colors duration-200',
-                on ? 'border-transparent bg-[rgb(var(--glow))] text-white' : 'border-border-strong text-transparent')}>
-                <Check size={14} strokeWidth={2.5} aria-hidden />
-              </span>
-              <span className="inline-block transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-[1.04]">
-                <c.Art size={72} />
-              </span>
-              <span className="mt-6 text-[22px] font-semibold tracking-[-0.03em]">{c.title}</span>
-              <span className="mt-1.5 text-[15px] leading-[1.5] text-muted">{c.body}</span>
-              <ul className="mt-6 flex flex-col gap-3 border-t border-border pt-6 text-[14px] leading-[1.45] text-text/80">
-                {c.points.map((p) => (
-                  <li key={p} className="flex gap-2.5"><Check size={16} strokeWidth={2.25} className={cn('mt-px shrink-0', c.tick)} aria-hidden />{p}</li>
-                ))}
-              </ul>
-            </GlowCard>
-          );
-        })}
+    <div className="w-full max-w-[1040px]">
+      <div className="mx-auto mb-10 max-w-[560px] text-center">
+        <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.04em] text-[#1f1f2b] [text-wrap:balance] sm:text-[44px]">
+          {first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}
+        </h1>
+        <p className="mt-3 text-[16px] leading-[1.5] text-[#1f1f2b]/70">Pick one. You can change it later.</p>
       </div>
-      {error && <div className="mx-auto mt-5 max-w-[820px]"><ErrorLine>{error}</ErrorLine></div>}
-      <div className="mt-8 flex justify-center">
-        <ToneButton className="min-w-[260px]" disabled={!picked || busy} onClick={() => picked && choose(picked)}>
-          {busy ? 'Saving…' : picked ? `Continue as ${picked === 'creator' ? 'a creator' : 'a business'}` : 'Choose one to continue'}
-          {!busy && picked && <ArrowRight size={17} strokeWidth={2} aria-hidden />}
-        </ToneButton>
+      <div className="grid gap-5 sm:grid-cols-3">
+        {CHOICES.map((c) => <ChoiceCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />)}
       </div>
-    </StepCard>
+      {(error || acc.state === 'error') && (
+        <div className={cn('mx-auto mt-6 max-w-[520px] rounded-full bg-white px-4 py-2')}><ErrorLine>{error ?? (acc.state === 'error' ? acc.message : '')}</ErrorLine></div>
+      )}
+    </div>
   );
 }

@@ -169,3 +169,44 @@ export function MegaphoneScene() {
     </S>
   );
 }
+
+/** Creator: someone filming on a phone, hearts and a play button floating up. */
+export function CreatorScene() {
+  return (
+    <S>
+      <Ground c="#E2457F" />
+      <circle cx="236" cy="44" r="18" fill="#FFD166" />
+      {/* person */}
+      <path d="M118 164c0-30 14-48 38-48s38 18 38 48z" fill="#8B5CF6" />
+      <circle cx="156" cy="92" r="20" fill="#F4B998" />
+      <path d="M136 90c0-16 10-26 22-26s22 10 20 28c-6-8-18-12-30-8z" fill="#2B2B3A" />
+      <path d="M184 128l18-26" stroke="#F4B998" strokeWidth="10" strokeLinecap="round" />
+      {/* phone */}
+      <rect x="192" y="74" width="26" height="44" rx="6" fill="#2B2B3A" transform="rotate(14 205 96)" />
+      <rect x="196" y="80" width="18" height="30" rx="3" fill="#FFD2E3" transform="rotate(14 205 96)" />
+      {/* floating hearts + play */}
+      <path d="M92 62c-3-6-13-5-13 2 0 6 8 10 13 14 5-4 13-8 13-14 0-7-10-8-13-2z" fill="#FF6FA5" />
+      <path d="M70 104c-2-4-9-3-9 1.5 0 4 5.5 7 9 9.5 3.5-2.5 9-5.5 9-9.5 0-4.5-7-5.5-9-1.5z" fill="#FF6FA5" opacity=".7" />
+      <circle cx="252" cy="120" r="16" fill="#fff" />
+      <path d="M247 112v16l13-8z" fill="#E2457F" />
+      <Spark x={118} y={40} /><Spark x={282} y={74} c="#8B5CF6" s={0.7} />
+    </S>
+  );
+}
+
+/** Exploring: a folded map with a pin and a dotted route. */
+export function ExploreScene() {
+  return (
+    <S>
+      <Ground c="#2F86E0" />
+      <path d="M62 52l64-14 68 18 64-14v108l-64 14-68-18-64 14z" fill="#fff" />
+      <path d="M126 38v108M194 56v108" stroke="#DDF1FF" strokeWidth="3" />
+      <path d="M78 70c14 10 30 2 40 12s4 26 18 30" stroke="#8EE3C0" strokeWidth="10" strokeLinecap="round" opacity=".8" />
+      <path d="M150 80c10-8 24-6 30 4s20 10 30 4" stroke="#7CC4FF" strokeWidth="10" strokeLinecap="round" opacity=".8" />
+      <path d="M86 132c30-6 50-40 86-36s40 22 70 8" stroke="#2B2B3A" strokeWidth="3" strokeDasharray="3 8" strokeLinecap="round" />
+      <path d="M232 46c-12 0-20 9-20 20 0 15 20 34 20 34s20-19 20-34c0-11-8-20-20-20z" fill="#E2457F" />
+      <circle cx="232" cy="66" r="7" fill="#fff" />
+      <Spark x={46} y={40} /><Spark x={286} y={130} c="#2F86E0" s={0.7} />
+    </S>
+  );
+}

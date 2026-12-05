@@ -3,7 +3,6 @@
 import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { isPreview } from './useAccount';
-import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -15,19 +14,15 @@ import { colorValue, usePrefs } from '@/components/buddy/Buddy';
 
 function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE27A] dark:bg-[#121220]">
-      {/* soft colour glows */}
-      <div className="absolute -left-[10%] top-[-20%] h-[70vh] w-[60vw] rounded-full bg-[#FF9BC8]/40 blur-[120px] dark:bg-[#8B5CF6]/30" />
-      <div className="absolute -right-[10%] bottom-[-25%] h-[70vh] w-[60vw] rounded-full bg-white/50 blur-[120px] dark:bg-[#EC4899]/20" />
-      <div className="absolute left-1/2 top-1/3 h-[50vh] w-[40vw] -translate-x-1/2 rounded-full bg-[#7CC4FF]/25 blur-[140px] dark:bg-[#3BA3F5]/15" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE074]">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g className="stroke-white/60 dark:stroke-white/[0.035]" strokeWidth="2">
+        <g className="stroke-white/90" strokeWidth="2.5">
           <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
           <path d="M-60 720C200 560 380 860 720 720S1160 520 1500 640" />
           <path d="M1180 -40C1080 220 1340 360 1240 620S1120 900 1220 980" />
           <path d="M160 960C260 700 40 560 140 300S300 -40 220 -80" />
         </g>
-        <g className="fill-white/80 dark:fill-white/[0.05]">
+        <g className="fill-white">
           {[[262, 92], [700, 150], [1060, 64], [400, 812], [1000, 600], [1268, 420], [128, 420], [1210, 760]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="8" />)}
         </g>
       </svg>
@@ -62,13 +57,13 @@ export function OnboardingShell({ children, steps, current, aside }: {
   aside?: ReactNode;
 }) {
   return (
-    <div className="relative isolate flex min-h-dvh flex-col text-text">
+    <div data-theme="light" className="relative isolate flex min-h-dvh flex-col text-text">
       <Backdrop />
       <header className="flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
         <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>
         <div className="ml-auto flex items-center gap-2">
           <PreviewPill />
-          {aside}<span className="rounded-full bg-white/70 backdrop-blur dark:bg-white/5"><ThemeToggle compact /></span></div>
+          {aside}</div>
       </header>
       <main className="flex flex-1 flex-col items-center px-4 pb-16 pt-6 sm:px-6">
         {steps && typeof current === 'number' && <div className="mb-6"><Progress steps={steps} current={current} /></div>}

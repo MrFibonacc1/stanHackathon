@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /* `dark:` follows the theme attribute set by the no-flash script, not the media query. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A [data-theme="light"] block inside a dark page (onboarding) stays light. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme="light"], [data-theme="light"] *)));
 /* `rail:` = the desktop sidebar is collapsed to its icon rail (html[data-sidebar="collapsed"], >= 900px). */
 @custom-variant rail {
   @media (width >= 900px) {
@@ -17,7 +18,8 @@
    Dark: charcoal, darker sidebar, lighter inset panel.
    Theme = <html data-theme="light|dark">, set before paint.
 ------------------------------------------------------------------- */
-:root {
+:root,
+[data-theme="light"] {
   /* surfaces + text */
   --bg: #ffffff;
   --panel: #ffffff;
