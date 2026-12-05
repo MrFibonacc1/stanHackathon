@@ -113,6 +113,24 @@ export interface PersonMatch {
 }
 export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number }
 
+// ---------- network agent (chat with tools over the web of people) ----------
+export interface AgentChatMessage { role: 'user' | 'assistant'; content: string }
+export interface AgentRequest { viewer: PersonId; messages: AgentChatMessage[] }
+export interface AgentPerson {
+  person: PersonLite;
+  hop: number | null;             // social distance; null when not reachable through friends
+  path?: PathResult;              // real engine path, never invented
+  via?: PersonLite;               // best introducer when hop >= 2
+  why: string;                    // one plain sentence
+}
+export type AgentEvent =
+  | { type: 'tool'; id: string; name: string; label: string; status: 'running' | 'done'; summary?: string }
+  | { type: 'delta'; text: string }
+  | { type: 'done'; reply: string; people: AgentPerson[]; suggestions: string[]; source: 'ai' | 'basic' }
+  | { type: 'error'; message: string };
+export const AGENT_MAX_MESSAGES = 12;
+export const AGENT_MAX_CHARS = 1000;
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -182,6 +200,8 @@ export const api = {
     }),
   matches: (viewer: PersonId, q: MatchQuery = {}) =>
     request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit })),
+  /** Streams the network agent's answer. Resolves after the 'done' or 'error' event; rejects only on network/abort. */
+  agentStream: (body: AgentRequest, onEvent: (e: AgentEvent) => void, signal?: AbortSignal) => agentStream(body, onEvent, signal),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
@@ -203,4 +223,47 @@ export function writeIdentity(id: StoredIdentity | null): void {
   } catch {
     /* storage unavailable */
   }
+}
+
+/** POSTs to /api/agent and parses the text/event-stream reply ("data: <json>\n\n" per event). */
+async function agentStream(body: AgentRequest, onEvent: (e: AgentEvent) => void, signal?: AbortSignal): Promise<void> {
+  const res = await fetch('/api/agent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    onEvent({ type: 'error', message: (err as { error?: string }).error || `Request failed (${res.status})` });
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let finished = false;
+  const flush = (chunk: string) => {
+    const data = chunk.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trimStart()).join('\n');
+    if (!data) return;
+    try {
+      const event = JSON.parse(data) as AgentEvent;
+      if (event.type === 'done' || event.type === 'error') finished = true;
+      onEvent(event);
+    } catch {
+      /* ignore a malformed event */
+    }
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut: number;
+    while ((cut = buffer.indexOf('\n\n')) >= 0) {
+      flush(buffer.slice(0, cut));
+      buffer = buffer.slice(cut + 2);
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) flush(buffer);
+  if (!finished) onEvent({ type: 'error', message: 'The answer was cut off. Please try again.' });
 }
