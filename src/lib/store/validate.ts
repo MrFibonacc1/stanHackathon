@@ -15,6 +15,9 @@ export class UploadError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'UploadError'; }
 }
 
+/** Invite codes are URL-safe base64 (see src/lib/invites). */
+export const INVITE_CODE = /^[A-Za-z0-9_-]{10,64}$/;
+
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const EMAIL = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi;
@@ -207,8 +210,12 @@ export function sanitizeUpload(input: unknown): ParsedUpload {
   const stats = isObj(input.stats) ? input.stats : {};
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 
+  // Invite code from a /join/<code> link. A malformed code is dropped, never an error: the upload must not fail over it.
+  const inviteCode = typeof input.inviteCode === 'string' && INVITE_CODE.test(input.inviteCode.trim()) ? input.inviteCode.trim() : undefined;
+
   return compact({
     version: 1 as const,
+    inviteCode,
     uploader: compact({ name, linkedin, instagram, headline: str(up.headline, 220), location: str(up.location, 120) }),
     consent: { acceptedAt, shareContactsInWeb: true as const },
     linkedin: li,

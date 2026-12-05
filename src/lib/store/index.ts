@@ -279,6 +279,31 @@ class JsonFileStore implements GraphStore {
   async version() { return fresh().version; }
 }
 
+export interface MemberCheck {
+  /** Canonical person id of the uploader. */
+  id: PersonId;
+  name: string;
+  isSeed: boolean;
+  /** True only for a real (non-seed) upload whose delete token matches, compared in constant time. */
+  tokenOk: boolean;
+}
+/**
+ * Membership and delete-token check without side effects (used by invites and rewards).
+ * Null when `id` is not an uploader. A plain function rather than a GraphStore method, so it
+ * works even when a running dev server keeps an older store instance on globalThis.
+ */
+export function checkMember(id: PersonId, token?: string | null): MemberCheck | null {
+  if (!id) return null;
+  const idx = index();
+  const p = getPerson(idx, id);
+  if (!p?.isUploader) return null;
+  const s = fresh();
+  const hit = s.loaded.find((l) => (getPerson(idx, l.upload.uploaderId)?.id ?? l.upload.uploaderId) === p.id);
+  if (!hit) return null;
+  const tokenOk = !hit.isSeed && !!token && sameToken(hit.upload.deleteToken, token);
+  return { id: p.id, name: p.name, isSeed: hit.isSeed, tokenOk };
+}
+
 const STORE_KEY = Symbol.for('weft.store.instance');
 export function getStore(): GraphStore {
   const g = globalThis as unknown as Record<symbol, GraphStore | undefined>;

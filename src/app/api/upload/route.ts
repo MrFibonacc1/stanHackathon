@@ -1,5 +1,6 @@
 // POST /api/upload (body: ParsedUpload) -> UploadResult
 import type { UploadResult } from '@/lib/api-client';
+import { completeInviteOnJoin, isExistingMember } from '@/lib/invites';
 import { MAX_BODY_BYTES, getStore, sanitizeUpload } from '@/lib/store';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
 
@@ -9,9 +10,13 @@ export async function POST(request: Request) {
     if (text === null) return fail('That upload is too large (limit 8 MB).', 413);
     let body: unknown;
     try { body = JSON.parse(text); } catch { return fail('Body must be valid JSON.', 400); }
-    const clean = sanitizeUpload(body);
+    const { inviteCode, ...clean } = sanitizeUpload(body);
+    let wasMember = true;
+    try { wasMember = isExistingMember(clean.uploader); } catch { /* never block an upload on invites */ }
     const result: UploadResult = await getStore().saveUpload(clean);
-    return json(result, 201);
+    // Never fails the upload: a bad or mismatched code simply credits nothing.
+    const invite = await completeInviteOnJoin(clean.uploader, inviteCode, result.uploaderId, wasMember);
+    return json<UploadResult>(invite ? { ...result, invite } : result, 201);
   } catch (err) {
     return failFrom(err);
   }
