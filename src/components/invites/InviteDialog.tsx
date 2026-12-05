@@ -100,7 +100,7 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
 
   const link = state.s === "ready" ? joinUrl(origin, state.invite.code) : "";
   const message = note.trim() ? `${note.trim()}\n\n${link}` : link;
-  const line = termsLine(termsOf(terms), { you: true, requester: requestedBy ? firstName(requestedBy.name) : undefined });
+  const line = termsLine(termsOf(terms), { you: true, welcome: true, requester: requestedBy ? firstName(requestedBy.name) : undefined });
 
   // Portalled to <body> so host styles (the explorer's button reset) do not leak in.
   return createPortal(

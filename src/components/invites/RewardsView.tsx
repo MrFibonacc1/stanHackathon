@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/components/ui/cn";
-import { INVITES_OFF, errText, firstName, fmtUsd, isOff, joinUrl, termsSummary, useCopied, useOrigin, useStoredIdentity } from "./shared";
+import { INVITES_OFF, errText, firstName, fmtUsd, fetchGeneralLink, isOff, joinUrl, rulesList, useCopied, useOrigin, useStoredIdentity } from "./shared";
 
 type Subject = { id: PersonId; token: string; name?: string; demo: boolean };
 type Load = { s: "loading" } | { s: "ready"; data: RewardsSummary } | { s: "off" } | { s: "denied" } | { s: "error"; msg: string };
@@ -104,10 +104,12 @@ export function RewardsView() {
 function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) {
   const origin = useOrigin();
   const { copied, copy } = useCopied();
-  const invites = data.invitesSent;
-  const joined = invites.filter((i) => i.status === "joined").length;
+  // The general link gets its own card; the list below is the person-by-person invites.
+  const invites = data.invitesSent.filter((i) => i.kind !== "general");
+  const general = data.invitesSent.find((i) => i.kind === "general");
+  const joined = invites.filter((i) => i.status === "joined").length + (general?.joinedCount ?? 0);
   const pending = invites.filter((i) => i.status === "sent").length;
-  const byInvite = useMemo(() => new Map(invites.map((i) => [i.id, i])), [invites]);
+  const byInvite = useMemo(() => new Map(data.invitesSent.map((i) => [i.id, i])), [data.invitesSent]);
   const earned = data.entries.filter((e) => e.status === "earned");
   const waiting = data.entries.filter((e) => e.status === "pending");
   const t = data.terms;
@@ -121,18 +123,25 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
       )}
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Invites sent" value={String(invites.length)} />
+        <Stat label="Person invites" value={String(invites.length)} />
         <Stat label="Joined" value={String(joined)} />
         <Stat label="Waiting to join" value={String(pending)} />
         <Stat label="Earned (pending)" value={fmtUsd(data.earnedUsd)} hint={data.pendingUsd ? `${fmtUsd(data.pendingUsd)} more if everyone joins` : undefined} />
       </section>
 
-      <p className="-mt-6 flex items-start gap-2 text-[13px] leading-[19px] text-muted">
-        <Gift size={15} strokeWidth={1.8} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-        <span>
-          {termsSummary(t)}. Rewards are tracked here; nothing is sent to you yet{data.discountPct ? `. Your best discount: ${data.discountPct}% off` : ""}.
-        </span>
-      </p>
+      <GeneralLinkCard subject={subject} known={general} />
+
+      <section aria-labelledby="rules-title" className="-mt-4">
+        <h2 id="rules-title" className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
+          <Gift size={15} strokeWidth={1.8} className="text-accent" aria-hidden /> How rewards work
+        </h2>
+        <ul className="flex flex-col gap-1.5 pl-6 text-[13px] leading-[19px] text-muted">
+          {rulesList(t).map((r) => (
+            <li key={r} className="list-disc">{r}</li>
+          ))}
+          {data.discountPct > 0 && <li className="list-disc text-text">Your best discount right now: {data.discountPct}% off.</li>}
+        </ul>
+      </section>
 
       <section>
         <SectionTitle title="Earned rewards" count={earned.length} />
@@ -148,9 +157,9 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
       </section>
 
       <section>
-        <SectionTitle title="Your invite links" count={invites.length} />
+        <SectionTitle title="Links for one person" count={invites.length} />
         <p className="-mt-1 mb-3 text-[13px] leading-[19px] text-muted">
-          Each link is made for one person. To invite someone new, open them in Your web and choose Invite to Weft.
+          To invite someone in your web who is not on Weft, open them in Your web and choose Invite to Weft.
         </p>
         {invites.length === 0 ? (
           <Empty action={<ButtonLink href={subject.demo ? `/explore?viewer=${encodeURIComponent(subject.id)}` : "/explore"} variant="secondary" size="sm"><UserPlus size={15} aria-hidden /> Find someone to invite</ButtonLink>}>
@@ -164,7 +173,7 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
                 <li key={i.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-[14px] font-medium">
-                      {i.target.name}
+                      {i.target?.name ?? "Someone in your web"}
                       <StatusBadge invite={i} />
                     </p>
                     <p className="mt-0.5 truncate text-[12.5px] text-muted">
@@ -177,7 +186,7 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
                       type="button"
                       onClick={() => copy(i.id, url)}
                       className="flex h-8 min-w-0 items-center gap-2 self-start rounded-sm border border-border bg-surface-2 px-2.5 text-[12px] text-muted hover:border-border-strong hover:text-text sm:self-auto"
-                      aria-label={`Copy invite link for ${i.target.name}`}
+                      aria-label={`Copy invite link for ${i.target?.name ?? "this person"}`}
                     >
                       <span className="num max-w-[220px] truncate">{url.replace(/^https?:\/\//, "")}</span>
                       {copied === i.id ? <Check size={13} className="shrink-0 text-success" aria-hidden /> : <Copy size={13} className="shrink-0" aria-hidden />}
@@ -193,12 +202,70 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
   );
 }
 
+/** The member's reusable link: copy it, see how many joined. */
+function GeneralLinkCard({ subject, known }: { subject: Subject; known?: Invite }) {
+  const origin = useOrigin();
+  const { copied, copy } = useCopied();
+  const [state, setState] = useState<{ s: "loading" } | { s: "ready"; invite: Invite } | { s: "error"; msg: string }>(
+    known ? { s: "ready", invite: known } : { s: "loading" },
+  );
+  useEffect(() => {
+    if (known) return;
+    let off = false;
+    fetchGeneralLink(subject.id, subject.token)
+      .then((invite) => !off && setState({ s: "ready", invite }))
+      .catch((e) => !off && setState({ s: "error", msg: errText(e, "Could not get your invite link.") }));
+    return () => {
+      off = true;
+    };
+  }, [known, subject.id, subject.token]);
+
+  const invite = state.s === "ready" ? state.invite : null;
+  const url = invite ? joinUrl(origin, invite.code) : "";
+  return (
+    <section aria-labelledby="general-title" className="rounded-lg border border-border bg-surface p-4 shadow-sm md:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="general-title" className="text-[16px] font-semibold tracking-[-0.01em]">Your invite link</h2>
+        {invite && (
+          <span className="num text-[12.5px] text-muted">
+            {invite.joinedCount ?? 0} joined · works until {fmtDate(invite.expiresAt)}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-[13px] leading-[19px] text-muted">One link for anyone. Share it wherever you like; everyone who joins with it gets a welcome discount.</p>
+      {state.s === "error" ? (
+        <p role="alert" className="mt-3 text-[13px] text-muted">{state.msg}</p>
+      ) : (
+        <div className="mt-3 flex h-10 items-center gap-2 rounded-md border border-border bg-surface-2 pl-3 pr-1">
+          <span className="num min-w-0 flex-1 truncate text-[13px]">{invite ? url.replace(/^https?:\/\//, "") : "Getting your link…"}</span>
+          <button
+            type="button"
+            disabled={!invite}
+            onClick={() => copy("general", url)}
+            className="flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-muted hover:bg-surface hover:text-text disabled:opacity-50"
+          >
+            {copied === "general" ? <Check size={14} className="text-success" aria-hidden /> : <Copy size={14} aria-hidden />}
+            {copied === "general" ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function RewardRow({ entry, invite }: { entry: RewardEntry; invite?: Invite }) {
-  const what = entry.kind === "referral" ? `${fmtUsd(entry.amountUsd ?? 0)} referral reward` : `${entry.discountPct ?? 0}% off`;
-  const why =
+  const what =
     entry.kind === "referral"
-      ? invite ? `For inviting ${invite.target.name}` : "For an invite"
-      : invite ? `${invite.target.name} joined through ${firstName(invite.inviter.name)}'s invite` : "From an intro you asked for";
+      ? `${fmtUsd(entry.amountUsd ?? 0)} referral reward`
+      : entry.kind === "welcome_discount"
+        ? `${entry.discountPct ?? 0}% welcome discount`
+        : `${entry.discountPct ?? 0}% off`;
+  const why =
+    entry.kind === "welcome_discount"
+      ? "For joining Weft through an invite"
+      : entry.kind === "referral"
+        ? invite?.target ? `For inviting ${invite.target.name}` : invite?.kind === "general" ? "Someone joined with your general link" : "For an invite"
+        : invite?.target ? `${invite.target.name} joined through ${firstName(invite.inviter.name)}'s invite` : "From an intro you asked for";
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
       <span className={cn("grid size-8 shrink-0 place-items-center rounded-md", entry.status === "earned" ? "bg-success/10 text-success" : "bg-surface-2 text-faint")}>

@@ -71,6 +71,7 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
   const requester = invite.requesterName ? firstName(invite.requesterName) : null;
   const t = invite.reward;
   const notFinal = t.final ? "" : " · amounts not final";
+  const general = invite.kind === "general";
 
   if (invite.status !== "sent") {
     const joined = invite.status === "joined";
@@ -90,12 +91,12 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
 
   return (
     <div className="animate-rise">
-      <p className="text-[15px] text-muted">Hi {invite.targetFirstName || "there"},</p>
+      <p className="text-[15px] text-muted">Hi {(!general && invite.targetFirstName) || "there"},</p>
       <h1 className="display mt-2 text-[36px] leading-[1.05] md:text-[52px]">
         {inviter} invited you to Weft
       </h1>
       <p className="mt-4 text-[17px] leading-[26px] text-text/90">
-        {requester ? `${inviter} thinks you should meet ${requester}.` : `${inviter} wants you in their web.`}
+        {requester ? `${inviter} thinks you should meet ${requester}.` : general ? `${inviter} uses Weft to find warm intros and wants you in their web.` : `${inviter} wants you in their web.`}
       </p>
 
       {invite.note && (
@@ -103,6 +104,16 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
           <p className="whitespace-pre-line">{invite.note}</p>
           <footer className="mt-2 text-[13px] text-muted">{invite.inviterName}</footer>
         </blockquote>
+      )}
+
+      {t.joinerDiscountPct > 0 && (
+        <div className="mt-6 flex items-center gap-3 rounded-lg border border-accent/30 bg-accent-soft px-4 py-3">
+          <span className="num text-[22px] font-semibold leading-7 text-accent">{t.joinerDiscountPct}%</span>
+          <span className="text-[14px] leading-[20px]">
+            <b className="font-semibold">Welcome discount for you</b>
+            <span className="block text-[12.5px] text-muted">Yours when you join with this link{t.final ? "" : " · amount not final"}. Discounts do not stack.</span>
+          </span>
+        </div>
       )}
 
       <div className="mt-6 flex flex-col gap-3 rounded-lg border border-border bg-surface-2/60 p-4 dark:bg-surface">
@@ -120,6 +131,7 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
           <span className="text-muted">
             When you join with this link, {inviter} earns a {fmtUsd(t.inviterUsd)} referral reward
             {requester ? ` and ${requester} gets ${t.requesterDiscountPct}% off` : ""}
+            {general ? ", as long as you are new to Weft and add at least 10 connections or follows" : ""}
             {notFinal}.
           </span>
         </p>

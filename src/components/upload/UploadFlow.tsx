@@ -352,7 +352,8 @@ export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
       if (res.invite) {
         const who = res.invite.inviterName.trim().split(/\s+/)[0] || res.invite.inviterName;
-        setThanks(`Thanks for joining through ${who}'s invite. ${who}'s referral reward is now earned (pending).`);
+        const pct = res.invite.welcomeDiscountPct;
+        setThanks(`Thanks for joining through ${who}'s invite.${pct ? ` Your ${pct}% welcome discount is earned (pending).` : ""} ${who} gets the credit for inviting you.`);
       }
       // Hold the status screen long enough to read (1.2s, or 2.8s with a thank-you line), never longer than needed.
       const wait = Math.max(0, (res.invite ? 2800 : 1200) - (Date.now() - started));

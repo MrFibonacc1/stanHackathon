@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, IDENTITY_KEY, api, type RewardTerms, type StoredIdentity } from "@/lib/api-client";
+import { ApiError, IDENTITY_KEY, api, type Invite, type RewardTerms, type StoredIdentity } from "@/lib/api-client";
+import type { PersonId } from "@/lib/types";
 
 /** Shown whenever the invite routes answer 404 (the backend is not switched on yet). */
 export const INVITES_OFF = "Invites are being switched on. Try again in a little while.";
@@ -29,9 +30,10 @@ const NOT_FINAL = "amounts not final";
  * One-line reward terms. Amounts always come from the server; while `final` is false
  * they are called placeholders. Never says anything about money moving.
  */
-export function termsLine(t: RewardTerms | null, opts: { requester?: string; you?: boolean } = {}): string {
+export function termsLine(t: RewardTerms | null, opts: { requester?: string; you?: boolean; welcome?: boolean } = {}): string {
   if (!t) return "A referral reward when they join · amounts not final";
   const parts = [`${fmtUsd(t.inviterUsd)} referral reward${opts.you ? " for you" : ""}`];
+  if (opts.welcome && t.joinerDiscountPct) parts.push(`${t.joinerDiscountPct}% welcome discount for them`);
   if (opts.requester !== undefined) parts.push(`${t.requesterDiscountPct}% off for ${opts.requester || "them"}`);
   if (!t.final) parts.push(NOT_FINAL);
   return parts.join(" · ");
@@ -41,6 +43,34 @@ export function termsLine(t: RewardTerms | null, opts: { requester?: string; you
 export function termsSummary(t: RewardTerms | null): string {
   if (!t) return "Invite people from your web. When they join, you earn a referral reward.";
   return `${fmtUsd(t.inviterUsd)} referral reward for each person who joins through you · ${t.requesterDiscountPct}% off for whoever asked for the intro${t.final ? "" : ` · ${NOT_FINAL}`}`;
+}
+
+/** The rules, in plain words, for the rewards page and the sidebar card. */
+export function rulesList(t: RewardTerms | null): string[] {
+  const reward = t ? `a ${fmtUsd(t.inviterUsd)} referral reward` : "a referral reward";
+  const cap = t?.generalMonthlyCap ?? 10;
+  const welcome = t?.joinerDiscountPct ?? 20;
+  const rules = [
+    "Your general link works for anyone and lasts 90 days. Links made for one person last 30 days.",
+    `From your general link you earn ${reward} only when the person is genuinely new to Weft and uploads at least 10 connections or follows, up to ${cap} a month.`,
+    `Everyone who joins through an invite gets a ${welcome}% welcome discount.`,
+    "Discounts do not stack: your best one applies.",
+  ];
+  if (!t || !t.final) rules.push("Amounts are not final yet. Rewards are tracked here; nothing is sent to you yet.");
+  return rules;
+}
+
+/** A member's single reusable general link: created on first request, the same link after that. */
+const generalCache = new Map<string, Promise<Invite>>();
+export function fetchGeneralLink(inviter: PersonId, token: string, fresh = false): Promise<Invite> {
+  const key = `${inviter}|${token}`;
+  let p = fresh ? undefined : generalCache.get(key);
+  if (!p) {
+    p = api.createInvite({ inviter, inviterToken: token });
+    p.catch(() => generalCache.delete(key));
+    generalCache.set(key, p);
+  }
+  return p;
 }
 
 export type TermsState = { status: "loading" } | { status: "ready"; terms: RewardTerms } | { status: "off" } | { status: "error" };

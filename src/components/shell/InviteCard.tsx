@@ -4,7 +4,27 @@ import { ArrowRight, Check, Copy, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
-import { useStoredIdentity } from "@/components/invites/shared";
+import type { Invite } from "@/lib/api-client";
+import { fetchGeneralLink, joinUrl, useStoredIdentity } from "@/components/invites/shared";
+
+/** The stored member's general invite link, or null (no identity, or invites unavailable). */
+function useGeneralLink(): Invite | null {
+  const identity = useStoredIdentity();
+  const [link, setLink] = useState<{ key: string; invite: Invite } | null>(null);
+  const key = identity ? `${identity.uploaderId}|${identity.deleteToken}` : "";
+  useEffect(() => {
+    if (!identity) return;
+    let off = false;
+    fetchGeneralLink(identity.uploaderId, identity.deleteToken).then(
+      (invite) => !off && setLink({ key, invite }),
+      () => {},
+    );
+    return () => {
+      off = true;
+    };
+  }, [identity, key]);
+  return link && link.key === key ? link.invite : null;
+}
 
 const noop = () => () => {};
 const INVITE_PATH = "/upload";
@@ -49,13 +69,14 @@ function useCopied() {
 }
 
 /**
- * Sidebar promo. With a stored identity it leads to your invites and rewards (invite links are made
- * per person, from their card in your web); without one it copies a link to the upload page.
+ * Sidebar promo. With a stored identity it copies your general invite link (joins earn rewards)
+ * and shows how many joined; without one it copies a link to the upload page.
  */
 export function InviteCard({ className }: { className?: string }) {
   const identity = useStoredIdentity();
+  const general = useGeneralLink();
   const origin = useOrigin();
-  const url = `${origin}${INVITE_PATH}`;
+  const url = general ? joinUrl(origin, general.code) : `${origin}${INVITE_PATH}`;
   const shown = origin ? url.replace(/^https?:\/\//, "") : `weft${INVITE_PATH}`;
   const { copied, run } = useCopied();
 
@@ -68,19 +89,10 @@ export function InviteCard({ className }: { className?: string }) {
         <div className="min-w-0">
           <p className="text-[13px] font-semibold leading-[18px] text-text">Invite friends to your web</p>
           <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
-            {identity ? "Invite people from your web. When they join, you earn a referral reward." : "Every friend who adds their data brings new paths."}
+            {identity ? "Share your link. When friends join with it, you earn a referral reward and they get a welcome discount." : "Every friend who adds their data brings new paths."}
           </p>
         </div>
       </div>
-      {identity ? (
-        <Link
-          href="/rewards"
-          className="group mt-3 flex h-8 w-full items-center justify-between gap-2 rounded-sm border border-border bg-surface-2 pl-2.5 pr-2 text-[12px] font-medium text-muted transition-colors duration-[160ms] hover:border-border-strong hover:text-text dark:bg-surface-3/60"
-        >
-          Your invites and rewards
-          <ArrowRight size={13} strokeWidth={1.9} aria-hidden />
-        </Link>
-      ) : (
       <button
         type="button"
         onClick={() => run(url)}
@@ -94,6 +106,16 @@ export function InviteCard({ className }: { className?: string }) {
           {copied ? "Copied" : null}
         </span>
       </button>
+      {identity && (
+        <Link
+          href="/rewards"
+          className="mt-2 flex items-center justify-between gap-2 px-0.5 text-[12px] text-muted transition-colors duration-[160ms] hover:text-text"
+        >
+          <span className="num">{general ? `${general.joinedCount ?? 0} joined` : "Your rewards"}</span>
+          <span className="flex items-center gap-1 font-medium">
+            Rewards <ArrowRight size={12} strokeWidth={1.9} aria-hidden />
+          </span>
+        </Link>
       )}
     </div>
   );
@@ -102,11 +124,12 @@ export function InviteCard({ className }: { className?: string }) {
 /** Icon-only version for the collapsed rail. */
 export function InviteButton({ className }: { className?: string }) {
   const origin = useOrigin();
+  const general = useGeneralLink();
   const { copied, run } = useCopied();
   return (
     <button
       type="button"
-      onClick={() => run(`${origin}${INVITE_PATH}`)}
+      onClick={() => run(general ? joinUrl(origin, general.code) : `${origin}${INVITE_PATH}`)}
       disabled={!origin}
       aria-label={copied ? "Invite link copied" : "Copy invite link"}
       title={copied ? "Copied" : "Copy invite link"}

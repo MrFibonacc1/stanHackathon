@@ -41,7 +41,7 @@ export function InviteBanner({ state }: { state: UploadInvite }) {
   if (state.s === "none" || state.s === "loading") return null;
   const text =
     state.s === "valid"
-      ? `Invited by ${state.invite.inviterName}${state.invite.requesterName ? `, so you can meet ${firstName(state.invite.requesterName)}` : ""}. Add your data and they will be credited.`
+      ? `Invited by ${state.invite.inviterName}${state.invite.requesterName ? `, so you can meet ${firstName(state.invite.requesterName)}` : ""}. Add your data and they get the credit${state.invite.reward.joinerDiscountPct ? `, and you get a ${state.invite.reward.joinerDiscountPct}% welcome discount` : ""}.`
       : state.reason === "expired"
         ? "This invite link has expired, but you can still add your data."
         : state.reason === "joined"
