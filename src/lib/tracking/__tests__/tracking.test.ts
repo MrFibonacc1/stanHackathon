@@ -35,6 +35,16 @@ describe('video links', () => {
   });
 });
 
+describe('errors reach the client with their status', () => {
+  it('a TikTok link answers 501 coming soon, not a 500', async () => {
+    const { failFrom } = await import('../../store/http');
+    const err = await trackVideo({ viewer: 'li:lena-park-films', url: 'https://www.tiktok.com/@a/video/7234567890123456789' }).catch((e) => e);
+    const res = failFrom(err);
+    expect(res.status).toBe(501);
+    expect((await res.json()).error).toMatch(/coming soon/);
+  });
+});
+
 describe('tracking', () => {
   it('adds a video, reads its views, and refreshes with a new snapshot', async () => {
     const v = await trackVideo({ viewer: 'li:lena-park-films', url: 'https://youtu.be/AAAAAAAAAAA' }, { fetch: fakeFetch });

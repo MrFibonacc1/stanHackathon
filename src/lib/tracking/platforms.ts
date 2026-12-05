@@ -4,6 +4,7 @@ import type { TrackedPlatform } from '../api-client';
 import { VIRAL_CONFIG } from '../viral/config';
 import { getViralStore } from '../viral/store';
 import { YoutubeQuota } from '../viral/collectors/youtube';
+import { StoreError } from '../store';
 
 export interface VideoStats {
   platform: TrackedPlatform;
@@ -17,8 +18,9 @@ export interface VideoStats {
   views?: number; likes?: number; comments?: number;
 }
 
-export class TrackingError extends Error {
-  constructor(message: string, public status = 400) { super(message); this.name = 'StoreError'; }
+/** A StoreError subclass, so 501 "coming soon" and 503 "not set up" reach the client as-is (not a generic 500). */
+export class TrackingError extends StoreError {
+  constructor(message: string, status = 400) { super(message, status); }
 }
 
 /** Which platform a link is from and its video id, or null when it is not a supported video link. */
