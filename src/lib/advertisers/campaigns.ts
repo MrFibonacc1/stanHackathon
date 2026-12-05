@@ -24,7 +24,7 @@ const BODY_KEYS = new Set(['title', 'brief', 'category', 'platforms', 'budget', 
 export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign {
   if (!isObj(body)) throw new AdvertiserError('Send the campaign as a JSON object.');
   for (const k of Object.keys(body)) {
-    if (!BODY_KEYS.has(k)) throw new AdvertiserError(`"${k}" is not a campaign field (spent, status and the brand are set by Weft).`);
+    if (!BODY_KEYS.has(k)) throw new AdvertiserError(`"${k}" is not a campaign field (spent, status and the brand are set by Stan Campaigns).`);
   }
   if (body.budget === undefined || body.budget === null || body.budget === '') throw new AdvertiserError('Set the total budget in USD.');
   if (!Array.isArray(body.platforms) || body.platforms.length === 0) throw new AdvertiserError('Pick at least one platform.');
@@ -40,7 +40,7 @@ export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign
     ...(body as Record<string, unknown>),
     brand: advertiser.name,
     reward,
-    introBonus: 'Teams are matched by Weft; first-timers get a first-campaign bonus (placeholder terms)',
+    introBonus: 'Teams are matched by Stan Campaigns; first-timers get a first-campaign bonus (placeholder terms)',
     status: 'active',
   } as unknown as NewCampaign;
 }

@@ -56,7 +56,7 @@ function systemPrompt(ctx: ToolContext): string {
   const name = oneLine(me?.name, 80), position = oneLine(me?.position, 80), company = oneLine(me?.company, 80);
   const who = name ? `${name}${position ? `, ${position}` : ''}${company ? ` at ${company}` : ''}` : 'the user';
   return [
-    `You are Weft's connector coach. You help ${who} reach people through people they already know.`,
+    `You are Stan, the connector coach in Stan Campaigns. You help ${who} reach people through people they already know.`,
     'You have tools over their real web of people (LinkedIn connections, Instagram follows and DMs, shared schools, companies and interests).',
     'When the user describes who they want to meet:',
     '1. Search with a few short, differently worded queries and filters; check promising people with get_person.',

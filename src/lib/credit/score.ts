@@ -130,12 +130,12 @@ function ratingsFactor(received: RatingRecord[], now: number, who: string): Cred
 function tenureFactor(since: string | undefined, hasHistory: boolean, now: number): CreditFactor {
   const t = since ? Date.parse(since) : NaN;
   if (!hasHistory || !Number.isFinite(t)) {
-    return { key: 'tenure', label: 'Time on Weft', effect: 0, detail: 'Counts lightly once there is campaign history.' };
+    return { key: 'tenure', label: 'Time on Stan Campaigns', effect: 0, detail: 'Counts lightly once there is campaign history.' };
   }
   const days = Math.max(0, (now - t) / DAY_MS);
   const months = Math.floor(days / 30);
   return {
-    key: 'tenure', label: 'Time on Weft',
+    key: 'tenure', label: 'Time on Stan Campaigns',
     effect: round(Math.min(CREDIT.tenure.max, (CREDIT.tenure.max * days) / CREDIT.tenure.fullDays)),
     detail: months >= 1 ? `Active for ${plural(months, 'month')}.` : 'Active for less than a month.',
   };

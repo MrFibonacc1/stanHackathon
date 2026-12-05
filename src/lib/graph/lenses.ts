@@ -48,7 +48,7 @@ export const LENS_META: Record<LensId, { label: string; description: string; not
     description: 'People a direct contact of yours knows, ranked by how strong that introduction route is.',
   },
   on_weft: {
-    label: 'On Weft',
+    label: 'On Stan Campaigns',
     description: 'People who uploaded their own data, so their links are known from both sides.',
   },
 };
@@ -194,7 +194,7 @@ export function rankLens(index: GraphIndex, viewerRaw: PersonId, lens: LensId, f
       for (const id of index.uploaderIds) {
         if (!keep(id)) continue;
         const d = dist.get(id) as number;
-        out.push({ id, value: 1 / d, valueLabel: 'On Weft' });
+        out.push({ id, value: 1 / d, valueLabel: 'On Stan Campaigns' });
       }
       break;
     }
