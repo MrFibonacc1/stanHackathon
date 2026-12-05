@@ -39,7 +39,7 @@ export function CampaignVideo({ campaignId, viewerId, homeHref }: { campaignId: 
             {videos.map((v) => <VideoRow key={v.id} v={v} onRemove={t.remove} />)}
           </ul>
           <div className="mt-3">
-            <RefreshControl videos={videos} refreshing={t.refreshing} onRefresh={t.refresh} note={t.refreshNote} />
+            {videos.some((v) => !v.demo) && <RefreshControl videos={videos.filter((v) => !v.demo)} refreshing={t.refreshing} onRefresh={t.refresh} note={t.refreshNote} />}
           </div>
         </>
       ) : null}

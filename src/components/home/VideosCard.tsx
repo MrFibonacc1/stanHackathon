@@ -186,7 +186,7 @@ export function VideosCard({ d, viewerId, onChange }: { d: CreatorDashboard; vie
       </div>
 
       <div className="mt-4 border-t border-border pt-4">
-        <RefreshControl videos={videos} refreshing={t.refreshing} onRefresh={t.refresh} note={t.refreshNote} />
+        {videos.some((v) => !v.demo) && <RefreshControl videos={videos.filter((v) => !v.demo)} refreshing={t.refreshing} onRefresh={t.refresh} note={t.refreshNote} />}
       </div>
     </Card>
   );

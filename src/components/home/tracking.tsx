@@ -236,8 +236,9 @@ export function AddVideoForm({
 function Thumb({ v }: { v: TrackedVideo }) {
   const [broken, setBroken] = useState(false);
   const meta = PLATFORMS[v.platform];
+  const Box = v.demo ? 'span' : 'a';
   return (
-    <a href={v.url} target="_blank" rel="noreferrer" className="relative block aspect-video w-[104px] shrink-0 overflow-hidden rounded-md bg-surface-2" aria-label={`Open ${v.title ?? 'video'}`}>
+    <Box {...(v.demo ? {} : { href: v.url, target: '_blank', rel: 'noreferrer', 'aria-label': `Open ${v.title ?? 'video'}` })} className="relative block aspect-video w-[104px] shrink-0 overflow-hidden rounded-md bg-surface-2">
       {v.thumbnailUrl && !broken ? (
         // Remote thumbnails: a plain img with a fallback avoids configuring image hosts.
         // eslint-disable-next-line @next/next/no-img-element
@@ -245,7 +246,7 @@ function Thumb({ v }: { v: TrackedVideo }) {
       ) : (
         <span className="absolute inset-0 grid place-items-center" style={{ color: meta.color }}><meta.Icon size={20} /></span>
       )}
-    </a>
+    </Box>
   );
 }
 
@@ -271,11 +272,16 @@ export function VideoRow({ v, campaignTitle, onRemove }: { v: TrackedVideo; camp
     <li className="flex items-center gap-3 py-3">
       <Thumb v={v} />
       <div className="min-w-0 flex-1">
-        <a href={v.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-[14px] font-medium leading-[19px] text-text hover:text-accent hover:underline">
-          {v.title || v.url}
-        </a>
+        {v.demo ? (
+          <p className="line-clamp-2 text-[14px] font-medium leading-[19px] text-text">{v.title || 'Demo video'}</p>
+        ) : (
+          <a href={v.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-[14px] font-medium leading-[19px] text-text hover:text-accent hover:underline">
+            {v.title || v.url}
+          </a>
+        )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted">
           {v.channelTitle && <span className="truncate">{v.channelTitle}</span>}
+          {v.demo && <span className="rounded-full bg-surface-2 px-2 py-px text-[11px] font-semibold text-muted">Demo</span>}
           {v.verified && <VerifiedBadge />}
           {campaignTitle && <span className="truncate text-faint">· {campaignTitle}</span>}
         </div>
@@ -289,7 +295,7 @@ export function VideoRow({ v, campaignTitle, onRemove }: { v: TrackedVideo; camp
         <div className="num text-[15px] font-semibold text-text">{typeof v.views === 'number' ? compact(v.views) : '-'}</div>
         <div className="text-[11.5px] text-faint">views</div>
       </div>
-      {onRemove && (
+      {onRemove && !v.demo && (
         <IconButton label="Stop tracking" size="sm" onClick={remove} disabled={busy}>
           {busy ? <Spinner size={14} /> : <Trash2 size={15} />}
         </IconButton>
