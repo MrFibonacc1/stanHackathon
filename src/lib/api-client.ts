@@ -622,6 +622,23 @@ export interface BrandAnalytics {
   final: boolean;
 }
 
+// ---------- campaign-specific trends ----------
+
+/** The YouTube searches made for one campaign (its format and genre) and the videos they found. */
+export interface CampaignTrends {
+  campaignId: string;
+  queries: string[];              // 2-3 phrases, e.g. "hide and seek multiplayer game funny"
+  source: 'ai' | 'keywords';      // Claude wrote them, or the keyword fallback
+  /** not_run: never searched (shows what would be searched); skipped: no YouTube key; pending: running now. */
+  status: 'not_run' | 'pending' | 'done' | 'skipped' | 'error';
+  reason?: string;
+  perQuery: { query: string; videoIds: string[] }[];
+  videos: ViralVideo[];           // top 12 found, best first
+  searchesUsed?: number;
+  ranAt?: string;
+  updatedAt?: string;
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -929,6 +946,11 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // campaign-specific trends
+  campaignTrends: (campaignId: string) => request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends`),
+  /** Brand: re-run the campaign's searches (at most once a day; uses 2-3 of the daily YouTube searches). */
+  refreshCampaignTrends: (campaignId: string, advertiserId: string, token: string) =>
+    request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify({ advertiserId }) }),
   // campaign cover images (multipart upload or AI generation; returns a URL to put in coverUrl)
   /** Upload a JPG/PNG/WebP (max 5 MB). Prove who you are: a brand (advertiserId + token) or a member (viewer + token). */
   uploadCampaignCover: (file: File | Blob, who: { advertiserId?: string; viewer?: PersonId; token?: string }) => {

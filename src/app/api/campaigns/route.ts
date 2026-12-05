@@ -6,6 +6,7 @@ import { CAMPAIGN_LIMITS, CampaignError, createCampaign, listCampaigns } from '@
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
 import { syncData } from '@/lib/data/files';
+import { scheduleCampaignTrends } from '@/lib/campaign-trends';
 
 // Room for the automatic AI cover, which is made after the response is sent.
 export const maxDuration = 60;
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
     let body: unknown;
     try { body = JSON.parse(text); } catch { return fail('Body must be valid JSON.', 400); }
     const campaign: Campaign = await createCampaign(body);
+    scheduleCampaignTrends(campaign);
     return json(campaign, 201);
   } catch (err) {
     if (err instanceof CampaignError) return fail(err.message, err.status);

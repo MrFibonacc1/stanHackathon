@@ -3,6 +3,8 @@
 // The budget is recorded as a commitment only: no money moves.
 import { connection, type NextRequest } from 'next/server';
 import { campaignSummaries, createAdvertiserCampaign } from '@/lib/advertisers/campaigns';
+import { getProfile } from '@/lib/advertisers/store';
+import { scheduleCampaignTrends } from '@/lib/campaign-trends';
 import { advertiserFor, jsonBody } from '@/lib/advertisers/http';
 import { failFrom, json } from '@/lib/store/http';
 import { syncData } from '@/lib/data/files';
@@ -28,7 +30,11 @@ export async function POST(request: Request, ctx: Ctx) {
     const parsed = await jsonBody(request);
     if ('error' in parsed) return parsed.error;
     const advertiser = await advertiserFor(request, ctx, parsed.body);
-    return json(await createAdvertiserCampaign(advertiser, parsed.body), 201);
+    const created = await createAdvertiserCampaign(advertiser, parsed.body);
+    // The campaign's own trend searches (its format and genre), after the response is sent.
+    const profile = getProfile(advertiser.id);
+    scheduleCampaignTrends(created.campaign, profile ? { keywords: profile.keywords, subNiche: profile.subNiche } : undefined);
+    return json(created, 201);
   } catch (err) {
     return failFrom(err);
   }

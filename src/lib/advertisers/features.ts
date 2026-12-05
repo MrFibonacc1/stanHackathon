@@ -8,6 +8,8 @@ import { nicheByName } from '../viral/niches';
 import { getViralStore } from '../viral/store';
 import { parseJsonObject } from './learner';
 import { AdvertiserError, getProfile, load, locked, save, type StoredFeatures } from './store';
+import { listCampaigns } from '../campaigns/store';
+import { campaignVideos } from '../campaign-trends';
 
 const HOUR_MS = 3_600_000;
 const TOP_VIDEOS = 8;
@@ -214,7 +216,17 @@ export async function getViralFeatures(advertiserId: string, opts: FeatureOption
   const category = opts.category ?? profile.category;
   const cached = data.features[advertiserId];
   if (!opts.regenerate && cached && cached.category === category && Array.isArray(cached.features) && cached.features.length) return cached.features;
-  const fresh = await generate(profile, category, opts);
+  // The brand's own campaign searches first (its format and genre), then the category's trending videos.
+  let videos = opts.videos;
+  if (!videos) {
+    const own: ViralVideo[] = [];
+    try {
+      for (const c of (await listCampaigns()).filter((x) => x.advertiserId === advertiserId)) own.push(...await campaignVideos(c.id, 5));
+    } catch { /* none */ }
+    const seen = new Set(own.map((v) => v.id));
+    videos = [...own, ...(await topVideosFor(category)).filter((v) => !seen.has(v.id))].slice(0, TOP_VIDEOS);
+  }
+  const fresh = await generate(profile, category, { ...opts, videos });
   if (category === profile.category) {
     await locked(() => {
       const d = load();

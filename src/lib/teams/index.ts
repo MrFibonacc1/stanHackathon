@@ -20,6 +20,7 @@ import { decideTeamSize, type TeamSizeDecision } from './size';
 import { effectivePayout, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
 import { MAX_TEAMS, newTeamId, readTeams, withTeamsLock, writeTeams, type TeamRecord } from './store';
 import { allRecords } from '../credit';
+import { campaignVideos } from '../campaign-trends';
 
 export { decideTeamSize, multiPersonCues } from './size';
 export { evenParts, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
@@ -167,7 +168,8 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
     };
   }
 
-  const decision = sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? await trendingFor(category) : []));
+  const own = deps.trending ? [] : campaign.teamSize === 'auto' ? await campaignVideos(campaign.id, TRENDING_TOP).catch(() => []) : [];
+  const decision = sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? (own.length >= 5 ? own : [...own, ...await trendingFor(category)].slice(0, TRENDING_TOP)) : []));
   if (decision.size === 1) {
     const reason = `Solo campaign: you make this one on your own.${overBudget(campaign, teams, 1) ? ` ${BUDGET_FULL}` : ''}`;
     return { kind: 'new', size: 1, trendReason: decision.trendReason, members: [vid], reason };

@@ -1,0 +1,261 @@
+// Campaign-specific trends (docs/plan/campaign-trends.md).
+//
+// Each new campaign gets 2-3 YouTube search phrases about its format and genre (not the brand or product
+// name: a new product has no videos yet), e.g. an indie hide-and-seek game → "hide and seek multiplayer game
+// funny", "prop hunt funny moments", "indie multiplayer game with friends". Claude writes them when
+// ANTHROPIC_API_KEY is set; otherwise a keyword fallback builds them from the brief and the category.
+// The searches run once, after the campaign is created (1 search each from the daily 100; videos.list 1 unit),
+// for short English videos from the last 30 days, most viewed first. The videos go into the viral tracker
+// (scored like every other video) and are linked to the campaign, so team sizing and viral features use the
+// campaign's own trend first, then the category's.
+// Records: <data>/campaign-trends.json (mirrored to Supabase).
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignTrends, type ViralVideo } from '../api-client';
+import { after } from 'next/server';
+import { dataDir, mirrorWrite } from '../data/files';
+import { generateText } from '../ai';
+import { viralNicheFor } from '../growth/ideas';
+import { NICHES } from '../viral/niches';
+import { getViralStore } from '../viral/store';
+import { readViralEnv } from '../viral/config';
+import { rescore, upsertObservations } from '../viral/ingest';
+import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
+
+export const TREND_LIMITS = {
+  queries: 3,
+  resultsPerQuery: 25,
+  windowDays: 30,
+  /** Keep this many of the day's 100 searches free for the scheduled niche discovery. */
+  reserveSearches: 10,
+  /** A brand may re-run its campaign's searches at most this often. */
+  refreshHours: 24,
+} as const;
+
+// ---------------------------------------------------------------- search phrases
+
+const STOP = new Set(('a an and are as at be but by for from has have in into is it its of on or our so that the their them then this to was we will with you your new get make made one more most very just like can all any also about over out up '
+  + 'campaign creator creators video videos content post posts brand brands product products launch game games app store steam online play buy free official trailer review best top').split(' '));
+
+/** Phrases for each category's typical filmable formats (keyword fallback). */
+const FORMATS: Record<CampaignCategoryId, [string, string]> = {
+  gaming: ['funny moments', 'with friends'], food: ['recipe', 'taste test'], beauty: ['tutorial', 'routine'],
+  fitness: ['workout', 'transformation'], tech: ['setup', 'tips'], finance: ['tips', 'explained'],
+  comedy: ['skit', 'funny'], music: ['cover', 'reaction'], pets: ['funny', 'cute'], motivation: ['story', 'advice'],
+  fashion: ['outfit ideas', 'haul'], travel: ['vlog', 'hidden gems'], education: ['explained', 'in 60 seconds'],
+};
+
+const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s'-]+/g, ' ').replace(/\s+/g, ' ').trim();
+const words = (s: string) => clean(s).split(' ').filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w));
+
+/** Known genres and formats people search for, per category (first match wins the main phrase). */
+const GENRES: Partial<Record<CampaignCategoryId, string[]>> = {
+  gaming: ['hide and seek', 'prop hunt', 'battle royale', 'horror game', 'co-op', 'party game', 'racing game', 'puzzle game', 'survival game',
+    'sandbox', 'roguelike', 'platformer', 'rhythm game', 'fps', 'shooter', 'speedrun', 'cozy game', 'minecraft', 'roblox', 'mobile game', 'indie game', 'multiplayer'],
+  food: ['air fryer', 'meal prep', 'street food', 'mukbang', 'baking', 'coffee', 'cocktail', 'vegan', 'high protein', 'budget meals', 'snack'],
+  beauty: ['skincare', 'makeup', 'nail art', 'hair', 'fragrance', 'grwm'],
+  fitness: ['home workout', 'gym', 'running', 'yoga', 'pilates', 'calisthenics', 'weight loss', 'protein'],
+  tech: ['iphone', 'android', 'laptop', 'desk setup', 'ai tools', 'productivity app', 'gadget', 'smart home', 'coding'],
+  finance: ['budgeting', 'investing', 'credit score', 'side hustle', 'saving money', 'crypto', 'student debt'],
+  pets: ['dog', 'cat', 'puppy', 'kitten', 'pet hacks'],
+  fashion: ['streetwear', 'thrift', 'sneakers', 'capsule wardrobe', 'jewelry'],
+  travel: ['budget travel', 'road trip', 'backpacking', 'city guide', 'hotel'],
+  education: ['study tips', 'language learning', 'science', 'history', 'math'],
+  music: ['guitar', 'piano', 'singing', 'producer', 'beat making', 'dance'],
+};
+
+/** Keyword fallback: the brief's genre/format with the category's popular formats, plus the category's own search. */
+export function keywordQueries(c: Pick<Campaign, 'title' | 'brief' | 'brand' | 'category'>, extra: string[] = []): string[] {
+  const category: CampaignCategoryId = (c.category ?? 'gaming') as CampaignCategoryId;
+  const brandWords = new Set(words(c.brand ?? ''));
+  const counts = new Map<string, number>();
+  const order: string[] = [];
+  for (const w of [...words(`${c.title} ${c.brief}`), ...extra.flatMap(words)]) {
+    if (brandWords.has(w)) continue;
+    if (!counts.has(w)) order.push(w);
+    counts.set(w, (counts.get(w) ?? 0) + 1);
+  }
+  const ranked = order.sort((a, b) => (counts.get(b)! - counts.get(a)!) || order.indexOf(a) - order.indexOf(b));
+  const label = (CAMPAIGN_CATEGORIES.find((x) => x.id === category)?.label ?? category).toLowerCase();
+  const [f1, f2] = FORMATS[category] ?? ['funny', 'tips'];
+  const base = NICHES.find((n) => n.name === viralNicheFor(category))?.youtubeQueries[0] ?? `${label} shorts`;
+  const text = ` ${clean([c.title, c.brief, ...extra].join(' '))} `;
+  const genres = (GENRES[category] ?? []).filter((g) => text.includes(` ${g} `) || text.includes(` ${g}s `));
+  if (genres.length) {
+    const noun = category === 'gaming' && !/game|hunt|royale|speedrun|minecraft|roblox|sandbox|roguelike|platformer|fps|shooter|co-op/.test(genres[0]) ? ' game' : '';
+    const main = `${genres[0]}${noun}`;
+    const second = genres[1] ? `${genres[1]}${genres[1].includes('game') || category !== 'gaming' ? '' : ' game'}` : main;
+    return dedupe([`${main} ${f1}`, `${second} ${f2}`, base]).slice(0, TREND_LIMITS.queries);
+  }
+  const topic = ranked.slice(0, 2).join(' ') || label;
+  return dedupe([`${topic} ${f1}`, `${label} ${f2}`, base]).slice(0, TREND_LIMITS.queries);
+}
+
+function dedupe(qs: string[]): string[] {
+  const seen = new Set<string>();
+  return qs.map((q) => clean(q).slice(0, 60)).filter((q) => q.split(' ').length >= 2 && !seen.has(q) && (seen.add(q), true));
+}
+
+/** Rejects phrases that name the brand or product, or are not plain search text. */
+export function validQueries(raw: unknown, brand: string | undefined): string[] {
+  if (!Array.isArray(raw)) return [];
+  const brandWords = new Set(words(brand ?? ''));
+  return dedupe(raw.filter((q): q is string => typeof q === 'string')
+    .map((q) => q.trim())
+    .filter((q) => q.length >= 6 && q.length <= 60 && !/https?:|www\.|[#@]/.test(q))
+    .filter((q) => !words(q).some((w) => brandWords.has(w))))
+    .slice(0, TREND_LIMITS.queries);
+}
+
+const SYSTEM = [
+  'You write YouTube search phrases that find the most viewed recent short videos in the same format and genre as a creator marketing campaign.',
+  'Rules: 2 or 3 phrases, 3 to 7 words each, lowercase, the words real viewers type.',
+  'Never use the brand name or the product name (a new product has no videos yet): describe the genre, the format people film, and the angle (e.g. "with friends", "funny moments", "tutorial").',
+  'Each phrase should find a different kind of popular video. No hashtags, quotes or punctuation.',
+  'Reply with JSON only: {"queries":["...","..."]}',
+].join(' ');
+
+/** The campaign's search phrases: Claude when available, else the keyword fallback. */
+export async function campaignQueries(c: Pick<Campaign, 'title' | 'brief' | 'brand' | 'category'>, extra: { keywords?: string[]; subNiche?: string } = {}): Promise<{ queries: string[]; source: 'ai' | 'keywords' }> {
+  const prompt = JSON.stringify({
+    campaign: { title: c.title, brief: c.brief.slice(0, 1200), category: c.category, brand: c.brand },
+    business: { subNiche: extra.subNiche, keywords: extra.keywords?.slice(0, 12) },
+  });
+  const text = await generateText({ system: SYSTEM, prompt, maxTokens: 300 });
+  if (text) {
+    try {
+      const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { queries?: unknown };
+      const qs = validQueries(json.queries, c.brand);
+      if (qs.length >= 2) return { queries: qs, source: 'ai' };
+    } catch { /* fall back */ }
+  }
+  return { queries: keywordQueries(c, [extra.subNiche ?? '', ...(extra.keywords ?? [])]), source: 'keywords' };
+}
+
+// ---------------------------------------------------------------- storage
+
+interface StoredTrends extends Omit<CampaignTrends, 'videos'> { videoIds: string[] }
+interface TrendsFile { version: 1; campaigns: Record<string, StoredTrends> }
+
+function file(): string { return path.join(dataDir(), 'campaign-trends.json'); }
+function load(): TrendsFile {
+  try {
+    const p = JSON.parse(fs.readFileSync(file(), 'utf8')) as Partial<TrendsFile>;
+    return { version: 1, campaigns: p.campaigns && typeof p.campaigns === 'object' ? p.campaigns : {} };
+  } catch {
+    return { version: 1, campaigns: {} };
+  }
+}
+function save(data: TrendsFile) {
+  const target = file();
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, target);
+  mirrorWrite(target);
+}
+const LOCK_KEY = Symbol.for('weft.campaignTrends.lock');
+function locked<T>(fn: () => T | Promise<T>): Promise<T> {
+  const g = globalThis as unknown as Record<symbol, Promise<unknown> | undefined>;
+  const prev = g[LOCK_KEY] ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  g[LOCK_KEY] = run.catch(() => undefined);
+  return run;
+}
+async function put(campaignId: string, rec: StoredTrends) {
+  await locked(() => { const d = load(); d.campaigns[campaignId] = rec; save(d); });
+}
+
+export function storedTrends(campaignId: string): StoredTrends | null {
+  return load().campaigns[campaignId] ?? null;
+}
+
+/** The campaign's own trend videos, best first (viral score, then views). */
+export async function campaignVideos(campaignId: string, limit = 20): Promise<ViralVideo[]> {
+  const rec = storedTrends(campaignId);
+  if (!rec?.videoIds.length) return [];
+  const ids = new Set(rec.videoIds);
+  try {
+    return (await getViralStore().listVideos()).filter((v) => ids.has(v.id))
+      .sort((a, b) => (b.viralScore ?? -1) - (a.viralScore ?? -1) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
+      .slice(0, limit);
+  } catch { return []; }
+}
+
+export async function getCampaignTrends(campaign: Campaign): Promise<CampaignTrends> {
+  const rec = storedTrends(campaign.id);
+  if (!rec) {
+    // Never searched (demo campaigns, or created before this existed): show what we would search.
+    const { queries, source } = { queries: keywordQueries(campaign), source: 'keywords' as const };
+    return { campaignId: campaign.id, queries, source, status: 'not_run', perQuery: [], videos: [] };
+  }
+  const { videoIds: _ids, ...rest } = rec;
+  void _ids;
+  return { ...rest, videos: await campaignVideos(campaign.id, 12) };
+}
+
+// ---------------------------------------------------------------- running the searches
+
+export interface RunOptions { fetch?: typeof fetch; now?: Date; extra?: { keywords?: string[]; subNiche?: string }; force?: boolean }
+
+/** Writes the search phrases, then runs them on YouTube (when a key and today's quota allow). Never throws. */
+export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {}): Promise<CampaignTrends> {
+  const now = opts.now ?? new Date();
+  const prev = storedTrends(campaign.id);
+  if (prev?.ranAt && !opts.force && now.getTime() - Date.parse(prev.ranAt) < TREND_LIMITS.refreshHours * 3_600_000) {
+    return getCampaignTrends(campaign);
+  }
+  const { queries, source } = prev?.queries?.length && !opts.extra ? { queries: prev.queries, source: prev.source } : await campaignQueries(campaign, opts.extra);
+  const base: StoredTrends = { campaignId: campaign.id, queries, source, status: 'pending', perQuery: [], videoIds: prev?.videoIds ?? [], updatedAt: now.toISOString() };
+  const env = readViralEnv();
+  if (!env.youtubeApiKey) {
+    await put(campaign.id, { ...base, status: 'skipped', reason: 'YouTube is not connected on this server yet, so the searches did not run.' });
+    return getCampaignTrends(campaign);
+  }
+  const store = getViralStore();
+  const quota = new YoutubeQuota(store, now);
+  const ctx = { store, now, fetch: opts.fetch ?? fetch, env, log: (m: string) => console.log(`[weft trends] ${m}`) };
+  const api = new YoutubeApi(ctx, quota, env.youtubeApiKey);
+  const nicheName = viralNicheFor((campaign.category ?? 'gaming') as CampaignCategoryId) ?? undefined;
+  const region = env.youtubeSearchRegions[0] ?? 'US';
+  const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
+  const perQuery: StoredTrends['perQuery'] = [];
+  const all = new Set<string>(base.videoIds);
+  let reason: string | undefined;
+  for (const q of queries) {
+    const left = await quota.remaining();
+    if (left.searches <= TREND_LIMITS.reserveSearches) { reason = "Today's YouTube searches are used up; the rest run tomorrow."; break; }
+    try {
+      const sr = await api.call<{ items?: Array<{ id?: { videoId?: string } }> }>('search', {
+        part: 'snippet', type: 'video', order: 'viewCount', q, publishedAfter, regionCode: region,
+        videoDuration: 'short', relevanceLanguage: 'en', maxResults: TREND_LIMITS.resultsPerQuery,
+      });
+      const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
+      if (!ids.length) { perQuery.push({ query: q, videoIds: [] }); continue; }
+      const vr = await api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(','), maxResults: 50 });
+      const obs = (vr.items ?? []).map((v) => toObservation(v, { source: 'yt_search', country: region, nicheName }));
+      const { videoIds } = await upsertObservations(store, obs, now);
+      perQuery.push({ query: q, videoIds });
+      for (const id of videoIds) all.add(id);
+    } catch (err) {
+      reason = `YouTube stopped: ${(err as Error).message}`.slice(0, 200);
+      break;
+    }
+  }
+  if (all.size) { try { await rescore(store, { videoIds: [...all] }, now); } catch { /* scores refresh with the next job */ } }
+  await put(campaign.id, {
+    ...base, perQuery, videoIds: [...all], ranAt: now.toISOString(), updatedAt: now.toISOString(),
+    status: perQuery.length ? 'done' : 'error', ...(reason ? { reason } : {}),
+    searchesUsed: perQuery.length,
+  });
+  return getCampaignTrends(campaign);
+}
+
+/** After a campaign is created: run its trend searches once the response is sent. */
+export function scheduleCampaignTrends(campaign: Campaign, extra?: RunOptions['extra']): void {
+  const run = async () => {
+    try { await runCampaignTrends(campaign, { extra }); } catch (err) { console.error(`[weft trends] ${campaign.id}: ${(err as Error).message}`); }
+  };
+  try { after(run); } catch { /* outside a request (scripts, tests) */ }
+}
