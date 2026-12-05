@@ -1,12 +1,12 @@
 'use client';
 
-import { ChevronDown, LayoutDashboard, LogOut, Rocket } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, RotateCcw, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { signOut } from '@/lib/supabase/browser';
 import { cn } from '@/components/ui/cn';
-import { announceAccount, useAccount } from './useAccount';
+import { announceAccount, restartOnboarding, useAccount } from './useAccount';
 
 /** Landing header: Sign in / Get started when signed out; name + menu when signed in. */
 export function AccountMenu({ pillClass = 'lp-pill h-10 px-4 text-[15px] md:h-11 md:px-5 md:text-[16px]', linkClass }: { pillClass?: string; linkClass?: string }) {
@@ -59,6 +59,10 @@ export function AccountMenu({ pillClass = 'lp-pill h-10 px-4 text-[15px] md:h-11
           {!a.onboarded && (
             <Link role="menuitem" href={a.next} className={item} onClick={() => setOpen(false)}><Rocket size={15} aria-hidden />Finish setup</Link>
           )}
+          <button role="menuitem" type="button" className={cn(item, 'w-full')}
+            onClick={async () => { setOpen(false); try { if (await restartOnboarding()) router.push('/onboarding'); } catch (err) { window.alert(err instanceof Error ? err.message : 'Could not restart.'); } }}>
+            <RotateCcw size={15} aria-hidden />Restart onboarding
+          </button>
           <button
             role="menuitem"
             type="button"
@@ -92,6 +96,12 @@ export function SidebarAccount() {
     <div className="flex items-center gap-2 px-2 py-1.5 text-[13px]">
       <span className="min-w-0 flex-1 truncate text-muted" title={a.email ?? undefined}>{a.name || a.email}</span>
       {!a.onboarded && <Link href={a.next} className="font-medium text-accent hover:underline">Finish setup</Link>}
+      {a.onboarded && (
+        <button type="button" title="Clear your role and answers to try another flow" className="text-muted hover:text-text"
+          onClick={async () => { try { if (await restartOnboarding()) router.push('/onboarding'); } catch (err) { window.alert(err instanceof Error ? err.message : 'Could not restart.'); } }}>
+          Restart
+        </button>
+      )}
       <button type="button" className="text-muted hover:text-text" onClick={async () => { await signOut().catch(() => undefined); announceAccount(); router.push('/'); }}>
         Sign out
       </button>

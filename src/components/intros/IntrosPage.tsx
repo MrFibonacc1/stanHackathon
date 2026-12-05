@@ -316,6 +316,40 @@ export function IntrosFallback() {
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; inbox: IntroInbox; forKey: string };
 
+const DEMO_FIRST = ['Maya', 'Mateo', 'Omar', 'Priya', 'Daniel', 'Sofia', 'Lena', 'Zoe'];
+
+/** Try each side of an intro: act as a demo persona (seed personas need no key), then come back to "Me". */
+function DemoActAs({ viewer }: { viewer: ReturnType<typeof useViewer> }) {
+  const { uploaders, viewerId, myId, setViewer } = viewer;
+  const demo = DEMO_FIRST.map((f) => uploaders.find((u) => u.isSeed && u.name.split(/\s+/)[0] === f)).filter((u): u is NonNullable<typeof u> => !!u);
+  if (!demo.length) return null;
+  const acting = demo.find((u) => u.id === viewerId && u.id !== myId);
+  const maya = demo.find((u) => u.name.startsWith('Maya'));
+  const omar = demo.find((u) => u.name.startsWith('Omar'));
+  return (
+    <div className="mb-6 rounded-[16px] border border-dashed border-border-strong bg-surface-2/50 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[13px] font-semibold">{acting ? `Demo: acting as ${acting.name.split(/\s+/)[0]}` : 'Try each side:'}</span>
+        {myId && (
+          <button type="button" onClick={() => setViewer(myId)} aria-pressed={viewerId === myId}
+            className={cn('h-8 rounded-full px-3 text-[13px] font-medium', viewerId === myId ? 'bg-text text-bg' : 'bg-surface hover:bg-surface-3')}>Me</button>
+        )}
+        {demo.map((u) => (
+          <button key={u.id} type="button" onClick={() => setViewer(u.id)} aria-pressed={viewerId === u.id}
+            className={cn('h-8 rounded-full px-3 text-[13px] font-medium', viewerId === u.id ? 'bg-accent text-white' : 'bg-surface hover:bg-surface-3')}>
+            {u.name.split(/\s+/)[0]}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[12px] leading-[1.5] text-muted">
+        Demo: as Maya,{' '}
+        {maya && omar ? <a className="text-accent underline-offset-2 hover:underline" href={`/explore?viewer=${encodeURIComponent(maya.id)}&focus=${encodeURIComponent(omar.id)}`}>ask Omar for an intro</a> : 'ask Omar for an intro'}
+        {' '}via Mateo → switch to Mateo, approve and vouch → switch to Omar, accept.
+      </p>
+    </div>
+  );
+}
+
 export function IntrosPage() {
   const viewer = useViewer();
   const { viewerId, viewerName, status } = viewer;
@@ -361,6 +395,7 @@ export function IntrosPage() {
   return (
     <AppShell active="intros" title="Intros">
       <div className={pageClass}>
+        <DemoActAs viewer={viewer} />
         <PageHeader
           title="Intros"
           sub={<>Warm intros through people you both know. The mutual approves first, then the other person decides.{viewerName ? ` Shown for ${viewerName}.` : ''}</>}

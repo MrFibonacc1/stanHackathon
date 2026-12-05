@@ -63,6 +63,8 @@ export const accountApi = {
     return Promise.resolve(previewSet({ onboarding: { ...cur.onboarding, ...body.data }, onboarded: body.done ? true : cur.onboarded }));
   },
   linkMember: (id: StoredIdentity): Promise<Account> => (isPreview() ? Promise.resolve(previewSet({ member: id })) : api.linkMember(id)),
+  resetAccount: (): Promise<Account> =>
+    isPreview() ? Promise.resolve(previewSet({ role: null, onboarded: false, onboarding: {}, member: null, advertiser: null })) : api.resetAccount(),
   createAccountBrand: (b: { name: string; website?: string }): Promise<Account> =>
     isPreview() ? Promise.resolve(previewSet({ advertiser: { advertiserId: 'adv:preview', token: '', name: b.name } })) : api.createAccountBrand(b),
 };
@@ -108,4 +110,15 @@ export function useAccount(): AccountState & { reload: () => void; set: (a: Acco
   }, [reload]);
 
   return { ...s, reload, set };
+}
+
+/** Clears role and answers (uploads and brands are kept) so another flow can be tried. Returns false if cancelled. */
+export async function restartOnboarding(): Promise<boolean> {
+  if (!window.confirm('Restart onboarding? This clears your role and answers so you can try another flow. Your uploaded data and brand are kept.')) return false;
+  await accountApi.resetAccount();
+  writeIdentity(null);
+  writeAdvertiser(null);
+  window.dispatchEvent(new Event('weft:viewer'));
+  announceAccount();
+  return true;
 }
