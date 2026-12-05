@@ -355,6 +355,64 @@ export interface RewardsSummary {
   invitesSent: Invite[];
 }
 
+// ---------- creator niche detection (connected accounts) ----------
+export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
+export interface CreatorPost {
+  id: string;                     // "<platform>:<platform_id>"
+  platform: CreatorPlatform;
+  url?: string;
+  title?: string;
+  caption?: string;
+  hashtags: string[];             // lowercase, no '#'
+  coverUrl?: string;
+  publishedAt?: string;
+  views?: number; likes?: number; comments?: number; shares?: number;
+}
+export type ContentFormat = 'skit' | 'tutorial' | 'vlog' | 'review' | 'talking_head' | 'montage' | 'challenge' | 'interview' | 'other';
+export type ContentTone = 'funny' | 'informative' | 'inspiring' | 'calm' | 'dramatic' | 'edgy' | 'wholesome';
+export interface PostTag {
+  postId: string;
+  niche: CampaignCategoryId;      // fixed list: CAMPAIGN_CATEGORIES ids
+  subNiche: string;               // short free text, e.g. "student life skits"
+  format: ContentFormat;
+  tone: ContentTone;
+  confidence: number;             // 0..1
+}
+export interface NicheShare {
+  niche: CampaignCategoryId;
+  label: string;
+  subNiche?: string;              // most common sub-niche within this niche
+  share: number;                  // 0..1, performance-weighted
+  examples: CreatorPost[];        // up to 3, best-performing first
+}
+export interface NicheProfile {
+  personId: PersonId;
+  platforms: CreatorPlatform[];
+  main: NicheShare;
+  secondary: NicheShare[];        // other niches over 15%
+  formats: { format: ContentFormat; share: number }[];
+  tones: { tone: ContentTone; share: number }[];
+  postsAnalyzed: number;
+  /** "Comedy → student life skits (72%), Toronto lifestyle (18%)" */
+  summary: string;
+  source: 'ai' | 'keywords';
+  corrected: boolean;             // the user adjusted it
+  updatedAt: string;
+}
+export interface CreatorConnections {
+  /** False when the server has no NANGO_SECRET_KEY: connect buttons should explain, and paste/upload still works. */
+  available: boolean;
+  platforms: { platform: CreatorPlatform; connected: boolean; reason?: string }[];
+}
+export interface NicheCorrection {
+  /** Fix one post's tag... */
+  postId?: string;
+  niche?: CampaignCategoryId;
+  subNiche?: string;
+  /** ...or set the main niche outright. */
+  main?: { niche: CampaignCategoryId; subNiche?: string };
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -450,6 +508,23 @@ export const api = {
     request<Invite>('/api/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   invite: (code: string) => request<PublicInvite>(`/api/invites/${encodeURIComponent(code)}`),
   rewards: (uploader: PersonId, token: string) => request<RewardsSummary>('/api/rewards' + qs({ uploader, token })),
+  creatorConnections: (uploader: PersonId, token: string) =>
+    request<CreatorConnections>('/api/creator/connections' + qs({ uploader, token })),
+  /** Starts the official login popup flow (Nango). Returns the session token the Nango frontend SDK needs. */
+  creatorConnectSession: (uploader: PersonId, token: string, platform: CreatorPlatform) =>
+    request<{ connectSessionToken: string }>('/api/creator/connect-session', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, platform }),
+    }),
+  /** Reads posts from connected accounts (or uses `posts` pasted/uploaded by the user), tags them and saves the profile. */
+  analyzeNiche: (uploader: PersonId, token: string, opts: { platforms?: CreatorPlatform[]; posts?: CreatorPost[] } = {}) =>
+    request<NicheProfile>('/api/creator/analyze', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, ...opts }),
+    }),
+  nicheProfile: (person: PersonId) => request<NicheProfile | null>('/api/creator/niche' + qs({ person })),
+  correctNiche: (uploader: PersonId, token: string, correction: NicheCorrection) =>
+    request<NicheProfile>('/api/creator/niche/correct', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, correction }),
+    }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
