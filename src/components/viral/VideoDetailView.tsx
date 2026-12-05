@@ -14,6 +14,7 @@ import {
   errorText, metricWord, pageClass, pct100, timeAgo, usesLikes, velocityText,
 } from './bits';
 import { GrowthChart } from './GrowthChart';
+import { VideoAnalysisPanel } from './VideoAnalysisPanel';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; notFound: boolean } | { state: 'ready'; data: ViralVideoDetail };
 
@@ -196,6 +197,8 @@ export function VideoDetailView() {
           </section>
         </div>
         </div>
+
+        <VideoAnalysisPanel key={v.id} video={v} />
 
         <p className="mt-4 text-[13px] text-faint">We keep stats and a link only. The video stays on {PLATFORMS[v.platform].label}.</p>
       </>

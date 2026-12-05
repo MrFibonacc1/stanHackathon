@@ -16,6 +16,7 @@ import { BudgetBar, CampaignDetails, CampaignTop, PlatformRates, TopMatches } fr
 import { Modal } from './Modal';
 import { CampaignTrends } from './trending';
 import { CampaignSearchTrends } from './CampaignSearchTrends';
+import { CampaignViralTips } from './CampaignViralTips';
 import { useViewer } from './useViewer';
 import { TeamCard } from './TeamCard';
 import { CampaignVideo } from './CampaignVideo';
@@ -334,6 +335,7 @@ export function CampaignPage() {
             {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} />}
 
             <CampaignSearchTrends campaignId={detail.campaign.id} className="mt-10" />
+            <CampaignViralTips campaignId={detail.campaign.id} className="mt-6" />
             <CampaignTrends campaign={detail.campaign} />
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
