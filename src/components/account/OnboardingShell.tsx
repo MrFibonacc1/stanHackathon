@@ -48,8 +48,13 @@ function Progress({ steps, current }: { steps: string[]; current: number }) {
 }
 
 /** Sign-in and onboarding: a playful yellow page; each step is a StepCard. */
-export function OnboardingShell({ children, steps, current, aside }: {
+/** Each path keeps the colour picked on the chooser for the whole setup. */
+export const PATH_BG = { creator: '#FFC9DE', explore: '#C6E4FF', business: '#FFD2B3' } as const;
+export type PathTheme = keyof typeof PATH_BG;
+
+export function OnboardingShell({ children, steps, current, aside, theme }: {
   children: ReactNode;
+  theme?: PathTheme;
   steps?: string[];
   current?: number;
   /** Kept for callers; cards size themselves. */
@@ -57,7 +62,7 @@ export function OnboardingShell({ children, steps, current, aside }: {
   aside?: ReactNode;
 }) {
   return (
-    <div data-theme="light" className="relative isolate flex min-h-dvh flex-col text-text">
+    <div data-theme="light" className="relative isolate flex min-h-dvh flex-col text-text" style={theme ? ({ '--onb-bg': PATH_BG[theme] } as CSSProperties) : undefined}>
       <Backdrop />
       <header className="flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
         <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>

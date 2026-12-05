@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { AccountRoleChoice } from '@/lib/api-client';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '@/lib/supabase/browser';
-import { AccountsUnavailable, ErrorLine, StepCard, StepTitle, ToneButton, inputClass } from './OnboardingShell';
+import { AccountsUnavailable, ErrorLine, PATH_BG, StepCard, StepTitle, ToneButton, inputClass } from './OnboardingShell';
 import { HelloScene } from './scenes';
 import { accountError, announceAccount, syncAccount } from './useAccount';
 import { accountApi } from './useAccount';
@@ -37,6 +37,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [unavailable, setUnavailable] = useState(false);
 
   const nextAfter = role ? `/onboarding?role=${role}` : '/onboarding';
+
+  // Keep the colour of the path picked on the chooser.
+  useEffect(() => {
+    if (!role) return;
+    document.documentElement.style.setProperty('--onb-bg', role === 'creator' ? PATH_BG.creator : PATH_BG.business);
+    return () => { document.documentElement.style.removeProperty('--onb-bg'); };
+  }, [role]);
 
   /** Signed in: load the account, apply a role picked on the landing page, then go where it says. */
   const finish = async () => {
@@ -98,7 +105,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   if (checkEmail) {
     return (
-      <StepCard art={<HelloScene />} tone="sky">
+      <StepCard art={<HelloScene />} tone={role === 'advertiser' ? 'peach' : 'rose'}>
         <StepTitle title="Check your email" sub={`We sent a link to ${email}. Open it to finish creating your account.`} />
       </StepCard>
     );
@@ -112,7 +119,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <div className="flex w-full flex-col items-center">
-      <StepCard art={<HelloScene />} tone={mode === 'signup' ? 'rose' : 'sky'}>
+      <StepCard art={<HelloScene />} tone={role === 'advertiser' ? 'peach' : role === 'creator' ? 'rose' : mode === 'signup' ? 'rose' : 'sky'}>
         <nav aria-label="Sign in or create an account" className="mx-auto mb-6 flex max-w-[300px] rounded-full bg-surface-2/80 p-1">
           <Link href={withRole('/login')} replace scroll={false} aria-current={mode === 'login' ? 'page' : undefined} className={tab(mode === 'login')}>Sign in</Link>
           <Link href={withRole('/signup')} replace scroll={false} aria-current={mode === 'signup' ? 'page' : undefined} className={tab(mode === 'signup')}>Create account</Link>

@@ -57,9 +57,9 @@ export function CreatorOnboarding() {
     : null;
   useEffect(() => { if (redirect) router.replace(redirect); }, [redirect, router]);
 
-  if (acc.state === 'loading' || redirect) return <OnboardingShell><Loading /></OnboardingShell>;
-  if (acc.state === 'unavailable') return <OnboardingShell><AccountsUnavailable /></OnboardingShell>;
-  if (acc.state === 'error' || acc.state === 'signed-out') return <OnboardingShell><ErrorLine>{acc.state === 'error' ? acc.message : 'Please sign in.'}</ErrorLine></OnboardingShell>;
+  if (acc.state === 'loading' || redirect) return <OnboardingShell theme="creator"><Loading /></OnboardingShell>;
+  if (acc.state === 'unavailable') return <OnboardingShell theme="creator"><AccountsUnavailable /></OnboardingShell>;
+  if (acc.state === 'error' || acc.state === 'signed-out') return <OnboardingShell theme="creator"><ErrorLine>{acc.state === 'error' ? acc.message : 'Please sign in.'}</ErrorLine></OnboardingShell>;
   return <CreatorFlow key={acc.account.userId} account={acc.account} onAccount={acc.set} />;
 }
 
@@ -102,7 +102,7 @@ function CreatorFlow({ account, onAccount }: { account: Account; onAccount: (a: 
   };
 
   return (
-    <OnboardingShell steps={[...STEPS]} current={step} wide={step === 0}>
+    <OnboardingShell theme="creator" steps={[...STEPS]} current={step} wide={step === 0}>
       {step === 0 && (
         <ConnectStep
           account={account}
@@ -182,7 +182,7 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
 
   if (account.member) {
     return (
-      <StepCard art={<ConnectScene />} tone="sky">
+      <StepCard art={<ConnectScene />} tone="rose">
         <StepTitle eyebrow="Step 1 of 4" title="You're connected" sub={`Your web is linked as ${account.member.name}. Next, check what we found.`} />
         <StepNav onNext={onNext} saving={saving} error={error} />
       </StepCard>
@@ -190,7 +190,7 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
   }
 
   return (
-    <StepCard art={<ConnectScene />} tone="sky">
+    <StepCard art={<ConnectScene />} tone="rose">
       <StepTitle
         eyebrow="Step 1 of 4"
         title="Connect your accounts"
@@ -250,7 +250,7 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
   const initial = (data.name ?? '?').trim().slice(0, 1).toUpperCase();
 
   return (
-    <StepCard tone="lilac" width="mid">
+    <StepCard tone="rose" width="mid">
       <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Campaigns." />
       {/* who you are */}
       <div className="flex items-center gap-4">
@@ -342,7 +342,7 @@ function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
   const picked = data.lookingFor ?? [];
   const toggle = (g: string) => patch({ lookingFor: picked.includes(g) ? picked.filter((x) => x !== g) : [...picked, g] });
   return (
-    <StepCard art={<GoalsScene />} tone="peach" width="mid">
+    <StepCard art={<GoalsScene />} tone="rose" width="mid">
       <StepTitle eyebrow="Step 3 of 4" title="What brings you here?" sub="Pick all that fit. We use it to choose your campaigns and people." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {GOALS.map(({ label, Icon }) => (
@@ -363,7 +363,7 @@ function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
   const complete = QUESTIONS.every((q) => answers[q.id]);
   const result = complete ? score(answers) : null;
   return (
-    <StepCard art={<PersonalityScene />} tone="lilac" width="mid">
+    <StepCard art={<PersonalityScene />} tone="rose" width="mid">
       <StepTitle eyebrow="Step 4 of 4 · optional" title="Your creator personality" sub="Six quick questions. We use it to pair you with people who complement you. Skip it if you like." />
       <ol className="flex flex-col gap-4">
         {QUESTIONS.map((q, i) => (

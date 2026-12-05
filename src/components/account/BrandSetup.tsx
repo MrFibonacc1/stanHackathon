@@ -60,9 +60,9 @@ export function BrandSetup() {
     : null;
   useEffect(() => { if (redirect) router.replace(redirect); }, [redirect, router]);
 
-  if (acc.state === 'loading' || redirect) return <OnboardingShell><Loading /></OnboardingShell>;
-  if (acc.state === 'unavailable') return <OnboardingShell><AccountsUnavailable /></OnboardingShell>;
-  if (acc.state === 'error' || acc.state === 'signed-out') return <OnboardingShell><ErrorLine>{acc.state === 'error' ? acc.message : 'Please sign in.'}</ErrorLine></OnboardingShell>;
+  if (acc.state === 'loading' || redirect) return <OnboardingShell theme="business"><Loading /></OnboardingShell>;
+  if (acc.state === 'unavailable') return <OnboardingShell theme="business"><AccountsUnavailable /></OnboardingShell>;
+  if (acc.state === 'error' || acc.state === 'signed-out') return <OnboardingShell theme="business"><ErrorLine>{acc.state === 'error' ? acc.message : 'Please sign in.'}</ErrorLine></OnboardingShell>;
   return <BrandFlow key={acc.account.userId} account={acc.account} onAccount={acc.set} />;
 }
 
@@ -106,7 +106,7 @@ function BrandFlow({ account, onAccount }: { account: Account; onAccount: (a: Ac
   };
 
   return (
-    <OnboardingShell steps={[...STEPS]} current={current} wide={current === 1}>
+    <OnboardingShell theme="business" steps={[...STEPS]} current={current} wide={current === 1}>
       {current === 0 && <CompanyStep account={account} data={data} patch={patch} onCreated={(a) => { acc.set(a); void save(1); }} />}
       {current === 1 && <LearnStep account={account} data={data} patch={patch} onBack={() => setStep(0)} onNext={(extra) => save(2, extra)} saving={saving} error={error} />}
       {current === 2 && <WantsStep data={data} patch={patch} onBack={() => setStep(1)} onNext={() => save('done')} saving={saving} error={error} />}
@@ -203,7 +203,7 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
   };
 
   return (
-    <StepCard art={<LearnScene />} tone="lilac" width="mid">
+    <StepCard art={<LearnScene />} tone="peach" width="mid">
       <StepTitle eyebrow="Step 2 of 3" title={`Tell us about ${name}`} sub="Pick the easiest way. Either one takes under a minute." />
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -281,7 +281,7 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
 function WantsStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
   const ok = (data.goalsBrand?.length ?? 0) > 0 && (data.targetNiches?.length ?? 0) > 0;
   return (
-    <StepCard art={<MegaphoneScene />} tone="rose" width="mid">
+    <StepCard art={<MegaphoneScene />} tone="peach" width="mid">
       <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="Pick your goals. Your niche is filled in from what we learned." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {GOALS.map(({ label, Icon }) => (
