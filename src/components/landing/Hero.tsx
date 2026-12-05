@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { AppMock } from "./AppMock";
+import { EntryButtons } from "./EntryChoice";
 
 export function Hero() {
   return (
@@ -18,20 +18,13 @@ export function Hero() {
           Weft maps everyone you know and everyone they know, finds the warmest path to anyone, and pairs you with paid
           brand collabs one friend away.
         </p>
-        <Link
-          href="/upload"
-          className="lp-pill animate-rise mt-9 h-14 px-6 text-[18px] [animation-delay:160ms] md:h-[64px] md:px-7 md:text-[20px]"
-        >
-          <Sparkles size={20} strokeWidth={1.75} aria-hidden />
-          Build your web
-          <span className="opacity-55">· it&rsquo;s free</span>
-        </Link>
-        <Link
-          href="/explore?demo=1"
-          className="animate-rise mt-4 text-[14px] text-[var(--lp-body)] underline-offset-4 [animation-delay:200ms] hover:text-[var(--lp-text)] hover:underline"
-        >
-          or explore the demo web
-        </Link>
+        <EntryButtons className="animate-rise mt-9 [animation-delay:160ms]" />
+        <p className="animate-rise mt-4 text-[14px] text-[var(--lp-body)] [animation-delay:200ms]">
+          Free for creators ·{" "}
+          <Link href="/explore?demo=1" className="underline-offset-4 hover:text-[var(--lp-text)] hover:underline">
+            explore the demo web
+          </Link>
+        </p>
       </div>
 
       {/* product preview */}

@@ -73,6 +73,28 @@
   transform: translateY(1px);
 }
 
+/* Outline pill: the second choice next to .lp-pill. */
+.lp-pill-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-frame-border);
+  background: var(--lp-window);
+  color: var(--lp-text);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.lp-pill-outline:hover {
+  background: var(--lp-card);
+  border-color: var(--lp-text);
+}
+.lp-pill-outline:active {
+  transform: translateY(1px);
+}
+
 /* Big rounded grey card. */
 .lp-card {
   background: var(--lp-card);

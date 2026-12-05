@@ -10,6 +10,7 @@ const LINKS = [
   { href: "#how", label: "How it works" },
   { href: "#campaigns", label: "Campaigns" },
   { href: "/explore?demo=1", label: "Try the demo" },
+  { href: "/brand", label: "For brands" },
 ];
 
 export function LandingNav() {
@@ -46,8 +47,11 @@ export function LandingNav() {
             ))}
           </ul>
           <ThemeToggle compact />
-          <Link href="/upload" className="lp-pill h-10 px-4 text-[15px] md:h-11 md:px-5 md:text-[16px]">
-            Build your web
+          <Link href="/brand" className="h-10 rounded-pill px-3 py-2 text-[15px] leading-6 text-[var(--lp-body)] transition-colors duration-150 hover:text-[var(--lp-text)] md:hidden">
+            Brands
+          </Link>
+          <Link href="/start" className="lp-pill h-10 px-4 text-[15px] md:h-11 md:px-5 md:text-[16px]">
+            Get started
           </Link>
         </div>
       </nav>

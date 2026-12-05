@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Building2,
   Compass,
   Gift,
   Megaphone,
@@ -41,6 +42,7 @@ const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?
   { mode: "rewards", label: "Rewards", Icon: Gift, href: "/rewards", id: "rewards" },
   { mode: "gaps", label: "Gaps", Icon: Compass },
   { mode: "coach", label: "Coach", Icon: MessageCircle },
+  { mode: "brand", label: "For brands", Icon: Building2, href: "/brand" },
 ];
 
 function NavRow({
