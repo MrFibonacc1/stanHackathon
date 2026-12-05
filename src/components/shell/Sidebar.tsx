@@ -8,6 +8,7 @@ import {
   MessageCircle,
   PanelLeft,
   Send,
+  Sparkles,
   Upload,
   Users,
   Waypoints,
@@ -22,11 +23,12 @@ import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
 import { WeftMark, Wordmark } from "./Wordmark";
 
-export type ShellActive = "web" | "matches" | "campaigns" | "upload" | "home";
+export type ShellActive = "web" | "ask" | "matches" | "campaigns" | "upload" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "home", href: "/", label: "Home", Icon: House },
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
+  { id: "ask", href: "/ask", label: "Ask Weft", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "upload", href: "/upload", label: "Add your data", Icon: Upload },
