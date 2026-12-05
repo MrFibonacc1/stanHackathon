@@ -141,7 +141,8 @@ function finish(r: TikTokRunner, touched: Set<string>, reason?: string): JobResu
 function failed(r: TikTokRunner, touched: Set<string>, err: unknown): JobResult {
   const reason = (err as Error).message;
   if (err instanceof BudgetSkip && r.costUsd === 0 && !touched.size) return { items: 0, costUsd: 0, status: 'skipped', reason };
-  return finish(r, touched, reason);
+  // A budget stop mid-run is a normal finish; anything else is reported as an error, keeping its cost.
+  return { ...finish(r, touched, reason), status: err instanceof BudgetSkip ? 'ok' : 'error' };
 }
 
 // ---------------------------------------------------------------- jobs

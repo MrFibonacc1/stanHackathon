@@ -204,6 +204,8 @@ export interface CollectorRun {
   id: number; platform: VideoPlatform | 'all'; job: string;
   startedAt: string; finishedAt?: string; items: number; costUsd: number; quotaUnits: number;
   status: 'running' | 'ok' | 'skipped' | 'error'; error?: string;
+  /** Spend split by platform, for jobs that touch several (e.g. recheck). */
+  costByPlatform?: Partial<Record<VideoPlatform, number>>;
 }
 export interface ViralStatus {
   sampleData: boolean;

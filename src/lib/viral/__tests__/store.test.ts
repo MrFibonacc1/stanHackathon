@@ -125,3 +125,21 @@ describe('ledgers', () => {
     expect(await s.videosDueForCheck('tiktok', NOW, 10)).toEqual([]);
   });
 });
+
+describe('tiktok spend across jobs', () => {
+  it('counts TikTok spend recorded inside the multi-platform recheck job', async () => {
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { JsonViralStore } = await import('../store');
+    const store = new JsonViralStore(mkdtempSync(join(tmpdir(), 'viral-spend-')));
+    const now = new Date('2026-12-05T12:00:00Z');
+    const a = await store.startRun('tiktok', 'tt:hashtags', now);
+    await store.finishRun({ ...a, status: 'ok', costUsd: 1.5, costByPlatform: { tiktok: 1.5 }, finishedAt: now.toISOString() });
+    const b = await store.startRun('all', 'recheck', now);
+    await store.finishRun({ ...b, status: 'ok', costUsd: 0.7, costByPlatform: { tiktok: 0.5, youtube: 0.2 }, finishedAt: now.toISOString() });
+    const c = await store.startRun('youtube', 'yt:discover', now);
+    await store.finishRun({ ...c, status: 'ok', costUsd: 3, finishedAt: now.toISOString() });
+    expect(await store.getTiktokSpendThisMonth(now)).toBeCloseTo(2.0);
+  });
+});

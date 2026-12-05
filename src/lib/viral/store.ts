@@ -202,8 +202,8 @@ export class MemoryViralStore implements ViralStore {
     this.sync();
     const month = now.toISOString().slice(0, 7);
     return this.data.runs
-      .filter((r) => r.platform === 'tiktok' && r.startedAt.slice(0, 7) === month)
-      .reduce((sum, r) => sum + (r.costUsd || 0), 0);
+      .filter((r) => r.startedAt.slice(0, 7) === month)
+      .reduce((sum, r) => sum + (r.costByPlatform?.tiktok ?? (r.platform === 'tiktok' ? r.costUsd || 0 : 0)), 0);
   }
   async getIgHashtag(name: string) {
     this.sync();

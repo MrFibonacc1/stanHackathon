@@ -135,7 +135,7 @@ describe('tt jobs', () => {
     const r = await ttTrends(ctx);
     expect(f.calls).toHaveLength(2); // $0.05 + $0.05 spent, a third estimate ($0.05) would pass $0.12
     expect(r.costUsd).toBeCloseTo(0.1);
-    expect(r.status).toBeUndefined();
+    expect(r.status).toBe('ok');
     expect(r.reason).toMatch(/budget/);
   });
 

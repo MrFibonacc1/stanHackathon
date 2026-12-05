@@ -11,7 +11,11 @@ import './collectors';
 
 export interface JobContext { store: ViralStore; now: Date; fetch: typeof fetch; env: ViralEnv; log: (msg: string) => void }
 export interface JobResult {
-  items: number; costUsd?: number; quotaUnits?: number; status?: 'ok' | 'skipped'; reason?: string; touchedVideoIds?: string[];
+  items: number; costUsd?: number; quotaUnits?: number;
+  /** 'error' lets a job report a failure while keeping the money it already spent (a throw loses it). */
+  status?: 'ok' | 'skipped' | 'error'; reason?: string; touchedVideoIds?: string[];
+  /** Spend per platform when one job touches several; defaults to the job's own platform. */
+  costByPlatform?: Partial<Record<VideoPlatform, number>>;
 }
 export type JobFn = (ctx: JobContext) => Promise<JobResult>;
 /** Re-checks the given due videos of one platform (already limited to that platform's budget). */
@@ -80,6 +84,8 @@ export async function runJob(name: string, opts: Partial<JobContext> = {}): Prom
     const result = await entry.fn(ctx);
     run.items = result.items ?? 0;
     run.costUsd = result.costUsd ?? 0;
+    const byPlatform = result.costByPlatform ?? (entry.platform !== 'all' && run.costUsd ? { [entry.platform]: run.costUsd } : undefined);
+    if (byPlatform) run.costByPlatform = byPlatform;
     run.quotaUnits = result.quotaUnits ?? 0;
     run.status = result.status ?? 'ok';
     if (result.reason) run.error = result.reason;
@@ -106,9 +112,11 @@ registerJob('score', 'all', async ({ store, now }) => {
 registerJob('recheck', 'all', async (ctx) => {
   const reg = registry();
   let items = 0, costUsd = 0, quotaUnits = 0;
+  const costByPlatform: Partial<Record<VideoPlatform, number>> = {};
   const touched: string[] = [];
   const notes: string[] = [];
-  for (const platform of ['youtube', 'tiktok', 'instagram'] as const) {
+  // Instagram media cannot be re-fetched by id through the Graph API, so it is not re-checked.
+  for (const platform of ['youtube', 'tiktok'] as const) {
     const due = await ctx.store.videosDueForCheck(platform, ctx.now, VIRAL_CONFIG.recheckBudget[platform]);
     if (!due.length) continue;
     const fn = reg.rechecks.get(platform);
@@ -116,6 +124,7 @@ registerJob('recheck', 'all', async (ctx) => {
     try {
       const r = await fn(ctx, due);
       items += r.items ?? 0; costUsd += r.costUsd ?? 0; quotaUnits += r.quotaUnits ?? 0;
+      if (r.costUsd) costByPlatform[platform] = (costByPlatform[platform] ?? 0) + r.costUsd;
       touched.push(...(r.touchedVideoIds ?? []));
       if (r.status === 'skipped' || r.reason) notes.push(`${platform}: ${r.reason ?? 'skipped'}`);
     } catch (err) {
@@ -123,7 +132,7 @@ registerJob('recheck', 'all', async (ctx) => {
       notes.push(`${platform}: ${errorMessage(err)}`);
     }
   }
-  return { items, costUsd, quotaUnits, touchedVideoIds: touched, reason: notes.length ? notes.join('; ') : undefined };
+  return { items, costUsd, quotaUnits, costByPlatform, touchedVideoIds: touched, reason: notes.length ? notes.join('; ') : undefined };
 });
 
 /** Constant-time check of `Authorization: Bearer <ADMIN_PASSWORD>`. */

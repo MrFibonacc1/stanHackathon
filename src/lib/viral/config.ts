@@ -11,6 +11,8 @@ export interface ViralEnv {
   tiktokUrlActor: string;
   tiktokTrendsCountries: string[];
   tiktokMonthlyBudgetUsd: number;
+  /** Estimated Apify price per TikTok result, used by the budget guard before a run. */
+  tiktokPricePerResultUsd: number;
   igUserId?: string;
   igAccessToken?: string;
   enableInstagram: boolean;
@@ -43,6 +45,7 @@ export function readViralEnv(source: Record<string, string | undefined> = proces
     tiktokUrlActor: str(source.APIFY_TIKTOK_URL_ACTOR) ?? 'clockworks/tiktok-video-scraper',
     tiktokTrendsCountries: list(source.TIKTOK_TRENDS_COUNTRIES, ['US', 'JP', 'VN', 'TH', 'ID']),
     tiktokMonthlyBudgetUsd: num(source.TIKTOK_MONTHLY_BUDGET_USD, 5),
+    tiktokPricePerResultUsd: num(source.TIKTOK_PRICE_PER_RESULT_USD, 0.001),
     igUserId: str(source.IG_USER_ID),
     igAccessToken: str(source.IG_ACCESS_TOKEN),
     enableInstagram: str(source.ENABLE_INSTAGRAM)?.toLowerCase() === 'true',
@@ -103,7 +106,7 @@ export const VIRAL_CONFIG = {
     shortMaxSeconds: 180,
   },
   tiktok: { hashtagVideosPerNiche: 15 },
-  instagram: { uniqueHashtagsPer7Days: 30, mediaLimit: 50 },
+  instagram: { uniqueHashtagsPer7Days: 30, mediaLimit: 50, graphVersion: process.env.IG_GRAPH_VERSION?.trim() || 'v23.0' },
   feed: { defaultLimit: 30, maxLimit: 100, nicheTop: 5 },
   /** Kept in the JSON store; older runs are pruned (month-to-date spend needs ~31 days). */
   runRetentionDays: 40,
