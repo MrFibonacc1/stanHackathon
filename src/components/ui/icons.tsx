@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-// 16px, 1.5 stroke line icons (lucide-style geometry, inlined so no dependency is needed).
+// 16px, 1.75 stroke line icons (lucide-style geometry, inlined so no dependency is needed).
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
 function Svg({ size = 16, children, ...rest }: P) {
@@ -11,7 +11,7 @@ function Svg({ size = 16, children, ...rest }: P) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.5}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

@@ -4,9 +4,9 @@ import {
   AnswersSection,
   CampaignsSection,
   ClosingSection,
+  PeopleSection,
   PrivacySection,
   StepsSection,
-  WebsSection,
 } from "@/components/landing/Sections";
 
 export default function Home() {
@@ -17,8 +17,8 @@ export default function Home() {
         <Hero />
         <StepsSection />
         <AnswersSection />
+        <PeopleSection />
         <CampaignsSection />
-        <WebsSection />
         <PrivacySection />
         <ClosingSection />
       </main>

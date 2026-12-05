@@ -12,9 +12,54 @@ export const LAYER_HEX = {
 } as const;
 export type AmbientLayer = keyof typeof LAYER_HEX;
 
-export const HOP_HEX = ["#FFFFFF", "#F2F5F9", "#9FB0C6", "#5E6E88"] as const;
-export const ACCENT_HEX = "#D7FF3E";
-export const BG_HEX = "#07090D";
+export const HOP_HEX = ["#FFFFFF", "#F2F2F2", "#A9A9A9", "#6A6A6A"] as const;
+export const ACCENT_HEX = "#3BB4F6";
+export const BG_HEX = "#1E1E1E";
+
+/** CSS variables behind each layer, so SVG and canvas follow the theme. */
+export const LAYER_VAR: Record<AmbientLayer, string> = {
+  linkedin: "--l-linkedin",
+  igFollowers: "--l-ig-followers",
+  igFollowing: "--l-ig-following",
+  school: "--l-school",
+  company: "--l-company",
+  field: "--l-field",
+};
+/** You, 1st, 2nd, 3rd degree. */
+export const HOP_VAR = ["--accent", "--hop-1", "--hop-2", "--hop-3"] as const;
+
+export interface AmbientPalette {
+  dark: boolean;
+  bg: string;
+  accent: string;
+  you: string;
+  hop: string[];
+  layer: Record<AmbientLayer, string>;
+}
+
+/** Reads the live theme colours from CSS variables (call again after the theme changes). */
+export function readPalette(bgVar = "--panel"): AmbientPalette {
+  const cs = getComputedStyle(document.documentElement);
+  // Values may arrive minified (#fff) or with alpha (#0a84ff14); normalise to #rrggbb.
+  const v = (name: string, fallback: string) => {
+    const raw = cs.getPropertyValue(name).trim();
+    if (/^#[0-9a-f]{6}/i.test(raw)) return raw.slice(0, 7);
+    if (/^#[0-9a-f]{3,4}$/i.test(raw)) return `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`;
+    return fallback;
+  };
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const layer = {} as Record<AmbientLayer, string>;
+  for (const k of Object.keys(LAYER_VAR) as AmbientLayer[]) layer[k] = v(LAYER_VAR[k], LAYER_HEX[k]);
+  const accent = v("--accent", ACCENT_HEX);
+  return {
+    dark,
+    bg: v(bgVar, BG_HEX),
+    accent,
+    you: dark ? "#FFFFFF" : accent,
+    hop: [accent, v("--hop-1", HOP_HEX[1]), v("--hop-2", HOP_HEX[2]), v("--hop-3", HOP_HEX[3])],
+    layer,
+  };
+}
 
 export interface AmbientNode {
   id: number;
@@ -141,8 +186,8 @@ export function pathTo(graph: AmbientGraph, targetId: number): number[] {
 }
 
 /** Mix a hex colour toward the background. t = 0 keeps the colour, 1 gives the background. */
-export function towardBg(hex: string, t: number): string {
+export function towardBg(hex: string, t: number, bg: string = BG_HEX): string {
   const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  const c = [0, 1, 2].map((i) => Math.round(p(hex, i) * (1 - t) + p(BG_HEX, i) * t));
+  const c = [0, 1, 2].map((i) => Math.round(p(hex, i) * (1 - t) + p(bg, i) * t));
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }

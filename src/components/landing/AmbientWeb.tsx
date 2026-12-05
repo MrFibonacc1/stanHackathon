@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useTheme } from "@/components/theme/useTheme";
 import { StaticWeb } from "./StaticWeb";
-import type { AmbientLayer } from "./ambient-data";
+import { readPalette, type AmbientLayer } from "./ambient-data";
 
 // The 3D library touches `window` at import, so it only ever loads in the browser.
 const AmbientWebCanvas = dynamic(() => import("./AmbientWebCanvas"), { ssr: false, loading: () => null });
@@ -43,8 +44,9 @@ export function setAmbientHighlight(layer: AmbientLayer | null) {
  * Ambient hero web. Live 3D when WebGL works and motion is allowed, otherwise the
  * static constellation. Rendering pauses when the hero is off-screen or the tab is hidden.
  */
-export function AmbientWeb({ className }: { className?: string }) {
+export function AmbientWeb({ className, bgVar = "--panel" }: { className?: string; /** CSS variable the canvas paints as its background. */ bgVar?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { resolved } = useTheme();
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const small = useMediaQuery("(max-width: 767px)");
   const webgl = useSyncExternalStore(noop, hasWebGL, () => false);
@@ -82,18 +84,23 @@ export function AmbientWeb({ className }: { className?: string }) {
   }, []);
 
   const live = webgl && !reduced && !failed;
+  // Re-read the CSS variables whenever the theme flips; the canvas recolours in place.
+  const palette = useMemo(() => (live ? readPalette(bgVar) : null), [live, bgVar, resolved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div ref={ref} className={className} data-ambient={live ? "live" : "static"}>
       <StaticWeb
         className={`absolute inset-0 size-full transition-opacity duration-700 ${live && ready ? "opacity-0" : "opacity-100"}`}
       />
-      {live && (
+      {live && palette && (
         <div className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"}`}>
           <AmbientWebCanvas
             paused={!onScreen || hidden}
             nodeCount={small ? 80 : 150}
-            bloom={!small}
+            // Bloom through this composer lifts the whole canvas to a washed-out grey on the
+            // non-black --panel background, so the landing web stays crisp without it.
+            bloom={false}
+            palette={palette}
             highlight={highlight}
             onReady={() => setReady(true)}
           />

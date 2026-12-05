@@ -1,7 +1,8 @@
-import { ACCENT_HEX, HOP_HEX, LAYER_HEX, buildAmbientGraph, pathTo } from "./ambient-data";
+import { HOP_VAR, LAYER_VAR, buildAmbientGraph, pathTo } from "./ambient-data";
 
 // Pre-rendered constellation: shown while the canvas loads, and instead of it when
-// WebGL is unavailable or reduced motion is preferred. Same colours as the live web.
+// WebGL is unavailable or reduced motion is preferred. Colours come from CSS variables,
+// so it follows the theme with no JavaScript.
 const graph = buildAmbientGraph(150, 7);
 const ANGLE = 0.6;
 const TILT = 0.28;
@@ -29,15 +30,7 @@ export function StaticWeb({ className }: { className?: string }) {
       aria-hidden
       focusable="false"
     >
-      <defs>
-        <radialGradient id="weft-core" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1B2330" stopOpacity="0.9" />
-          <stop offset="60%" stopColor="#0C1017" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#07090D" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="0" cy="0" r="230" fill="url(#weft-core)" />
-      <g strokeWidth="0.5" strokeOpacity="0.32" fill="none">
+      <g strokeWidth="0.5" strokeOpacity="0.38" fill="none">
         {graph.links.map((l, i) => (
           <line
             key={i}
@@ -45,14 +38,14 @@ export function StaticWeb({ className }: { className?: string }) {
             y1={pts[l.source].y}
             x2={pts[l.target].x}
             y2={pts[l.target].y}
-            stroke={LAYER_HEX[l.layer]}
+            style={{ stroke: `var(${LAYER_VAR[l.layer]})` }}
           />
         ))}
       </g>
       <polyline
         points={path.map((id) => `${pts[id].x},${pts[id].y}`).join(" ")}
         fill="none"
-        stroke={ACCENT_HEX}
+        style={{ stroke: "var(--accent)" }}
         strokeWidth="1.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -65,13 +58,13 @@ export function StaticWeb({ className }: { className?: string }) {
               cx={pts[i].x}
               cy={pts[i].y}
               r={Math.round((n.hop === 1 ? 2.6 : n.hop === 2 ? 1.9 : 1.4) * pts[i].s * 10) / 10}
-              fill={HOP_HEX[n.hop]}
+              style={{ fill: `var(${HOP_VAR[n.hop]})` }}
             />
           ),
         )}
       </g>
-      <circle cx={pts[0].x} cy={pts[0].y} r="9" fill="none" stroke={ACCENT_HEX} strokeWidth="1" />
-      <circle cx={pts[0].x} cy={pts[0].y} r="4.5" fill="#FFFFFF" />
+      <circle cx={pts[0].x} cy={pts[0].y} r="9" fill="none" style={{ stroke: "var(--accent)" }} strokeWidth="1" />
+      <circle cx={pts[0].x} cy={pts[0].y} r="4.5" style={{ fill: "var(--accent)" }} />
     </svg>
   );
 }

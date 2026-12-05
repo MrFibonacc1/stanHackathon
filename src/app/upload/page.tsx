@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeftIcon } from "@/components/ui/icons";
+import { AppShell } from "@/components/shell/AppShell";
 import { UploadFlow } from "@/components/upload/UploadFlow";
 
 export const metadata: Metadata = {
@@ -10,22 +9,16 @@ export const metadata: Metadata = {
 
 export default function UploadPage() {
   return (
-    <main className="mx-auto w-full max-w-[960px] flex-1 px-4 pb-12 pt-6 md:px-6 md:pb-[72px] md:pt-8">
-      <div className="flex items-center justify-between">
-        <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-[13px] text-muted transition-colors duration-[160ms] hover:text-text">
-          <ArrowLeftIcon /> Back
-        </Link>
-        <Link href="/" className="font-display text-[22px] leading-none" aria-label="Weft, home">
-          Weft
-        </Link>
+    <AppShell active="upload" title="Add your data">
+      <div className="mx-auto w-full max-w-[920px]">
+        <header className="mb-10 mt-2 text-center md:mb-14 md:mt-6">
+          <h1 className="display text-[36px] leading-[1.05] md:text-[56px]">Bring your people</h1>
+          <p className="mx-auto mt-3 max-w-[480px] text-[16px] leading-6 text-muted md:text-[17px] md:leading-[26px]">
+            Two files. About a minute once you have them. Read in this browser, never uploaded raw.
+          </p>
+        </header>
+        <UploadFlow />
       </div>
-      <header className="mb-12 mt-12">
-        <h1 className="font-display text-[40px] leading-[44px] tracking-[-0.01em]">
-          Bring your <em>people</em>
-        </h1>
-        <p className="mt-3 text-[17px] leading-[26px] text-muted">Two files. About a minute once you have them.</p>
-      </header>
-      <UploadFlow />
-    </main>
+    </AppShell>
   );
 }

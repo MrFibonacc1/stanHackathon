@@ -10,24 +10,24 @@ type ChipProps = {
 };
 
 const base =
-  "inline-flex items-center gap-2 h-8 px-3 rounded-[6px] border text-[13px] leading-[18px] " +
-  "transition-colors duration-[160ms] ease-weft";
+  "inline-flex items-center gap-1.5 h-8 px-3 rounded-pill text-[13px] leading-[18px] whitespace-nowrap " +
+  "transition-[background-color,color,border-color] duration-[160ms] ease-weft";
 
 function Dot({ color }: { color: string }) {
-  return <span aria-hidden className="size-2 rounded-full shrink-0" style={{ background: color }} />;
+  return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }
 
 /** Static label chip. */
 export function Chip({ dot, children, className }: ChipProps) {
   return (
-    <span className={cn(base, "border-border bg-surface text-text", className)}>
+    <span className={cn(base, "bg-surface-2 text-text", className)}>
       {dot && <Dot color={dot} />}
       {children}
     </span>
   );
 }
 
-/** Selectable chip (a toggle button). Selection is shown by border + fill + a tick, never colour alone. */
+/** Selectable chip (a toggle button). Selected = solid primary fill plus a tick, never colour alone. */
 export function ToggleChip({
   dot,
   selected = false,
@@ -41,10 +41,10 @@ export function ToggleChip({
       aria-pressed={selected}
       className={cn(
         base,
-        "min-h-10 sm:min-h-8",
+        "min-h-9 sm:min-h-8 border",
         selected
-          ? "border-text bg-surface-2 text-text"
-          : "border-border bg-transparent text-muted hover:text-text hover:border-faint",
+          ? "border-primary bg-primary text-primary-ink"
+          : "border-transparent bg-surface-2 text-text hover:bg-surface-3",
         className,
       )}
       {...rest}
@@ -53,7 +53,7 @@ export function ToggleChip({
       {children}
       {selected && (
         <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M2.5 6.5 5 9l4.5-6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
     </button>

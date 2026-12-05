@@ -4,16 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import { Group, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry, Vector2 } from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import {
-  ACCENT_HEX,
-  BG_HEX,
-  HOP_HEX,
-  LAYER_HEX,
-  buildAmbientGraph,
-  pathTo,
-  towardBg,
-  type AmbientLayer,
-} from "./ambient-data";
+import { buildAmbientGraph, pathTo, towardBg, type AmbientLayer, type AmbientPalette } from "./ambient-data";
 
 type GNode = { id: number; hop: number; x: number; y: number; z: number; fx: number; fy: number; fz: number };
 type GLink = { source: number | GNode; target: number | GNode; layer: AmbientLayer; key: string };
@@ -24,13 +15,17 @@ export interface AmbientWebCanvasProps {
   /** Stop rendering entirely (hero off-screen or tab hidden). */
   paused: boolean;
   nodeCount?: number;
+  /** Mild bloom; only ever applied in the dark theme (it muddies a white background). */
   bloom?: boolean;
+  /** Live theme colours (see readPalette). */
+  palette: AmbientPalette;
   /** Recolour every thread in one layer colour (hover on the layer chips). */
   highlight?: AmbientLayer | null;
   onReady?: () => void;
 }
 
-export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true, highlight = null, onReady }: AmbientWebCanvasProps) {
+export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true, palette, highlight = null, onReady }: AmbientWebCanvasProps) {
+  const useBloom = bloom && palette.dark;
   const wrapRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -81,21 +76,21 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
     if (!fg) return;
     fg.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     fg.cameraPosition({ x: 0, y: 70, z: 470 });
-    let pass: UnrealBloomPass | null = null;
-    if (bloom) {
+    const passes: UnrealBloomPass[] = [];
+    if (useBloom) {
       try {
-        pass = new UnrealBloomPass(new Vector2(window.innerWidth, window.innerHeight), 0.55, 0.4, 0.55);
-        fg.postProcessingComposer().addPass(pass);
+        passes.push(new UnrealBloomPass(new Vector2(window.innerWidth, window.innerHeight), 0.45, 0.4, 0.6));
+        for (const p of passes) fg.postProcessingComposer().addPass(p);
       } catch {
-        pass = null;
+        passes.length = 0;
       }
     }
     onReady?.();
     return () => {
-      if (pass) {
+      for (const p of passes) {
         try {
-          fg.postProcessingComposer().removePass(pass);
-          pass.dispose();
+          fg.postProcessingComposer().removePass(p);
+          p.dispose();
         } catch {
           /* renderer already gone */
         }
@@ -103,7 +98,7 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
     };
     // onReady is intentionally not a dependency: it must not re-run renderer setup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, bloom]);
+  }, [ready, useBloom]);
 
   // Slow orbit + pause/resume of the whole render loop.
   useEffect(() => {
@@ -131,7 +126,7 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
     return () => cancelAnimationFrame(raf);
   }, [ready, paused]);
 
-  // The lime path re-rolls to a new person every 5 seconds.
+  // The accent path re-rolls to a new person every 5 seconds.
   useEffect(() => {
     if (paused) return;
     const outer = source.nodes.filter((n) => n.hop >= 2);
@@ -150,23 +145,26 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
 
   const youObject = useMemo(() => {
     const g = new Group();
-    g.add(new Mesh(new SphereGeometry(5, 20, 20), new MeshBasicMaterial({ color: 0xffffff })));
-    const ring = new Mesh(new TorusGeometry(10, 0.5, 8, 64), new MeshBasicMaterial({ color: ACCENT_HEX }));
+    g.add(new Mesh(new SphereGeometry(5, 20, 20), new MeshBasicMaterial({ color: palette.you })));
+    const ring = new Mesh(new TorusGeometry(10, 0.5, 8, 64), new MeshBasicMaterial({ color: palette.accent }));
     ring.rotation.x = Math.PI / 2.4;
     g.add(ring);
     return g;
-  }, []);
+  }, [palette]);
 
   const nodeThreeObject = useCallback((n: GNode) => (n.hop === 0 ? youObject : (false as unknown as Group)), [youObject]);
   const nodeColor = useCallback(
-    (n: GNode) => (pathNodes.has(n.id) ? "#FFFFFF" : HOP_HEX[Math.min(n.hop, 3)]),
-    [pathNodes],
+    (n: GNode) => (pathNodes.has(n.id) ? (palette.dark ? "#FFFFFF" : palette.accent) : palette.hop[Math.min(n.hop, 3)]),
+    [pathNodes, palette],
   );
   const nodeVal = useCallback((n: GNode) => (n.hop === 1 ? 4 : n.hop === 2 ? 2 : 1), []);
   const isPath = useCallback((l: GLink) => pathKeys.has(l.key), [pathKeys]);
   const linkColor = useCallback(
-    (l: GLink) => (pathKeys.has(l.key) ? ACCENT_HEX : towardBg(LAYER_HEX[highlight ?? l.layer], highlight ? 0.35 : 0.5)),
-    [pathKeys, highlight],
+    (l: GLink) =>
+      pathKeys.has(l.key)
+        ? palette.accent
+        : towardBg(palette.layer[highlight ?? l.layer], palette.dark ? (highlight ? 0.35 : 0.5) : highlight ? 0.2 : 0.35, palette.bg),
+    [pathKeys, highlight, palette],
   );
   const linkWidth = useCallback((l: GLink) => (isPath(l) ? 1.3 : 0), [isPath]);
   const linkParticles = useCallback((l: GLink) => (isPath(l) ? 3 : 0), [isPath]);
@@ -179,7 +177,7 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
           width={size.w}
           height={size.h}
           graphData={data}
-          backgroundColor={BG_HEX}
+          backgroundColor={palette.bg}
           showNavInfo={false}
           enablePointerInteraction={false}
           enableNavigationControls={false}
@@ -193,12 +191,12 @@ export default function AmbientWebCanvas({ paused, nodeCount = 150, bloom = true
           nodeResolution={10}
           nodeThreeObject={nodeThreeObject}
           linkColor={linkColor}
-          linkOpacity={0.55}
+          linkOpacity={palette.dark ? 0.55 : 0.42}
           linkWidth={linkWidth}
           linkDirectionalParticles={linkParticles}
           linkDirectionalParticleWidth={2.4}
           linkDirectionalParticleSpeed={0.012}
-          linkDirectionalParticleColor={() => ACCENT_HEX}
+          linkDirectionalParticleColor={() => palette.accent}
         />
       )}
     </div>

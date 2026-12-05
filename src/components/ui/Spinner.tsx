@@ -29,7 +29,7 @@ export function ProgressBar({ value, color, className, label }: { value?: number
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct === undefined ? undefined : Math.round(pct)}
-      className={cn("relative h-[3px] w-full overflow-hidden rounded-full bg-border", className)}
+      className={cn("relative h-1 w-full overflow-hidden rounded-full bg-surface-3", className)}
     >
       {pct === undefined ? (
         <span

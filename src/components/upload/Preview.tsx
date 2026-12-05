@@ -9,12 +9,12 @@ export interface PreviewCounts {
 
 function Counter({ label, value, color }: { label: string; value: number | null; color?: string }) {
   return (
-    <div className="bg-surface p-4">
+    <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
       <div className="flex items-center gap-2">
-        {color && <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: color }} />}
-        <span className="label-caps">{label}</span>
+        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color ?? "var(--border-strong)" }} />
+        <span className="truncate text-[13px] font-medium text-muted">{label}</span>
       </div>
-      <div className="num mt-2 text-[32px] leading-[36px] sm:text-[40px] sm:leading-[44px]">
+      <div className="mt-3 text-[30px] font-semibold leading-[34px] tracking-[-0.03em] tabular-nums sm:text-[34px] sm:leading-[38px]">
         {value === null ? <span className="text-faint" aria-label="none">–</span> : <CountUp value={value} />}
       </div>
     </div>
@@ -56,19 +56,19 @@ function Closeness({ title, count, lines, topics, children }: {
   title: string; count: React.ReactNode; lines: string[]; topics?: string[]; children: React.ReactNode;
 }) {
   return (
-    <div className="border-t border-border p-4">
+    <div className="border-t border-border p-5 first:border-t-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="label-caps">{title}</h3>
+        <h3 className="text-[14px] font-semibold">{title}</h3>
         <span className="text-[13px] leading-[18px] text-muted">{count}</span>
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {lines.map((line) => (
-          <li key={line} className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
+          <li key={line} className="rounded-pill bg-surface-2 px-3 py-1 text-[13px] leading-[18px]">
             {line}
           </li>
         ))}
         {topics && topics.length > 0 && (
-          <li className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
+          <li className="rounded-pill bg-surface-2 px-3 py-1 text-[13px] leading-[18px]">
             your topics: {topics.slice(0, 6).join(", ")}
             {topics.length > 6 ? ` and ${topics.length - 6} more` : ""}
           </li>
@@ -86,8 +86,8 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
   const igSignals = summary.igSignals ? igSignalLines(summary.igSignals) : [];
   const igTopics = ig ? summary.igTopics ?? [] : [];
   return (
-    <div className="panel overflow-hidden">
-      <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3">
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Counter label="LinkedIn connections" value={li ? li.connections : null} color="var(--l-linkedin)" />
         <Counter label="Instagram followers" value={ig ? ig.followers : null} color="var(--l-ig-followers)" />
         <Counter label="Instagram following" value={ig ? ig.following : null} color="var(--l-ig-following)" />
@@ -95,6 +95,8 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
         <Counter label="Companies found" value={li ? extra.companies : null} color="var(--l-company)" />
         <Counter label="Schools found" value={li ? extra.schools : null} color="var(--l-school)" />
       </div>
+
+      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
 
       {summary.signals && signals.length > 0 && (
         <Closeness
@@ -124,8 +126,8 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
         </Closeness>
       )}
 
-      <div className="border-t border-border p-4">
-        <h3 className="label-caps">Files we read</h3>
+      <div className="border-t border-border p-5 first:border-t-0">
+        <h3 className="text-[14px] font-semibold">Files we read</h3>
         <ul className="mt-3 flex flex-col">
           {summary.files.map((f, i) => {
             const s = SOURCE[f.source] ?? SOURCE.unknown;
@@ -149,12 +151,12 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
       </div>
 
       {summary.warnings.length > 0 && (
-        <div className="border-t border-border p-4">
-          <h3 className="label-caps">Worth knowing</h3>
+        <div className="border-t border-border p-5">
+          <h3 className="text-[14px] font-semibold">Worth knowing</h3>
           <ul className="mt-3 flex flex-col gap-2">
             {summary.warnings.map((w) => (
               <li key={w} className="flex gap-3 text-[13px] leading-[18px] text-muted">
-                <AlertIcon className="mt-px shrink-0 text-l-field" />
+                <AlertIcon className="mt-px shrink-0 text-warning" />
                 <span>{w}</span>
               </li>
             ))}
@@ -162,10 +164,11 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
         </div>
       )}
 
-      <p className="border-t border-border p-4 text-[13px] leading-[18px] text-muted">
+      <p className="border-t border-border bg-surface-2/60 px-5 py-4 text-[13px] leading-[18px] text-muted">
         Exports only list the people you know directly. People two and three steps out come from shared schools,
         shared companies and other members&rsquo; webs.
       </p>
+      </div>
     </div>
   );
 }

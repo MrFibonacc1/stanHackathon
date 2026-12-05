@@ -1,4 +1,5 @@
 import { Stepper, type Step } from "@/components/ui/Stepper";
+import { CircleHelp } from "lucide-react";
 import { ChevronDownIcon } from "@/components/ui/icons";
 
 const B = ({ children }: { children: React.ReactNode }) => <strong className="font-medium text-text">{children}</strong>;
@@ -53,15 +54,16 @@ export function HowTo({ platform, color }: { platform: "linkedin" | "instagram";
   const steps = platform === "linkedin" ? LINKEDIN : INSTAGRAM;
   const wait = platform === "linkedin" ? "about 10 minutes" : "minutes to an hour";
   return (
-    <details open className="group rounded-[12px] border border-border bg-surface">
-      <summary className="flex min-h-11 items-center justify-between gap-3 rounded-[12px] px-4 py-3 text-[13px] font-medium leading-[18px]">
-        <span>
-          How to get your {platform === "linkedin" ? "LinkedIn" : "Instagram"} file{" "}
-          <span className="font-normal text-muted">· {wait}</span>
+    <details className="group rounded-lg border border-border bg-surface transition-colors duration-[160ms] open:shadow-sm">
+      <summary className="flex min-h-12 items-center gap-3 rounded-lg px-4 py-3 text-[14px] font-medium leading-5 transition-colors duration-[160ms] hover:bg-surface-2 group-open:rounded-b-none group-open:hover:bg-transparent">
+        <CircleHelp size={17} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 flex-1">
+          How to get your {platform === "linkedin" ? "LinkedIn" : "Instagram"} file
+          <span className="ml-1.5 font-normal text-muted">· {wait}</span>
         </span>
         <ChevronDownIcon className="shrink-0 text-muted transition-transform duration-[160ms] group-open:rotate-180" />
       </summary>
-      <div className="border-t border-border px-4 py-4">
+      <div className="border-t border-border px-4 pb-5 pt-4">
         <Stepper steps={steps} color={color} />
       </div>
     </details>

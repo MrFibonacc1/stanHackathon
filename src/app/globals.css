@@ -1,62 +1,156 @@
 @import "tailwindcss";
 
+/* `dark:` follows the theme attribute set by the no-flash script, not the media query. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* `rail:` = the desktop sidebar is collapsed to its icon rail (html[data-sidebar="collapsed"], >= 900px). */
+@custom-variant rail {
+  @media (width >= 900px) {
+    &:where([data-sidebar="collapsed"] *) {
+      @slot;
+    }
+  }
+}
+
 /* ------------------------------------------------------------------
-   Weft design tokens. Source: docs/plan/experience.md section 1.
-   "Threads in the dark": brightness = closeness, hue = web type,
-   acid lime = the path, the primary action, and You. Nothing else.
+   Weft design tokens. Source: docs/plan/design-v2.md.
+   Light: white, hairlines, black solid actions, one blue accent.
+   Dark: charcoal, darker sidebar, lighter inset panel.
+   Theme = <html data-theme="light|dark">, set before paint.
 ------------------------------------------------------------------- */
 :root {
   /* surfaces + text */
-  --bg: #07090d;
-  --surface: #10141b;
-  --surface-2: #171c25;
-  --border: #232a36;
-  --text: #e8ecf1;
-  --muted: #8b95a5;
-  --faint: #55627a;
-  --accent: #d7ff3e;
-  --accent-ink: #0b0e06;
-  --danger: #ff5d5d;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f6f5;
+  --surface-3: #efefed;
+  --border: #e8e8e6;
+  --border-strong: #d6d6d3;
+  --text: #141414;
+  --muted: #6b6b68;
+  --faint: #9c9c98;
+  --primary: #141414;
+  --primary-ink: #ffffff;
+  --accent: #0a84ff;
+  --accent-soft: #0a84ff14;
+  --success: #1f9d55;
+  --warning: #b7791f;
+  --danger: #d93636;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04);
 
   /* web-layer colours */
+  --l-linkedin: #0a66c2;
+  --l-ig-followers: #d6337a;
+  --l-ig-following: #d9661f;
+  --l-school: #0f9488;
+  --l-company: #6d4fd8;
+  --l-field: #b58900;
+  --l-follows: #c2410c;
+
+  /* hop ramp (node fill) */
+  --hop-you: var(--accent);
+  --hop-1: #1c1c1c;
+  --hop-2: #6e6e6e;
+  --hop-3: #adadad;
+  --hop-dim: #d9d9d9;
+
+  /* roles */
+  --role-bridge: var(--accent);
+  --role-anchor: var(--text);
+  --role-explorer: var(--l-company);
+  --role-dormant: var(--faint);
+
+  /* shape */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-panel: 240ms;
+
+  /* overlays over the 3D canvas and the phone drawer scrim */
+  --overlay: rgba(255, 255, 255, 0.86);
+  --scrim: rgba(20, 20, 20, 0.28);
+
+  /* ---- v1 aliases, kept so older code keeps working while it migrates ---- */
+  --accent-ink: #ffffff; /* text on --accent */
+  --hop-far: #c4c4c4;
+  --glass-bg: var(--overlay);
+  --radius-sm: var(--r-sm);
+  --radius-lg: var(--r-lg);
+  --shadow-float: var(--shadow-md);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #161616;
+  --panel: #1e1e1e;
+  --surface: #242424;
+  --surface-2: #2b2b2b;
+  --surface-3: #333333;
+  --border: #2e2e2e;
+  --border-strong: #3c3c3c;
+  --text: #f4f4f4;
+  --muted: #a3a3a3;
+  --faint: #6e6e6e;
+  --primary: #f4f4f4;
+  --primary-ink: #141414;
+  --accent: #3bb4f6;
+  --accent-soft: #3bb4f61f;
+  --success: #3ccb7f;
+  --warning: #e3b341;
+  --danger: #ff6b6b;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+
   --l-linkedin: #5aa9ff;
   --l-ig-followers: #ff6fa3;
   --l-ig-following: #ff9a4d;
   --l-school: #2dd4bf;
   --l-company: #a78bfa;
   --l-field: #ebcb6b;
+  --l-follows: #fdba74;
 
-  /* hop-distance ramp (brightness = closeness) */
-  --hop-you: #ffffff;
-  --hop-1: #f2f5f9;
-  --hop-2: #9fb0c6;
-  --hop-3: #5e6e88;
-  --hop-far: #2e3644;
-  --hop-dim: #1a2029;
+  --hop-1: #f2f2f2;
+  --hop-2: #a9a9a9;
+  --hop-3: #6a6a6a;
+  --hop-dim: #3a3a3a;
 
-  /* shape + motion */
-  --radius-sm: 6px;
-  --radius-lg: 12px;
-  --shadow-float: 0 8px 40px rgba(0, 0, 0, 0.5);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-fast: 160ms;
-  --dur-panel: 240ms;
-  --glass-bg: rgba(16, 20, 27, 0.72);
+  --overlay: rgba(30, 30, 30, 0.84);
+  --scrim: rgba(0, 0, 0, 0.55);
+
+  --accent-ink: #06141d;
+  --hop-far: #4a4a4a;
 
   color-scheme: dark;
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-panel: var(--panel);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-overlay: var(--overlay);
 
   --color-l-linkedin: var(--l-linkedin);
   --color-l-ig-followers: var(--l-ig-followers);
@@ -64,6 +158,7 @@
   --color-l-school: var(--l-school);
   --color-l-company: var(--l-company);
   --color-l-field: var(--l-field);
+  --color-l-follows: var(--l-follows);
 
   --color-hop-you: var(--hop-you);
   --color-hop-1: var(--hop-1);
@@ -75,22 +170,27 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --font-display: var(--font-instrument-serif), "Iowan Old Style", Georgia, serif;
+  --font-serif: var(--font-instrument-serif), "Iowan Old Style", Georgia, serif;
 
-  --radius-sm: 6px;
-  --radius-md: 6px;
-  --radius-lg: 12px;
-  --radius-xl: 12px;
+  /* rounded-sm 8 / rounded-md 12 / rounded-lg 16 / rounded-xl 24 / rounded-pill */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
 
-  --shadow-float: 0 8px 40px rgba(0, 0, 0, 0.5);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-float: var(--shadow-md);
   --ease-weft: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --animate-rise: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-rise: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade: fade 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Entrance moves only: content must stay readable even if animations never tick. */
 @keyframes rise {
-  from { transform: translateY(12px); }
+  from { transform: translateY(8px); }
   to { transform: none; }
 }
 @keyframes fade {
@@ -110,6 +210,7 @@
     background: var(--bg);
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--border-strong) transparent;
   }
   body {
     background: var(--bg);
@@ -119,16 +220,17 @@
     line-height: 22px;
     overflow-x: hidden;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   ::selection {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--text);
   }
-  /* One focus style everywhere: 2px lime ring, 2px offset. */
+  /* One focus style everywhere: a 3px accent ring at 30%, plus a crisp 1px edge. */
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 4px;
   }
   :focus:not(:focus-visible) {
     outline: none;
@@ -157,37 +259,73 @@
     color: var(--faint);
     opacity: 1;
   }
+  hr {
+    border-color: var(--border);
+  }
+
+  /* thin, quiet scrollbars */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--faint);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
 }
 
 /* ---------- utilities ---------- */
 
-/* Glass: only for things floating over the 3D canvas. Max 4 on screen. */
+/* Accent focus ring for fields: 3px at 30%. */
+@utility ring-focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* Floating surface over the 3D canvas: near-opaque, light blur, hairline. */
 @utility glass {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
-  backdrop-filter: blur(14px) saturate(120%);
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   border: 1px solid var(--border);
 }
 @utility glass-float {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
-  backdrop-filter: blur(14px) saturate(120%);
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
 }
-/* Opaque panel: content sections, upload page. */
+/* Card surface (same as <Card>). */
 @utility panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
 }
-/* Panel section label: 11/16 uppercase, tracked, muted. */
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+/* Small muted section label (sidebar "Views", card headers). */
 @utility label-caps {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--muted);
   font-weight: 500;
 }
@@ -197,10 +335,21 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-/* The only gradient allowed: a vignette over the canvas edges. */
+/* Big, bold, tight display heading. */
+@utility display {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+/* Soft edge over the canvas, in the panel colour. */
 @utility vignette {
-  background: radial-gradient(ellipse at center, transparent 55%, var(--bg) 100%);
+  background: radial-gradient(ellipse at center, transparent 60%, var(--panel) 100%);
   pointer-events: none;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* ---------- reduced motion ---------- */
@@ -216,4 +365,11 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* No colour transitions while the theme flips (avoids a slow cross-fade of every surface). */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }

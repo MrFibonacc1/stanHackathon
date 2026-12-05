@@ -11,6 +11,7 @@ import { ToggleChip } from "@/components/ui/Chip";
 import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
 import { AlertIcon, ArrowRightIcon, InstagramIcon, LinkedInIcon, LockIcon } from "@/components/ui/icons";
+import { Compass, FlaskConical } from "lucide-react";
 import { BuildOverlay } from "./BuildOverlay";
 import { DropZone, type ZoneMessage, type ZoneStatus } from "./DropZone";
 import { HowTo } from "./HowTo";
@@ -367,7 +368,7 @@ export function UploadFlow() {
     <>
       {phase === "building" && <BuildOverlay lines={buildLines} />}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-12 pb-28 md:pb-0">
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-14 pb-28 md:pb-0">
         {/* 1. files */}
         <section aria-labelledby="files-title">
           <StepHeading id="files-title" num="01" title="Add your files" hint="One is enough. Both gives you a fuller web." />
@@ -376,7 +377,7 @@ export function UploadFlow() {
               <DropZone
                 title="LinkedIn export"
                 color={LI_COLOR}
-                icon={<LinkedInIcon size={20} />}
+                icon={<LinkedInIcon size={16} />}
                 accepts={<>The <span className="num text-text">.zip</span> from LinkedIn, or <span className="num text-text">Connections.csv</span> from inside it.</>}
                 status={liZone.status}
                 error={liZone.error}
@@ -393,7 +394,7 @@ export function UploadFlow() {
               <DropZone
                 title="Instagram export"
                 color={IG_COLOR}
-                icon={<InstagramIcon size={20} />}
+                icon={<InstagramIcon size={16} />}
                 accepts={<>The <span className="num text-text">.zip</span> from Instagram (JSON format), or <span className="num text-text">followers_1.json</span> and <span className="num text-text">following.json</span>.</>}
                 status={igZone.status}
                 error={igZone.error}
@@ -408,22 +409,29 @@ export function UploadFlow() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 rounded-[12px] border border-border px-4 py-3 text-[13px] leading-[18px] text-muted sm:flex-row sm:items-center sm:justify-between">
-            <span>Waiting on your export? Use our made-up sample files, or look around the demo web.</span>
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="mt-6 flex flex-col gap-4 rounded-lg border border-border bg-surface-2/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:bg-surface">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold leading-5">Waiting on your export?</p>
+              <p className="mt-0.5 text-[13px] leading-[18px] text-muted">Use our made-up sample files, or look around the demo web.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={loadSamples}
                 disabled={sampleState === "loading" || parsing}
-                className="inline-flex min-h-10 items-center gap-2 text-text underline decoration-faint underline-offset-4 hover:decoration-text disabled:opacity-50 sm:min-h-0"
+                className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[14px] font-medium text-text shadow-sm transition-colors duration-[160ms] hover:bg-surface-2 disabled:text-faint dark:bg-surface-2 dark:hover:bg-surface-3"
               >
-                {sampleState === "loading" && <Spinner size={12} />}
+                {sampleState === "loading" ? <Spinner size={14} /> : <FlaskConical size={16} strokeWidth={1.75} className="text-muted" aria-hidden />}
                 Try with sample files
               </button>
-              <Link href="/explore?demo=1" className="inline-flex min-h-10 items-center text-text underline decoration-faint underline-offset-4 hover:decoration-text sm:min-h-0">
+              <Link
+                href="/explore?demo=1"
+                className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-[14px] font-medium text-text shadow-sm transition-colors duration-[160ms] hover:bg-surface-2 dark:bg-surface-2 dark:hover:bg-surface-3"
+              >
+                <Compass size={16} strokeWidth={1.75} className="text-muted" aria-hidden />
                 Explore the demo web
               </Link>
-            </span>
+            </div>
           </div>
           {sampleState === "error" && (
             <p role="alert" className="mt-3 flex gap-2 text-[13px] leading-[18px] text-danger">
@@ -435,7 +443,7 @@ export function UploadFlow() {
             </p>
           )}
 
-          <p className="mt-3 flex items-start gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px] leading-[18px] text-muted">
+          <p className="mt-4 flex items-start gap-2.5 px-1 text-[13px] leading-[19px] text-muted">
             <LockIcon className="mt-px shrink-0" />
             <span>
               Files are read in this browser tab. We keep names, companies, job titles and public profile links only.
@@ -470,7 +478,7 @@ export function UploadFlow() {
               title="Which one is you?"
               hint="Exports list everyone you know, but not which profile is yours. Your own link or handle is how your web joins other people’s."
             />
-            <div className="panel mt-6 flex flex-col gap-6 p-4 sm:p-6">
+            <div className="mt-6 flex flex-col gap-6 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-6">
               <Input
                 label="Your name"
                 name="name"
@@ -524,7 +532,7 @@ export function UploadFlow() {
               </p>
 
               <fieldset>
-                <legend className="text-[13px] font-medium leading-[18px]">
+                <legend className="text-[13px] font-medium leading-[18px] text-text">
                   Your niches <span className="font-normal text-muted">· optional</span>
                 </legend>
                 <p className="mt-1 text-[13px] leading-[18px] text-muted">Pick what you work on or care about. We show how close you are to each.</p>
@@ -548,7 +556,7 @@ export function UploadFlow() {
                     checked={consent}
                     onChange={(e) => setConsent(e.target.checked)}
                     aria-describedby="consent-more"
-                    className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-[4px] accent-[var(--accent)]"
+                    className="mt-px size-5 shrink-0 cursor-pointer rounded-[5px] accent-[var(--primary)]"
                   />
                   <span className="text-[15px] leading-[22px]">
                     I agree that my contact list will be used to build a shared web visible to other members.
@@ -570,7 +578,7 @@ export function UploadFlow() {
         )}
 
         {submitError && (
-          <p role="alert" className="flex gap-3 rounded-[12px] border border-danger/60 px-4 py-3 text-[13px] leading-[18px]">
+          <p role="alert" className="flex gap-3 rounded-lg border border-danger/40 bg-danger/[0.05] px-4 py-3 text-[13px] leading-[18px]">
             <AlertIcon className="mt-px shrink-0 text-danger" />
             <span>
               {submitError}{" "}
@@ -582,7 +590,7 @@ export function UploadFlow() {
         )}
 
         {/* actions: sticky bar on phones */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-3 md:static md:border-0 md:bg-transparent md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/90 px-4 py-3 backdrop-blur-md md:static md:rounded-lg md:border md:bg-surface md:px-4 md:py-3 md:shadow-sm md:backdrop-blur-none">
           <div className="flex items-center gap-4 md:justify-between">
             <p className="hidden text-[13px] leading-[18px] text-muted md:block">
               {hasData
@@ -604,13 +612,13 @@ export function UploadFlow() {
 function StepHeading({ id, num, title, hint }: { id: string; num: string; title: string; hint?: string }) {
   return (
     <div>
-      <div className="flex items-baseline gap-3">
-        <span className="num text-[13px] text-muted">{num}</span>
-        <h2 id={id} className="font-display text-[28px] leading-[32px]">
+      <div className="flex items-center gap-3">
+        <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[12px] text-muted">{Number(num)}</span>
+        <h2 id={id} className="text-[22px] font-semibold leading-7 tracking-[-0.025em]">
           {title}
         </h2>
       </div>
-      {hint && <p className="mt-2 max-w-[620px] text-muted md:pl-[34px]">{hint}</p>}
+      {hint && <p className="mt-2 max-w-[620px] text-[15px] leading-[23px] text-muted md:pl-10">{hint}</p>}
     </div>
   );
 }
