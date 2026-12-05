@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, PenLine, Waypoints } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, PenLine, Route, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api, type AgentPerson } from "@/lib/api-client";
@@ -138,6 +138,12 @@ export function PersonCard({
         <button type="button" className={action} onClick={() => onDraft(item)}>
           <PenLine size={14} aria-hidden /> {item.via && item.hop !== null && item.hop >= 2 ? `Ask ${firstName(item.via.name)} for an intro` : "Draft a message"}
         </button>
+        <Link
+          className={action}
+          href={`/roadmap?target=${encodeURIComponent(p.id)}${viewerId ? `&viewer=${encodeURIComponent(viewerId)}` : ""}`}
+        >
+          <Route size={14} aria-hidden /> Plan a way in
+        </Link>
       </div>
     </article>
   );
