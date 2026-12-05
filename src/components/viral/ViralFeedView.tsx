@@ -15,10 +15,11 @@ import {
 import { VideoCard, VideoCardSkeleton } from './VideoCard';
 
 const PAGE = 24;
-const COUNTRIES: { code: string; label: string }[] = [
-  { code: 'US', label: 'United States' }, { code: 'CA', label: 'Canada' }, { code: 'GB', label: 'United Kingdom' },
-  { code: 'JP', label: 'Japan' }, { code: 'VN', label: 'Vietnam' }, { code: 'TH', label: 'Thailand' }, { code: 'ID', label: 'Indonesia' },
-];
+/** Used until the tracker reports its own countries. */
+const FALLBACK_COUNTRIES = ['CA', 'GB', 'ID', 'JP', 'TH', 'US', 'VN'];
+function countryLabel(code: string): string {
+  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code; } catch { return code; }
+}
 const SORTS: { id: ViralSort; label: string }[] = [
   { id: 'score', label: 'Viral score' }, { id: 'velocity', label: 'Fastest growing' }, { id: 'newest', label: 'Newest' },
 ];
@@ -100,6 +101,15 @@ export function ViralFeedView() {
   const [more, setMore] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const [niches, setNiches] = useState<NicheWithTop[]>([]);
   const [now] = useState(() => Date.now());
+  const [countries, setCountries] = useState<string[]>(FALLBACK_COUNTRIES);
+
+  useEffect(() => {
+    let alive = true;
+    api.viralStatus()
+      .then((s) => { if (alive && s.countries?.length) setCountries(s.countries); })
+      .catch(() => { /* keep the fallback list */ });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -187,7 +197,7 @@ export function ViralFeedView() {
             <div className="sm:w-[160px]">
               <Select label="Country" value={query.country ?? ''} onChange={(v) => setParam({ country: v || null })}>
                 <option value="">All countries</option>
-                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                {countries.map((c) => <option key={c} value={c}>{countryLabel(c)}</option>)}
               </Select>
             </div>
             <div className="sm:w-[160px]">

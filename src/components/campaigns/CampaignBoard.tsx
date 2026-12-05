@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, type CampaignListItem } from '@/lib/api-client';
+import { isFieldId } from '@/lib/taxonomy';
+import type { FieldId } from '@/lib/types';
 import { AppShell } from '@/components/shell';
 import { Badge, Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon, ArrowRightIcon } from '@/components/ui/icons';
@@ -77,6 +79,18 @@ export function CampaignBoard() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [posting, setPosting] = useState(false);
+  const [postNiche, setPostNiche] = useState<FieldId | undefined>(undefined);
+
+  // `/campaigns?post=1&niche=<FieldId>` opens the post form with that niche (used by Trending).
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('post') !== '1') return;
+    const n = sp.get('niche');
+    // Reading the URL once on mount; nothing else drives this state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPostNiche(n && isFieldId(n) ? n : undefined);
+    setPosting(true);
+  }, []);
 
   // With no web at all the board still lists campaigns; the API falls back by itself.
   const key = status === 'ready' ? viewerId : status === 'empty' ? '' : null;
@@ -152,6 +166,7 @@ export function CampaignBoard() {
         <Modal title="Post a campaign" subtitle="It is matched against every web on Weft as soon as you post it." onClose={() => setPosting(false)} wide>
           <NewCampaignForm
             createdBy={viewerId}
+            initialNiche={postNiche}
             onCancel={() => setPosting(false)}
             onCreated={(c) => router.push(withViewer(`/campaigns/${encodeURIComponent(c.id)}`))}
           />

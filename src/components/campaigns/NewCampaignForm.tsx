@@ -34,13 +34,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The advertiser's side: post a campaign. It is matched against everyone's web right away. */
-export function NewCampaignForm({ createdBy, onCreated, onCancel }: {
+export function NewCampaignForm({ createdBy, onCreated, onCancel, initialNiche }: {
   createdBy: PersonId | null; onCreated: (c: Campaign) => void; onCancel: () => void;
+  /** Preselected niche, e.g. when coming from a trending video. */
+  initialNiche?: FieldId;
 }) {
   const uid = useId();
   const [brand, setBrand] = useState('');
   const [title, setTitle] = useState('');
-  const [niche, setNiche] = useState<FieldId>('creator_media');
+  const [niche, setNiche] = useState<FieldId>(initialNiche ?? 'creator_media');
   const [brief, setBrief] = useState('');
   const [reward, setReward] = useState('');
   const [introBonus, setIntroBonus] = useState('');

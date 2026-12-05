@@ -4,7 +4,7 @@ import { ExternalLink, Flame, Megaphone } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { api, type ScoreBreakdown, type ViralVideo, type ViralVideoDetail } from '@/lib/api-client';
+import { api, ApiError, type ScoreBreakdown, type ViralVideo, type ViralVideoDetail } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
 import { Button, EmptyState, buttonClass } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
@@ -86,7 +86,7 @@ export function VideoDetailView() {
       .catch((err: unknown) => {
         if (!alive) return;
         const message = errorText(err, 'Could not load this video.');
-        setLoad({ state: 'error', message, notFound: /not found|not tracked|404/i.test(message) });
+        setLoad({ state: 'error', message, notFound: err instanceof ApiError && err.status === 404 });
       });
     return () => { alive = false; };
   }, [id, attempt]);
@@ -152,7 +152,7 @@ export function VideoDetailView() {
           <a href={v.url} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'md')}>
             Open on {PLATFORMS[v.platform].label} <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
           </a>
-          <Link href="/campaigns" className={buttonClass('secondary', 'md')} title={niche?.field ? `Campaigns in ${FIELD_LABELS[niche.field]}` : undefined}>
+          <Link href={niche?.field ? `/campaigns?post=1&niche=${encodeURIComponent(niche.field)}` : '/campaigns?post=1'} className={buttonClass('secondary', 'md')} title={niche?.field ? `Campaigns in ${FIELD_LABELS[niche.field]}` : undefined}>
             <Megaphone size={15} strokeWidth={1.75} aria-hidden /> Use this for a campaign
           </Link>
         </div>
