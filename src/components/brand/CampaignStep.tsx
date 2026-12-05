@@ -111,8 +111,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
     if (coverBusy) return;
     const problem = validate();
     if (problem) return setError(problem);
-    // The server takes coverUrl/coverSource on create (not yet on the shared request type).
-    const body: NewAdvertiserCampaign & Partial<Pick<Campaign, 'coverUrl' | 'coverSource'>> = {
+    const body: NewAdvertiserCampaign = {
       title: title.trim().slice(0, 120),
       brief: brief.trim().slice(0, 1500),
       category,
