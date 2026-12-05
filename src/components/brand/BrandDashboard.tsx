@@ -172,7 +172,7 @@ function CampaignRow({ item }: { item: AdvertiserCampaignSummary }) {
   const status = c.status ?? 'active';
   const payout = c.payoutModel === 'per_1k_views'
     ? `${money(c.ratePer1k)} per 1K views`
-    : c.fixedPerCreator ? `${money(c.fixedPerCreator)} per ${c.teamSize && c.teamSize !== 1 ? 'team' : 'creator'}` : c.reward;
+    : c.fixedPerCreator ? `${money(c.fixedPerCreator)} per creator` : c.reward;
   const team = c.teamSize === 'auto' ? 'Team size: auto' : c.teamSize && c.teamSize > 1 ? `Teams of ${c.teamSize}` : 'Solo creators';
   const members = item.teams.flatMap((t) => t.members.filter((m) => m.joined));
 
@@ -227,7 +227,9 @@ function CampaignRow({ item }: { item: AdvertiserCampaignSummary }) {
 
 function fmtDate(iso: string) {
   const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  // The server stores a picked day as UTC midnight: show that calendar day, not the local evening before.
+  const timeZone = /T00:00:00(\.000)?Z$/.test(iso) ? 'UTC' : undefined;
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
 }
 
 function DashboardSkeleton() {

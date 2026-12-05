@@ -175,7 +175,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
       {team.split.length > 0 && (
         <div className="mt-2 rounded-[12px] bg-surface-2 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className="text-[13px] font-medium">Even split · earnings (pending)</span>
+            <span className="text-[13px] font-medium">{team.split.length > 1 ? 'Even split · earnings (pending)' : 'Your earnings (pending)'}</span>
             <span className="font-mono text-[12px] text-muted">{team.payoutNote}</span>
           </div>
           <div className="mt-3 flex h-2 gap-[3px] overflow-hidden rounded-full" aria-hidden>

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import type { CreditFactor, CreditScore } from '@/lib/api-client';
+import { useEffect, useState } from 'react';
+import { api, type CreditFactor, type CreditScore } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
 import { Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
@@ -131,10 +132,19 @@ const TIPS: Record<CreditFactor['key'], string> = {
   payments: 'For brands: record outcomes and keep commitments on time.',
 };
 
+// A brand's score has its own factors: the creator tips (post on time, be a good teammate) do not apply.
+const BRAND_TIPS: Partial<Record<CreditFactor['key'], string>> = {
+  campaigns: 'Fund campaigns and record the outcome once the videos are live.',
+  ratings: 'Creators rate the brand 1 to 5 after each campaign; clear briefs and fair terms help.',
+};
+
 function Improve({ credit }: { credit: CreditScore }) {
   const byKey = new Map(credit.factors.map((f) => [f.key, f]));
+  const brand = credit.kind === 'advertiser';
+  const tips = brand ? { ...TIPS, ...BRAND_TIPS } : TIPS;
   const keys = (Object.keys(TIPS) as CreditFactor['key'][])
-    .filter((k) => (credit.kind === 'advertiser' ? k !== 'network' : k !== 'payments'))
+    // Only the factors this score actually has (a brand has no performance or reliability factor).
+    .filter((k) => (byKey.size ? byKey.has(k) : brand ? k !== 'network' : k !== 'payments'))
     .sort((a, b) => (byKey.get(a)?.effect ?? 0) - (byKey.get(b)?.effect ?? 0))
     .slice(0, 4);
   return (
@@ -142,7 +152,7 @@ function Improve({ credit }: { credit: CreditScore }) {
       {keys.map((k) => (
         <li key={k} className="flex gap-3 text-[14px] leading-[20px]">
           <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
-          <span><span className="font-medium">{byKey.get(k)?.label ?? k[0].toUpperCase() + k.slice(1)}.</span> <span className="text-muted">{TIPS[k]}</span></span>
+          <span><span className="font-medium">{byKey.get(k)?.label ?? k[0].toUpperCase() + k.slice(1)}.</span> <span className="text-muted">{tips[k]}</span></span>
         </li>
       ))}
     </ul>
@@ -160,7 +170,19 @@ export function CreditPage() {
   const subject = person ?? (viewer.status === 'ready' ? viewer.viewerId : null);
   const load = useCredit(subject);
   const isYou = !!subject && subject === viewer.viewerId;
-  const name = viewer.uploaders.find((u) => u.id === subject)?.name ?? (subject?.startsWith('adv:') ? 'This brand' : subject ?? '');
+  const isBrand = !!subject?.startsWith('adv:');
+  // Brands are not in the uploader list: look their name up once.
+  const [brandName, setBrandName] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!isBrand || !subject) return;
+    let alive = true;
+    api.advertisers()
+      .then((list) => { const a = list.find((x) => x.id === subject); if (alive && a) setBrandName({ id: subject, name: a.name }); })
+      .catch(() => { /* keep the generic label */ });
+    return () => { alive = false; };
+  }, [isBrand, subject]);
+  const name = viewer.uploaders.find((u) => u.id === subject)?.name
+    ?? (isBrand ? (brandName?.id === subject ? brandName.name : 'This brand') : subject ?? '');
 
   const pick = (id: string) => {
     const next = new URLSearchParams(sp.toString());
@@ -247,7 +269,7 @@ export function CreditPage() {
                 <section className={`${cardClass} min-w-0 p-5 sm:p-6`} aria-labelledby="improve-title">
                   <h2 id="improve-title" className="mb-3 text-[17px] font-semibold tracking-[-0.01em]">{isYou ? 'How to raise yours' : 'How it goes up'}</h2>
                   <Improve credit={credit} />
-                  <ButtonLink href={viewer.withViewer('/campaigns')} variant="secondary" size="sm" className="mt-5">Find a campaign</ButtonLink>
+                  {credit.kind !== 'advertiser' && <ButtonLink href={viewer.withViewer('/campaigns')} variant="secondary" size="sm" className="mt-5">Find a campaign</ButtonLink>}
                 </section>
               </div>
             </div>

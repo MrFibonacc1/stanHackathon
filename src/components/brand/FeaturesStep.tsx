@@ -44,6 +44,7 @@ export function FeaturesStep({ session, onFeatures, onLearn, onNext, onFailure }
   const [attempt, setAttempt] = useState(0);
   const [regen, setRegen] = useState(false);
   const [regenError, setRegenError] = useState<string | null>(null);
+  const [regenSame, setRegenSame] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -69,8 +70,12 @@ export function FeaturesStep({ session, onFeatures, onLearn, onNext, onFailure }
   const regenerate = async () => {
     setRegen(true);
     setRegenError(null);
+    setRegenSame(false);
+    const before = load.state === 'ready' ? load.features.map((f) => f.title).join('|') : '';
     try {
       const features = await api.viralFeatures(session.advertiserId, tok(session), true);
+      // Without an AI key the ideas come from fixed templates, so asking again can return the same list.
+      setRegenSame(features.map((f) => f.title).join('|') === before);
       setLoad({ state: 'ready', features });
       onFeatures(features);
     } catch (err) {
@@ -122,6 +127,11 @@ export function FeaturesStep({ session, onFeatures, onLearn, onNext, onFailure }
         </Button>
       </div>
       {regenError && <InlineError>{regenError}</InlineError>}
+      {regenSame && !regenError && (
+        <p role="status" className="text-[14px] leading-[21px] text-muted">
+          These are still the best matches for your profile. Edit the business profile to get different ideas.
+        </p>
+      )}
 
       {features.length === 0 ? (
         <Card>

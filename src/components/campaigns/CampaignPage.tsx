@@ -194,7 +194,9 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
 function fmtDay(iso: string) {
   // A bare YYYY-MM-DD is a calendar day: read it as local time, not UTC midnight.
   const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  // A picked day stored as UTC midnight is that calendar day, not the local evening before.
+  const timeZone = /T00:00:00(\.000)?Z$/.test(iso) ? 'UTC' : undefined;
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
 }
 
 const STATUS_STYLE = { active: 'bg-success/12 text-success', paused: 'bg-warning/12 text-warning', completed: 'bg-surface-2 text-muted' } as const;

@@ -25,7 +25,7 @@ const TITLES: Record<StepIndex, { title: string; sub: string }> = {
 
 type Boot =
   | { state: 'loading' }
-  | { state: 'ready'; profile: BusinessProfile | null }
+  | { state: 'ready'; profile: BusinessProfile | null; website?: string }
   | { state: 'failed'; failure: Failure };
 
 /** /brand: Account → Your business → Review → Viral features → Campaign. Returning brands resume. */
@@ -63,7 +63,7 @@ function Resumed({ session, asked }: { session: AdvertiserSession; asked: StepIn
       .then((d) => {
         if (!alive) return;
         if (d.advertiser?.name && d.advertiser.name !== session.name) writeAdvertiser({ ...session, name: d.advertiser.name });
-        setBoot({ state: 'ready', profile: d.profile ?? null });
+        setBoot({ state: 'ready', profile: d.profile ?? null, website: d.advertiser?.website });
       })
       .catch(async (err: unknown) => {
         const f = await classify(err, 'Could not load your brand.');
@@ -89,7 +89,8 @@ function Resumed({ session, asked }: { session: AdvertiserSession; asked: StepIn
   const reached = profile ? 4 : 1;
   const fallback: StepIndex = profile ? 2 : 1;
   const current: StepIndex = step ?? (asked !== undefined && asked <= reached && asked > 0 ? asked : fallback);
-  const setProfile = (p: BusinessProfile) => setBoot({ state: 'ready', profile: p });
+  const website = boot.website;
+  const setProfile = (p: BusinessProfile) => setBoot({ state: 'ready', profile: p, website });
   const go = (i: StepIndex) => { setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
@@ -102,7 +103,13 @@ function Resumed({ session, asked }: { session: AdvertiserSession; asked: StepIn
             <ButtonLink href="/brand/dashboard" variant="secondary" size="sm">
               <LayoutDashboard size={15} strokeWidth={1.75} aria-hidden />Dashboard
             </ButtonLink>
-            <Button variant="ghost" size="sm" onClick={reset} title={`Leave ${session.name} on this browser`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              // The private key lives only in this browser: leaving a real brand cannot be undone.
+              onClick={() => (!session.token || window.confirm(`Leave ${session.name}? Its private key is only saved in this browser, so you will not be able to open this brand again.`)) && reset()}
+              title={`Leave ${session.name} on this browser`}
+            >
               <LogOut size={15} strokeWidth={1.75} aria-hidden />Not {session.name}?
             </Button>
           </>
@@ -116,6 +123,8 @@ function Resumed({ session, asked }: { session: AdvertiserSession; asked: StepIn
       ) : current === 1 || !profile ? (
         <LearnStep
           session={session}
+          // Learning again starts from what we know: the account's website and the current profile.
+          initial={{ website: website?.replace(/^https?:\/\//, '').replace(/\/$/, ''), description: profile?.valueProp, audience: profile?.audience }}
           onLearned={(p) => { setProfile(p); go(2); }}
           onFailure={setFailure}
         />

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ADVERTISER_KEY, api, type AdvertiserSession, type Campaign, type CampaignTeam } from '@/lib/api-client';
+import { ADVERTISER_KEY, ApiError, api, type AdvertiserSession, type Campaign, type CampaignTeam } from '@/lib/api-client';
 import { Button, Spinner } from '@/components/ui';
 import { AlertIcon, CheckIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
@@ -56,7 +56,14 @@ function CompleteDialog({ campaign, team, onClose, onDone }: {
       refreshCredit();
       onDone();
     } catch (err) {
-      setState({ s: 'error', message: err instanceof Error ? err.message : 'Could not record the outcome.' });
+      // A brand's own campaign needs that brand's key, which lives only in the browser that created it.
+      const denied = err instanceof ApiError && err.status === 403;
+      setState({
+        s: 'error',
+        message: denied
+          ? `Only ${campaign.brand} can record the outcome. Open this page in the browser that set up ${campaign.brand} on Weft.`
+          : err instanceof Error ? err.message : 'Could not record the outcome.',
+      });
     }
   };
 

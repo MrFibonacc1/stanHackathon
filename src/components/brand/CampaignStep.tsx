@@ -40,8 +40,10 @@ export function planSummary(budget: number, model: PayoutModel, per: number, tea
     if (team === 'auto') parts.push(plural(slots, 'spot'), `${money(per)} each, team size set by trends`);
     else if (team === '1') parts.push(plural(slots, 'creator'), `${money(per)} each`);
     else {
+      // The amount is per creator (as the server pays it): a team of N earns N times it.
       const size = Number(team);
-      parts.push(plural(slots, `team of ${size}`, `teams of ${size}`), `${money(per)} per team (${money(Math.round((per / size) * 100) / 100)} each)`);
+      const teams = Math.floor(budget / (per * size) + 1e-9);
+      parts.push(plural(teams, `team of ${size}`, `teams of ${size}`), `${money(per)} each (${money(per * size)} per team)`);
     }
   } else {
     parts.push(`${money(per)} per 1,000 views`, `up to ${compact((budget / per) * 1000)} views`);
@@ -88,8 +90,9 @@ export function CampaignStep({ session, profile, features, onFailure }: {
     if (!(b >= 50)) return 'Set a budget of at least $50.';
     if (b > 1_000_000) return 'Budgets above $1,000,000 are not supported in the demo.';
     if (model === 'fixed_per_creator') {
-      if (!(per > 0)) return 'Set how much each creator (or team) gets.';
+      if (!(per > 0)) return 'Set how much each creator gets.';
       if (per > b) return 'The amount per creator is more than the whole budget.';
+      if (team !== '1' && team !== 'auto' && per * Number(team) > b) return `A team of ${team} at ${money(per)} each costs ${money(per * Number(team))}, more than the whole budget.`;
     } else if (!(per > 0) || per > 1000) return 'Set a rate per 1,000 views between $0.01 and $1,000.';
     if (minCredit) {
       const m = num(minCredit);
@@ -204,7 +207,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
             <legend className="mb-2 text-[13px] font-medium">How creators are paid</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {([
-                ['fixed_per_creator', 'Fixed amount per creator', 'Each creator (or team) gets a set amount.'],
+                ['fixed_per_creator', 'Fixed amount per creator', 'Each creator gets a set amount, teammates included.'],
                 ['per_1k_views', 'Per 1,000 views', 'Pay for reach until the budget runs out.'],
               ] as const).map(([id, label, sub]) => (
                 <label key={id} className={cn(
@@ -222,11 +225,11 @@ export function CampaignStep({ session, profile, features, onFailure }: {
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             {model === 'fixed_per_creator' ? (
-              <Input label={team === '1' ? 'Per creator' : 'Per creator or team'} prefix="$" inputMode="decimal" value={fixed} onChange={(e) => setFixed(e.target.value)} />
+              <Input label="Per creator" prefix="$" inputMode="decimal" value={fixed} onChange={(e) => setFixed(e.target.value)} />
             ) : (
               <Input label="Rate per 1,000 views" prefix="$" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
             )}
-            <Field label="Team size" hint={team === 'auto' ? 'We pick 1-5 from what is trending in the niche.' : team === '1' ? 'One creator per spot.' : 'Payout split evenly in each team.'}>
+            <Field label="Team size" hint={team === 'auto' ? 'We pick 1-5 from what is trending in the niche.' : team === '1' ? 'One creator per spot.' : 'Each teammate gets the per-creator amount.'}>
               {(id) => (
                 <select id={id} value={team} onChange={(e) => setTeam(e.target.value as Team)} className={selectClass}>
                   <option value="1">Solo creators</option>

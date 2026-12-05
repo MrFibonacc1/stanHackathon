@@ -68,9 +68,15 @@ function VerifiedTick({ className }: { className?: string }) {
   );
 }
 
+/** "$600 each" for fixed-payout campaigns (brand campaigns pay a set amount per creator). */
+function fixedLabel(c: Campaign): string {
+  return `${money(c.fixedPerCreator ?? 0)} each`;
+}
+
 function metaLine(c: Campaign): string {
   const bits = [groupLabel(groupOf(c))];
   if (typeof c.ratePer1k === 'number') bits.push(`${rate(c.ratePer1k)} views`);
+  else if (typeof c.fixedPerCreator === 'number') bits.push(fixedLabel(c));
   if (typeof c.budget === 'number') bits.push(money(c.budget));
   if (bits.length === 1) bits.push(c.reward);
   return bits.join(' · ');
@@ -255,6 +261,9 @@ export function DiscoverCard({ item, href, now, wide = false }: { item: Campaign
             )}
             {typeof c.ratePer1k === 'number' && (
               <span className="inline-flex h-6 items-center rounded-full bg-success/12 px-2 font-mono text-[12px] font-medium text-success">{rate(c.ratePer1k)}</span>
+            )}
+            {typeof c.ratePer1k !== 'number' && typeof c.fixedPerCreator === 'number' && (
+              <span className="inline-flex h-6 items-center rounded-full bg-success/12 px-2 font-mono text-[12px] font-medium text-success">{fixedLabel(c)}</span>
             )}
             {typeof c.minCreditScore === 'number' && (
               <span className="inline-flex h-6 items-center rounded-full border border-border px-2 font-mono text-[11px] text-muted" title={`Needs a Weft credit of ${c.minCreditScore} or more to join a team`}>

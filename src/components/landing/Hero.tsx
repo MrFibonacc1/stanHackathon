@@ -31,7 +31,7 @@ export function Hero() {
       <div className="animate-rise relative mx-auto mt-14 max-w-[1100px] [animation-delay:260ms] md:mt-20">
         <div
           aria-hidden
-          className="lp-glow pointer-events-none absolute -inset-6 rounded-[40px] blur-3xl md:-inset-10"
+          className="lp-glow pointer-events-none absolute -inset-x-4 -inset-y-6 rounded-[40px] blur-3xl md:-inset-10"
           style={{
             background: "radial-gradient(60% 60% at 25% 30%, var(--lp-glow-a), transparent 70%), radial-gradient(50% 55% at 80% 75%, var(--lp-glow-b), transparent 70%)",
           }}

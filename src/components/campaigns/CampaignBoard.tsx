@@ -55,7 +55,7 @@ export function CampaignBoard() {
     const cat = sp.get('category');
     const n = sp.get('niche');
     // Reading the URL once on mount; nothing else drives this state.
-    setPostCategory(cat && isCategoryId(cat) ? cat : n && isFieldId(n) ? categoryForField(n) : undefined);
+    setPostCategory(cat && isCategoryId(cat) ? cat : n && isFieldId(n) ? categoryForField(n) : n && isCategoryId(n) ? n : undefined);
     setPosting(true);
   }, []);
 
@@ -83,7 +83,10 @@ export function CampaignBoard() {
   const shown = useMemo(() => groups
     .map((g) => {
       const labelHit = searching && tokens.every((t) => g.label.toLowerCase().includes(t) || String(g.key).includes(t));
-      return labelHit ? g : { ...g, items: g.items.filter((it) => itemMatches(tokens, it, g.label)) };
+      if (labelHit) return g;
+      // Recount the row (budget left, people) for just the campaigns that match.
+      const hits = g.items.filter((it) => itemMatches(tokens, it, g.label));
+      return hits.length === g.items.length ? g : { ...g, ...groupCampaigns(hits)[0], items: hits };
     })
     .filter((g) => g.items.length > 0),
   // tokens is derived from query

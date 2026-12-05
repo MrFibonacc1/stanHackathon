@@ -222,11 +222,12 @@ export function SidebarContent({
         <Suspense fallback={<NavLinks active={active} rail={rail} onNavigate={onNavigate} sp={null} pathname={null} />}>
           <NavLinksWithParams active={active} rail={rail} onNavigate={onNavigate} />
         </Suspense>
+        {/* In the scroll area, so on short screens (phones) it never covers the Views links. */}
+        <InviteCard className={cn("mt-6", rail && "rail:hidden")} />
       </div>
 
-      {/* footer: invite, theme, account */}
+      {/* footer: theme, account (the rail keeps a compact invite button here) */}
       <div className="shrink-0 px-3 pb-3">
-        <InviteCard className={cn(rail && "rail:hidden")} />
         {rail && (
           <div className="hidden justify-center rail:flex">
             <InviteButton />

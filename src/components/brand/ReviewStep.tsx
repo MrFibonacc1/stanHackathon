@@ -30,6 +30,8 @@ export function ReviewStep({ session, profile, onSaved, onRelearn, onNext, onFai
   onFailure: (f: Failure) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  // The notice below already says research did not run, so drop the server's note saying the same.
+  const notes = profile.researched ? profile.researchNotes : profile.researchNotes.filter((n) => !/research (did|was) not run/i.test(n));
 
   return (
     <div className="mt-8 flex flex-col gap-5">
@@ -68,12 +70,12 @@ export function ReviewStep({ session, profile, onSaved, onRelearn, onNext, onFai
         )}
       </Card>
 
-      {(profile.researchNotes.length > 0 || profile.sources.length > 0) ? (
+      {(notes.length > 0 || profile.sources.length > 0) ? (
         <Card className="sm:p-7">
           <p className="label-caps">Research</p>
-          {profile.researchNotes.length > 0 && (
+          {notes.length > 0 && (
             <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-[14px] leading-[21px] text-text marker:text-faint">
-              {profile.researchNotes.map((n, i) => <li key={i}>{n}</li>)}
+              {notes.map((n, i) => <li key={i}>{n}</li>)}
             </ul>
           )}
           {profile.sources.length > 0 && (
@@ -156,15 +158,20 @@ function EditForm({ session, profile, onCancel, onSaved, onFailure }: {
     setBusy(true);
     setError(null);
     try {
-      const next = await api.updateBusinessProfile(session.advertiserId, tok(session), {
+      // Send only what changed: the server marks every field it receives as edited by hand
+      // (kept on re-learn), so untouched fields must stay free for the learner to update.
+      const draft = {
         category,
         subNiche: subNiche.trim(),
         audience: audience.trim(),
         valueProp: valueProp.trim(),
         keywords: splitList(keywords),
         alternatives: splitList(alternatives),
-      });
-      onSaved(next);
+      };
+      const patch = Object.fromEntries(
+        Object.entries(draft).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(profile[k as keyof typeof draft])),
+      ) as Partial<typeof draft>;
+      onSaved(Object.keys(patch).length ? await api.updateBusinessProfile(session.advertiserId, tok(session), patch) : profile);
     } catch (err) {
       const f = await classify(err, 'Could not save your changes.');
       if (f.kind === 'error') setError(f.message);

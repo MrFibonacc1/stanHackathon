@@ -94,6 +94,8 @@ export function StepIndicator({ current, reached, onPick }: { current: StepIndex
                 disabled={!can}
                 onClick={() => onPick(i as StepIndex)}
                 aria-current={on ? 'step' : undefined}
+                // The visible label is hidden below lg, so name the button here.
+                aria-label={`${label}${on ? ' (current step)' : done ? ' (done)' : ''}`}
                 className={cn(
                   'flex min-w-0 items-center gap-2 rounded-pill py-1 pr-1 text-left transition-colors duration-150',
                   on && 'shrink-0',
