@@ -1,0 +1,46 @@
+# Viral hourly re-check: calls the deployed app's admin job endpoint (POST /api/viral/jobs/<job>),
+# so storage stays wherever the app runs. Needs repo secrets VIRAL_APP_URL (e.g. https://weft.example.app)
+# and ADMIN_PASSWORD; without them every run exits 0 with a notice.
+name: Viral hourly re-check
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viral-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        job: ["recheck"]
+    steps:
+      - name: Run ${{ matrix.job }}
+        env:
+          VIRAL_APP_URL: ${{ secrets.VIRAL_APP_URL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          JOB: ${{ matrix.job }}
+        run: |
+          if [ -z "$VIRAL_APP_URL" ] || [ -z "$ADMIN_PASSWORD" ]; then
+            echo "::notice::VIRAL_APP_URL or ADMIN_PASSWORD secret is not set; skipping $JOB."
+            exit 0
+          fi
+          code=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $ADMIN_PASSWORD" \
+            --max-time 540 \
+            "${VIRAL_APP_URL%/}/api/viral/jobs/$JOB")
+          cat response.json; echo
+          if [ "$code" -ge 400 ]; then
+            echo "::error::$JOB returned HTTP $code"
+            exit 1
+          fi

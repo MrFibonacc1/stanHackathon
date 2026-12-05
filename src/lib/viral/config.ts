@@ -1,0 +1,112 @@
+// Viral video tracker: every tunable in one place (docs/plan/viral-tracker.md).
+// Env is parsed into a typed ViralEnv at call time, so routes and tests can pass their own.
+
+export interface ViralEnv {
+  youtubeApiKey?: string;
+  /** ISO country codes used for YouTube search regionCode and mostPopular charts. */
+  youtubeRegions: string[];
+  apifyToken?: string;
+  tiktokTrendsActor: string;
+  tiktokHashtagActor: string;
+  tiktokUrlActor: string;
+  tiktokTrendsCountries: string[];
+  tiktokMonthlyBudgetUsd: number;
+  igUserId?: string;
+  igAccessToken?: string;
+  enableInstagram: boolean;
+  adminPassword?: string;
+  /** Reserved for a later Postgres store; unused by the JSON store. */
+  supabaseUrl?: string;
+  supabaseServiceRoleKey?: string;
+}
+
+function str(v: string | undefined): string | undefined {
+  const s = v?.trim();
+  return s ? s : undefined;
+}
+function list(v: string | undefined, fallback: string[]): string[] {
+  const out = (v ?? '').split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{2}$/.test(s));
+  return out.length ? [...new Set(out)] : fallback;
+}
+function num(v: string | undefined, fallback: number): number {
+  const n = Number(v);
+  return v !== undefined && v.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+export function readViralEnv(source: Record<string, string | undefined> = process.env): ViralEnv {
+  return {
+    youtubeApiKey: str(source.YOUTUBE_API_KEY),
+    youtubeRegions: list(source.YOUTUBE_REGIONS, ['US', 'CA', 'GB']),
+    apifyToken: str(source.APIFY_TOKEN),
+    tiktokTrendsActor: str(source.APIFY_TIKTOK_TRENDS_ACTOR) ?? 'data_xplorer/tiktok-trends',
+    tiktokHashtagActor: str(source.APIFY_TIKTOK_HASHTAG_ACTOR) ?? 'clockworks/tiktok-hashtag-scraper',
+    tiktokUrlActor: str(source.APIFY_TIKTOK_URL_ACTOR) ?? 'clockworks/tiktok-video-scraper',
+    tiktokTrendsCountries: list(source.TIKTOK_TRENDS_COUNTRIES, ['US', 'JP', 'VN', 'TH', 'ID']),
+    tiktokMonthlyBudgetUsd: num(source.TIKTOK_MONTHLY_BUDGET_USD, 5),
+    igUserId: str(source.IG_USER_ID),
+    igAccessToken: str(source.IG_ACCESS_TOKEN),
+    enableInstagram: str(source.ENABLE_INSTAGRAM)?.toLowerCase() === 'true',
+    adminPassword: str(source.ADMIN_PASSWORD),
+    supabaseUrl: str(source.VIRAL_SUPABASE_URL),
+    supabaseServiceRoleKey: str(source.VIRAL_SUPABASE_SERVICE_ROLE_KEY),
+  };
+}
+
+/** Whether each platform can run, with a plain reason when it cannot. */
+export function platformAvailability(env: ViralEnv) {
+  return {
+    youtube: env.youtubeApiKey ? { enabled: true } : { enabled: false, reason: 'YOUTUBE_API_KEY is not set.' },
+    tiktok: env.apifyToken ? { enabled: true } : { enabled: false, reason: 'APIFY_TOKEN is not set.' },
+    instagram: !env.enableInstagram
+      ? { enabled: false, reason: 'ENABLE_INSTAGRAM is not true.' }
+      : !env.igUserId || !env.igAccessToken
+        ? { enabled: false, reason: 'IG_USER_ID and IG_ACCESS_TOKEN must both be set.' }
+        : { enabled: true },
+  } as const;
+}
+
+export const VIRAL_CONFIG = {
+  /** viralScore = velocity·pct + outlier·pct + engagement·pct (percentiles 0..1, weights sum to 100). */
+  weights: { velocity: 50, outlier: 30, engagement: 20 },
+  /** Percentile cohorts: same platform and niche, published (or first seen) within this many days. */
+  cohortDays: 7,
+  viral: {
+    /** isViral when outlierRatio >= this. */
+    outlierRatio: 10,
+    /** ...or the video is in the top this-fraction of velocity in its cohort. */
+    topVelocityFraction: 0.05,
+    /** The velocity rule needs at least this many videos in the cohort. */
+    minCohortForVelocity: 10,
+  },
+  /** First-sighting velocity divides by at least this many hours, so a minutes-old video does not explode. */
+  minVelocityHours: 0.5,
+  /** Re-check schedule by video age (hours). Last row's interval applies up to maxAgeHours; after that stop. */
+  schedule: {
+    table: [
+      { maxAgeHours: 6, everyHours: 1 },
+      { maxAgeHours: 48, everyHours: 3 },
+      { maxAgeHours: 24 * 7, everyHours: 12 },
+    ],
+    /** Older than 7 days: stop, unless the video is in the top 1% score of its platform. */
+    topFraction: 0.01,
+    topEveryHours: 24,
+    /** Even top videos stop being re-checked after this age. */
+    topMaxAgeHours: 24 * 30,
+  },
+  /** Videos each platform's re-check may take per hourly run. */
+  recheckBudget: { youtube: 200, tiktok: 30, instagram: 50 },
+  youtube: {
+    dailyUnits: 10_000,
+    dailySearches: 100,
+    /** Quota resets at midnight in this zone. */
+    quotaTimeZone: 'America/Los_Angeles',
+    shortMaxSeconds: 180,
+  },
+  tiktok: { hashtagVideosPerNiche: 15 },
+  instagram: { uniqueHashtagsPer7Days: 30, mediaLimit: 50 },
+  feed: { defaultLimit: 30, maxLimit: 100, nicheTop: 5 },
+  /** Kept in the JSON store; older runs are pruned (month-to-date spend needs ~31 days). */
+  runRetentionDays: 40,
+} as const;
+
+export type ViralConfig = typeof VIRAL_CONFIG;
