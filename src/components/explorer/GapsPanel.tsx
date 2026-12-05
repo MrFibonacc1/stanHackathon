@@ -16,6 +16,8 @@ interface Props {
   onColorBy: (c: 'hop' | 'role') => void;
   highlightKey: string | null;
   onHighlight: (h: { key: string; label: string; ids: PersonId[] } | null) => void;
+  /** Light everyone in the loaded web with this role (null clears). */
+  onRole?: (role: NetworkRole | null) => void;
 }
 
 const ROLE_ROWS: { role: NetworkRole; key: keyof GapAnalysis['totals']; label: string }[] = [
@@ -28,7 +30,7 @@ const KIND_LABEL = { strength: 'Strength', gap: 'Gap', action: 'Next step' } as 
 const clamp = (n: unknown) => Math.max(0, Math.min(100, typeof n === 'number' && isFinite(n) ? Math.round(n) : 0));
 
 /** Bridging vs bonding, role mix, how solid the data is, per-field coverage and what to do about it. */
-export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, highlightKey, onHighlight }: Props) {
+export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, highlightKey, onHighlight, onRole }: Props) {
   const { data, error, loading, retry } = useLoad(viewerId ? `${viewerId}|${reloadKey}` : '', () => source.gaps(viewerId!));
 
   if (!data) {
@@ -68,9 +70,17 @@ export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, hig
         </div>
         <ul className="wx-roles">
           {ROLE_ROWS.map((r) => (
-            <li key={r.role} title={ROLE_HINTS[r.role]}>
-              <span className="wx-mono">{(totals[r.key] ?? 0).toLocaleString()}</span>
-              <span><i className="wx-dot" style={{ background: ROLE_COLORS[r.role] }} /> {r.label}</span>
+            <li key={r.role}>
+              <button
+                type="button"
+                title={`${ROLE_HINTS[r.role]} Click to light them up in the web.`}
+                aria-pressed={highlightKey === `role-${r.role}`}
+                disabled={!onRole || !(totals[r.key] ?? 0)}
+                onClick={() => onRole?.(highlightKey === `role-${r.role}` ? null : r.role)}
+              >
+                <span className="wx-mono">{(totals[r.key] ?? 0).toLocaleString()}</span>
+                <span><i className="wx-dot" style={{ background: ROLE_COLORS[r.role] }} /> {r.label}</span>
+              </button>
             </li>
           ))}
         </ul>

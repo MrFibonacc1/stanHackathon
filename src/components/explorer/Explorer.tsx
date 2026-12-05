@@ -325,7 +325,7 @@ export function Explorer() {
       if (p && !candidates.some((c) => c.id === p.id)) candidates.push({ id: p.id, name: p.name, reason: path.steps[path.steps.length - 1]?.label });
     }
     const dormant = selectedNode?.tie === 'dormant' || selectedNode?.role === 'dormant' || (path.hops === 1 && path.steps[0]?.tie === 'dormant');
-    setDraft({ target: person, candidates, kind: candidates.length ? 'intro_request' : dormant ? 'reconnect' : 'direct' });
+    setDraft({ target: person, candidates, kind: path.hops >= 2 && candidates.length ? 'intro_request' : dormant ? 'reconnect' : 'direct' });
   };
 
   const offsets = useRef(new Map<string, number>());
@@ -418,7 +418,7 @@ export function Explorer() {
     return () => window.removeEventListener('resize', on);
   }, []);
   const inset = useMemo(
-    () => (sheet ? { top: 104, bottom: panelOpen ? Math.round(vh * 0.55) : 68 } : { top: 64, bottom: 56, left: 320, right: panelOpen ? 352 : 0 }),
+    () => (sheet ? { top: 104, bottom: panelOpen ? Math.round(vh * 0.55) + 60 : 68 } : { top: 64, bottom: 56, left: 320, right: panelOpen ? 352 : 0 }),
     [sheet, panelOpen, vh],
   );
 
@@ -535,6 +535,7 @@ export function Explorer() {
         onMode={changeMode}
         colorBy={colorBy}
         onColorBy={changeColorBy}
+        collapseKey={selectedId}
       >
         {visited.includes('outreach') && (
           <div hidden={panelMode !== 'outreach'}>
@@ -574,6 +575,10 @@ export function Explorer() {
               onHighlight={(h) => {
                 if (h) setSelectedId(null);
                 setHighlight(h);
+              }}
+              onRole={(r) => {
+                if (r && colorBy !== 'role') setColorBy('role');
+                highlightRole(r);
               }}
             />
           </div>

@@ -86,6 +86,12 @@ export function Coach({ source, viewerId, aiEnabled, nodes, onPick }: Props) {
     }
   };
 
+  // On phones the chat covers the person sheet, so step aside once a name is picked.
+  const pick: Props['onPick'] = (id, name) => {
+    onPick(id, name);
+    if (window.matchMedia('(max-width: 900px)').matches) setOpen(false);
+  };
+
   const basic = aiEnabled === false;
   if (!open) {
     return (
@@ -125,7 +131,7 @@ export function Coach({ source, viewerId, aiEnabled, nodes, onPick }: Props) {
         )}
         {turns.map((t, i) => (
           <div key={i} className="wx-turn" data-role={t.role} data-failed={t.failed || undefined}>
-            <p>{t.role === 'assistant' && !t.failed ? linkNames(t.content, people, onPick) : t.content}</p>
+            <p>{t.role === 'assistant' && !t.failed ? linkNames(t.content, people, pick) : t.content}</p>
             {t.role === 'assistant' && t.source === 'template' && <span className="wx-turn-src">basic answer, no AI</span>}
           </div>
         ))}

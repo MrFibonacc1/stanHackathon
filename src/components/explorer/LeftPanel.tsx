@@ -27,10 +27,25 @@ interface Props {
   onColorBy: (c: 'hop' | 'role') => void;
   /** The other modes' views (kept mounted by the parent, hidden when inactive). */
   children?: ReactNode;
+  /** On small screens, the sheet folds away whenever this changes to a new non-empty value (a pick). */
+  collapseKey?: string | null;
 }
 
-export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops, fields, onFields, niches, onPick, onClear, mode, onMode, colorBy, onColorBy, children }: Props) {
+export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops, fields, onFields, niches, onPick, onClear, mode, onMode, colorBy, onColorBy, children, collapseKey }: Props) {
   const [open, setOpen] = useState(false); // bottom-sheet state on small screens
+  const asideRef = useRef<HTMLElement>(null);
+  // A pick on a phone shows the person sheet: fold this one away so it does not cover it.
+  const [lastKey, setLastKey] = useState(collapseKey);
+  if (collapseKey !== lastKey) {
+    setLastKey(collapseKey);
+    if (collapseKey) setOpen(false);
+  }
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!collapseKey || !el || !window.matchMedia('(max-width: 900px)').matches) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && el.contains(active)) active.blur(); // :focus-within also holds it open
+  }, [collapseKey]);
   const reach = graph?.stats.reachable;
   const within = reach ? reach[1] + (maxHops >= 2 ? reach[2] : 0) + (maxHops >= 3 ? reach[3] : 0) : 0;
   const shown = graph ? graph.nodes.filter((n) => n.kind === 'person' && n.hop !== 0).length : 0;
@@ -38,7 +53,7 @@ export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops
   const toggleField = (f: FieldId) => onFields(fields.includes(f) ? fields.filter((x) => x !== f) : [...fields, f]);
 
   return (
-    <aside className="wx-left wx-glass" data-open={open || undefined} data-mode={mode} aria-label="Web controls and views">
+    <aside ref={asideRef} className="wx-left wx-glass" data-open={open || undefined} data-mode={mode} aria-label="Web controls and views">
       <button type="button" className="wx-sheet-handle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Collapse panel' : 'Expand panel'}>
         <IconChevron style={{ transform: open ? 'none' : 'rotate(180deg)' }} />
       </button>
