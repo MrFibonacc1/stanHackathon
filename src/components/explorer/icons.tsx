@@ -25,3 +25,4 @@ export const IconSend = (p: P) => <Svg {...p}><path d="M14 2 7.2 8.8M14 2 9.6 14
 export const IconRetry = (p: P) => <Svg {...p}><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></Svg>;
 export const IconCoach = (p: P) => <Svg {...p}><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V4.5Z" /><path d="M6 6.7h.01M8 6.7h.01M10 6.7h.01" /></Svg>;
 export const IconFlag = (p: P) => <Svg {...p}><path d="M3.5 14V2.5M3.5 3h8l-1.8 2.75L11.5 8.5h-8" /></Svg>;
+export const IconUserPlus = (p: P) => <Svg {...p}><circle cx="6.5" cy="5.5" r="2.8" /><path d="M1.8 13.5c.5-2.4 2.4-4 4.7-4s4.2 1.6 4.7 4M12.5 5v4M10.5 7h4" /></Svg>;

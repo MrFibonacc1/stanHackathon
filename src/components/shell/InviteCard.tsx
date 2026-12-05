@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, Copy, UserPlus } from "lucide-react";
+import { ArrowRight, Check, Copy, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
+import { useStoredIdentity } from "@/components/invites/shared";
 
 const noop = () => () => {};
 const INVITE_PATH = "/upload";
@@ -46,8 +48,12 @@ function useCopied() {
   return { copied, run };
 }
 
-/** Sidebar promo: "Invite friends to join your web" with a copyable link to the upload page. */
+/**
+ * Sidebar promo. With a stored identity it leads to your invites and rewards (invite links are made
+ * per person, from their card in your web); without one it copies a link to the upload page.
+ */
 export function InviteCard({ className }: { className?: string }) {
+  const identity = useStoredIdentity();
   const origin = useOrigin();
   const url = `${origin}${INVITE_PATH}`;
   const shown = origin ? url.replace(/^https?:\/\//, "") : `weft${INVITE_PATH}`;
@@ -61,9 +67,20 @@ export function InviteCard({ className }: { className?: string }) {
         </span>
         <div className="min-w-0">
           <p className="text-[13px] font-semibold leading-[18px] text-text">Invite friends to your web</p>
-          <p className="mt-0.5 text-[12px] leading-[17px] text-muted">Every friend who adds their data brings new paths.</p>
+          <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
+            {identity ? "Invite people from your web. When they join, you earn a referral reward." : "Every friend who adds their data brings new paths."}
+          </p>
         </div>
       </div>
+      {identity ? (
+        <Link
+          href="/rewards"
+          className="group mt-3 flex h-8 w-full items-center justify-between gap-2 rounded-sm border border-border bg-surface-2 pl-2.5 pr-2 text-[12px] font-medium text-muted transition-colors duration-[160ms] hover:border-border-strong hover:text-text dark:bg-surface-3/60"
+        >
+          Your invites and rewards
+          <ArrowRight size={13} strokeWidth={1.9} aria-hidden />
+        </Link>
+      ) : (
       <button
         type="button"
         onClick={() => run(url)}
@@ -77,6 +94,7 @@ export function InviteCard({ className }: { className?: string }) {
           {copied ? "Copied" : null}
         </span>
       </button>
+      )}
     </div>
   );
 }

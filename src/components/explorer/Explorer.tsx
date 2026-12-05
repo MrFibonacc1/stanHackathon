@@ -22,6 +22,8 @@ import { Legend } from './Legend';
 import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
+import { InviteDialog } from '@/components/invites/InviteDialog';
+import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
 import { TopBar, type ExplorerView } from './TopBar';
 import { DEFAULT_LENS_LIMIT, ROLE_LABELS, errText, parseLens, parseLensLimit, parseUrlMode, parseWeb, plural, webOption, type LensLimit, type PanelMode } from './meta';
 import { useLoad } from './useLoad';
@@ -401,6 +403,8 @@ export function Explorer() {
     setDraft({ target: t.person, candidates, kind });
   };
   /** Open it for the person in the right panel, offering every introducer we know of. */
+  const [inviteFor, setInviteFor] = useState<{ id: PersonId; name: string } | null>(null);
+  const rewardTerms = useRewardTerms();
   const draftForSelected = () => {
     if (!detailFresh || !path?.found) return;
     const person = detailFresh.person;
@@ -796,6 +800,8 @@ export function Explorer() {
           onDraft={draftForSelected}
           planHref={viewerId ? `/roadmap?target=${encodeURIComponent(selectedPersonId)}&viewer=${encodeURIComponent(viewerId)}` : undefined}
           signals={selectedNode?.kind === 'person' && selectedNode.hop === 1 ? selectedNode : undefined}
+          onInvite={detailShown?.person ? () => setInviteFor({ id: detailShown.person.id, name: detailShown.person.name }) : undefined}
+          rewardLine={rewardTerms.status === 'off' ? undefined : termsLine(termsOf(rewardTerms), { you: true })}
         />
       ) : null}
 
@@ -875,6 +881,10 @@ export function Explorer() {
 
       {draft && viewerId && (
         <IntroModal key={`${draft.target.id}|${draft.kind}`} source={source} viewerId={viewerId} viewerName={viewerName} spec={draft} aiEnabled={aiEnabled} onClose={() => setDraft(null)} />
+      )}
+
+      {inviteFor && (
+        <InviteDialog key={`invite|${inviteFor.id}`} target={inviteFor} viewerId={viewerId} viewerName={viewerName} viewerIsSeed={uploaders.find((u) => u.id === viewerId)?.isSeed} onClose={() => setInviteFor(null)} />
       )}
 
       <p className="wx-sr" aria-live="polite">{announce}</p>

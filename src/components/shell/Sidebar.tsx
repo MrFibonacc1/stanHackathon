@@ -4,6 +4,7 @@ import {
   Building2,
   Compass,
   Flame,
+  Gift,
   House,
   Megaphone,
   MessageCircle,
@@ -25,7 +26,7 @@ import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
 import { WeftMark, Wordmark } from "./Wordmark";
 
-export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "home";
+export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "home";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "home", href: "/", label: "Home", Icon: House },
@@ -35,6 +36,7 @@ const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] 
   { id: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Route },
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "viral", href: "/viral", label: "Trending", Icon: Flame },
+  { id: "rewards", href: "/rewards", label: "Rewards", Icon: Gift },
   { id: "upload", href: "/upload", label: "Add your data", Icon: Upload },
 ];
 

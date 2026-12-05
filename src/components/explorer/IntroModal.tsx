@@ -7,11 +7,12 @@ import type { ExplorerSource } from './dev-fixture';
 import { copyText } from './bits';
 import { IconCheck, IconClose, IconCopy, IconRetry, IconSpark } from './icons';
 import { firstName, roleLine } from './meta';
+import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
 
 export interface DraftCandidate { id: PersonId; name: string; reason?: string }
 /** What the message modal opens with: who it is about, who could introduce, and which kind fits. */
 export interface DraftSpec {
-  target: { id: PersonId; name: string; company?: string; position?: string };
+  target: { id: PersonId; name: string; company?: string; position?: string; isUploader?: boolean };
   candidates: DraftCandidate[];
   kind: DraftKind;
 }
@@ -55,6 +56,14 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
   const [attempt, setAttempt] = useState(0);
   const [res, setRes] = useState<{ key: string; origin: 'ai' | 'template' | 'local'; kept: boolean }>({ key: '', origin: 'local', kept: false });
   const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
+  // Intro requests for someone not on Weft can tell the friend they may invite them (and earn the reward).
+  const rewardTerms = useRewardTerms();
+  const [withInvite, setWithInvite] = useState(true);
+  const inviteLine =
+    kind === 'intro_request' && via && target.isUploader === false
+      ? `P.S. ${firstName(target.name)} is not on Weft yet. If you are, you can invite them from their card in your web there and earn a reward when they join${termsOf(rewardTerms) ? `: ${termsLine(termsOf(rewardTerms))}` : ''}.`
+      : null;
+  const fullText = inviteLine && withInvite ? `${text.trimEnd()}\n\n${inviteLine}` : text;
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const dirty = useRef(false);
@@ -115,7 +124,7 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
   }, [onClose]);
 
   const copy = async () => {
-    setCopied((await copyText(text)) ? 'ok' : 'fail');
+    setCopied((await copyText(fullText)) ? 'ok' : 'fail');
     window.setTimeout(() => setCopied('idle'), 2200);
   };
 
@@ -202,6 +211,15 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
             spellCheck
           />
         </div>
+        {inviteLine && (
+          <label className="wx-invite-ps">
+            <input type="checkbox" checked={withInvite} onChange={(e) => setWithInvite(e.target.checked)} />
+            <span>
+              <b>Mention Weft invites</b>
+              <span className="wx-note" data-off={!withInvite || undefined}>{inviteLine}</span>
+            </span>
+          </label>
+        )}
         <footer>
           <p className="wx-note" role="status">
             {copied === 'ok' ? 'Copied. Paste it wherever you two already talk.' : copied === 'fail' ? 'Could not copy. Select the text and copy it by hand.' : `${originHint} Nothing is sent from here.`}

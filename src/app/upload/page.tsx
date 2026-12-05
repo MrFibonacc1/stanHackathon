@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { UploadFlow } from "@/components/upload/UploadFlow";
 
@@ -7,7 +8,16 @@ export const metadata: Metadata = {
   description: "Add your LinkedIn and Instagram exports. They are read in your browser.",
 };
 
-export default function UploadPage() {
+type Search = Promise<{ invite?: string | string[] }>;
+
+/** Reads ?invite=<code> (request data), so it renders inside Suspense. */
+async function FlowWithInvite({ searchParams }: { searchParams: Search }) {
+  const { invite } = await searchParams;
+  const inviteCode = (Array.isArray(invite) ? invite[0] : invite)?.trim().slice(0, 64) || undefined;
+  return <UploadFlow inviteCode={inviteCode} />;
+}
+
+export default function UploadPage({ searchParams }: { searchParams: Search }) {
   return (
     <AppShell active="upload" title="Add your data">
       <div className="mx-auto w-full max-w-[920px]">
@@ -17,7 +27,9 @@ export default function UploadPage() {
             Two files. About a minute once you have them. Read in this browser, never uploaded raw.
           </p>
         </header>
-        <UploadFlow />
+        <Suspense fallback={<UploadFlow />}>
+          <FlowWithInvite searchParams={searchParams} />
+        </Suspense>
       </div>
     </AppShell>
   );

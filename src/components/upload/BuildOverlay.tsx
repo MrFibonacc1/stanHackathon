@@ -5,7 +5,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { CheckIcon } from "@/components/ui/icons";
 
 /** Full-screen status while the web is being saved. Lines appear one by one. */
-export function BuildOverlay({ lines }: { lines: string[] }) {
+export function BuildOverlay({ lines, note }: { lines: string[]; /** e.g. a thank-you line after an invite completes */ note?: string | null }) {
   const [shown, setShown] = useState(1);
   useEffect(() => {
     const iv = window.setInterval(() => setShown((n) => Math.min(lines.length, n + 1)), 420);
@@ -28,6 +28,7 @@ export function BuildOverlay({ lines }: { lines: string[] }) {
             </li>
           ))}
         </ul>
+        {note && <p className="animate-rise mt-4 text-[14px] leading-[21px] text-text">{note}</p>}
       </div>
     </div>
   );

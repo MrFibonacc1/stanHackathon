@@ -5,7 +5,7 @@ import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
 import { HOP_CSS, LAYER_VARS, hubLayer } from '@/components/web3d/palette';
 import { ConfDot, RoleChip, TieChip } from './bits';
-import { IconClose, IconExternal, IconFlag, IconRetry, IconSend } from './icons';
+import { IconClose, IconExternal, IconFlag, IconRetry, IconSend, IconUserPlus } from './icons';
 import { CONFIDENCE_HINTS, CONFIDENCE_LABELS, ROLE_HINTS, WEB_OPTIONS, avatarStyle, hopBadgeStyle, initials, plural, roleLine, webOption } from './meta';
 
 export type PathMode = 'warmest' | 'shortest';
@@ -27,9 +27,12 @@ interface PersonProps {
   planHref?: string;
   /** Closeness signals for a direct contact, when the web has them. All optional. */
   signals?: { role?: NetworkRole; tie?: TieCategory; confidence?: Confidence };
+  /** "Invite to Weft" for people who are not members; `rewardLine` is the terms text. */
+  onInvite?: () => void;
+  rewardLine?: string;
 }
 
-export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals }: PersonProps) {
+export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals, onInvite, rewardLine }: PersonProps) {
   const person = detail?.person;
   const name = person?.name ?? fallbackName;
   const hops = path?.found ? path.hops : null;
@@ -42,6 +45,10 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
   const tie = signals?.tie ?? step0?.tie;
   const confidence = signals?.confidence ?? step0?.confidence;
   const hasSignals = !isYou && !!(role || tie || confidence);
+  // Not on Weft: anyone can invite them; when they are one step away the viewer is the likely introducer.
+  const canInvite = !!onInvite && !!person && !person.isUploader && !isYou;
+  const inviteFirst = name.split(/\s+/)[0];
+  const inviteProminent = canInvite && (hops === 1 || best?.hops === 1);
 
   return (
     <aside className="wx-right wx-glass" aria-label={`Details for ${name}`}>
@@ -102,6 +109,18 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
               </div>
             )}
           </section>
+
+          {inviteProminent && (
+            <section className="wx-section wx-invite">
+              <h3 className="wx-label">Not on Weft yet</h3>
+              <p className="wx-note">
+                You know {inviteFirst} directly, so you are the one who can bring them in.{rewardLine ? ` ${rewardLine}.` : ''}
+              </p>
+              <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onInvite}>
+                <IconUserPlus /> Invite {inviteFirst} to Weft
+              </button>
+            </section>
+          )}
 
           {hasSignals && (
             <section className="wx-section wx-tie">
@@ -210,7 +229,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
           )}
 
           {path.found && !isYou && (
-            <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onDraft}>
+            <button type="button" className={`wx-btn wx-draft${inviteProminent ? '' : ' wx-btn-primary'}`} onClick={onDraft}>
               <IconSend /> {path.hops >= 2 ? 'Draft intro request' : tie === 'dormant' || role === 'dormant' ? 'Draft a reconnect note' : 'Draft a message'}
             </button>
           )}
@@ -218,6 +237,11 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             <Link href={planHref} className={`wx-btn wx-draft${path.found ? '' : ' wx-btn-primary'}`} prefetch={false} title="A step-by-step plan to get closer to them">
               <IconFlag /> Plan a way in
             </Link>
+          )}
+          {canInvite && !inviteProminent && (
+            <button type="button" className="wx-btn wx-draft" onClick={onInvite} title={`${inviteFirst} is not on Weft yet${rewardLine ? `. ${rewardLine}` : ''}`}>
+              <IconUserPlus /> Invite {inviteFirst} to Weft
+            </button>
           )}
         </div>
       )}

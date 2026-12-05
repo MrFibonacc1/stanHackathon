@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
 import { AlertIcon, ArrowRightIcon, InstagramIcon, LinkedInIcon, LockIcon } from "@/components/ui/icons";
 import { Compass, FlaskConical } from "lucide-react";
+import { InviteBanner, useUploadInvite } from "@/components/invites/InviteBanner";
 import { BuildOverlay } from "./BuildOverlay";
 import { DropZone, type ZoneMessage, type ZoneStatus } from "./DropZone";
 import { HowTo } from "./HowTo";
@@ -97,8 +98,10 @@ function precheck(files: File[], platform: Platform): { ok: File[]; problem: Zon
   return { ok, problem };
 }
 
-export function UploadFlow() {
+export function UploadFlow({ inviteCode }: { inviteCode?: string } = {}) {
   const router = useRouter();
+  const invite = useUploadInvite(inviteCode);
+  const [thanks, setThanks] = useState<string | null>(null);
   const [files, setFiles] = useState<Record<Platform, File[]>>({ linkedin: [], instagram: [] });
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [parsing, setParsing] = useState(false);
@@ -337,6 +340,7 @@ export function UploadFlow() {
         location: g.location,
         niches,
       });
+      if (invite.s === "valid") payload = { ...payload, inviteCode: invite.code };
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Something in the form is not right. Check your profile link and handle.");
       return;
@@ -346,8 +350,12 @@ export function UploadFlow() {
     try {
       const res = await api.upload(payload);
       writeIdentity({ uploaderId: res.uploaderId, deleteToken: res.deleteToken, name: payload.uploader.name });
-      // Hold the status screen long enough to read (1.2s), never longer than needed.
-      const wait = Math.max(0, 1200 - (Date.now() - started));
+      if (res.invite) {
+        const who = res.invite.inviterName.trim().split(/\s+/)[0] || res.invite.inviterName;
+        setThanks(`Thanks for joining through ${who}'s invite. ${who}'s referral reward is now earned (pending).`);
+      }
+      // Hold the status screen long enough to read (1.2s, or 2.8s with a thank-you line), never longer than needed.
+      const wait = Math.max(0, (res.invite ? 2800 : 1200) - (Date.now() - started));
       window.setTimeout(() => router.push("/explore"), wait);
     } catch (err) {
       setPhase("form");
@@ -366,7 +374,8 @@ export function UploadFlow() {
 
   return (
     <>
-      {phase === "building" && <BuildOverlay lines={buildLines} />}
+      {phase === "building" && <BuildOverlay lines={buildLines} note={thanks} />}
+      <InviteBanner state={invite} />
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-14 pb-28 md:pb-0">
         {/* 1. files */}
