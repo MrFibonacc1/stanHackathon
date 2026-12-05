@@ -7,6 +7,9 @@ import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
 import { syncData } from '@/lib/data/files';
 
+// Room for the automatic AI cover, which is made after the response is sent.
+export const maxDuration = 60;
+
 export async function GET(request: NextRequest) {
   await syncData();
   await connection();

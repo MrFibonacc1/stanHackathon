@@ -12,7 +12,8 @@ import { readTeams, type TeamRecord } from '../teams/store';
 import type { FieldId } from '../types';
 import { mirrorWrite } from '../data/files';
 import { checkMember } from '../store';
-import { isOurCoverUrl } from '../covers';
+import { generateCover, imageProviderConfigured, isOurCoverUrl } from '../covers';
+import { after } from 'next/server';
 
 export class CampaignError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'CampaignError'; }
@@ -394,6 +395,7 @@ export async function createCampaign(input: unknown, opts: Pick<ValidateOptions,
     creatorsJoined: 0,
   };
   writeAtomic(dirs().file, JSON.stringify([...posted, campaign], null, 2));
+  if (!campaign.coverUrl) scheduleAutoCover(campaign);
   return campaign;
 }
 
@@ -413,4 +415,22 @@ export async function setCampaignCover(id: string, cover: { coverUrl: string | n
   const updated = await getCampaign(id);
   if (!updated) throw new CampaignError('That campaign does not exist.', 404);
   return updated;
+}
+
+/**
+ * No cover uploaded: make one with AI after the response is sent (the campaign shows the gradient art until it
+ * lands, usually within 30 seconds). Skipped without an image key; never blocks or fails the create.
+ */
+export function scheduleAutoCover(campaign: Pick<Campaign, 'id' | 'title' | 'brief' | 'category' | 'brand'>): void {
+  if (!imageProviderConfigured()) return;
+  const run = async () => {
+    try {
+      const { url } = await generateCover({ title: campaign.title, brief: campaign.brief, category: campaign.category, brand: campaign.brand, style: 'illustration' });
+      const current = await getCampaign(campaign.id);
+      if (current && !current.coverUrl) await setCampaignCover(campaign.id, { coverUrl: url, coverSource: 'ai' });
+    } catch (err) {
+      console.error(`[weft covers] automatic cover for ${campaign.id} failed: ${(err as Error).message}`);
+    }
+  };
+  try { after(run); } catch { /* outside a request (scripts, tests): skip */ }
 }
