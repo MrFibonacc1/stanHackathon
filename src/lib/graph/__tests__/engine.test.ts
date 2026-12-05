@@ -301,7 +301,9 @@ describe('warmest versus shortest', () => {
     expect(warmest.steps.map((s) => s.via)).toEqual(['li', 'li']);
     expect(warmest.score).toBeGreaterThan(shortest.score);
     expect(warmest.score).toBeCloseTo(warmest.steps[0].strength * warmest.steps[1].strength);
-    expect(getHops(index, 'li:vic', 'li:tara').perWeb).toMatchObject({ direct: 2, following: 1, all: 1 });
+    // Each web's number is the hop count of the path shown for it, so "all" agrees with the warmest path above.
+    expect(getHops(index, 'li:vic', 'li:tara').perWeb).toMatchObject({ direct: 2, following: 1, all: 2 });
+    expect(getHops(index, 'li:vic', 'li:tara').social).toBe(1);
   });
 
   it('gives the same answer when both agree', () => {
@@ -705,5 +707,53 @@ describe('budget and clusters with a 3,000-connection uploader', () => {
     const co = expand(index, 'li:big', 'li:c7', 'company', 0, 5);
     expect(co.nodes.some((n) => n.id === 'hub:company:company-7')).toBe(true);
     expect(co.links.every((l) => l.layer === 'attr')).toBe(true);
+  });
+});
+
+describe('hop numbers agree with the paths shown (bug bash)', () => {
+  // Vee and Tia only share the broad Software field. Vee's friend Pri works with Tia at Wealthy, which is warmer.
+  const index = build(
+    {
+      name: 'Vee', li: 'vee', positions: [{ company: 'Acme', title: 'Software Engineer' }],
+      conns: [{ slug: 'pri', name: 'Pri', on: '2026-06-01' }],
+    },
+    {
+      name: 'Pri', li: 'pri', positions: [{ company: 'Wealthy', title: 'Product Designer' }],
+      conns: [{ slug: 'vee', on: '2026-06-01' }],
+    },
+    {
+      name: 'Other', li: 'other',
+      conns: [{ slug: 'tia', name: 'Tia Target', company: 'Wealthy', position: 'Software Engineer', on: '2025-01-01' }],
+    },
+  );
+
+  it('the field web alone links them in one hop, but the shown all-web path is the warmer two-hop one', () => {
+    expect(getShortestPath(index, 'li:vee', 'li:tia', 'all')).toMatchObject({ hops: 1 });
+    expect(getShortestPath(index, 'li:vee', 'li:tia', 'all').steps[0].hub?.kind).toBe('field');
+    const path = getPath(index, 'li:vee', 'li:tia', 'all');
+    expect(names(path)).toEqual(['Vee', 'Pri', 'Tia Target']);
+  });
+
+  it('perWeb matches the hops of the path /api/person shows for every web', () => {
+    const hops = getHops(index, 'li:vee', 'li:tia');
+    for (const web of ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'follows', 'all'] as const) {
+      const p = getPath(index, 'li:vee', 'li:tia', web);
+      expect(hops.perWeb[web] ?? null).toBe(p.found ? p.hops : null);
+    }
+    expect(hops.perWeb.all).toBe(2);
+    expect(hops.social).toBeNull();
+  });
+
+  it('never offers the broad field web as the best way in when another web reaches them', () => {
+    expect(getHops(index, 'li:vee', 'li:tia').perWeb.field).toBe(1);
+    expect(getHops(index, 'li:vee', 'li:tia').best).toEqual({ web: 'all', hops: 2 });
+  });
+
+  it('people lists report social distance, so a shared field is not "1 hop"', () => {
+    const r = listPeople(index, 'li:vee', { search: 'tia' });
+    expect(r.people.map((p) => [p.id, p.hop])).toEqual([['li:tia', null]]);
+    expect(listPeople(index, 'li:vee', { search: 'pri' }).people[0]).toMatchObject({ id: 'li:pri', hop: 1 });
+    // the same number the person detail calls "social"
+    expect(getHops(index, 'li:vee', 'li:pri').social).toBe(1);
   });
 });

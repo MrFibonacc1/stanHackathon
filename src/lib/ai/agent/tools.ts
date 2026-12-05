@@ -2,11 +2,12 @@
 // Output is names, companies, titles, handles and paths only: never emails, never message content.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AgentPerson, PersonLite, SharedKind } from '../../api-client';
-import type { FieldId, Person, PersonId } from '../../types';
+import type { FieldId, PathResult, Person, PersonId } from '../../types';
 import {
   findMatches, getCompanyReach, getPath, getPerson, getShortestPath, listCompanies, nicheCloseness, rankIntroducers,
 } from '../../graph';
 import { isSharedKind } from '../../graph/match';
+import { buildPathResult, searchFrom, shortestLayer, traceSteps } from '../../graph/path';
 import { hopMap, resolveId } from '../../graph/traverse';
 import type { GraphIndex } from '../../graph/types';
 import { FIELD_IDS, FIELD_LABELS } from '../../taxonomy';
@@ -59,8 +60,26 @@ function hubLabels(ctx: ToolContext, id: PersonId, kinds: string[]): string[] {
   return (ctx.index.personHubs.get(id) ?? []).filter((l) => kinds.includes(l.hub.kind)).map((l) => l.hub.label);
 }
 
-/** What the model sees about one person. */
+/**
+ * The viewer's route to a person through real ties only (LinkedIn connections, Instagram follows): the fewest
+ * hops, warmest among those. Null when there is none. `hops` equals the social distance, and the second person
+ * on it is the friend to ask, so a card's hop, path and introducer always describe the same route.
+ */
+export function socialRoute(ctx: ToolContext, id: PersonId): PathResult | null {
+  if (id === ctx.viewerId || !ctx.social.has(id)) return null;
+  const search = searchFrom(ctx.index, ctx.viewerId, 'social');
+  const layer = shortestLayer(search, id);
+  const steps = layer > 0 ? traceSteps(search, id, layer) : [];
+  return steps.length ? buildPathResult(ctx.index, ctx.viewerId, 'all', steps) : null;
+}
+
+/** First sentence of a path explanation: the chain itself, without the "Weakest link" note. */
+const chainOf = (path: PathResult) => path.explanation.split('. Weakest link:')[0];
+
+/** What the model sees about one person. `hop` and `introducer` come from the same friend route. */
 function card(ctx: ToolContext, p: Person, extra: Record<string, unknown> = {}) {
+  const route = socialRoute(ctx, p.id);
+  const friend = route && route.hops >= 2 ? route.people[1] : undefined;
   return {
     id: p.id,
     name: p.name,
@@ -69,17 +88,11 @@ function card(ctx: ToolContext, p: Person, extra: Record<string, unknown> = {}) 
     instagram: handle(p),
     fields: p.fields.map((f) => FIELD_LABELS[f]),
     schools: hubLabels(ctx, p.id, ['school']).slice(0, 3),
-    hop: ctx.social.get(p.id) ?? null,
+    hop: route?.hops ?? null,
     onWeft: p.isUploader,
+    ...(friend ? { introducer: { id: friend.id, name: friend.name, route: chainOf(route!) } } : {}),
     ...extra,
   };
-}
-
-function bestIntroducer(ctx: ToolContext, targetId: PersonId) {
-  const hop = ctx.social.get(targetId);
-  if (hop === undefined || hop < 2) return undefined;
-  const top = rankIntroducers(ctx.index, ctx.viewerId, targetId, 1)[0];
-  return top ? { id: top.introducer.id, name: top.introducer.name, reasons: top.reasons.slice(0, 2) } : undefined;
 }
 
 // ---------- tool definitions ----------
@@ -94,13 +107,16 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
     name: 'search_people',
     description:
       "Search everyone in the user's web (their contacts, contacts of contacts, and people linked by school, company or interests). " +
-      'Matches words against name, job title, company, fields and schools; filters narrow the results. Returns each person with id, ' +
-      'social hop distance from the user (1 = direct contact, null = not reachable through friends) and the best introducer when hop >= 2. ' +
+      'Matches words against job title, headline, name, company (current and past), fields, schools, degrees and interests; filters narrow ' +
+      'the results. Each person comes with `matched` (which word matched where) and, for partial matches, `missing` words they do not match: ' +
+      'never present a partial match as a full fit. Also returns the social hop distance from the user (1 = direct contact, null = not ' +
+      'reachable through friends) and, when hop >= 2, the friend on that route to ask (`introducer`). ' +
       'Use several short searches with different wording rather than one long query.',
     input_schema: obj({
       query: { type: 'string', description: 'Words to match, e.g. "game designer" or "product manager fintech". Optional if a filter is given.' },
       field: FIELD_ENUM,
-      company: { type: 'string', description: 'Company name to require, e.g. "Shopify".' },
+      company: { type: 'string', description: 'Company name to require (current or past employer), e.g. "Shopify".' },
+      current_company_only: { type: 'boolean', description: 'With company: only people who work there now.' },
       school: { type: 'string', description: 'School name to require, e.g. "University of Waterloo".' },
       topic: { type: 'string', description: 'Interest or niche to require, e.g. "gaming".' },
       reachable_only: { type: 'boolean', description: 'Only people reachable through friends (hop not null).' },
@@ -213,51 +229,149 @@ function personOr(ctx: ToolContext, id: unknown): Person | null {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function searchPeople(ctx: ToolContext, input: Record<string, unknown>): ToolOutcome {
-  const words = clean(input.query, 120).toLowerCase().split(/[^\p{L}\p{N}.+#]+/u).filter((w) => w.length > 1);
-  const field = fieldFrom(input.field);
-  const company = clean(input.company, 60).toLowerCase();
-  const school = clean(input.school, 80).toLowerCase();
-  const topic = clean(input.topic, 60).toLowerCase();
-  const reachableOnly = input.reachable_only === true;
-  const limit = intIn(input.limit, 1, 25, 12);
-  if (!words.length && !field && !company && !school && !topic) return bad('Give a query or at least one filter.');
+// ---------- people search ----------
 
-  const scored: { p: Person; score: number; hop: number | null; hits: number }[] = [];
+/** Where a query word matched, strongest first. Instagram handles and accounts a person follows are never searched. */
+export type MatchWhere = 'job title' | 'company' | 'headline' | 'field' | 'school' | 'degree' | 'name' | 'past company' | 'interest';
+const WHERE_WEIGHT: Record<MatchWhere, number> = {
+  'job title': 2, company: 1.5, headline: 1, field: 1, school: 1, degree: 1, name: 1, 'past company': 0.75, interest: 0.5,
+};
+
+export const tokensOf = (s: string | undefined): string[] => (s ?? '').toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean);
+
+/**
+ * Whole-word match with light stemming: "tech" fits "technology", "designers" fits "designer", and a word under
+ * four letters must match exactly, so "ai" never fits "maintain" or "airbnb".
+ */
+export function wordFits(word: string, tokens: string[]): boolean {
+  return tokens.some((t) =>
+    t === word
+    || (word.length >= 4 && t.startsWith(word))
+    || (t.length >= 4 && word.startsWith(t) && word.length - t.length <= 3));
+}
+
+/** All words of `phrase` appear, in order, as consecutive tokens of `label`. */
+function phraseFits(phrase: string[], label: string[]): boolean {
+  if (!phrase.length || phrase.length > label.length) return false;
+  for (let i = 0; i + phrase.length <= label.length; i++) {
+    if (phrase.every((w, j) => label[i + j] === w)) return true;
+  }
+  return false;
+}
+
+export interface SearchQuery {
+  words: string[];
+  field?: FieldId;
+  /** Company name; must match the person's own employer (current or, unless currentOnly, past), never a shared hub. */
+  company?: string;
+  currentCompanyOnly?: boolean;
+  school?: string;
+  topic?: string;
+  reachableOnly?: boolean;
+}
+
+export interface SearchHit {
+  p: Person;
+  score: number;
+  hop: number | null;
+  /** Query word -> where it matched. */
+  matched: Map<string, MatchWhere>;
+  missing: string[];
+  /** Set when a company filter was given: how the person is tied to that company. */
+  companyTie?: 'current' | 'past';
+}
+
+/**
+ * Everyone who fits the query. When some people match every word, only they are returned (`partial` false);
+ * otherwise the people matching at least one word, with what they miss (`partial` true).
+ */
+export function findPeople(ctx: ToolContext, q: SearchQuery): { hits: SearchHit[]; partial: boolean } {
+  const companyTokens = tokensOf(q.company);
+  const schoolTokens = tokensOf(q.school);
+  const topicTokens = tokensOf(q.topic);
+  const hits: SearchHit[] = [];
   for (const p of ctx.index.people.values()) {
     if (p.id === ctx.viewerId) continue;
     const hop = ctx.social.get(p.id) ?? null;
-    if (reachableOnly && hop === null) continue;
-    if (field && !p.fields.includes(field)) continue;
+    if (q.reachableOnly && hop === null) continue;
+    if (q.field && !p.fields.includes(q.field)) continue;
     const hubs = ctx.index.personHubs.get(p.id) ?? [];
-    const has = (kinds: string[], needle: string) => hubs.some((l) => kinds.includes(l.hub.kind) && l.hub.label.toLowerCase().includes(needle));
-    if (company && !((p.company ?? '').toLowerCase().includes(company) || has(['company'], company))) continue;
-    if (school && !has(['school'], school)) continue;
-    if (topic && !has(['interest'], topic)) continue;
+    const labels = (kind: string, current?: boolean) =>
+      hubs.filter((l) => l.hub.kind === kind && (current === undefined || l.current === current)).map((l) => tokensOf(l.hub.label));
 
-    let score = 0;
-    let hits = 0;
-    if (words.length) {
-      const title = (p.position ?? '').toLowerCase();
-      const rest = [p.name, p.company, p.headline, ...p.fields.map((f) => FIELD_LABELS[f]), ...hubs.map((l) => l.hub.label)].join(' ').toLowerCase();
-      for (const w of words) {
-        const s = title.includes(w) ? 2 : rest.includes(w) ? 1 : 0;
-        score += s;
-        if (s) hits++;
-      }
-      if (score === 0) continue;
+    const currentCompanies = [tokensOf(p.company), ...labels('company', true)].filter((t) => t.length);
+    const pastCompanies = labels('company', false);
+    let companyTie: SearchHit['companyTie'];
+    if (companyTokens.length) {
+      if (currentCompanies.some((t) => phraseFits(companyTokens, t))) companyTie = 'current';
+      else if (!q.currentCompanyOnly && pastCompanies.some((t) => phraseFits(companyTokens, t))) companyTie = 'past';
+      else continue;
     }
+    if (schoolTokens.length && !labels('school').some((t) => phraseFits(schoolTokens, t))) continue;
+    if (topicTokens.length && !labels('interest').some((t) => phraseFits(topicTokens, t))) continue;
+
+    const matched = new Map<string, MatchWhere>();
+    const missing: string[] = [];
+    let score = 0;
+    if (q.words.length) {
+      const facets: [MatchWhere, string[][]][] = [
+        ['job title', [tokensOf(p.position)]],
+        ['company', currentCompanies],
+        ['headline', [tokensOf(p.headline)]],
+        ['field', p.fields.map((f) => tokensOf(FIELD_LABELS[f]))],
+        ['school', labels('school')],
+        ['degree', labels('degree')],
+        ['name', [tokensOf(p.name)]],
+        ['past company', pastCompanies],
+        ['interest', labels('interest')],
+      ];
+      for (const w of q.words) {
+        const where = facets.find(([, lists]) => lists.some((t) => wordFits(w, t)))?.[0];
+        if (where) {
+          matched.set(w, where);
+          score += WHERE_WEIGHT[where];
+        } else missing.push(w);
+      }
+      if (matched.size === 0) continue;
+    }
+    if (companyTie) score += companyTie === 'current' ? 1.5 : 0.75;
     score += hop === null ? 0 : hop === 1 ? 0.6 : hop === 2 ? 0.4 : 0.2;
     if (p.isUploader) score += 0.1;
-    scored.push({ p, score, hop, hits });
+    hits.push({ p, score, hop, matched, missing, companyTie });
   }
-  // When some people match every word, the partial matches are noise ("product" alone matches hundreds).
-  if (words.length > 1 && scored.some((x) => x.hits === words.length)) {
-    for (let i = scored.length - 1; i >= 0; i--) if (scored[i].hits < words.length) scored.splice(i, 1);
-  }
-  scored.sort((a, b) => b.score - a.score || (a.hop ?? 9) - (b.hop ?? 9) || a.p.name.localeCompare(b.p.name));
-  const top = scored.slice(0, limit).map(({ p }) => card(ctx, p, { introducer: bestIntroducer(ctx, p.id) }));
-  return ok({ total: scored.length, people: top }, scored.length ? `Found ${plural(scored.length, 'person', 'people')}` : 'No one matched');
+  const complete = hits.filter((h) => h.missing.length === 0);
+  const partial = complete.length === 0 && hits.length > 0;
+  const out = partial ? hits : complete;
+  out.sort((a, b) => b.score - a.score || (a.hop ?? 9) - (b.hop ?? 9) || a.p.name.localeCompare(b.p.name) || (a.p.id < b.p.id ? -1 : 1));
+  return { hits: out, partial };
+}
+
+/** Query words from free text: letters, digits and + # (c++, c#), at least two characters. */
+export const wordsOf = (text: string): string[] =>
+  text.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter((w) => w.length > 1);
+
+function searchPeople(ctx: ToolContext, input: Record<string, unknown>): ToolOutcome {
+  const words = [...new Set(wordsOf(clean(input.query, 120)))];
+  const field = fieldFrom(input.field);
+  const company = clean(input.company, 60);
+  const school = clean(input.school, 80);
+  const topic = clean(input.topic, 60);
+  const limit = intIn(input.limit, 1, 25, 12);
+  if (!words.length && !field && !company && !school && !topic) return bad('Give a query or at least one filter.');
+
+  const { hits, partial } = findPeople(ctx, {
+    words, field, company, school, topic,
+    currentCompanyOnly: input.current_company_only === true, reachableOnly: input.reachable_only === true,
+  });
+  const top = hits.slice(0, limit).map((h) => card(ctx, h.p, {
+    ...(h.matched.size ? { matched: Object.fromEntries(h.matched) } : {}),
+    ...(h.missing.length ? { missing: h.missing } : {}),
+    ...(h.companyTie ? { companyTie: h.companyTie === 'current' ? 'works there now' : 'worked there before' } : {}),
+  }));
+  const summary = !hits.length ? 'No one matched'
+    : partial ? `No full match; ${plural(hits.length, 'partial match', 'partial matches')}`
+    : `Found ${plural(hits.length, 'person', 'people')}`;
+  return ok({ total: hits.length, partialMatchesOnly: partial || undefined, people: top }, summary);
 }
 
 function findPath(ctx: ToolContext, input: Record<string, unknown>): ToolOutcome {
@@ -306,16 +420,16 @@ function showPeople(ctx: ToolContext, input: Record<string, unknown>): ToolOutco
   };
 }
 
+/**
+ * A person card for the app. `hop`, `path` and `via` all describe one route: the friend route (real ties only)
+ * when there is one, with `via` the friend on it. Without a friend route, hop is null and there is no path
+ * or via, so a shared school or field is never drawn as if it were a way in.
+ */
 export function agentPerson(ctx: ToolContext, p: Person, why: string): AgentPerson {
-  const hop = ctx.social.get(p.id) ?? null;
-  const path = getPath(ctx.index, ctx.viewerId, p.id, 'all');
-  let via: PersonLite | undefined;
-  if (hop !== null && hop >= 2) {
-    // Prefer the friend the shown path actually goes through, so the card and the route agree.
-    const first = path.found && path.hops >= 2 && path.steps[0]?.via !== 'attr' ? path.people[1] : undefined;
-    via = first ?? rankIntroducers(ctx.index, ctx.viewerId, p.id, 1)[0]?.introducer;
-  }
-  return { person: lite(p), hop, path: path.found ? path : undefined, via, why };
+  const route = socialRoute(ctx, p.id);
+  if (!route) return { person: lite(p), hop: null, why };
+  const via = route.hops >= 2 ? route.people[1] : undefined;
+  return { person: lite(p), hop: route.hops, path: route, ...(via ? { via } : {}), why };
 }
 
 export async function runTool(ctx: ToolContext, name: string, input: Record<string, unknown>): Promise<ToolOutcome> {
@@ -329,7 +443,6 @@ export async function runTool(ctx: ToolContext, name: string, input: Record<stri
         location: p.location,
         interests: hubLabels(ctx, p.id, ['interest']).slice(0, 8),
         pastCompanies: hubLabels(ctx, p.id, ['company']).filter((c) => c !== p.company).slice(0, 4),
-        introducer: bestIntroducer(ctx, p.id),
       }), p.name);
     }
     case 'find_path': return findPath(ctx, input);

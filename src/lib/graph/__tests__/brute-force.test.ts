@@ -1,7 +1,8 @@
 // Cross-checks the engine against a deliberately naive implementation on random small webs.
 // A fabricated path is the worst possible bug, so every step of every path is verified to exist.
 import { describe, expect, it } from 'vitest';
-import { buildIndex, getGraphFor, getHops, getPath, getShortestPath, rankIntroducers } from '../index';
+import { buildIndex, findMatches, getGraphFor, getHops, getPath, getShortestPath, rankIntroducers } from '../index';
+import { hopOf } from '../traverse';
 import type { GraphIndex } from '../types';
 import type { HubKind, PathResult, WebId } from '../../types';
 import { NOW, upload, type UploadSpec } from './fixtures';
@@ -177,9 +178,11 @@ describe('engine agrees with a naive reference on random webs', () => {
           for (const target of everyone) {
             if (target === viewer) continue;
             const expected = naive.dist.get(target) ?? null;
-            expect(getHops(index, viewer, target).perWeb[web]).toBe(expected);
+            expect(hopOf(index, viewer, web, target)).toBe(expected);
             const shortest = getShortestPath(index, viewer, target, web);
             const warmest = getPath(index, viewer, target, web);
+            // perWeb reports the hops of the path the person panel shows for that web (the warmest one).
+            expect(getHops(index, viewer, target).perWeb[web]).toBe(warmest.found ? warmest.hops : null);
             if (expected === null) {
               expect(shortest.found).toBe(false);
               expect(warmest.found).toBe(false);
@@ -198,14 +201,16 @@ describe('engine agrees with a naive reference on random webs', () => {
       expect(pathsChecked).toBeGreaterThan(300);
       expect(warmerThanShortest).toBeGreaterThan(0); // the interesting case really occurs
 
-      // social / best summaries are consistent with the per-web numbers
+      // social is the fewest hops through real ties; best is the closest shown path, the field web only as a last resort
       for (const target of everyone) {
         const h = getHops(index, viewers[0], target);
-        const nums = (ws: WebId[]) => ws.map((w) => h.perWeb[w]).filter((x): x is number => typeof x === 'number');
-        const social = nums(['direct', 'following', 'followers']);
+        const social = (['direct', 'following', 'followers'] as const)
+          .map((w) => hopOf(index, viewers[0], w, target)).filter((x): x is number => typeof x === 'number');
         expect(h.social).toBe(social.length ? Math.min(...social) : null);
-        const all = nums(WEBS);
-        expect(h.best?.hops ?? null).toBe(all.length ? Math.min(...all) : null);
+        const nums = (ws: WebId[]) => ws.map((w) => h.perWeb[w]).filter((x): x is number => typeof x === 'number');
+        const notField = nums(WEBS.filter((w) => w !== 'field'));
+        const fallback = nums(['field']);
+        expect(h.best?.hops ?? null).toBe(notField.length ? Math.min(...notField) : fallback.length ? fallback[0] : null);
         if (h.best) expect(h.perWeb[h.best.web]).toBe(h.best.hops);
       }
     });
@@ -213,11 +218,17 @@ describe('engine agrees with a naive reference on random webs', () => {
     it(`seed ${seed}: slices and introducers only contain real links`, () => {
       const index = randomWeb(seed);
       for (const viewer of index.uploaderIds) {
+        // A match card's hop is the length of the route it draws, and its introducer is the friend on that route.
+        for (const m of findMatches(index, viewer, { limit: 100 })) {
+          if (!m.path) continue;
+          expect(m.hop).toBe(m.path.hops);
+          expect(m.via?.id).toBe(m.path.hops >= 2 ? m.path.people[1].id : undefined);
+        }
         for (const web of WEBS) {
           const g = getGraphFor(index, viewer, { web, maxHops: 3 });
           const kinds = new Map(g.nodes.map((n) => [n.id, n]));
           for (const n of g.nodes) {
-            if (n.kind === 'person') expect(n.hop).toBe(getHops(index, viewer, n.id).perWeb[web]);
+            if (n.kind === 'person') expect(n.hop).toBe(hopOf(index, viewer, web, n.id));
           }
           for (const l of g.links) {
             const [a, b] = [l.source, l.target].sort();
@@ -232,7 +243,7 @@ describe('engine agrees with a naive reference on random webs', () => {
           }
           // every reachable person in range is shown (these webs are far below the budget)
           const inRange = [...index.people.keys()].filter((id) => {
-            const h = getHops(index, viewer, id).perWeb[web];
+            const h = hopOf(index, viewer, web, id);
             return typeof h === 'number' && h <= 3;
           });
           expect(g.nodes.filter((n) => n.kind === 'person').map((n) => n.id).sort()).toEqual(inRange.sort());

@@ -3,10 +3,12 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AgentChatMessage, AgentEvent, AgentPerson } from '../../api-client';
 import { AGENT_MAX_CHARS, AGENT_MAX_MESSAGES } from '../../api-client';
-import { findMatches, getPerson } from '../../graph';
+import { findMatches, getPerson, getShortestPath } from '../../graph';
 import type { GraphIndex } from '../../graph/types';
 import type { PersonId } from '../../types';
-import { AGENT_TOOLS, agentPerson, makeContext, runTool, toolLabel, type ToolContext } from './tools';
+import {
+  AGENT_TOOLS, agentPerson, findPeople, makeContext, runTool, tokensOf, toolLabel, wordsOf, type SearchHit, type ToolContext,
+} from './tools';
 
 export type Emit = (e: AgentEvent) => void;
 
@@ -176,37 +178,106 @@ export async function runAgent(
 
 // ---------- basic path (no API key) ----------
 
-const STOP = new Set(['a', 'an', 'the', 'who', 'whos', "who's", 'find', 'me', 'someone', 'somebody', 'person', 'people', 'in', 'at', 'for', 'to', 'of', 'and', 'or', 'with', 'i', 'my', 'want', 'meet', 'need', 'looking', 'know', 'can', 'could', 'introduce', 'is', 'are', 'that', 'has', 'have', 'who', 'like', 'any', 'some']);
+const STOP = new Set([
+  'a', 'an', 'the', 'who', 'whos', "who's", 'whom', 'find', 'me', 'someone', 'somebody', 'anyone', 'anybody', 'person', 'people', 'folks',
+  'in', 'at', 'for', 'to', 'of', 'and', 'or', 'with', 'from', 'into', 'on', 'about', 'by', 'as', 'i', 'im', "i'm", 'my', 'we', 'our', 'us',
+  'you', 'your', 'want', 'wants', 'meet', 'need', 'looking', 'look', 'know', 'knows', 'can', 'could', 'would', 'should', 'introduce',
+  'intro', 'introduction', 'is', 'are', 'was', 'be', 'that', 'this', 'these', 'those', 'there', 'here', 'has', 'have', 'like', 'any',
+  'some', 'works', 'work', 'working', 'worked', 'job', 'role', 'based', 'do', 'does', 'what', 'where', 'how', 'get', 'help', 'please',
+  'show', 'list', 'give', 'tell', 'one', 'web', 'network', 'else', 'also', 'connect', 'reach', 'talk', 'just', 'it', 'currently',
+  'space', 'industry', 'sector', 'area', 'good', 'great', 'cool', 'friend', 'friends', 'contact', 'contacts',
+]);
+
+/** The longest run of query words (1-4) that is exactly a company's name, e.g. "shopify" or "royal bank". */
+function companyIn(index: GraphIndex, words: string[]): { label: string; start: number; length: number } | null {
+  const names = new Map<string, string>();
+  const add = (label: string) => {
+    const key = tokensOf(label).join(' ');
+    if (key.length >= 3 && !names.has(key)) names.set(key, label);
+  };
+  for (const hub of index.hubs.values()) if (hub.kind === 'company') add(hub.label);
+  for (const solo of index.soloCompanies.values()) add(solo.label);
+  for (let length = Math.min(4, words.length); length >= 1; length--) {
+    for (let start = 0; start + length <= words.length; start++) {
+      const label = names.get(words.slice(start, start + length).join(' '));
+      if (label) return { label, start, length };
+    }
+  }
+  return null;
+}
+
+const quote = (words: string[]) => `"${words.join(' ')}"`;
+
+/** One honest sentence about why a search hit is shown: what matched where, and what did not. */
+function whyOf(h: SearchHit, company: string | undefined): string {
+  const role = [h.p.position, h.p.company].filter(Boolean).join(' at ');
+  const bits: string[] = [];
+  if (h.companyTie) bits.push(h.companyTie === 'current' ? `works at ${company}` : `used to work at ${company}`);
+  if (h.matched.size) bits.push(`matches ${[...h.matched].map(([w, where]) => `"${w}" (${where})`).join(', ')}`);
+  if (h.missing.length) bits.push(`does not match ${h.missing.map((w) => `"${w}"`).join(' or ')}`);
+  const what = bits.join('; ');
+  const sentence = what ? `${what[0].toUpperCase()}${what.slice(1)}.` : '';
+  return [role && `${role.replace(/\.$/, '')}.`, sentence].filter(Boolean).join(' ');
+}
+
+/** How to reach someone, from the same route as their card (never a shared school or field posing as a link). */
+function routeLine(index: GraphIndex, viewerId: PersonId, x: AgentPerson): string {
+  if (x.hop === 1 && x.path?.found) return `you are linked directly (${x.path.steps[0]?.label}), so message them yourself`;
+  if (x.via && x.path?.found) return `ask ${x.via.name} for an intro (${x.path.explanation.split('. Weakest link:')[0]})`;
+  const near = getShortestPath(index, viewerId, x.person.id, 'all');
+  const shared = near.found && near.hops === 1 && near.steps[0]?.via === 'attr' ? near.steps[0].label : null;
+  return `no friend links you to them yet${shared ? ` (you only share this: ${shared})` : ''}`;
+}
 
 export async function runAgentBasic(index: GraphIndex, viewerId: PersonId, messages: AgentChatMessage[], emit: Emit): Promise<void> {
   const ctx = makeContext(index, viewerId);
   const question = messages[messages.length - 1].content.slice(0, AGENT_MAX_CHARS);
-  const words = question.toLowerCase().split(/[^\p{L}\p{N}.+#]+/u).filter((w) => w.length > 1 && !STOP.has(w));
+  let words = [...new Set(wordsOf(question).filter((w) => !STOP.has(w)))];
+
+  // A company name in the question ("someone at Shopify") must match the person's own employer.
+  const found = companyIn(index, words);
+  const company = found?.label;
+  if (found) words = words.filter((_, i) => i < found.start || i >= found.start + found.length);
+  const asked = [...words, ...(company ? [company] : [])];
 
   let picks: AgentPerson[] = [];
-  if (words.length) {
-    const input = { query: words.join(' '), limit: 8 };
+  let intro = '';
+  if (asked.length) {
+    const input = { query: words.join(' '), ...(company ? { company } : {}), limit: 5 };
     const label = toolLabel('search_people', input, ctx);
     emit({ type: 'tool', id: 't1', name: 'search_people', label, status: 'running' });
-    const out = await runTool(ctx, 'search_people', input);
-    emit({ type: 'tool', id: 't1', name: 'search_people', label, status: 'done', summary: out.summary });
-    const found = out.isError ? [] : (JSON.parse(out.content).people as { id: string; position?: string; company?: string }[]);
-    picks = found.slice(0, 5).map((f) => {
-      const p = getPerson(index, f.id)!;
-      const role = [p.position, p.company].filter(Boolean).join(' at ');
-      return agentPerson(ctx, p, role ? `${role}; matches "${words.slice(0, 3).join(' ')}".` : `Matches "${words.slice(0, 3).join(' ')}".`);
+    const { hits, partial } = findPeople(ctx, { words, company, currentCompanyOnly: true });
+    const top = hits.slice(0, 5);
+    emit({
+      type: 'tool', id: 't1', name: 'search_people', label, status: 'done',
+      summary: !hits.length ? 'No one matched' : partial ? `No full match; ${hits.length} partial` : `Found ${hits.length}`,
     });
+    picks = top.map((h) => agentPerson(ctx, h.p, whyOf(h, company)));
+    if (picks.length) {
+      intro = partial
+        ? `Nobody in your web matches all of ${quote(asked)}. These people match part of it:`
+        : `Here are people in your web who match ${quote(asked)}:`;
+    }
   }
 
-  if (picks.length < 3) {
+  if (!picks.length) {
     const label = toolLabel('find_matches', {}, ctx);
     emit({ type: 'tool', id: 't2', name: 'find_matches', label, status: 'running' });
-    const matches = findMatches(index, viewerId, { reachableOnly: true, limit: 6 });
+    const matches = findMatches(index, viewerId, { reachableOnly: true, limit: 5 });
     emit({ type: 'tool', id: 't2', name: 'find_matches', label, status: 'done', summary: `Found ${matches.length} matches` });
     for (const m of matches) {
-      if (picks.length >= 5 || picks.some((x) => x.person.id === m.person.id)) continue;
       const p = getPerson(index, m.person.id);
-      if (p) picks.push(agentPerson(ctx, p, m.reason));
+      if (!p) continue;
+      const why = asked.length ? `Not a match for ${quote(asked)}: ${m.reason}` : m.reason;
+      // The match's reason names the friend on its own route, so keep that route on the card.
+      picks.push(m.path?.found && m.hop === m.path.hops
+        ? { person: m.person, hop: m.hop, path: m.path, ...(m.via ? { via: m.via } : {}), why }
+        : agentPerson(ctx, p, why));
+    }
+    if (picks.length) {
+      intro = asked.length
+        ? `I couldn't find anyone in your web who matches ${quote(asked)}. People you might like instead (they don't match what you asked):`
+        : 'Here are people you should meet:';
     }
   }
 
@@ -214,13 +285,10 @@ export async function runAgentBasic(index: GraphIndex, viewerId: PersonId, messa
   if (!picks.length) {
     lines.push("I couldn't find anyone in your web who fits that yet. Try a job title, company or field, like \"designer at Shopify\".");
   } else {
-    lines.push(words.length && picks.length ? `Here are people in your web who fit${words.length ? ` "${words.slice(0, 4).join(' ')}"` : ''}:` : 'Here are people you should meet:');
+    lines.push(intro);
     for (const x of picks) {
       const who = [x.person.position, x.person.company].filter(Boolean).join(' at ');
-      const route = x.hop === 1 ? 'you already know them, so message them directly'
-        : x.via ? `ask ${x.via.name} for an intro${x.path?.found && x.path.people[1]?.id === x.via.id ? ` (${x.path.explanation.split('.')[0]})` : ''}`
-        : x.path?.found ? x.path.explanation.split('.')[0] : 'no friend links you yet; you share interests or background';
-      lines.push(`- ${x.person.name}${who ? `, ${who}` : ''}: ${route}.`);
+      lines.push(`- ${x.person.name}${who ? `, ${who}` : ''}: ${routeLine(index, viewerId, x)}.`);
     }
     lines.push('Next step: open a card to see the full path, then draft the intro.');
   }
@@ -229,4 +297,3 @@ export async function runAgentBasic(index: GraphIndex, viewerId: PersonId, messa
   emit({ type: 'delta', text: reply });
   emit({ type: 'done', reply, people: picks, suggestions: suggestionsFor(picks), source: 'basic' });
 }
-

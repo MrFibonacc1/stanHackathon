@@ -16,7 +16,7 @@
 import type { MatchQuery, PersonLite, PersonMatch, SharedKind, SharedThing } from '../api-client';
 import type { Hub, Person, PersonId } from '../types';
 import type { GraphIndex } from './types';
-import { buildPathResult, searchFrom, traceSteps, warmestLayer } from './path';
+import { buildPathResult, searchFrom, shortestLayer, traceSteps, warmestLayer } from './path';
 import { hopMap, resolveId } from './traverse';
 
 export const SHARED_KINDS: SharedKind[] = ['school', 'company', 'past_company', 'degree', 'field', 'topic', 'follows', 'niche'];
@@ -147,7 +147,9 @@ export function findMatches(
     if (opts.keep && !opts.keep(c.id)) continue;
     const shared = [...c.things.values()].sort((a, b) => b.weight - a.weight || a.thing.label.localeCompare(b.thing.label));
     if (kind ? !shared.some((f) => f.thing.kind === kind) : !shared.some((f) => f.thing.kind !== 'field')) continue;
-    const layer = warmestLayer(search, c.id);
+    // The warmest friend route, or the shortest one when the warmest is too long to count.
+    let layer = warmestLayer(search, c.id);
+    if (layer > REACH_HOPS) layer = shortestLayer(search, c.id);
     const steps = layer > 0 && layer <= REACH_HOPS ? traceSteps(search, c.id, layer) : [];
     const pathScore = steps.reduce((acc, s) => acc * s.strength, 1);
     const reach = steps.length === 2 ? Math.sqrt(pathScore) : steps.length === 3 ? 0.6 * Math.sqrt(pathScore) : 0;
@@ -160,7 +162,8 @@ export function findMatches(
       raw += f.weight * SAME_KIND_DECAY ** n;
     }
     const score = (1 - Math.exp(-raw / 1.2)) * (0.6 + 0.4 * Math.min(1, reach));
-    scored.push({ c, shared, score, hops: dist.get(c.id) ?? null, layer: steps.length > 0 ? layer : 0 });
+    // `hop` is the length of the path shown (so the card's number and its route agree); without one, the friend distance.
+    scored.push({ c, shared, score, hops: steps.length > 0 ? steps.length : dist.get(c.id) ?? null, layer: steps.length > 0 ? layer : 0 });
   }
 
   const name = (id: PersonId) => index.people.get(id)?.name ?? id;

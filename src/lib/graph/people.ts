@@ -21,8 +21,9 @@ export function listUploaders(index: GraphIndex): UploaderSummary[] {
 }
 
 /**
- * Search across everyone by name, company or position. `hop` is the distance in the combined ("all") web,
- * i.e. the fewest hops by any means; null when unreachable or the viewer is unknown.
+ * Search across everyone by name, company or position. `hop` is the social distance: fewest hops through
+ * real ties (LinkedIn, Instagram follows), the same number as the person detail's `hops.social`. A shared
+ * school, company or field never makes someone "1 hop"; null when not reachable through real ties.
  * Order: name-prefix matches, then nearest first, then by name.
  */
 export function listPeople(
@@ -30,14 +31,23 @@ export function listPeople(
 ): { people: (Person & { hop: number | null })[]; total: number } {
   const query = q ?? {};
   const viewerId = resolveId(index, viewerRaw);
-  const dist = viewerId ? hopMap(index, viewerId, 'all').dist : new Map<PersonId, number>();
+  const maps = viewerId ? (['direct', 'following', 'followers'] as const).map((w) => hopMap(index, viewerId, w).dist) : [];
+  // Same number as socialHop (path.ts), read from the three cached maps.
+  const hopOf = (id: PersonId): number | null => {
+    let best: number | null = null;
+    for (const m of maps) {
+      const h = m.get(id);
+      if (h !== undefined && (best === null || h < best)) best = h;
+    }
+    return best;
+  };
   const matches = makeMatcher(index, { search: query.search, fields: query.fields, hubId: query.hubId });
   const needle = query.search?.trim().toLowerCase() ?? '';
 
   const found: { p: Person; hop: number | null; prefix: boolean }[] = [];
   for (const p of index.people.values()) {
     if (!matches(p)) continue;
-    found.push({ p, hop: dist.get(p.id) ?? null, prefix: needle !== '' && p.name.toLowerCase().startsWith(needle) });
+    found.push({ p, hop: hopOf(p.id), prefix: needle !== '' && p.name.toLowerCase().startsWith(needle) });
   }
   found.sort(
     (a, b) =>

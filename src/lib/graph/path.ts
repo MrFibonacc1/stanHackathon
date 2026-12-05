@@ -253,23 +253,53 @@ export function getShortestPath(index: GraphIndex, viewerId: PersonId, targetId:
   return findPath(index, viewerId, targetId, web, 'shortest');
 }
 
-/** Hop distance in every web. Three kinds of number, never one blended figure. */
+/**
+ * Hops of the path getPath shows for this web (its warmest path), or null when there is none.
+ * This is what the person panel draws, so every number it shows per web matches the route behind it.
+ * It can exceed the fewest-hops distance (hopMap) when a longer route is clearly warmer; the fewest-hops
+ * route is still returned separately as "shortest".
+ */
+export function shownHops(index: GraphIndex, viewerId: PersonId, web: TraverseWeb, targetId: PersonId): number | null {
+  if (viewerId === targetId) return index.people.has(viewerId) ? 0 : null;
+  const layer = warmestLayer(searchFrom(index, viewerId, web), targetId);
+  return layer > 0 ? layer : null;
+}
+
+/**
+ * Fewest hops by real ties only (LinkedIn, or Instagram follows on their own), or null.
+ * A shared school, company, field or interest never counts. This is the number lists show as closeness.
+ */
+export function socialHop(index: GraphIndex, viewerId: PersonId, targetId: PersonId): number | null {
+  let social: number | null = null;
+  for (const web of ['direct', 'following', 'followers'] as const) {
+    const h = hopOf(index, viewerId, web, targetId);
+    if (h !== null && (social === null || h < social)) social = h;
+  }
+  return social;
+}
+
+/**
+ * Hop counts for one person. Three kinds of number, never one blended figure:
+ *  - perWeb[web]: hops of the path shown for that web (see shownHops), so it always agrees with `path.hops`
+ *    from /api/person for the same web.
+ *  - social: fewest hops through real ties only (see socialHop).
+ *  - best: the web with the fewest shown hops.
+ */
 export function getHops(index: GraphIndex, viewerRaw: PersonId, targetRaw: PersonId): HopSummary {
   const viewerId = resolveId(index, viewerRaw);
   const targetId = resolveId(index, targetRaw);
   const perWeb: HopSummary['perWeb'] = {};
-  for (const web of WEB_IDS) perWeb[web] = viewerId && targetId ? hopOf(index, viewerId, web, targetId) : null;
+  for (const web of WEB_IDS) perWeb[web] = viewerId && targetId ? shownHops(index, viewerId, web, targetId) : null;
+  const social = viewerId && targetId ? socialHop(index, viewerId, targetId) : null;
 
-  let social: number | null = null;
-  for (const web of ['direct', 'following', 'followers'] as const) {
-    const h = perWeb[web];
-    if (h !== null && h !== undefined && (social === null || h < social)) social = h;
-  }
-  // Ties go to the more specific web: social first, "all" last.
+  // Ties go to the more specific web: social first, "all" last. The field web (everyone in "Software") only
+  // counts when nothing else reaches them, so a shared broad field is never offered as the best way in.
   let best: HopSummary['best'] = null;
-  for (const web of ['direct', 'following', 'followers', 'school', 'company', 'degree', 'interest', 'field', 'follows', 'all'] as const) {
+  for (const web of ['direct', 'following', 'followers', 'school', 'company', 'degree', 'interest', 'follows', 'all'] as const) {
     const h = perWeb[web];
     if (h !== null && h !== undefined && (best === null || h < best.hops)) best = { web, hops: h };
   }
+  const field = perWeb.field;
+  if (best === null && field !== null && field !== undefined) best = { web: 'field', hops: field };
   return { personId: targetId ?? String(targetRaw), perWeb, social, best };
 }

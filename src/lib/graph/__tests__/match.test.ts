@@ -162,6 +162,9 @@ function assertRealPath(index: GraphIndex, viewer: string, m: PersonMatch) {
   expect(m.path.found).toBe(true);
   expect(m.path.people[0].id).toBe(viewer);
   expect(m.path.people[m.path.hops].id).toBe(m.person.id);
+  // The card's hop number and introducer describe the route it draws.
+  expect(m.hop).toBe(m.path.hops);
+  if (m.path.hops >= 2) expect(m.via?.id).toBe(m.path.people[1].id);
   for (const s of m.path.steps) {
     const [a, b] = [s.from, s.to].sort();
     if (s.via === 'li') expect(index.edges.has(`li|${a}|${b}`)).toBe(true);
