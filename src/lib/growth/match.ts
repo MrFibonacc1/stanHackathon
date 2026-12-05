@@ -9,6 +9,7 @@
 // Every path is built by the engine and checked before a partner can be returned; never the viewer.
 import { CAMPAIGN_CATEGORIES, type CampaignCategoryId, type GrowthMatch, type PersonLite } from '../api-client';
 import { fitFields, nicheFit, verifyMatchPath } from '../campaigns/match';
+import { creditBoost, creditScoresForSync } from '../credit'; // credit score: ranking nudge only (see below)
 import type { GraphIndex } from '../graph';
 import { followersSeen } from '../graph/lenses';
 import { buildPathResult } from '../graph/path';
@@ -398,6 +399,9 @@ export function findGrowthPartners(
   const reach = reachable(index, viewerId);
   const shared = sharedHubs(index, viewerId, new Set(reach.keys()));
   const viewerCats = knownCategories(index, viewerId);
+  // Credit score (src/lib/credit): a small ranking nudge for members (0.95..1.08, exactly 1 at a neutral 600).
+  // Never excludes anyone and never changes the reported score.
+  const credit = creditScoresForSync([...reach.keys()].filter((id) => index.people.get(id)?.isUploader));
   const pool: Scored[] = [];
   for (const [id, r] of reach) {
     const person = index.people.get(id);
@@ -409,7 +413,7 @@ export function findGrowthPartners(
     const audience = audienceFit(index, viewer, person);
     const score = (0.6 * compat.fit + 0.4 * sharedScore(hits)) * reachFactor(r) * (0.6 + 0.4 * audience.fit);
     const creator = person.fields.includes('creator_media') || (index.creatorNiches?.get(id)?.length ?? 0) > 0;
-    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1);
+    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1) * creditBoost(credit.get(id)); // credit nudge
     pool.push({ person, reach: r, compat, shared: hits, audience, score, rank });
   }
   pool.sort((a, b) => b.rank - a.rank || a.person.name.localeCompare(b.person.name) || (a.person.id < b.person.id ? -1 : 1));

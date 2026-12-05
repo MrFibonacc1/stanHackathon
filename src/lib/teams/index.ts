@@ -1,0 +1,319 @@
+// Team matching on the creator side (docs/plan/advertisers-and-teams.md section 5). Server only.
+// GET  /api/campaigns/[id]/team?viewer     -> teamView
+// POST /api/campaigns/[id]/team/join       -> joinTeam
+// NO MONEY MOVES: amounts are promises recorded on paper; the first-campaign bonus is a placeholder.
+import type { Campaign, CampaignCategoryId, CampaignTeam, PersonLite, ViralVideo } from '../api-client';
+import { getCampaign } from '../campaigns/store';
+import { loadCredit } from '../credit';
+import { seedOutcomes } from '../credit/seed';
+import type { GraphIndex } from '../graph';
+import { resolveId } from '../graph/traverse';
+import { firstName, categoryDef } from '../growth/match';
+import { viralNicheFor } from '../growth/ideas';
+import { StoreError, checkMember, getStore } from '../store';
+import type { Person, PersonId } from '../types';
+import { NICHES } from '../viral/niches';
+import { getViralStore } from '../viral/store';
+import { creditSource, safeBoost, safeScores, type CreditSource } from './credit';
+import { campaignCategory, pairCompat, reachPhrase, selectTeam, teamCandidates } from './select';
+import { decideTeamSize, type TeamSizeDecision } from './size';
+import { effectivePayout, evenSplit, firstTimerTerms } from './split';
+import { MAX_TEAMS, newTeamId, readTeams, writeTeams, type TeamRecord } from './store';
+
+export { decideTeamSize, multiPersonCues } from './size';
+export { evenParts, evenSplit, firstTimerTerms, teamPayoutUsd } from './split';
+export type { TeamRecord } from './store';
+
+export class TeamError extends StoreError {
+  constructor(message: string, status = 400) { super(message, status); this.name = 'TeamError'; }
+}
+
+/** A team as one viewer sees it; `teamId` is set once the team exists (someone joined). */
+export type TeamView = CampaignTeam & { teamId?: string };
+
+export interface TeamDeps {
+  index?: GraphIndex;
+  credit?: CreditSource;
+  /** Trending videos for the campaign niche (loaded from the viral tracker when absent). */
+  trending?: Pick<ViralVideo, 'title' | 'sample'>[];
+  now?: Date;
+}
+
+const TRENDING_TOP = 20;
+const lite = (p: Person): PersonLite => ({ id: p.id, name: p.name, company: p.company, position: p.position, isUploader: p.isUploader });
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/** Top trending videos (by viral score) in the viral tracker niche closest to `category`. Empty on any error. */
+export async function trendingFor(category: CampaignCategoryId): Promise<ViralVideo[]> {
+  try {
+    const nicheName = viralNicheFor(category);
+    const niche = NICHES.find((n) => n.name === nicheName);
+    if (!niche) return [];
+    const videos = await getViralStore().listVideos();
+    return videos.filter((v) => v.nicheId === niche.id)
+      .sort((a, b) => (b.viralScore ?? -1) - (a.viralScore ?? -1) || a.id.localeCompare(b.id))
+      .slice(0, TRENDING_TOP);
+  } catch (err) {
+    console.warn('[weft teams] trending videos unavailable:', (err as Error).message);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------- history
+
+/**
+ * True when the person has joined a team for any campaign (other than `exceptCampaignId`) or has a recorded
+ * campaign outcome. Used for the first-campaign bonus.
+ */
+export async function hasCampaignHistory(personId: PersonId, exceptCampaignId?: string): Promise<boolean> {
+  const id = personId.trim().toLowerCase();
+  const joinedElsewhere = readTeams().some((t) => t.campaignId !== exceptCampaignId && t.joined.some((j) => j.person === id));
+  if (joinedElsewhere) return true;
+  return hasRecordedOutcome(id, exceptCampaignId);
+}
+
+/** A campaign outcome recorded by the credit module (real records plus the seed personas' demo history). */
+async function hasRecordedOutcome(personId: PersonId, exceptCampaignId?: string): Promise<boolean> {
+  try {
+    const outcomes = [...seedOutcomes(), ...loadCredit().outcomes];
+    return outcomes.some((o) => o.creator === personId && o.campaignId !== exceptCampaignId);
+  } catch (err) {
+    console.warn('[weft teams] campaign outcomes unavailable:', (err as Error).message);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- views
+
+interface Plan {
+  kind: 'joined' | 'invited' | 'open_spot' | 'new';
+  record?: TeamRecord;
+  size: number;
+  trendReason?: string;
+  /** Member ids in display order, viewer first. */
+  members: PersonId[];
+  reason: string;
+}
+
+async function resolveDeps(deps: TeamDeps): Promise<Required<Pick<TeamDeps, 'index' | 'credit'>>> {
+  return { index: deps.index ?? (await getStore().getIndex()), credit: deps.credit ?? (await creditSource()) };
+}
+
+function viewerOf(index: GraphIndex, raw: unknown): Person {
+  const id = resolveId(index, raw);
+  const p = id ? index.people.get(id) : undefined;
+  if (!p) throw new TeamError('That person is not in the web.', 404);
+  return p;
+}
+
+function nameOf(index: GraphIndex, id: PersonId): string {
+  return firstName(index.people.get(id)?.name ?? id);
+}
+
+function sizeFor(campaign: Campaign, category: CampaignCategoryId, trending: Pick<ViralVideo, 'title' | 'sample'>[]): TeamSizeDecision {
+  return decideTeamSize(campaign, trending, categoryDef(category).label);
+}
+
+/** Works out which team the viewer sees: theirs, one they were picked for, an open spot next to a friend, or a new one. */
+async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credit: CreditSource, deps: TeamDeps, teams: TeamRecord[]): Promise<Plan> {
+  const vid = viewer.id;
+  const mine = teams.filter((t) => t.campaignId === campaign.id);
+
+  const joined = mine.find((t) => t.joined.some((j) => j.person === vid));
+  if (joined) {
+    const others = joined.roster.filter((id) => id !== vid);
+    const waiting = others.filter((id) => !joined.joined.some((j) => j.person === id));
+    const reason = joined.roster[0] === vid
+      ? `You formed this team${waiting.length ? `; waiting on ${list(waiting.map((id) => nameOf(index, id)))} to join` : ' and everyone has joined'}.`
+      : `You joined ${nameOf(index, joined.roster[0])}'s team${waiting.length ? `; waiting on ${list(waiting.map((id) => nameOf(index, id)))}` : ''}.`;
+    return { kind: 'joined', record: joined, size: joined.size, trendReason: joined.trendReason, members: [vid, ...others], reason };
+  }
+
+  const invited = mine.find((t) => t.roster.includes(vid) && t.joined.length < t.size);
+  if (invited) {
+    const lead = invited.roster[0];
+    return {
+      kind: 'invited', record: invited, size: invited.size, trendReason: invited.trendReason,
+      members: [vid, ...invited.roster.filter((id) => id !== vid)],
+      reason: `${nameOf(index, lead)} formed this team for the campaign and picked you as one of their closest matches. Join to take your spot.`,
+    };
+  }
+
+  const category = campaignCategory(index, vid, campaign);
+  const committed = new Set(mine.flatMap((t) => t.joined.map((j) => j.person)));
+
+  // An open spot on a team formed by someone the viewer knows or reaches through one friend (warm by construction).
+  const reach = new Map(teamCandidates(index, vid, category).map((p) => [p.person.id, p]));
+  const gaps = mine
+    .filter((t) => t.roster.length < t.size && t.joined.length < t.size)
+    .map((t) => ({ t, known: t.joined.map((j) => j.person).filter((id) => reach.has(id)) }))
+    .filter((g) => g.known.length > 0)
+    .sort((a, b) => b.known.length - a.known.length || a.t.createdAt.localeCompare(b.t.createdAt));
+  if (gaps.length) {
+    const { t, known } = gaps[0];
+    return {
+      kind: 'open_spot', record: t, size: t.size, trendReason: t.trendReason,
+      members: [vid, ...t.roster],
+      reason: `${list(known.map((id) => reachPhrase(reach.get(id)!)))} ${known.length === 1 ? 'is' : 'are'} on a team for this campaign with an open spot. Join to fill it.`,
+    };
+  }
+
+  const decision = sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? await trendingFor(category) : []));
+  if (decision.size === 1) {
+    return { kind: 'new', size: 1, trendReason: decision.trendReason, members: [vid], reason: 'Solo campaign: you make this one on your own.' };
+  }
+  const sel = await selectTeam(index, vid, category, {
+    slots: decision.size - 1,
+    exclude: committed,
+    scores: (ids) => safeScores(credit, ids),
+    boost: (s) => safeBoost(credit, s),
+    minCreditScore: campaign.minCreditScore,
+  });
+  const ids = sel.picked.map((c) => c.partner.person.id);
+  const label = categoryDef(category).label;
+  const parts: string[] = [];
+  if (ids.length) {
+    parts.push(`Closest ${label} matches you can reach warmly: ${list(sel.picked.map((c) => reachPhrase(c.partner)))}.`);
+    if (ids.length > 1) {
+      const cache = new Map<PersonId, Set<PersonId>>();
+      let know = 0, pairs = 0;
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { pairs++; if (pairCompat(index, ids[i], ids[j], vid, cache) === 1) know++; }
+      if (know === pairs) parts.push('They already know each other too.');
+      else if (know > 0) parts.push('Some of them already know each other.');
+    }
+  }
+  const open = decision.size - 1 - ids.length;
+  if (open > 0) parts.push(`${open} ${open === 1 ? 'spot is' : 'spots are'} still open: no one else who fits is someone you know or reach through one friend.`);
+  if (sel.belowMinCredit > 0) parts.push(`${sel.belowMinCredit} ${sel.belowMinCredit === 1 ? 'person was' : 'people were'} left out by the campaign's minimum credit score of ${campaign.minCreditScore}.`);
+  return { kind: 'new', size: decision.size, trendReason: decision.trendReason, members: [vid, ...ids], reason: parts.join(' ') };
+}
+
+async function render(campaign: Campaign, p: Plan, index: GraphIndex, credit: CreditSource): Promise<TeamView> {
+  const people = p.members.map((id) => index.people.get(id)).map((person, i) => person ? lite(person) : { id: p.members[i], name: p.members[i], isUploader: false } as PersonLite);
+  const scores = await safeScores(credit, p.members);
+  const joinedSet = new Set(p.record?.joined.map((j) => j.person) ?? []);
+  const firsts = await Promise.all(p.members.map(async (id) => !(await hasCampaignHistory(id, campaign.id))));
+  const terms = firstTimerTerms();
+  const members = people.map((person, i) => ({ ...person, creditScore: scores.get(person.id), joined: joinedSet.has(person.id), firstCampaign: firsts[i] }));
+  const { split, payoutNote } = evenSplit(campaign, people);
+  const open = p.size - people.length;
+  return {
+    campaignId: campaign.id,
+    size: p.size,
+    members,
+    split,
+    firstTimerBonus: members.filter((m) => m.firstCampaign).map((m) => ({ person: people.find((x) => x.id === m.id)!, amountUsd: terms.amountUsd })),
+    bonusTerms: terms,
+    reason: p.reason,
+    ...(p.trendReason ? { trendReason: p.trendReason } : {}),
+    payoutNote: open > 0 ? `${payoutNote} (split between the ${people.length} on the team now; ${open} open ${open === 1 ? 'spot' : 'spots'})` : payoutNote,
+    ...(p.record ? { teamId: p.record.id } : {}),
+  };
+}
+
+/** The team a viewer sees for a campaign. Throws TeamError 404 for an unknown viewer. */
+export async function teamView(campaign: Campaign, viewerRaw: unknown, deps: TeamDeps = {}): Promise<TeamView> {
+  const { index, credit } = await resolveDeps(deps);
+  const viewer = viewerOf(index, viewerRaw);
+  return render(campaign, await plan(campaign, viewer, index, credit, deps, readTeams()), index, credit);
+}
+
+// ---------------------------------------------------------------- join
+
+/** USD promised for one more joined creator (0 when the payout depends on views). */
+function perCreatorUsd(campaign: Campaign): number {
+  const p = effectivePayout(campaign);
+  return p.kind === 'fixed_per_creator' ? p.perCreator : 0;
+}
+
+function allocatedFrom(campaign: Campaign, teams: TeamRecord[]): number {
+  const joined = teams.filter((t) => t.campaignId === campaign.id).reduce((n, t) => n + t.joined.length, 0);
+  return Math.round(joined * perCreatorUsd(campaign) * 100) / 100;
+}
+
+/**
+ * Records the viewer's acceptance. Members prove it with their delete token; seed personas may join without one
+ * (demo). Joining twice returns the same team. 409 when the team is full, the budget is fully promised or the
+ * campaign is not active. `teamId` (optional) asks for a specific team.
+ */
+export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: unknown, deps: TeamDeps & { teamId?: string } = {}): Promise<TeamView> {
+  const { index, credit } = await resolveDeps(deps);
+  const viewer = viewerOf(index, viewerRaw);
+  const member = checkMember(viewer.id, typeof token === 'string' ? token : null);
+  if (!member) throw new TeamError('Only members who have added their web can join a team.', 403);
+  if (!member.isSeed && !member.tokenOk) throw new TeamError('That token does not match this member.', 403);
+  const vid = member.id;
+
+  const before = readTeams();
+  if (before.some((t) => t.campaignId === campaign.id && t.joined.some((j) => j.person === vid))) {
+    return teamView(campaign, vid, { ...deps, index, credit });
+  }
+  if (campaign.status && campaign.status !== 'active') throw new TeamError('This campaign is not taking new creators.', 409);
+
+  const p = deps.teamId ? null : await plan(campaign, viewer, index, credit, deps, before);
+
+  // Re-read and re-check synchronously from here on, so nothing else in this process changes the file in between.
+  const teams = readTeams();
+  if (teams.some((t) => t.campaignId === campaign.id && t.joined.some((j) => j.person === vid))) {
+    return teamView(campaign, vid, { ...deps, index, credit });
+  }
+  const per = perCreatorUsd(campaign);
+  if (typeof campaign.budget === 'number' && per > 0 && allocatedFrom(campaign, teams) + per > campaign.budget + 1e-9) {
+    throw new TeamError('This campaign\'s budget is fully promised to other creators.', 409);
+  }
+  const now = (deps.now ?? new Date()).toISOString();
+  const wantedId = deps.teamId ?? (p && p.kind !== 'new' ? p.record!.id : undefined);
+  if (wantedId) {
+    const t = teams.find((x) => x.id === wantedId && x.campaignId === campaign.id);
+    if (!t) throw new TeamError('That team does not exist for this campaign.', 404);
+    const inRoster = t.roster.includes(vid);
+    if (t.joined.length >= t.size || (!inRoster && t.roster.length >= t.size)) throw new TeamError('That team is already full.', 409);
+    if (!inRoster) t.roster.push(vid);
+    t.joined.push({ person: vid, at: now });
+  } else {
+    if (teams.length >= MAX_TEAMS) throw new TeamError('Too many teams for now. Try again later.', 429);
+    teams.push({
+      id: newTeamId(), campaignId: campaign.id, size: p!.size, roster: p!.members, joined: [{ person: vid, at: now }], createdAt: now,
+      ...(p!.trendReason ? { trendReason: p!.trendReason } : {}),
+    });
+  }
+  // Once someone commits to a team, they are no longer a pending pick on any other team for this campaign.
+  for (const t of teams) {
+    if (t.campaignId !== campaign.id || t.joined.some((j) => j.person === vid)) continue;
+    t.roster = t.roster.filter((id) => id !== vid);
+  }
+  writeTeams(teams.filter((t) => t.roster.length > 0));
+  return teamView(campaign, vid, { ...deps, index, credit });
+}
+
+// ---------------------------------------------------------------- read API for the advertiser dashboard
+
+/** Every team formed for a campaign, seen from the person who formed it. Empty for an unknown campaign. */
+export async function teamsForCampaign(campaignId: string, deps: TeamDeps & { campaign?: Campaign } = {}): Promise<TeamView[]> {
+  const campaign = deps.campaign ?? (await getCampaign(campaignId));
+  if (!campaign) return [];
+  const records = readTeams().filter((t) => t.campaignId === campaign.id);
+  if (!records.length) return [];
+  const { index, credit } = await resolveDeps(deps);
+  const out: TeamView[] = [];
+  for (const t of records) {
+    const lead = t.roster[0];
+    const waiting = t.roster.filter((id) => !t.joined.some((j) => j.person === id));
+    out.push(await render(campaign, {
+      kind: 'joined', record: t, size: t.size, trendReason: t.trendReason, members: t.roster,
+      reason: `Formed by ${nameOf(index, lead)}; ${t.joined.length} of ${t.size} joined${waiting.length ? `, waiting on ${list(waiting.map((id) => nameOf(index, id)))}` : ''}.`,
+    }, index, credit));
+  }
+  return out;
+}
+
+/** USD promised to creators who joined (fixed payouts only; per-1,000-views payouts depend on views, so 0). Bonuses are platform-funded and not included. */
+export async function allocatedUsd(campaignId: string, campaign?: Campaign): Promise<number> {
+  const c = campaign ?? (await getCampaign(campaignId));
+  return c ? allocatedFrom(c, readTeams()) : 0;
+}
+
+/** How many creators joined teams for a campaign. */
+export function joinedCount(campaignId: string): number {
+  return readTeams().filter((t) => t.campaignId === campaignId).reduce((n, t) => n + t.joined.length, 0);
+}
