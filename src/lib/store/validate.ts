@@ -22,7 +22,6 @@ const EMAIL = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/gi;
 /** Trimmed string without control characters or e-mail addresses; undefined when empty. */
 function str(v: unknown, max = 200): string | undefined {
   if (typeof v !== 'string' && typeof v !== 'number') return undefined;
-  // eslint-disable-next-line no-control-regex
   const s = String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(EMAIL, '').replace(/\s+/g, ' ').trim();
   return s ? s.slice(0, max) : undefined;
 }
