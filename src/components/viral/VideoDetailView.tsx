@@ -9,7 +9,6 @@ import { AppShell } from '@/components/shell';
 import { Button, EmptyState, buttonClass } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
-import { FIELD_LABELS } from '@/lib/taxonomy';
 import {
   NicheTag, PLATFORMS, PlatformBadge, SampleBadge, SampleBanner, Skeleton, cardClass, compact, creatorName, duration,
   errorText, metricWord, pageClass, pct100, timeAgo, usesLikes, velocityText,
@@ -152,7 +151,7 @@ export function VideoDetailView() {
           <a href={v.url} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'md')}>
             Open on {PLATFORMS[v.platform].label} <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
           </a>
-          <Link href={niche?.field ? `/campaigns?post=1&niche=${encodeURIComponent(niche.field)}` : '/campaigns?post=1'} className={buttonClass('secondary', 'md')} title={niche?.field ? `Campaigns in ${FIELD_LABELS[niche.field]}` : undefined}>
+          <Link href={niche?.name ? `/campaigns?post=1&niche=${encodeURIComponent(niche.name)}` : '/campaigns?post=1'} className={buttonClass('secondary', 'md')} title={niche?.label ? `Campaigns in ${niche.label}` : undefined}>
             <Megaphone size={15} strokeWidth={1.75} aria-hidden /> Use this for a campaign
           </Link>
         </div>
