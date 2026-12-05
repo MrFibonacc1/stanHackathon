@@ -17,6 +17,7 @@ import { Modal } from './Modal';
 import { CampaignTrends } from './trending';
 import { useViewer } from './useViewer';
 import { TeamCard } from './TeamCard';
+import { CampaignVideo } from './CampaignVideo';
 import { CreditBadge } from '@/components/credit/CreditBadge';
 
 /* ---------- intro draft ---------- */
@@ -310,6 +311,9 @@ export function CampaignPage() {
               <Brief detail={detail} />
               <div id="join" className="flex min-w-0 scroll-mt-6 flex-col gap-10">
               {viewerId && <TeamCard key={`${detail.campaign.id}|${viewerId}`} campaign={detail.campaign} viewerId={viewerId} viewerName={viewerName} />}
+              {viewerId && (
+                <CampaignVideo key={`video|${detail.campaign.id}|${viewerId}`} campaignId={detail.campaign.id} viewerId={viewerId} homeHref={`${withViewer('/home')}#videos`} />
+              )}
               <section aria-labelledby="matches-title" className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h2 id="matches-title" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">

@@ -2,7 +2,7 @@
 
 import { ArrowRight, Bell, Gauge, Brain, Eye, Handshake, Inbox, Megaphone, Upload, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiError, type CreatorDashboard, type DashboardCampaign, type IntroRequest } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { AppShell } from '@/components/shell';
@@ -12,6 +12,8 @@ import { Skeleton, pageClass } from '@/components/campaigns/bits';
 import { useViewer } from '@/components/campaigns/useViewer';
 import { STATUS_LABEL } from '@/components/intros/shared';
 import { Sparkline, ViewsBars } from './charts';
+import { LiveDot } from './tracking';
+import { ConnectToast, VideosCard } from './VideosCard';
 import { compact, firstName, loadDashboard, shortDate, timeAgo, usd, withViewer } from './data';
 
 type Load =
@@ -93,7 +95,14 @@ function KpiRow({ d, link }: { d: CreatorDashboard; link: (h: string) => string 
   const change = first !== undefined ? credit.score - first : 0;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Kpi label="Views" icon={<Eye />} foot={`${compact(stats.likesTotal)} likes · ${stats.campaignsCompleted} campaigns done`}>
+      <Kpi
+        label="Views"
+        icon={<Eye />}
+        href="#videos"
+        foot={d.tracked.count > 0
+          ? `${compact(d.tracked.views)} live from ${d.tracked.count} tracked ${d.tracked.count === 1 ? 'video' : 'videos'}`
+          : `${compact(stats.likesTotal)} likes · ${stats.campaignsCompleted} campaigns done`}
+      >
         <BigNum>{compact(stats.viewsTotal)}</BigNum>
       </Kpi>
       <Kpi
@@ -284,6 +293,7 @@ function CampaignsCard({ d, link }: { d: CreatorDashboard; link: (h: string) => 
                   <span className="num text-[13px] text-text md:text-right">
                     <span className="text-muted md:hidden">Views: </span>
                     {c.views === null ? <span className="text-faint">Not yet</span> : compact(c.views)}
+                    {c.views !== null && c.viewsSource === 'tracked' && <LiveDot className="ml-1.5" />}
                   </span>
                   <span className="text-[13px] md:text-right">
                     <span className="text-muted md:hidden">Your share: </span>
@@ -409,7 +419,7 @@ export function HomeFallback() {
   );
 }
 
-function Dashboard({ d, viewerId }: { d: CreatorDashboard; viewerId: PersonId }) {
+function Dashboard({ d, viewerId, onChange }: { d: CreatorDashboard; viewerId: PersonId; onChange: () => void }) {
   const link = (h: string) => withViewer(h, viewerId);
   const name = firstName(d.person.name);
   return (
@@ -429,6 +439,8 @@ function Dashboard({ d, viewerId }: { d: CreatorDashboard; viewerId: PersonId })
         <ViewsCard d={d} />
         <EarningsCard d={d} />
       </div>
+
+      <VideosCard d={d} viewerId={viewerId} onChange={onChange} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <WaitingCard d={d} link={link} />
@@ -468,6 +480,14 @@ export function HomePage() {
     return () => { alive = false; };
   }, [key, attempt]);
 
+  // After a video is added, removed or refreshed: reload numbers without the loading skeleton.
+  const reloadQuiet = useCallback(() => {
+    if (!key) return;
+    loadDashboard(key, true)
+      .then((d) => setLoad((s) => (s.state === 'ready' && s.forKey === key ? { state: 'ready', d, forKey: key } : s)))
+      .catch(() => { /* keep what is shown */ });
+  }, [key]);
+
   const retry = () => { setLoad({ state: 'loading' }); if (status === 'error') viewer.retry(); else setAttempt((n) => n + 1); };
 
   let body: ReactNode;
@@ -497,7 +517,7 @@ export function HomePage() {
       </EmptyState>
     );
   } else if (load.state === 'ready' && load.forKey === key && viewerId) {
-    body = <Dashboard d={load.d} viewerId={viewerId} />;
+    body = <Dashboard d={load.d} viewerId={viewerId} onChange={reloadQuiet} />;
   } else {
     body = <Loading />;
   }
@@ -505,6 +525,7 @@ export function HomePage() {
   return (
     <AppShell active="home" title="Home">
       <div className={pageClass}>{body}</div>
+      <ConnectToast />
     </AppShell>
   );
 }
