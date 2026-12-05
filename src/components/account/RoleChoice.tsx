@@ -29,13 +29,13 @@ function SplitCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () =
       onClick={onPick}
       disabled={busy}
       style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
-      className="group flex h-[560px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70"
+      className="group flex h-[560px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] ring-4 ring-transparent transition-[box-shadow] duration-300 ease-out hover:ring-[var(--tone-deep)] hover:shadow-[0_0_48px_6px_color-mix(in_oklab,var(--tone-deep)_45%,transparent)] disabled:opacity-70"
     >
       {/* top half: the picture */}
       <span className="block py-3 text-center text-[12px] font-medium text-[#1f1f2b]">{c.tag}</span>
       <span className="relative mx-3 block h-[46%] shrink-0 overflow-hidden rounded-[22px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by its URL */}
-        <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]" />
+        <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="h-full w-full object-cover transition-[filter] duration-300 group-hover:brightness-110 group-hover:saturate-[1.2]" />
       </span>
       {/* bottom half: the words */}
       <span className="flex flex-1 flex-col items-center px-6 pb-7 pt-7 text-center">
@@ -58,10 +58,10 @@ function PhotoCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () =
       onClick={onPick}
       disabled={busy}
       style={{ '--tone-deep': t.deep } as CSSProperties}
-      className="group relative isolate flex h-[560px] w-[270px] shrink-0 flex-col justify-end overflow-hidden rounded-[30px] text-left shadow-[0_22px_44px_-22px_rgba(80,50,0,0.6)] ring-4 ring-white transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_32px_56px_-22px_rgba(80,50,0,0.65)] disabled:opacity-70"
+      className="group relative isolate flex h-[560px] w-[270px] shrink-0 flex-col justify-end overflow-hidden rounded-[30px] text-left shadow-[0_22px_44px_-22px_rgba(80,50,0,0.6)] ring-4 ring-white transition-[box-shadow] duration-300 ease-out hover:ring-[var(--tone-deep)] hover:shadow-[0_0_56px_8px_color-mix(in_oklab,var(--tone-deep)_60%,transparent)] focus-visible:outline-none focus-visible:ring-[var(--tone-deep)] focus-visible:shadow-[0_0_56px_8px_color-mix(in_oklab,var(--tone-deep)_60%,transparent)] disabled:opacity-70"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by its URL */}
-      <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]" />
+      <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="absolute inset-0 -z-10 h-full w-full object-cover transition-[filter] duration-300 group-hover:brightness-110 group-hover:saturate-[1.2]" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_22%,transparent_42%,rgba(10,8,20,0.88)_78%)]" />
       <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-white/90 px-3.5 py-1 text-[12px] font-semibold text-[#1f1f2b] shadow-sm backdrop-blur">{c.tag}</span>
       <span className="flex flex-col items-center px-6 pb-7 text-center">
