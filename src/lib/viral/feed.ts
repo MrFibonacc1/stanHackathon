@@ -114,10 +114,14 @@ export async function getNiches(store: ViralStore, now: Date = new Date()): Prom
 }
 
 export async function getStatus(store: ViralStore, env: ViralEnv = readViralEnv(), now: Date = new Date()): Promise<ViralStatus> {
-  const [yt, spent, igUsed, runs, sample] = await Promise.all([
+  const [yt, spent, igUsed, runs, sample, all] = await Promise.all([
     store.getYoutubeUsage(now), store.getTiktokSpendThisMonth(now), store.countIgHashtagsLast7Days(now), store.listRuns(20),
-    store.listVideos({ sample: true }),
+    store.listVideos({ sample: true }), store.listVideos({}),
   ]);
+  const countries = [...new Set([
+    ...env.youtubeRegions, ...env.tiktokTrendsCountries,
+    ...all.map((v) => v.country).filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)),
+  ])].sort();
   const avail = platformAvailability(env);
   const platforms = Object.fromEntries(PLATFORMS.map((p) => [p, { ...avail[p] }])) as ViralStatus['platforms'];
   return {
@@ -126,6 +130,7 @@ export async function getStatus(store: ViralStore, env: ViralEnv = readViralEnv(
     youtubeQuota: { usedToday: yt.units, limit: VIRAL_CONFIG.youtube.dailyUnits, searchesToday: yt.searches, searchLimit: VIRAL_CONFIG.youtube.dailySearches },
     tiktokBudget: { spentThisMonthUsd: Math.round(spent * 10000) / 10000, budgetUsd: env.tiktokMonthlyBudgetUsd },
     instagramHashtags: { usedThisWeek: igUsed, limit: VIRAL_CONFIG.instagram.uniqueHashtagsPer7Days },
+    countries,
     recentRuns: runs,
   };
 }

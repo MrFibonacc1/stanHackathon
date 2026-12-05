@@ -213,6 +213,8 @@ export interface ViralStatus {
   youtubeQuota: { usedToday: number; limit: number; searchesToday: number; searchLimit: number };
   tiktokBudget: { spentThisMonthUsd: number; budgetUsd: number };
   instagramHashtags: { usedThisWeek: number; limit: number };
+  /** Countries to offer in the feed filter: configured collection countries plus any present in stored videos, sorted. */
+  countries: string[];
   recentRuns: CollectorRun[];
 }
 
@@ -220,10 +222,15 @@ export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; nam
 
 export const IDENTITY_KEY = 'weft.me';
 
+/** Thrown by every `api.*` call on a non-2xx reply; `status` is the HTTP status (e.g. 404). */
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); this.name = 'ApiError'; }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError((body as { error?: string }).error || `Request failed (${res.status})`, res.status);
   return body as T;
 }
 
