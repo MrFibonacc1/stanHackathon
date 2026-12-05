@@ -189,6 +189,15 @@
 }
 
 /* Entrance moves only: content must stay readable even if animations never tick. */
+@keyframes momo-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-6px) rotate(1.5deg); }
+}
+@keyframes momo-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg); }
+  75% { transform: rotate(12deg); }
+}
 @keyframes rise {
   from { transform: translateY(8px); }
   to { transform: none; }

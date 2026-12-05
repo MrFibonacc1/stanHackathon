@@ -69,6 +69,7 @@ function NavRow({
     <Link
       href={href}
       onClick={onNavigate}
+      data-tour={label}
       aria-current={active ? "page" : undefined}
       title={rail ? label : undefined}
       className={cn(

@@ -7,6 +7,8 @@ import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { TONES, type Tone } from './scenes';
+import { Monster } from '@/components/buddy/Monster';
+import { colorValue, usePrefs } from '@/components/buddy/Buddy';
 
 /* ---------- background: warm yellow with loose dotted curves (deep navy at night) ---------- */
 
@@ -65,6 +67,17 @@ export function OnboardingShell({ children, steps, current, aside }: {
         {steps && typeof current === 'number' && <div className="mb-6"><Progress steps={steps} current={current} /></div>}
         <div className="flex w-full flex-1 items-start justify-center sm:items-center">{children}</div>
       </main>
+      <Greeter />
+    </div>
+  );
+}
+
+/** Momo cheering from the corner while you set up. */
+function Greeter() {
+  const prefs = usePrefs();
+  return (
+    <div aria-hidden className="pointer-events-none fixed bottom-[-26px] left-4 z-10 hidden animate-[momo-bob_3.2s_ease-in-out_infinite] drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] motion-reduce:animate-none md:block">
+      <Monster color={colorValue(prefs.color)} size={130} wave />
     </div>
   );
 }

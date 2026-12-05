@@ -6,6 +6,7 @@ import { cn } from "@/components/ui/cn";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SidebarContent, type ShellActive } from "./Sidebar";
 import { Wordmark } from "./Wordmark";
+import { Buddy } from "@/components/buddy/Buddy";
 
 export const SIDEBAR_STORAGE_KEY = "weft.sidebar";
 
@@ -148,6 +149,7 @@ export function AppShell({ children, active, fullBleed = false, title }: AppShel
           {fullBleed ? children : <div className="px-4 pb-16 pt-6 md:px-6 md:pt-8 min-[900px]:px-10 min-[900px]:pt-10">{children}</div>}
         </main>
       </div>
+      <Buddy />
     </div>
   );
 }
