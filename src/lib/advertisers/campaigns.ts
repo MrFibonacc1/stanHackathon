@@ -6,7 +6,7 @@ import {
   CAMPAIGN_CATEGORIES, type Advertiser, type AdvertiserCampaignSummary, type AdvertiserDashboard, type Campaign, type CampaignCategoryId,
   type CampaignTeam, type NewCampaign, type ViralFeature,
 } from '../api-client';
-import { CampaignError, createCampaign, listCampaigns } from '../campaigns/store';
+import { CampaignError, createCampaign, listStoredCampaigns } from '../campaigns/store';
 import { allocatedUsd as teamAllocatedUsd, joinedCount, teamsForCampaign } from '../teams';
 import { creditFor } from './credit';
 import { getViralFeatures, templateFeatures, topVideosFor } from './features';
@@ -45,8 +45,9 @@ export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign
   } as unknown as NewCampaign;
 }
 
+/** The brand's campaigns as stored; campaignSummaries adds the live team joins (creatorsJoined, allocated). */
 export async function campaignsOf(advertiserId: string): Promise<Campaign[]> {
-  return (await listCampaigns()).filter((c) => c.advertiserId === advertiserId);
+  return (await listStoredCampaigns()).filter((c) => c.advertiserId === advertiserId);
 }
 
 /** Top 3 viral features for a campaign's category: the learned set when there is a profile, templates otherwise. */

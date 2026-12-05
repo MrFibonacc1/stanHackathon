@@ -344,6 +344,19 @@ describe('growth campaigns end to end', () => {
     expect((await post(ideasRoute, '/x', { viewer: LENA, partner: target.partner.id }, 'g_missing1')).status).toBe(404);
   });
 
+  it('keeps both partners\' new ideas when two regenerations run at once', async () => {
+    const lena = await createGrowthCampaign({ viewer: LENA }, { viral, now: new Date(NOW) });
+    expect(lena.matches.length).toBeGreaterThan(1);
+    const [a, b] = lena.matches;
+    const [ra, rb] = await Promise.all([
+      post(ideasRoute, '/x', { viewer: LENA, partner: a.partner.id }, lena.id),
+      post(ideasRoute, '/x', { viewer: LENA, partner: b.partner.id }, lena.id),
+    ]);
+    const stored = (await (await getRoute(new Request('http://x'), { params: Promise.resolve({ id: lena.id }) })).json()) as GrowthCampaign;
+    expect(stored.matches[0].ideas.map((i) => i.id)).toEqual((ra.body as GrowthMatch).ideas.map((i) => i.id));
+    expect(stored.matches[1].ideas.map((i) => i.id)).toEqual((rb.body as GrowthMatch).ideas.map((i) => i.id));
+  });
+
   it('routes validate input and membership', async () => {
     expect((await post(createRoute, '/api/growth', '{bad')).status).toBe(400);
     expect((await post(createRoute, '/api/growth', { viewer: LENA, category: 'cooking' })).status).toBe(400);

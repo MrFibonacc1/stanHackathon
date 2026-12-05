@@ -354,6 +354,18 @@ describe('campaign store', () => {
     expect(listed!.featured).toBeUndefined();
   });
 
+  it('counts live team joins in creatorsJoined and spent, like the brand dashboard', async () => {
+    const fixed = await createCampaign({ ...valid, category: 'education', budget: 300, payoutModel: 'fixed_per_creator', fixedPerCreator: 125 });
+    const views = await createCampaign({ ...valid, category: 'education', budget: 900, ratePer1k: 1 });
+    const team = (campaignId: string, people: string[]) => ({
+      id: `team-${campaignId.length}${people.length}`, campaignId, size: 3, roster: people, joined: people.map((person) => ({ person, at: '2026-12-05T10:00:00.000Z' })), createdAt: '2026-12-05T10:00:00.000Z',
+    });
+    fs.writeFileSync(path.join(dir, 'data', 'teams.json'), JSON.stringify({ version: 1, teams: [team(fixed.id, ['li:a', 'li:b', 'li:c']), team(views.id, ['li:d'])] }));
+    // Three fixed joins promise $375, capped at the $300 budget; a per-views join promises nothing up front.
+    expect(await getCampaign(fixed.id)).toMatchObject({ creatorsJoined: 3, spent: 300 });
+    expect(await getCampaign(views.id)).toMatchObject({ creatorsJoined: 1, spent: 0 });
+  });
+
   it('still loads old campaigns that have none of the new fields', async () => {
     fs.mkdirSync(path.join(dir, 'data'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'data', 'campaigns.json'), JSON.stringify([{ ...valid, id: 'old-one', createdAt: '2026-11-01T00:00:00.000Z' }]));

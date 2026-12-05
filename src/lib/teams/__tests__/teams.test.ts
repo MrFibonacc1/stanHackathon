@@ -257,6 +257,15 @@ describe('first-timer bonus', () => {
     const joined = await joinTeam(c, DANIEL, undefined);
     expect(joined.members[0].firstCampaign).toBe(true);
   });
+
+  it('joining a second campaign later does not take the first one\'s bonus away', async () => {
+    const first = campaign({ id: 'first-campaign', category: 'food', teamSize: 1 });
+    const second = campaign({ id: 'second-campaign', category: 'food', teamSize: 1 });
+    expect((await joinTeam(first, DANIEL, undefined, { now: new Date('2026-12-05T10:00:00.000Z') })).members[0].firstCampaign).toBe(true);
+    await joinTeam(second, DANIEL, undefined, { now: new Date('2026-12-05T11:00:00.000Z') });
+    expect((await teamView(first, DANIEL, { credit: neutralCredit })).firstTimerBonus).toHaveLength(1);
+    expect((await teamView(second, DANIEL, { credit: neutralCredit })).firstTimerBonus).toEqual([]);
+  });
 });
 
 describe('joins', () => {
@@ -306,6 +315,12 @@ describe('joins', () => {
     const c = food({ teamSize: 1, budget: 150 });
     await joinTeam(c, LENA, undefined);
     await expect(joinTeam(c, MAYA, undefined)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('refuses new joins once the deadline has passed (409)', async () => {
+    const c = food({ id: 'late-team', teamSize: 1, deadline: '2026-12-01T00:00:00.000Z' });
+    await expect(joinTeam(c, LENA, undefined, { now: new Date('2026-12-05T00:00:00.000Z') })).rejects.toMatchObject({ status: 409 });
+    expect((await joinTeam(c, LENA, undefined, { now: new Date('2026-11-30T00:00:00.000Z') })).members[0].joined).toBe(true);
   });
 
   it('allows seed personas without a token; real members need theirs', async () => {

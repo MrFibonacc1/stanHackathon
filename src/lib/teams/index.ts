@@ -67,16 +67,22 @@ export async function trendingFor(category: CampaignCategoryId): Promise<ViralVi
  */
 export async function hasCampaignHistory(personId: PersonId, exceptCampaignId?: string): Promise<boolean> {
   const id = personId.trim().toLowerCase();
-  const joinedElsewhere = readTeams().some((t) => t.campaignId !== exceptCampaignId && t.joined.some((j) => j.person === id));
+  const teams = readTeams();
+  // Once the person has joined `exceptCampaignId`, only history from before that join counts: joining a
+  // second campaign later must not take the first campaign's bonus away.
+  const joinedHere = exceptCampaignId === undefined ? undefined
+    : teams.filter((t) => t.campaignId === exceptCampaignId).flatMap((t) => t.joined).find((j) => j.person === id)?.at;
+  const before = (at: string) => joinedHere === undefined || at < joinedHere;
+  const joinedElsewhere = teams.some((t) => t.campaignId !== exceptCampaignId && t.joined.some((j) => j.person === id && before(j.at)));
   if (joinedElsewhere) return true;
-  return hasRecordedOutcome(id, exceptCampaignId);
+  return hasRecordedOutcome(id, exceptCampaignId, before);
 }
 
 /** A campaign outcome recorded by the credit module (real records plus the seed personas' demo history). */
-async function hasRecordedOutcome(personId: PersonId, exceptCampaignId?: string): Promise<boolean> {
+async function hasRecordedOutcome(personId: PersonId, exceptCampaignId: string | undefined, before: (at: string) => boolean): Promise<boolean> {
   try {
     const outcomes = [...seedOutcomes(), ...loadCredit().outcomes];
-    return outcomes.some((o) => o.creator === personId && o.campaignId !== exceptCampaignId);
+    return outcomes.some((o) => o.creator === personId && o.campaignId !== exceptCampaignId && before(o.recordedAt));
   } catch (err) {
     console.warn('[weft teams] campaign outcomes unavailable:', (err as Error).message);
     return false;
@@ -249,6 +255,10 @@ export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: un
     return teamView(campaign, vid, { ...deps, index, credit });
   }
   if (campaign.status && campaign.status !== 'active') throw new TeamError('This campaign is not taking new creators.', 409);
+  const deadline = campaign.deadline ? Date.parse(campaign.deadline) : NaN;
+  if (Number.isFinite(deadline) && deadline <= (deps.now ?? new Date()).getTime()) {
+    throw new TeamError('This campaign\'s deadline has passed, so it is not taking new creators.', 409);
+  }
 
   const p = deps.teamId ? null : await plan(campaign, viewer, index, credit, deps, before);
 

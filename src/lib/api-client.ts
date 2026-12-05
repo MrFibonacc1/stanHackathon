@@ -703,7 +703,7 @@ export const api = {
   createInvite: (body: NewInvite) =>
     request<Invite>('/api/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   invite: (code: string) => request<PublicInvite>(`/api/invites/${encodeURIComponent(code)}`),
-  rewards: (uploader: PersonId, token: string) => request<RewardsSummary>('/api/rewards' + qs({ uploader, token })),
+  rewards: (uploader: PersonId, token: string) => request<RewardsSummary>('/api/rewards' + qs({ uploader }), tokenHeader(token)),
   creatorConnections: (uploader: PersonId, token: string) =>
     request<CreatorConnections>('/api/creator/connections' + qs({ uploader, token })),
   /** Starts the official login popup flow (Nango). Returns the session token the Nango frontend SDK needs. */

@@ -207,9 +207,14 @@ export async function regenerateGrowthIdeas(id: string, body: unknown, deps: Gro
   void _ideas; void _intro;
   const built = await withIdeas(index, owner, base, partnerCategory, { category, platforms, goal, timeframeWeeks, followerGoal }, pool, history, deps.useAi ?? aiEnabled(), at);
   const match = built.match;
-  record.campaign.matches[at] = match;
-  if (built.source === 'ai') record.campaign.source = 'ai';
-  record.history[person.id] = built.history;
-  saveGrowth(record);
+  // Idea generation can take seconds: re-read before writing so a concurrent regeneration for another
+  // partner of the same campaign is not overwritten with the stale copy loaded above.
+  const latest = loadGrowth(id) ?? record;
+  const slot = latest.campaign.matches.findIndex((m) => m.partner.id === current.partner.id);
+  if (slot < 0) return match;
+  latest.campaign.matches[slot] = match;
+  if (built.source === 'ai') latest.campaign.source = 'ai';
+  latest.history[person.id] = built.history;
+  saveGrowth(latest);
   return match;
 }
