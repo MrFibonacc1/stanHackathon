@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, Building2, Check, Sparkles } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import type { ComponentType } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, type AccountRoleChoice } from '@/lib/api-client';
@@ -8,21 +9,26 @@ import { Button, ButtonLink } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { AccountsUnavailable, ErrorLine, Loading, StepTitle } from './OnboardingShell';
 import { useAccount } from './useAccount';
+import { BusinessArt, CreatorArt, GlowCard } from './RoleArt';
 
-const CHOICES: { role: AccountRoleChoice; title: string; body: string; points: string[]; Icon: typeof Sparkles }[] = [
+const CHOICES: { role: AccountRoleChoice; title: string; body: string; points: string[]; Art: ComponentType<{ size?: number }>; glow: string; tick: string }[] = [
   {
     role: 'creator',
     title: "I'm a creator",
     body: 'Influencer, creator or anyone who posts.',
     points: ['Connect your social accounts', 'Get matched with collaborators one friend away', 'Join paid brand campaigns'],
-    Icon: Sparkles,
+    Art: CreatorArt,
+    glow: '217 70 239',
+    tick: 'text-fuchsia-500',
   },
   {
     role: 'advertiser',
     title: "I'm a business",
     body: 'A brand or company that wants creators.',
     points: ['Tell us about your business in one paste', 'See what could go viral in your niche', 'Fund campaigns creators join as teams'],
-    Icon: Building2,
+    Art: BusinessArt,
+    glow: '59 130 246',
+    tick: 'text-blue-500',
   },
 ];
 
@@ -82,34 +88,30 @@ export function RoleChoice() {
         {CHOICES.map((c) => {
           const on = picked === c.role;
           return (
-            <button
+            <GlowCard
               key={c.role}
-              type="button"
               role="radio"
               aria-checked={on}
+              glow={c.glow}
+              selected={on}
               onClick={() => setPicked(c.role)}
-              className={cn(
-                'group relative flex flex-col rounded-[22px] border p-7 text-left transition-[border-color,box-shadow,background-color,transform] duration-200 sm:p-8',
-                on
-                  ? 'border-accent bg-accent/[0.06] shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_22%,transparent)]'
-                  : 'border-border bg-surface hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md',
-              )}
+              className="flex flex-col p-7 sm:p-8"
             >
-              <span className={cn('absolute right-6 top-6 grid size-6 place-items-center rounded-full border transition-colors',
-                on ? 'border-accent bg-accent text-white' : 'border-border-strong text-transparent')}>
+              <span className={cn('absolute right-6 top-6 grid size-6 place-items-center rounded-full border transition-colors duration-200',
+                on ? 'border-transparent bg-[rgb(var(--glow))] text-white' : 'border-border-strong text-transparent')}>
                 <Check size={14} strokeWidth={2.5} aria-hidden />
               </span>
-              <span className={cn('grid size-12 place-items-center rounded-2xl transition-colors', on ? 'bg-accent text-white' : 'bg-surface-2 text-text')}>
-                <c.Icon size={22} strokeWidth={1.75} aria-hidden />
+              <span className="inline-block transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-[1.04]">
+                <c.Art size={72} />
               </span>
               <span className="mt-6 text-[22px] font-semibold tracking-[-0.03em]">{c.title}</span>
               <span className="mt-1.5 text-[15px] leading-[1.5] text-muted">{c.body}</span>
               <ul className="mt-6 flex flex-col gap-3 border-t border-border pt-6 text-[14px] leading-[1.45] text-text/80">
                 {c.points.map((p) => (
-                  <li key={p} className="flex gap-2.5"><Check size={16} strokeWidth={2} className="mt-px shrink-0 text-accent" aria-hidden />{p}</li>
+                  <li key={p} className="flex gap-2.5"><Check size={16} strokeWidth={2.25} className={cn('mt-px shrink-0', c.tick)} aria-hidden />{p}</li>
                 ))}
               </ul>
-            </button>
+            </GlowCard>
           );
         })}
       </div>
