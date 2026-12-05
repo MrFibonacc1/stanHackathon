@@ -77,6 +77,13 @@ function PhotoCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () =
 
 type Format = 'photo' | 'split';
 
+/** The page colour while each card is hovered: a soft version of the card's own colour. */
+const HOVER_BG: Record<Choice['id'], string> = { creator: '#FFC9DE', explore: '#C6E4FF', advertiser: '#FFD2B3' };
+const setPageTint = (c: string | null) => {
+  if (c) document.documentElement.style.setProperty('--onb-bg', c);
+  else document.documentElement.style.removeProperty('--onb-bg');
+};
+
 /** /onboarding: three cards. Creators and businesses start their setup; explorers go to the demo web. */
 export function RoleChoice() {
   const router = useRouter();
@@ -86,6 +93,7 @@ export function RoleChoice() {
   const [error, setError] = useState<string | null>(null);
   const auto = useRef(false);
   const [format, setFormat] = useState<Format>('photo');
+  useEffect(() => () => setPageTint(null), []);
 
   const choose = async (role: AccountRoleChoice) => {
     setBusy(true);
@@ -123,8 +131,8 @@ export function RoleChoice() {
   return (
     <div className="w-full max-w-[1040px]">
       <h1 className="sr-only">{first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}</h1>
-      <div className="flex flex-wrap justify-center gap-6">
-        {CHOICES.map((c) => (format === 'photo' ? <PhotoCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} /> : <SplitCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />))}
+      <div className="flex flex-wrap justify-center gap-6" onPointerLeave={() => setPageTint(null)}>
+        {CHOICES.map((c) => (<div key={c.id} onPointerEnter={() => setPageTint(HOVER_BG[c.id])} onFocus={() => setPageTint(HOVER_BG[c.id])} onBlur={() => setPageTint(null)}>{format === 'photo' ? <PhotoCard c={c} busy={busy} onPick={() => pick(c)} /> : <SplitCard c={c} busy={busy} onPick={() => pick(c)} />}</div>))}
       </div>
       <div className="mt-8 flex justify-center">
         <div role="group" aria-label="Card style" className="flex rounded-full bg-white/70 p-1 backdrop-blur">

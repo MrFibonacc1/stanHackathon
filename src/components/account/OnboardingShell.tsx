@@ -14,7 +14,7 @@ import { colorValue, usePrefs } from '@/components/buddy/Buddy';
 
 function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FFE074]">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--onb-bg,#FFE074)] transition-[background-color] duration-500 ease-out">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
         <g className="stroke-white/90" strokeWidth="2.5">
           <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
