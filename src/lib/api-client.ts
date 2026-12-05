@@ -796,6 +796,10 @@ export interface NewAdvertiserCampaign {
   deadline?: string;
   minCreditScore?: number;
   referenceNotes?: string;
+  referenceUrl?: string;
+  /** From api.uploadCampaignCover; omit to get an automatic AI cover. */
+  coverUrl?: string;
+  coverSource?: 'upload' | 'ai';
 }
 export interface AdvertiserCampaignSummary {
   campaign: Campaign;
