@@ -58,7 +58,7 @@ function randomWeb(seed: number): GraphIndex {
 
 // ---------- the naive reference ----------
 
-const BASE: Record<HubKind, number> = { company: 0.35, school: 0.3, degree: 0.15, interest: 0.12, field: 0.08 };
+const BASE: Record<HubKind, number> = { company: 0.35, school: 0.3, degree: 0.15, interest: 0.12, field: 0.08, follows: 0.1 };
 const ATTRIBUTE_WEBS: WebId[] = ['school', 'degree', 'company', 'field', 'interest'];
 const WEBS: WebId[] = ['direct', 'following', 'followers', ...ATTRIBUTE_WEBS, 'all'];
 interface Hop { to: string; strength: number }

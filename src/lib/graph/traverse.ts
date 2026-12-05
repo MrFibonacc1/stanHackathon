@@ -53,7 +53,7 @@ export function igReverseStrength(edge: Edge): number {
   return edge.mutual ? edge.strength : edge.strength + 0.2;
 }
 
-const ATTRIBUTE_BASE: Record<HubKind, number> = { company: 0.35, school: 0.3, degree: 0.15, interest: 0.12, field: 0.08 };
+const ATTRIBUTE_BASE: Record<HubKind, number> = { company: 0.35, school: 0.3, degree: 0.15, interest: 0.12, field: 0.08, follows: 0.1 };
 /** A former (not current) employer counts for less, per endpoint. */
 const FORMER_COMPANY_FACTOR = 0.6;
 

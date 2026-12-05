@@ -15,7 +15,7 @@ export type FieldId =
   | 'education_research' | 'ops_people';
 export type Seniority = 'student' | 'ic' | 'manager' | 'director' | 'exec' | 'founder';
 
-export type HubKind = 'company' | 'school' | 'degree' | 'field' | 'interest';
+export type HubKind = 'company' | 'school' | 'degree' | 'field' | 'interest' | 'follows';  // follows: an account both people follow
 export type SocialLayer = 'li' | 'ig';
 /** The webs the viewer can switch between. */
 export type WebId =
@@ -89,6 +89,15 @@ export interface LiConnectionRow {
 export interface LiPositionRow { company: string; title: string; start?: string; end?: string }
 export interface LiEducationRow { school: string; degree?: string; fieldOfStudy?: string; start?: string; end?: string }
 export interface IgRef { username: string; at?: string }      // ISO date
+/** Instagram interaction counts with one account, computed in the browser. Never message text. */
+export interface IgSignals {
+  dmSent?: number;               // messages the uploader sent in 1:1 threads with them
+  dmReceived?: number;           // messages they sent the uploader
+  lastDmAt?: string;             // ISO date
+  likesGiven?: number;           // the uploader liked their posts
+  commentsGiven?: number;        // the uploader commented on their posts
+  storyLikes?: number;           // the uploader liked their stories
+}
 
 export interface ParsedUpload {
   version: 1;
@@ -105,7 +114,13 @@ export interface ParsedUpload {
     education: LiEducationRow[];
     skills: string[];
   };
-  instagram?: { followers: IgRef[]; following: IgRef[] };
+  instagram?: {
+    followers: IgRef[]; following: IgRef[];
+    /** Keyed by lowercase username. Only accounts with at least one signal. */
+    signals?: Record<string, IgSignals>;
+    /** The uploader's own interest topics as Instagram inferred them (ads "your topics"). */
+    topics?: string[];
+  };
   niches?: string[];            // self-picked interest tags
   stats: { rowsSeen: number; rowsDropped: number };
 }

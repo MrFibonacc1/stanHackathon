@@ -98,6 +98,21 @@ export interface CampaignScript {
   source: 'ai' | 'template';
 }
 
+// ---------- combined matches (LinkedIn + Instagram) ----------
+export type SharedKind = 'school' | 'company' | 'past_company' | 'degree' | 'field' | 'topic' | 'follows' | 'niche';
+export interface SharedThing { kind: SharedKind; label: string }
+export interface PersonMatch {
+  person: PersonLite;
+  score: number;                  // 0..1
+  shared: SharedThing[];          // what you have in common, strongest first
+  hop: number | null;             // social distance, null when not reachable socially
+  path?: PathResult;              // warmest social path when one exists
+  via?: PersonLite;               // best introducer when hop >= 2
+  platforms: ('linkedin' | 'instagram')[];   // where this person appears in the data
+  reason: string;                 // one plain sentence
+}
+export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number }
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -165,6 +180,8 @@ export const api = {
     request<CampaignScript>(`/api/campaigns/${encodeURIComponent(id)}/script`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, partner }),
     }),
+  matches: (viewer: PersonId, q: MatchQuery = {}) =>
+    request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit })),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
