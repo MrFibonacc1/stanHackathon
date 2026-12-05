@@ -10,7 +10,7 @@ import { getPerson } from '../graph/people';
 import { allRecords, creditScoresForSync } from '../credit';
 import { readTeams } from '../teams/store';
 import { effectivePayout } from '../teams/split';
-import { loadTracking } from '../tracking';
+import { allTracked } from '../tracking';
 import { getProfile } from '../personality';
 import { campaignSummaries, campaignsOf } from './campaigns';
 
@@ -52,7 +52,7 @@ export async function brandAnalytics(advertiserId: string): Promise<BrandAnalyti
   const summaries = new Map((await campaignSummaries(advertiserId)).map((s) => [s.campaign.id, s]));
   const teams = readTeams();
   const { outcomes } = allRecords();
-  const tracked = loadTracking().videos;
+  const tracked = allTracked();
   const creatorIds = new Set<PersonId>();
   for (const t of teams) if (campaigns.some((c) => c.id === t.campaignId)) for (const j of t.joined) creatorIds.add(j.person);
   const scores = creditScoresForSync([...creatorIds]);

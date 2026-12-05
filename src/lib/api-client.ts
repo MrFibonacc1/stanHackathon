@@ -562,6 +562,8 @@ export interface TrackedVideo {
   lastCheckedAt?: string;
   nextCheckAt?: string;
   snapshots: { at: string; views: number | null; likes: number | null; comments: number | null }[];
+  /** Fictional demo video (demo brand's campaigns): label it "Demo" and don't link out. */
+  demo?: boolean;
 }
 /** A channel proven with read-only sign-in ("Connect YouTube"). No tokens are stored. */
 export interface ConnectedChannel {

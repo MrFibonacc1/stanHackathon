@@ -60,10 +60,16 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     const outcome = mine.filter((o) => o.campaignId === c.id).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
     const tracked = trackedByCampaign.get(c.id);
     const joined = t.joined.some((j) => j.person === id);
-    // Per-1,000-views payouts: my share of the views-based payout once views are known.
-    const knownViews = outcome?.views ?? tracked;
-    if (amountUsd === null && c.payoutModel !== 'fixed_per_creator' && knownViews && c.ratePer1k) {
-      amountUsd = money((knownViews / 1000) * c.ratePer1k / Math.max(1, t.size));
+    // Per-1,000-views payouts: the team earns rate x the views of everyone who joined (results the brand
+    // recorded, else their live tracked views), split evenly between the members who joined. The brand pages
+    // add up the same numbers, so both sides always match.
+    if (amountUsd === null && c.payoutModel !== 'fixed_per_creator' && c.ratePer1k && joined) {
+      const members = t.joined.map((j) => j.person);
+      const teamViews = members.reduce((sum, pid) => {
+        const o = outcomes.filter((x) => x.campaignId === c.id && x.creator === pid).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+        return sum + (typeof o?.views === 'number' ? o.views : (trackedViewsByCampaign(pid).get(c.id) ?? 0));
+      }, 0);
+      if (teamViews > 0) amountUsd = money((teamViews / 1000) * c.ratePer1k / Math.max(1, members.length));
     }
     campaigns.push({
       campaignId: c.id, title: c.title, brand: c.brand, category: c.category,

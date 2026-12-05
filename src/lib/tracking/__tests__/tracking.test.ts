@@ -20,8 +20,8 @@ const fakeFetch = (async (input: RequestInfo | URL) => {
   })) }), { status: 200 });
 }) as typeof fetch;
 
-beforeAll(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'weft-track-')); process.env.WEFT_DATA_DIR = tmp; process.env.YOUTUBE_API_KEY = 'test-key'; });
-afterAll(() => { delete process.env.WEFT_DATA_DIR; process.env.YOUTUBE_API_KEY = saved; fs.rmSync(tmp, { recursive: true, force: true }); });
+beforeAll(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'weft-track-')); process.env.WEFT_DATA_DIR = tmp; process.env.YOUTUBE_API_KEY = 'test-key'; process.env.WEFT_DEMO_DATA = 'off'; });
+afterAll(() => { delete process.env.WEFT_DATA_DIR; delete process.env.WEFT_DEMO_DATA; process.env.YOUTUBE_API_KEY = saved; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 describe('video links', () => {
   it('reads YouTube links in every common shape', () => {

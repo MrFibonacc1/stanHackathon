@@ -13,6 +13,7 @@ import { checkMember } from '../store';
 import { getCampaign } from '../campaigns/store';
 import { fetchYoutube, nextCheckAfter, parseVideoUrl, PLATFORM_STATUS, platformStatus, TrackingError, type VideoStats } from './platforms';
 import { connectedChannelFor } from './connections';
+import { DEMO_TRACKED, demoTrackedEnabled } from './seed';
 
 export { TrackingError, parseVideoUrl, PLATFORM_STATUS, platformStatus };
 
@@ -119,14 +120,22 @@ export async function trackVideo(body: unknown, deps: { fetch?: typeof fetch; no
   });
 }
 
+/** Real tracked videos plus the demo ones (read paths only; never refreshed or saved). */
+export function allTracked(): StoredTracked[] {
+  const real = loadTracking().videos;
+  if (!demoTrackedEnabled()) return real;
+  const taken = new Set(real.map((v) => v.id));
+  return [...real, ...DEMO_TRACKED.filter((d) => !taken.has(d.id))];
+}
+
 /** GET /api/tracking?viewer */
 export function trackedFor(viewerRaw: unknown, token: unknown): TrackedVideo[] {
   const personId = member(viewerRaw, token);
-  return loadTracking().videos.filter((v) => v.personId === personId).sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).map(view);
+  return allTracked().filter((v) => v.personId === personId).sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).map(view);
 }
 /** Tracked videos of a person (no auth: for server-side views like the dashboard). */
 export function trackedOf(personId: PersonId): TrackedVideo[] {
-  return loadTracking().videos.filter((v) => v.personId === personId).map(view);
+  return allTracked().filter((v) => v.personId === personId).map(view);
 }
 
 /** DELETE /api/tracking { viewer, token?, id } */
@@ -182,7 +191,7 @@ export async function refreshTracked(opts: { personId?: PersonId; dueOnly?: bool
 /** Latest tracked views per campaign for a person (for payout estimates). */
 export function trackedViewsByCampaign(personId: PersonId): Map<string, number> {
   const out = new Map<string, number>();
-  for (const v of loadTracking().videos) {
+  for (const v of allTracked()) {
     if (v.personId !== personId || !v.campaignId || typeof v.views !== 'number') continue;
     out.set(v.campaignId, (out.get(v.campaignId) ?? 0) + v.views);
   }
