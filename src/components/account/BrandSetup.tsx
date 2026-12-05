@@ -23,7 +23,25 @@ const GOALS: { label: string; Icon: typeof Sparkles }[] = [
   { label: 'Launch a product', Icon: Rocket },
   { label: 'Grow our socials', Icon: TrendingUp },
 ];
-const BUDGETS = ['Under $1K', '$1K–$5K', '$5K–$20K', '$20K+'];
+/** The learned niche first, plus any other categories the brief clearly mentions. */
+function guessNiches(main: string | undefined, text: string): string[] {
+  const t = text.toLowerCase();
+  const hits = CAMPAIGN_CATEGORIES.filter((c) => c.id !== main && (t.includes(c.id) || t.includes(c.label.toLowerCase().split(' ')[0]))).map((c) => c.id);
+  return [...(main ? [main] : []), ...hits].slice(0, 3);
+}
+
+/** Likely goals from what the business told us; they can still change them. */
+function guessGoals(text: string): string[] {
+  const t = text.toLowerCase();
+  const out: string[] = [];
+  if (/\bapp\b|download|install|ios|android/.test(t)) out.push('App installs');
+  if (/launch|new product|coming soon|pre-?order/.test(t)) out.push('Launch a product');
+  if (/shop|store|sell|sales|order|subscription|buy|e-?commerce/.test(t)) out.push('Sales');
+  if (/ugc|ads?\b|advert/.test(t)) out.push('UGC for our ads');
+  if (/instagram|tiktok|followers|social/.test(t)) out.push('Grow our socials');
+  if (!out.length || out.length < 2) out.unshift('Brand awareness');
+  return [...new Set(out)].slice(0, 3);
+}
 
 /** The prompt a business pastes into Claude (or any AI chat that knows them). */
 export const BUSINESS_PROMPT = `I'm setting up my business on Stan Campaigns, a platform that matches brands with creators for video campaigns. Using everything you know about my business (and our past chats or files), write a detailed brief with these sections:
@@ -179,8 +197,8 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
 
   const canRead = way === 'claude' ? brief.trim().length >= 40 : site.trim().length >= 4;
 
-  const learn = async () => {
-    if (!adv || !canRead) return;
+  const learn = async (): Promise<BusinessProfile | null> => {
+    if (!adv || !canRead) return null;
     setLearning(true);
     setLearnError(null);
     try {
@@ -190,17 +208,26 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
         : `${name}. Learn what this business does from its website: ${site.trim()}.`;
       const p = await api.learnBusiness(adv.advertiserId, adv.token || undefined, { description, website: website || undefined });
       setProfile(p);
-      if (!data.targetNiches?.length) patch({ targetNiches: [p.category] });
+      return p;
     } catch (err) {
       setLearnError(err instanceof Error ? `We couldn't read it yet (${err.message}). You can still continue.` : 'You can still continue.');
+      return null;
     } finally {
       setLearning(false);
     }
   };
 
-  const extra: Partial<Answers> = {
-    company: { ...data.company, website: way === 'website' ? site.trim() : data.company?.website, description: (profile?.valueProp ?? brief.trim()).slice(0, 2000) },
+  /** Continue: read it first if they haven't, then carry the niche and likely goals to the next step. */
+  const next = async () => {
+    const p = profile ?? (await learn());
+    const text = `${brief} ${p?.valueProp ?? ''} ${p?.keywords?.join(' ') ?? ''} ${site}`;
+    onNext({
+      company: { ...data.company, website: way === 'website' ? site.trim() : data.company?.website, description: (p?.valueProp ?? brief.trim()).slice(0, 2000) },
+      ...(!data.targetNiches?.length ? { targetNiches: guessNiches(p?.category, text) } : {}),
+      ...(!data.goalsBrand?.length ? { goalsBrand: guessGoals(text), goals: guessGoals(text) } : {}),
+    });
   };
+
 
   return (
     <StepCard art={<LearnScene />} tone="peach" width="mid">
@@ -255,7 +282,7 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
         <div className="mt-5 flex justify-center">
           <button type="button" onClick={learn} disabled={!canRead || learning || !adv}
             className="inline-flex h-10 items-center gap-2 rounded-full bg-[#2B2B3A] px-5 text-[14px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-[#2B2B3A]">
-            {learning ? <Spinner size={14} /> : <Sparkles size={15} aria-hidden />}{learning ? 'Reading…' : way === 'website' ? 'Read my website' : 'Read it'}
+            {learning ? <Spinner size={14} /> : <Sparkles size={15} aria-hidden />}{learning ? 'Reading…' : way === 'website' ? 'Preview what we learn' : 'Preview what we learn'}
           </button>
         </div>
       )}
@@ -271,32 +298,51 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
         </div>
       )}
       {learnError && <div className="mt-4"><ErrorLine>{learnError}</ErrorLine></div>}
-      <StepNav onBack={onBack} onNext={() => onNext(extra)} disabled={!canRead || learning} hint="Pick a way and fill it in to continue." saving={saving} error={error} />
+      <StepNav onBack={onBack} onNext={next} nextLabel={learning ? 'Reading…' : 'Continue'} disabled={!canRead || learning} hint="Pick a way and fill it in to continue." saving={saving} error={error} />
     </StepCard>
   );
 }
 
 /* ---------- 3. what you want ---------- */
 
+/** Shows the niches we found first; the rest stay one tap away. */
+function NicheChooser({ picked, onToggle }: { picked: string[]; onToggle: (id: string) => void }) {
+  const [more, setMore] = useState(picked.length === 0);
+  const found = CAMPAIGN_CATEGORIES.filter((c) => picked.includes(c.id));
+  const rest = CAMPAIGN_CATEGORIES.filter((c) => !picked.includes(c.id));
+  return (
+    <div className="mt-7">
+      <p className="text-[13px] font-semibold">{found.length ? 'Your niches' : 'Pick your niches'}</p>
+      <p className="mb-3 mt-0.5 text-[13px] text-muted">
+        {found.length ? 'We picked these from what you told us. Tap to remove, or add more.' : 'We could not tell from what you shared. Pick one or more.'}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {found.map((c) => <Chip key={c.id} on onClick={() => onToggle(c.id)}>{c.label} ✕</Chip>)}
+        {!more && (
+          <button type="button" onClick={() => setMore(true)} className="h-10 rounded-full border-2 border-dashed border-border-strong px-4 text-[14px] font-medium text-muted hover:text-text">+ Add more</button>
+        )}
+      </div>
+      {more && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {rest.map((c) => <Chip key={c.id} on={false} onClick={() => onToggle(c.id)}>{c.label}</Chip>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WantsStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
   const ok = (data.goalsBrand?.length ?? 0) > 0 && (data.targetNiches?.length ?? 0) > 0;
   return (
     <StepCard art={<MegaphoneScene />} tone="peach" width="mid">
-      <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="Pick your goals. Your niche is filled in from what we learned." />
+      <StepTitle eyebrow="Step 3 of 3" title="What do you want from creators?" sub="We filled this in from what you told us. Change anything that looks off." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {GOALS.map(({ label, Icon }) => (
           <PickTile key={label} on={!!data.goalsBrand?.includes(label)} icon={<Icon size={20} strokeWidth={1.75} aria-hidden />} label={label}
             onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, label), goals: toggle(data.goalsBrand, label) })} />
         ))}
       </div>
-      <p className="mb-2 mt-7 text-[13px] font-semibold">Creator niches</p>
-      <div className="flex flex-wrap gap-2">
-        {CAMPAIGN_CATEGORIES.map((c) => <Chip key={c.id} on={!!data.targetNiches?.includes(c.id)} onClick={() => patch({ targetNiches: toggle(data.targetNiches, c.id) })}>{c.label}</Chip>)}
-      </div>
-      <p className="mb-2 mt-6 text-[13px] font-semibold">Monthly budget <span className="font-normal text-muted">(optional)</span></p>
-      <div className="flex flex-wrap gap-2">
-        {BUDGETS.map((b) => <Chip key={b} on={data.budget === b} onClick={() => patch({ budget: data.budget === b ? undefined : b })}>{b}</Chip>)}
-      </div>
+      <NicheChooser picked={data.targetNiches ?? []} onToggle={(id) => patch({ targetNiches: toggle(data.targetNiches, id) })} />
       <StepNav onBack={onBack} onNext={onNext} nextLabel="Finish" disabled={!ok} hint="Pick at least one goal and one niche." saving={saving} error={error} />
     </StepCard>
   );
