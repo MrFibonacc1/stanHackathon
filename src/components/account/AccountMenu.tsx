@@ -102,9 +102,20 @@ export function SidebarAccount() {
           Restart
         </button>
       )}
-      <button type="button" className="text-muted hover:text-text" onClick={async () => { await signOut().catch(() => undefined); announceAccount(); router.push('/'); }}>
-        Sign out
-      </button>
     </div>
+  );
+}
+
+/** "Sign out" row for the sidebar Settings menu; nothing when signed out. */
+export function SignOutItem({ onDone }: { onDone?: () => void }) {
+  const acc = useAccount();
+  const router = useRouter();
+  if (acc.state !== 'ready') return null;
+  return (
+    <button type="button" role="menuitem"
+      className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[14px] font-medium text-danger hover:bg-surface-2"
+      onClick={async () => { onDone?.(); await signOut().catch(() => undefined); announceAccount(); router.push('/'); }}>
+      <LogOut size={17} strokeWidth={1.75} aria-hidden />Sign out
+    </button>
   );
 }

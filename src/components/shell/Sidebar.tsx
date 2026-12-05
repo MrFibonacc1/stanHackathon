@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Building2,
   Compass,
   Gift,
   Handshake,
@@ -22,19 +21,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InviteButton, InviteCard } from "./InviteCard";
 import { ViewerSwitcher } from "./ViewerSwitcher";
 import { useRememberedViewer } from "./viewerMemory";
-import { SidebarAccount } from "@/components/account/AccountMenu";
+import { SidebarAccount, SignOutItem } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 import { NotificationBell } from "@/components/home/NotificationBell";
 
 export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home" | "settings";
 
-const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
+const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon; hint?: string }[] = [
   { id: "home", href: "/home", label: "Home", Icon: House },
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
   { id: "ask", href: "/ask", label: "Ask Stan", Icon: Sparkles },
@@ -44,16 +43,79 @@ const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] 
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
   { id: "viral", href: "/viral", label: "Trending", Icon: TrendingUp },
   { id: "web", href: "/explore?mode=outreach", label: "Outreach", Icon: Send },
-  { id: "upload", href: "/upload", label: "Add your data", Icon: Upload },
-  { id: "niche", href: "/niche", label: "Your niche", Icon: Target },
+  { id: "niche", href: "/niche", label: "Your niche", Icon: Target, hint: "What your content is about, read from your posts" },
 ];
 
-const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?: ShellActive }[] = [
-  { mode: "rewards", label: "Rewards", Icon: Gift, href: "/rewards", id: "rewards" },
-  { mode: "gaps", label: "Gaps", Icon: Compass },
-  { mode: "coach", label: "Coach", Icon: MessageCircle },
-  { mode: "brand", label: "For brands", Icon: Building2, href: "/brand" },
+const VIEWS: { mode: string; label: string; Icon: LucideIcon; href?: string; id?: ShellActive; hint?: string }[] = [
+  { mode: "gaps", label: "Gaps", Icon: Compass, hint: "Where your network is thin, and who can bridge you there" },
+  { mode: "coach", label: "Coach", Icon: MessageCircle, hint: "Ask Stan for advice while you look at your web" },
 ];
+
+/** Settings opens a small menu: Settings, Rewards and Add your data. */
+function SettingsMenu({ active, rail, href, onNavigate }: { active?: ShellActive; rail: boolean; href: (h: string) => string; onNavigate?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+  const on = active === "settings" || active === "rewards" || active === "upload";
+  const items: { id: ShellActive; href: string; label: string; hint: string; Icon: LucideIcon }[] = [
+    { id: "settings", href: "/settings", label: "Settings", hint: "Account, theme, Momo, your data", Icon: Settings },
+    { id: "rewards", href: "/rewards", label: "Rewards", hint: "Invite friends and see what you earned", Icon: Gift },
+    { id: "upload", href: "/upload", label: "Add your data", hint: "LinkedIn and Instagram files", Icon: Upload },
+  ];
+  return (
+    <div ref={box} className="relative mt-2">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={rail ? "Settings" : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          "flex h-10 w-full items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-[160ms]",
+          on ? "bg-surface font-medium text-text shadow-sm dark:bg-surface-3" : "text-text/85 hover:bg-surface-2 hover:text-text",
+          rail && "rail:justify-center rail:px-0",
+        )}
+      >
+        <Settings size={19} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
+        <span className={cn("flex-1 text-left", rail && "rail:sr-only")}>Settings</span>
+      </button>
+      {open && (
+        <div role="menu" className={cn("absolute bottom-12 left-0 z-50 w-[248px] rounded-lg border border-border bg-surface p-1.5 shadow-md", rail && "rail:left-14 rail:bottom-0")}>
+          {items.map((it) => (
+            <Link
+              key={it.id}
+              role="menuitem"
+              href={href(it.href)}
+              onClick={() => { setOpen(false); onNavigate?.(); }}
+              aria-current={active === it.id ? "page" : undefined}
+              className={cn("flex items-start gap-3 rounded-md px-3 py-2.5 hover:bg-surface-2", active === it.id && "bg-surface-2")}
+            >
+              <it.Icon size={17} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0 text-muted" />
+              <span className="min-w-0">
+                <span className="block text-[14px] font-medium text-text">{it.label}</span>
+                <span className="block text-[12px] leading-[16px] text-muted">{it.hint}</span>
+              </span>
+            </Link>
+          ))}
+          <div className="my-1 h-px bg-border" />
+          <div className="flex items-center justify-between px-3 py-2">
+            <span className="text-[14px] font-medium">Theme</span>
+            <ThemeToggle />
+          </div>
+          <SignOutItem onDone={() => setOpen(false)} />
+        </div>
+      )}
+    </div>
+  );
+}
 
 function NavRow({
   href,
@@ -63,9 +125,11 @@ function NavRow({
   rail,
   meta,
   onNavigate,
+  hint,
 }: {
   href: string;
   label: string;
+  hint?: string;
   Icon: LucideIcon;
   active: boolean;
   rail: boolean;
@@ -78,7 +142,7 @@ function NavRow({
       onClick={onNavigate}
       data-tour={label}
       aria-current={active ? "page" : undefined}
-      title={rail ? label : undefined}
+      title={rail ? (hint ? `${label}: ${hint}` : label) : hint}
       className={cn(
         "group flex h-11 items-center gap-3 rounded-md border px-3 text-[15px] leading-5 transition-[background-color,border-color,color] duration-[160ms]",
         active
@@ -131,6 +195,7 @@ function NavLinks({
             key={n.href}
             href={withViewer(n.href)}
             label={n.label}
+            hint={n.hint}
             Icon={n.Icon}
             active={
               n.href === "/explore?mode=outreach"
@@ -151,6 +216,7 @@ function NavLinks({
               key={v.mode}
               href={withViewer(v.href ?? `/explore?mode=${v.mode}`)}
               label={v.label}
+              hint={v.hint}
               Icon={v.Icon}
               active={v.id ? active === v.id : active === "web" && mode === v.mode}
               rail={rail}
@@ -254,30 +320,9 @@ export function SidebarContent({
             <InviteButton />
           </div>
         )}
-        <Link
-          href={addViewer("/settings", remembered)}
-          title={rail ? "Settings" : undefined}
-          aria-current={active === "settings" ? "page" : undefined}
-          className={cn(
-            "mt-2 flex h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-[160ms]",
-            active === "settings" ? "bg-surface font-medium text-text shadow-sm dark:bg-surface-3" : "text-text/85 hover:bg-surface-2 hover:text-text",
-            rail && "rail:justify-center rail:px-0",
-          )}
-        >
-          <Settings size={19} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
-          <span className={cn(rail && "rail:sr-only")}>Settings</span>
-        </Link>
+        <SettingsMenu active={active} rail={rail} href={(h) => addViewer(h, remembered)} onNavigate={onNavigate} />
         <div className={cn("mt-1", rail && "rail:hidden")}>
           <SidebarAccount />
-        </div>
-        <div className={cn("mt-1 flex h-10 items-center justify-between px-2", rail && "rail:mt-1 rail:justify-center rail:px-0")}>
-          <span className={cn("text-[13px] text-muted", rail && "rail:hidden")}>Theme</span>
-          <ThemeToggle className={cn(rail && "rail:hidden")} />
-          {rail && (
-            <span className="hidden rail:block">
-              <ThemeToggle compact />
-            </span>
-          )}
         </div>
         <div className="mt-2 border-t border-border pt-2">
           <Suspense fallback={<div className="h-12" />}>

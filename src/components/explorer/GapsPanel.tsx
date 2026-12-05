@@ -36,7 +36,7 @@ export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, hig
   if (!data) {
     return (
       <div className="wx-mode">
-        <header className="wx-mode-head"><h2>Shape of your web</h2></header>
+        <header className="wx-mode-head"><h2>Gaps in your web</h2></header>
         <PanelState loading={loading || !viewerId} error={error} onRetry={retry} />
       </div>
     );
@@ -52,8 +52,11 @@ export function GapsPanel({ source, viewerId, reloadKey, colorBy, onColorBy, hig
   return (
     <div className="wx-mode">
       <header className="wx-mode-head">
-        <h2>Shape of your web</h2>
-        <p className="wx-note">Across {plural(totals.direct ?? 0, 'direct contact')}.</p>
+        <h2>Gaps in your web</h2>
+        <p className="wx-note">
+          Where your network is thin: fields where you barely know anyone, and the people who could bridge you there.
+          Based on {plural(totals.direct ?? 0, 'direct contact')}.
+        </p>
       </header>
 
       <section className="wx-meters">

@@ -41,7 +41,7 @@ export function NicheView() {
       <header className="mb-8 mt-2 md:mb-10">
         <h1 className="display text-[34px] leading-[1.05] md:text-[48px]">Your niche</h1>
         <p className="mt-3 max-w-[580px] text-[15px] leading-[23px] text-muted">
-          Stan Campaigns reads your recent posts, tags each one, and weighs your best performers most. You see what you&apos;re known for, with the posts that prove it, and you can fix it.
+          What your content is really about. We read your recent posts and weigh your best performers most, so you see what you&apos;re known for and the posts that prove it. Brands use it to match you to campaigns, and we use it to suggest collaborators. If it&apos;s wrong, fix it below.
         </p>
       </header>
 

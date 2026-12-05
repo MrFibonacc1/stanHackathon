@@ -911,6 +911,7 @@ export function Explorer() {
               <IconClose />
             </button>
           </header>
+          <p className="wx-note px-4 pb-2">Coach: ask who to meet, who can introduce you, or how to reach someone. Answers light up in your web.</p>
           <div className="wx-ask-body">
             <AgentChatPanel viewerId={viewerId} onShowInWeb={showFromAgent} onDraft={draftFromAgent} />
           </div>
