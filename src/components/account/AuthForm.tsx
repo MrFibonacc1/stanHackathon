@@ -97,18 +97,25 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   if (checkEmail) {
     return (
-      <div className="rounded-lg border border-border bg-surface p-6 text-center">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Check your email</h1>
+      <div className="py-6 text-center">
+        <h1 className="text-[30px] font-semibold tracking-[-0.04em]">Check your email</h1>
         <p className="mt-2 text-[14px] leading-[21px] text-muted">We sent a link to {email}. Open it to finish creating your account.</p>
       </div>
     );
   }
 
   const other = mode === 'signup' ? '/login' : '/signup';
-  const otherHref = role ? `${other}?role=${role}` : other;
+  const withRole = (path: string) => (role ? `${path}?role=${role}` : path);
+  const otherHref = withRole(other);
+  const tab = (active: boolean) =>
+    `flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-medium transition-colors duration-150 ${active ? 'bg-bg text-text shadow-sm' : 'text-muted hover:text-text'}`;
 
   return (
     <>
+      <nav aria-label="Sign in or create an account" className="mx-auto mb-8 flex max-w-[320px] rounded-full bg-surface-2 p-1">
+        <Link href={withRole('/login')} replace scroll={false} aria-current={mode === 'login' ? 'page' : undefined} className={tab(mode === 'login')}>Sign in</Link>
+        <Link href={withRole('/signup')} replace scroll={false} aria-current={mode === 'signup' ? 'page' : undefined} className={tab(mode === 'signup')}>Create account</Link>
+      </nav>
       <StepTitle
         title={mode === 'signup' ? 'Create your account' : 'Welcome back'}
         sub={mode === 'signup'
@@ -116,13 +123,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           : 'Sign in to pick up where you left off.'}
       />
       <div className="mx-auto max-w-[420px]">
-        <Button variant="secondary" size="lg" className="w-full" onClick={google} disabled={busy !== null}>
+        <Button variant="secondary" size="lg" className="h-12 w-full rounded-full" onClick={google} disabled={busy !== null}>
           <GoogleMark />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}
         </Button>
         <div className="my-5 flex items-center gap-3 text-[12px] text-faint">
           <span className="h-px flex-1 bg-border" />or with email<span className="h-px flex-1 bg-border" />
         </div>
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <form key={mode} onSubmit={submit} className="flex animate-rise flex-col gap-4" noValidate>
           {mode === 'signup' && (
             <Input label="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} placeholder="Maya Chen" />
           )}
@@ -137,7 +144,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             hint={mode === 'signup' ? 'At least 6 characters.' : undefined}
           />
           {error && <ErrorLine>{error}</ErrorLine>}
-          <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
+          <Button type="submit" size="lg" className="mt-2 h-12 w-full rounded-full" disabled={busy !== null}>
             {busy === 'email' ? (mode === 'signup' ? 'Creating account…' : 'Signing in…') : mode === 'signup' ? 'Create account' : 'Sign in'}
           </Button>
         </form>
