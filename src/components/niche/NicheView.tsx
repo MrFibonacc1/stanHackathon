@@ -50,7 +50,7 @@ export function NicheView() {
       <header className="mb-8 mt-2 md:mb-10">
         <h1 className="display text-[34px] leading-[1.05] md:text-[48px]">Your niche</h1>
         <p className="mt-3 max-w-[580px] text-[15px] leading-[23px] text-muted">
-          Weft reads your recent posts, tags each one, and weighs your best performers most. You see what you&apos;re known for, with the posts that prove it, and you can fix it.
+          Stan Campaigns reads your recent posts, tags each one, and weighs your best performers most. You see what you&apos;re known for, with the posts that prove it, and you can fix it.
         </p>
       </header>
 
@@ -62,7 +62,7 @@ export function NicheView() {
           title="Add your data first"
           actions={<ButtonLink href="/upload">Add your data</ButtonLink>}
         >
-          Your niche is saved to your own web, so Weft needs that first. Add your LinkedIn or Instagram export; it takes about a minute.
+          Your niche is saved to your own web, so Stan Campaigns needs that first. Add your LinkedIn or Instagram export; it takes about a minute.
         </EmptyState>
       ) : (
         <NicheBody key={`${subject.id}|${subject.token}`} subject={subject} />

@@ -39,7 +39,7 @@ export function FinalCta() {
 const ROW_A = [
   { href: "/upload", label: "Build your web" },
   { href: "/explore?demo=1", label: "Try the demo" },
-  { href: "/ask", label: "Ask Weft" },
+  { href: "/ask", label: "Ask Stan" },
   { href: "/matches", label: "People to meet" },
   { href: "/campaigns", label: "Campaigns" },
 ];
@@ -107,13 +107,13 @@ export function LandingFooter() {
 
       <div aria-hidden className="pointer-events-none mt-6 flex justify-center overflow-hidden">
         <span className="lp-outline-word block translate-y-[6%] font-display text-[56vw] md:text-[clamp(260px,38vw,520px)]">
-          Weft
+          Stan Campaigns
         </span>
       </div>
 
       <div className="relative border-t border-[var(--lp-hair)]">
         <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 md:px-10">
-          <p className="text-[13px] text-[var(--lp-muted)]">© Weft 2026</p>
+          <p className="text-[13px] text-[var(--lp-muted)]">© Stan Campaigns 2026</p>
           <ThemeToggle />
         </div>
       </div>

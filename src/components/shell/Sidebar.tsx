@@ -31,7 +31,7 @@ export type ShellActive = "web" | "ask" | "matches" | "roadmap" | "campaigns" | 
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "web", href: "/explore", label: "Your web", Icon: Waypoints },
-  { id: "ask", href: "/ask", label: "Ask Weft", Icon: Sparkles },
+  { id: "ask", href: "/ask", label: "Ask Stan", Icon: Sparkles },
   { id: "matches", href: "/matches", label: "People to meet", Icon: Users },
   { id: "roadmap", href: "/roadmap", label: "Roadmap", Icon: Route },
   { id: "campaigns", href: "/campaigns", label: "Campaigns", Icon: Megaphone },
@@ -183,7 +183,7 @@ export function SidebarContent({
         </span>
         {rail && (
           <span className="hidden rail:block">
-            <Link href="/" aria-label="Weft, home" className="grid size-10 place-items-center">
+            <Link href="/" aria-label="Stan Campaigns, home" className="grid size-10 place-items-center">
               <WeftMark size={26} />
             </Link>
           </span>

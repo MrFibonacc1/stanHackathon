@@ -7,13 +7,13 @@ const STORIES = [
     role: "Food creator",
     meta: "38K followers",
     quote:
-      "I asked for a coffee roaster who films. Weft showed me my old roommate knew one. We shot the collab that weekend and the intro bonus paid for the beans.",
+      "I asked for a coffee roaster who films. Stan Campaigns showed me my old roommate knew one. We shot the collab that weekend and the intro bonus paid for the beans.",
   },
   {
     name: "Theo Lindqvist",
     role: "Founder",
     meta: "pre-seed",
-    quote: "I had the investor list. I didn't have the route. Weft found two warm paths I had completely forgotten about.",
+    quote: "I had the investor list. I didn't have the route. Stan Campaigns found two warm paths I had completely forgotten about.",
   },
   {
     name: "Rina Patel",

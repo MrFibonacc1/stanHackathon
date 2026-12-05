@@ -185,7 +185,7 @@ export function DraftDialog({ item, viewerId, onClose }: { item: AgentPerson; vi
   return (
     <Modal
       title={via ? <>Ask {firstName(via.name)} for an intro</> : <>Say hello to {firstName(target.name)}</>}
-      subtitle="Edit it, copy it, and send it wherever you already talk. Weft never sends messages for you."
+      subtitle="Edit it, copy it, and send it wherever you already talk. Stan Campaigns never sends messages for you."
       onClose={onClose}
       wide
       footer={

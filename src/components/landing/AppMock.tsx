@@ -28,7 +28,7 @@ export function Face({ name, tone = 0, size = 28 }: { name: string; tone?: numbe
   );
 }
 
-/** The "You → Priya → Valentina" person card from the Ask Weft answer. */
+/** The "You → Priya → Valentina" person card from the Ask Stan answer. */
 export function RouteCard({ className }: { className?: string }) {
   return (
     <div className={cn("rounded-xl border border-[var(--lp-hair)] bg-[var(--lp-window)] p-3 shadow-sm", className)}>
@@ -72,7 +72,7 @@ export function ToolStep({ label, meta }: { label: string; meta: string }) {
 const NAV = [
   { Icon: Home, label: "Home" },
   { Icon: Network, label: "Your web", on: true },
-  { Icon: Sparkles, label: "Ask Weft" },
+  { Icon: Sparkles, label: "Ask Stan" },
   { Icon: Users, label: "People to meet" },
   { Icon: Megaphone, label: "Campaigns" },
   { Icon: Upload, label: "Add your data" },
@@ -83,7 +83,7 @@ const VIEWS = [
   { Icon: Compass, label: "Gaps" },
 ];
 
-/** A realistic, static mock of the Weft app: sidebar, the web, and the Ask Weft chat. */
+/** A realistic, static mock of the Stan Campaigns app: sidebar, the web, and the Ask Stan chat. */
 export function AppMock() {
   return (
     <div aria-hidden className="flex flex-col overflow-hidden rounded-[16px] sm:flex-row border border-[var(--lp-hair)] bg-[var(--lp-window)] text-left shadow-[0_24px_60px_-20px_rgba(0,0,0,0.25)]">
@@ -91,7 +91,7 @@ export function AppMock() {
       <div className="hidden w-[188px] shrink-0 flex-col border-r border-[var(--lp-hair)] bg-bg p-3 lg:flex">
         <div className="flex items-center gap-2 px-1.5 py-1">
           <WeftMark size={20} />
-          <span className="font-display text-[19px] leading-none">Weft</span>
+          <span className="font-display text-[19px] leading-none">Stan Campaigns</span>
         </div>
         <ul className="mt-4 space-y-0.5">
           {NAV.map(({ Icon, label, on }) => (
@@ -149,11 +149,11 @@ export function AppMock() {
         </div>
       </div>
 
-      {/* Ask Weft chat */}
+      {/* Ask Stan chat */}
       <div className="flex w-full shrink-0 flex-col border-t border-[var(--lp-hair)] bg-bg sm:border-l sm:border-t-0 sm:w-[300px] md:w-[330px]">
         <div className="flex items-center gap-1 border-b border-[var(--lp-hair)] px-3 py-2">
           <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[12px] font-medium">
-            <Sparkles size={13} strokeWidth={1.75} aria-hidden /> Ask Weft
+            <Sparkles size={13} strokeWidth={1.75} aria-hidden /> Ask Stan
           </span>
           <span className="px-2.5 text-[12px] text-muted">Paths</span>
           <span className="px-2.5 text-[12px] text-muted">Notes</span>

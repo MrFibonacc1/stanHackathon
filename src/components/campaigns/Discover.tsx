@@ -266,7 +266,7 @@ export function DiscoverCard({ item, href, now, wide = false }: { item: Campaign
               <span className="inline-flex h-6 items-center rounded-full bg-success/12 px-2 font-mono text-[12px] font-medium text-success">{fixedLabel(c)}</span>
             )}
             {typeof c.minCreditScore === 'number' && (
-              <span className="inline-flex h-6 items-center rounded-full border border-border px-2 font-mono text-[11px] text-muted" title={`Needs a Weft credit of ${c.minCreditScore} or more to join a team`}>
+              <span className="inline-flex h-6 items-center rounded-full border border-border px-2 font-mono text-[11px] text-muted" title={`Needs a Stan credit of ${c.minCreditScore} or more to join a team`}>
                 Credit {c.minCreditScore}+
               </span>
             )}
@@ -438,7 +438,7 @@ function CollabIntro({ collab, viewer, label, onClose }: { collab: Collab; viewe
   return (
     <Modal
       title={<>Ask {mutual} for an intro</>}
-      subtitle={<>To {collab.partner.name}{collab.campaign ? <>, for {collab.campaign.brand}</> : null}. Edit it, copy it, and send it wherever you two already talk. Weft never sends messages for you.</>}
+      subtitle={<>To {collab.partner.name}{collab.campaign ? <>, for {collab.campaign.brand}</> : null}. Edit it, copy it, and send it wherever you two already talk. Stan Campaigns never sends messages for you.</>}
       onClose={onClose}
       wide
       footer={text !== null ? <CopyButton text={text} label="Copy message" onFallback={() => area.current?.select()} /> : undefined}

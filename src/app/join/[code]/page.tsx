@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { JoinView } from "@/components/invites/JoinView";
 
 export const metadata: Metadata = {
-  title: "You are invited to Weft",
-  description: "A friend invited you to Weft, the map of who you know.",
+  title: "You are invited to Stan Campaigns",
+  description: "A friend invited you to Stan Campaigns, the map of who you know.",
   robots: { index: false },
 };
 

@@ -59,7 +59,7 @@ function MessageDialog({ match, viewer, onClose }: { match: GrowthMatch; viewer:
   return (
     <Modal
       title={viaMutual ? <>Ask {firstName(to.name)} for an intro</> : <>Message {firstName(to.name)}</>}
-      subtitle={<>{viaMutual ? <>To {to.name}, about {match.partner.name}. </> : null}Edit it, copy it, and send it wherever you already talk. Weft never sends messages for you.</>}
+      subtitle={<>{viaMutual ? <>To {to.name}, about {match.partner.name}. </> : null}Edit it, copy it, and send it wherever you already talk. Stan Campaigns never sends messages for you.</>}
       onClose={onClose}
       wide
       footer={
@@ -202,7 +202,7 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.partner.name}</h3>
-            {match.partner.isUploader && <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Weft</span>}
+            {match.partner.isUploader && <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Stan Campaigns</span>}
           </div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
         </div>

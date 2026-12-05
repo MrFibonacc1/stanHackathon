@@ -43,7 +43,7 @@ export async function readInstagramExport(files: File[]): Promise<ImportResult> 
     } else if (/(posts_\d+|reels)\.html$/i.test(name)) {
       sawHtml = true;
     } else {
-      throw new ImportError(`${file.name} is not part of an Instagram export Weft can read. Pick the export zip, posts_1.json or reels.json.`);
+      throw new ImportError(`${file.name} is not part of an Instagram export Stan Campaigns can read. Pick the export zip, posts_1.json or reels.json.`);
     }
   }
 

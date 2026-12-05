@@ -223,7 +223,7 @@
   }
   .wv-hint { font-size: 12px; white-space: normal; height: auto; min-height: 34px; padding: 6px 4px 6px 12px; border-radius: 14px; width: max-content; }
   .wx:has(.wv-cards) .wx-coach-fab { display: none; }
-  /* Sit above the Ask Weft button, which floats over the bottom of the web on phones. */
+  /* Sit above the Ask Stan button, which floats over the bottom of the web on phones. */
   .wv-cols .wv-hint { bottom: 44px; }
   .wv-cols-scroll { scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
   .wv-grid { min-width: 0; grid-template-columns: 96px 40px 200px 52px 200px 52px 200px; }

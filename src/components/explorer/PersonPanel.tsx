@@ -28,7 +28,7 @@ interface PersonProps {
   planHref?: string;
   /** Closeness signals for a direct contact, when the web has them. All optional. */
   signals?: { role?: NetworkRole; tie?: TieCategory; confidence?: Confidence };
-  /** "Invite to Weft" for people who are not members; `rewardLine` is the terms text. */
+  /** "Invite to Stan Campaigns" for people who are not members; `rewardLine` is the terms text. */
   onInvite?: () => void;
   rewardLine?: string;
 }
@@ -46,7 +46,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
   const tie = signals?.tie ?? step0?.tie;
   const confidence = signals?.confidence ?? step0?.confidence;
   const hasSignals = !isYou && !!(role || tie || confidence);
-  // Not on Weft: anyone can invite them; when they are one step away the viewer is the likely introducer.
+  // Not on Stan Campaigns: anyone can invite them; when they are one step away the viewer is the likely introducer.
   const canInvite = !!onInvite && !!person && !person.isUploader && !isYou;
   const inviteFirst = name.split(/\s+/)[0];
   // "You know them directly" only holds for a social tie (LinkedIn or Instagram), not a shared school, company or field.
@@ -60,7 +60,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
         </span>
         <div className="wx-person-id">
           <h2>{name}</h2>
-          <p>{person ? roleLine(person) || (person.isUploader ? 'Weft member' : 'No role listed') : ' '}</p>
+          <p>{person ? roleLine(person) || (person.isUploader ? 'Stan Campaigns member' : 'No role listed') : ' '}</p>
           {person && (person.isUploader || hops === 1) && <CreditBadge subject={person.id} className="mt-1.5" />}
         </div>
         {person?.profileUrl && (
@@ -115,12 +115,12 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
 
           {inviteProminent && (
             <section className="wx-section wx-invite">
-              <h3 className="wx-label">Not on Weft yet</h3>
+              <h3 className="wx-label">Not on Stan Campaigns yet</h3>
               <p className="wx-note">
                 You know {inviteFirst} directly, so you are the one who can bring them in.{rewardLine ? ` ${rewardLine}.` : ''}
               </p>
               <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onInvite}>
-                <IconUserPlus /> Invite {inviteFirst} to Weft
+                <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
               </button>
             </section>
           )}
@@ -242,8 +242,8 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             </Link>
           )}
           {canInvite && !inviteProminent && (
-            <button type="button" className="wx-btn wx-draft" onClick={onInvite} title={`${inviteFirst} is not on Weft yet${rewardLine ? `. ${rewardLine}` : ''}`}>
-              <IconUserPlus /> Invite {inviteFirst} to Weft
+            <button type="button" className="wx-btn wx-draft" onClick={onInvite} title={`${inviteFirst} is not on Stan Campaigns yet${rewardLine ? `. ${rewardLine}` : ''}`}>
+              <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
             </button>
           )}
         </div>

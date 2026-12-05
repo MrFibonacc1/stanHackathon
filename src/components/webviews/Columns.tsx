@@ -115,7 +115,7 @@ function Routes({ model, target, detail, detailError, path, viewerName, onPick, 
         ) : fresh && routes.length === 0 ? (
           <div className="wv-empty">
             <h2>No route to {name} in this web</h2>
-            <p>Try another web type, like All, or ask a friend who knows them to join Weft.</p>
+            <p>Try another web type, like All, or ask a friend who knows them to join Stan Campaigns.</p>
           </div>
         ) : (
           <div className="wv-grid" role="list" aria-label={`Routes from you to ${name}`}>

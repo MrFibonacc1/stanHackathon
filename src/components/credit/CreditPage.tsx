@@ -26,7 +26,7 @@ function CreditDial({ credit }: { credit: CreditScore }) {
   return (
     <div className="mx-auto w-full max-w-[280px]">
       <div className="relative">
-      <svg viewBox="0 0 200 112" className="w-full" role="meter" aria-label={`Weft credit ${credit.score} out of ${CREDIT_MAX}, ${credit.band}`}
+      <svg viewBox="0 0 200 112" className="w-full" role="meter" aria-label={`Stan credit ${credit.score} out of ${CREDIT_MAX}, ${credit.band}`}
         aria-valuemin={CREDIT_MIN} aria-valuemax={CREDIT_MAX} aria-valuenow={credit.score}>
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--surface-3)" strokeWidth={14} strokeLinecap="round" />
         <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke={style.stroke} strokeWidth={14} strokeLinecap="round"
@@ -194,14 +194,14 @@ export function CreditPage() {
   const credit = load.state === 'ready' ? load.credit : null;
 
   return (
-    <AppShell title="Weft credit">
+    <AppShell title="Stan credit">
       <div className={pageClass}>
         <Link href={viewer.withViewer('/campaigns')} className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text">
           <ArrowLeftIcon /> Campaigns
         </Link>
         <div className="mt-4">
           <PageHeader
-            title="Weft credit"
+            title="Stan credit"
             sub="A score from 300 to 850 built from campaigns you finish, how they perform, how reliable you are and how teammates rate you. Everyone starts at 600, and every factor is shown."
             action={viewer.uploaders.length > 1 ? (
               <label className="flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted">
@@ -218,7 +218,7 @@ export function CreditPage() {
         {viewer.status === 'error' && !person ? (
           <ErrorBox message={viewer.error ?? 'Could not load the web.'} onRetry={viewer.retry} />
         ) : viewer.status === 'empty' && !person ? (
-          <div className="mt-8"><EmptyState title="No one is on Weft yet" actions={<ButtonLink href="/upload" size="sm">Add your data</ButtonLink>}>Add your data to get a Weft credit score.</EmptyState></div>
+          <div className="mt-8"><EmptyState title="No one is on Stan Campaigns yet" actions={<ButtonLink href="/upload" size="sm">Add your data</ButtonLink>}>Add your data to get a Stan credit score.</EmptyState></div>
         ) : waiting || load.state === 'loading' ? (
           <div aria-busy aria-label="Loading credit score" className="mt-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
             <Skeleton className="h-72 w-full !rounded-[16px]" />

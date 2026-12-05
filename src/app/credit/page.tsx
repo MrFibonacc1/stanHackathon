@@ -4,8 +4,8 @@ import { CampaignsFallback } from '@/components/campaigns/CampaignBoard';
 import { CreditPage } from '@/components/credit/CreditPage';
 
 export const metadata: Metadata = {
-  title: 'Weft credit',
-  description: 'Your Weft credit score: every factor, its history, and how to raise it.',
+  title: 'Stan credit',
+  description: 'Your Stan credit score: every factor, its history, and how to raise it.',
 };
 
 export default function CreditRoute() {

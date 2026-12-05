@@ -5,7 +5,7 @@ import type { CreditScore } from '@/lib/api-client';
 import { BAND_STYLE, creditHref, signed, topFactors, useCredit } from './useCredit';
 
 /**
- * Weft credit score + band, coloured by band. Hover or focus shows the top factors.
+ * Stan credit score + band, coloured by band. Hover or focus shows the top factors.
  * Renders nothing while loading (sm) or when the person has no score / the route is not live.
  */
 export function CreditBadge({ subject, credit: given, size = 'sm', viewer, link = true, className = '' }: {
@@ -30,7 +30,7 @@ export function CreditBadge({ subject, credit: given, size = 'sm', viewer, link 
 
   const style = BAND_STYLE[credit.band] ?? BAND_STYLE.New;
   const top = topFactors(credit);
-  const label = `Weft credit ${credit.score}, ${credit.band}`;
+  const label = `Stan credit ${credit.score}, ${credit.band}`;
   const body = (
     <>
       <span className="num font-semibold tabular-nums">{credit.score}</span>
@@ -56,7 +56,7 @@ export function CreditBadge({ subject, credit: given, size = 'sm', viewer, link 
           role="tooltip"
           className="pointer-events-none absolute hidden left-0 top-full z-40 mt-1.5 w-[248px] max-w-[calc(100vw-48px)] rounded-[12px] border border-border bg-surface p-3 text-left shadow-[var(--shadow-md)] group-focus-within/credit:block group-hover/credit:block"
         >
-          <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-faint">Weft credit · what moves it</span>
+          <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-faint">Stan credit · what moves it</span>
           {top.map((f) => (
             <span key={f.key} className="mt-2 flex items-start justify-between gap-3 text-[12px] leading-[16px]">
               <span className="min-w-0">

@@ -52,7 +52,7 @@ export function rulesList(t: RewardTerms | null): string[] {
   const welcome = t?.joinerDiscountPct ?? 20;
   const rules = [
     "Your general link works for anyone and lasts 90 days. Links made for one person last 30 days.",
-    `From your general link you earn ${reward} only when the person is genuinely new to Weft and uploads at least 10 connections or follows, up to ${cap} a month.`,
+    `From your general link you earn ${reward} only when the person is genuinely new to Stan Campaigns and uploads at least 10 connections or follows, up to ${cap} a month.`,
     `Everyone who joins through an invite gets a ${welcome}% welcome discount.`,
     "Discounts do not stack: your best one applies.",
   ];

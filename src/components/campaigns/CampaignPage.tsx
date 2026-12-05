@@ -27,7 +27,7 @@ function IntroDialog({ match, campaign, onClose }: { match: CampaignMatch; campa
   return (
     <Modal
       title={<>Ask {firstName(match.mutual.name)} for an intro</>}
-      subtitle={<>To {match.partner.name}, for {campaign.brand}. Edit it, copy it, and send it wherever you two already talk. Weft never sends messages for you.</>}
+      subtitle={<>To {match.partner.name}, for {campaign.brand}. Edit it, copy it, and send it wherever you two already talk. Stan Campaigns never sends messages for you.</>}
       onClose={onClose}
       wide
       footer={
@@ -147,7 +147,7 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.partner.name}</h3>
             {match.partner.isUploader && (
-              <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Weft</span>
+              <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Stan Campaigns</span>
             )}
             {match.partner.isUploader && <CreditBadge subject={match.partner.id} viewer={viewerId} />}
           </div>
@@ -216,7 +216,7 @@ function Brief({ detail }: { detail: CampaignDetail }) {
         {(c.deadline || typeof c.minCreditScore === 'number') && (
           <div className="mt-5 grid gap-4 rounded-[12px] bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-1">
             {c.deadline && <Stat label="Deadline">{fmtDay(c.deadline)}</Stat>}
-            {typeof c.minCreditScore === 'number' && <Stat label="Weft credit needed"><span className="font-mono text-[14px]">{c.minCreditScore}+</span></Stat>}
+            {typeof c.minCreditScore === 'number' && <Stat label="Stan credit needed"><span className="font-mono text-[14px]">{c.minCreditScore}+</span></Stat>}
           </div>
         )}
         <p className="mt-3 text-[12px] leading-[17px] text-muted">

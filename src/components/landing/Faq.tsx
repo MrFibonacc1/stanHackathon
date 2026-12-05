@@ -8,11 +8,11 @@ const QA = [
   },
   {
     q: "Do I need both LinkedIn and Instagram?",
-    a: "No. One is enough to start. Adding both lets Weft line up the people you know from work with the people you follow, which usually reveals far more paths.",
+    a: "No. One is enough to start. Adding both lets Stan Campaigns line up the people you know from work with the people you follow, which usually reveals far more paths.",
   },
   {
     q: "How are paths found?",
-    a: "Weft links you, your friends and their friends, then weighs each tie by real signals like messages, endorsements, shared schools and employers. The warmest path is the one with the strongest ties, not just the fewest steps.",
+    a: "Stan Campaigns links you, your friends and their friends, then weighs each tie by real signals like messages, endorsements, shared schools and employers. The warmest path is the one with the strongest ties, not just the fewest steps.",
   },
   {
     q: "How do campaigns pay?",
@@ -23,7 +23,7 @@ const QA = [
     a: "Yes. Every upload comes with a delete link. Use it and your data is removed from the web straight away.",
   },
   {
-    q: "Is Weft free?",
+    q: "Is Stan Campaigns free?",
     a: "Yes. Building your web, asking for paths and browsing campaigns cost nothing.",
   },
 ];

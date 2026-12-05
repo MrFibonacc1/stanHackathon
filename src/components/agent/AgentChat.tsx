@@ -13,7 +13,7 @@ import { DraftDialog, PersonCard, ToolSteps, type ToolStep } from "./parts";
 import { useAgentViewer } from "./useAgentViewer";
 
 /**
- * "Ask Weft": chat with an agent that searches the whole web of people, finds the path and the
+ * "Ask Stan": chat with an agent that searches the whole web of people, finds the path and the
  * best introducer, and says how to connect.
  *
  * Props
@@ -111,8 +111,8 @@ function toMessages(turns: Turn[], next: string): AgentChatMessage[] {
 
 function friendlyError(message: string | undefined): string {
   if (!message) return "Something went wrong. Try again.";
-  if (/\(404\)/.test(message)) return "Ask Weft is not available on this server yet.";
-  if (/failed to fetch|network/i.test(message)) return "Could not reach Weft. Check your connection and try again.";
+  if (/\(404\)/.test(message)) return "Ask Stan is not available on this server yet.";
+  if (/failed to fetch|network/i.test(message)) return "Could not reach Stan Campaigns. Check your connection and try again.";
   return message;
 }
 
@@ -268,7 +268,7 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
               Who do you want to meet?
             </h1>
             <p className={cn("mt-3 max-w-[460px] text-balance text-muted", panel ? "text-[14px] leading-[20px]" : "text-[15px] leading-[23px] md:text-[16px] md:leading-[24px]")}>
-              Describe them in your own words. Weft searches your web, finds the path, and tells you which friend can introduce you.
+              Describe them in your own words. Stan Campaigns searches your web, finds the path, and tells you which friend can introduce you.
             </p>
             <div className={cn("mt-8 flex flex-wrap justify-center gap-2", panel ? "mt-6 flex-col items-stretch" : "max-w-[620px]")}>
               {STARTERS.map(({ label, Icon }) => (
@@ -340,7 +340,7 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
           )}
         >
           <label htmlFor={panel ? "agent-input-panel" : "agent-input"} className="sr-only">
-            Ask Weft
+            Ask Stan
           </label>
           <textarea
             id={panel ? "agent-input-panel" : "agent-input"}
@@ -391,7 +391,7 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
             </span>
           </div>
         </form>
-        {!panel && <p className="mt-2.5 hidden text-center sm:block text-[12px] leading-4 text-faint">Weft only knows people in your web. Check the path before you ask for an intro.</p>}
+        {!panel && <p className="mt-2.5 hidden text-center sm:block text-[12px] leading-4 text-faint">Stan Campaigns only knows people in your web. Check the path before you ask for an intro.</p>}
       </div>
 
       {draftFor && viewerId && <DraftDialog item={draftFor} viewerId={viewerId} onClose={() => setDraftFor(null)} />}

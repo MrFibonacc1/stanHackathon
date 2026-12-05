@@ -15,7 +15,7 @@ export function Hero() {
           the people you know
         </h1>
         <p className="animate-rise mt-5 max-w-[600px] text-[16px] leading-[26px] text-[var(--lp-body)] [animation-delay:80ms] md:text-[18px] md:leading-[28px]">
-          Weft maps everyone you know and everyone they know, finds the warmest path to anyone, and pairs you with paid
+          Stan Campaigns maps everyone you know and everyone they know, finds the warmest path to anyone, and pairs you with paid
           brand collabs one friend away.
         </p>
         <EntryButtons className="animate-rise mt-9 [animation-delay:160ms]" />

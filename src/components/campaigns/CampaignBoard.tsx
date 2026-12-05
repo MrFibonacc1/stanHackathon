@@ -158,7 +158,7 @@ export function CampaignBoard() {
               title="No campaigns are open"
               actions={<Button size="sm" onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>}
             >
-              Post the first one. It is matched against every web on Weft as soon as you post it.
+              Post the first one. It is matched against every web on Stan Campaigns as soon as you post it.
             </EmptyState>
           ) : (
             <div className={`flex flex-col gap-12 transition-opacity duration-150 sm:gap-14 ${stale ? 'opacity-50' : ''}`}>
@@ -229,7 +229,7 @@ export function CampaignBoard() {
       )}
 
       {posting && (
-        <Modal title="Post a campaign" subtitle="It is matched against every web on Weft as soon as you post it." onClose={() => setPosting(false)} wide>
+        <Modal title="Post a campaign" subtitle="It is matched against every web on Stan Campaigns as soon as you post it." onClose={() => setPosting(false)} wide>
           <NewCampaignForm
             createdBy={viewerId}
             initialCategory={postCategory}

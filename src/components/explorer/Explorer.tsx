@@ -286,7 +286,7 @@ export function Explorer() {
   const [draft, setDraft] = useState<DraftSpec | null>(null);
   const [panelMode, setPanelMode] = useState<PanelMode>(init.mode === 'coach' ? 'web' : init.mode);
   const [visited, setVisited] = useState<PanelMode[]>([init.mode === 'coach' ? 'web' : init.mode]);
-  // "Ask Weft" (the agent chat) sits in the right panel slot; ?mode=coach opens it.
+  // "Ask Stan" (the agent chat) sits in the right panel slot; ?mode=coach opens it.
   const [coachOpen, setCoachOpen] = useState(init.mode === 'coach');
   const [colorBy, setColorBy] = useState<'hop' | 'role'>('hop');
   const [highlight, setHighlight] = useState<Highlight | null>(null);
@@ -484,7 +484,7 @@ export function Explorer() {
     storeView(v);
   };
 
-  // ---- Ask Weft hooks: "Show in web" selects the person (loading them if trimmed), "Draft" opens the intro modal.
+  // ---- Ask Stan hooks: "Show in web" selects the person (loading them if trimmed), "Draft" opens the intro modal.
   const showFromAgent = useCallback(
     (id: PersonId) => {
       setShowList(false);
@@ -582,7 +582,7 @@ export function Explorer() {
       <div className="wx">
         <div className="wx-center">
           <div className="wx-card" role="alert">
-            <p className="wx-wordmark">Weft</p>
+            <p className="wx-wordmark">Stan Campaigns</p>
             <h1>The web did not load</h1>
             <p>{message}</p>
             <div className="wx-card-actions">
@@ -601,7 +601,7 @@ export function Explorer() {
       <div className="wx">
         <div className="wx-center">
           <div className="wx-card">
-            <p className="wx-wordmark">Weft</p>
+            <p className="wx-wordmark">Stan Campaigns</p>
             <h1>No webs here yet</h1>
             <p>Bring your LinkedIn or Instagram export and your people appear here as a 3D web.</p>
             <div className="wx-card-actions">
@@ -874,15 +874,15 @@ export function Explorer() {
       )}
 
       {!askOpen && (
-        <button type="button" className="wx-coach-fab" onClick={() => setCoachOpen(true)} title="Ask Weft who to meet and how to reach them">
-          <IconSpark /> <span>Ask Weft</span>
+        <button type="button" className="wx-coach-fab" onClick={() => setCoachOpen(true)} title="Ask Stan who to meet and how to reach them">
+          <IconSpark /> <span>Ask Stan</span>
         </button>
       )}
       {/* Mounted once opened, then only hidden, so the conversation survives closing the panel. */}
       {(askOpen || askMounted) && (
         <section
           className="wx-ask wx-glass"
-          aria-label="Ask Weft"
+          aria-label="Ask Stan"
           hidden={!askOpen}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -894,8 +894,8 @@ export function Explorer() {
         >
           <header>
             <IconSpark />
-            <h2>Ask Weft</h2>
-            <button type="button" className="wx-icon-btn" onClick={() => setCoachOpen(false)} aria-label="Close Ask Weft" title="Close (Esc)">
+            <h2>Ask Stan</h2>
+            <button type="button" className="wx-icon-btn" onClick={() => setCoachOpen(false)} aria-label="Close Ask Stan" title="Close (Esc)">
               <IconClose />
             </button>
           </header>
@@ -932,7 +932,7 @@ export function Explorer() {
 export function ExplorerSkeleton() {
   return (
     <div className="wx-loading" role="status">
-      <p className="wx-wordmark">Weft</p>
+      <p className="wx-wordmark">Stan Campaigns</p>
       <p className="wx-mono">Laying out your web…</p>
       <span className="wx-loading-bar" aria-hidden><span /></span>
     </div>

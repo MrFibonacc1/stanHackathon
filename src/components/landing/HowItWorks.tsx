@@ -103,7 +103,7 @@ const STEPS: { label: string; title: string; body: string; mock: ReactNode }[] =
   },
   {
     label: "Search",
-    title: "Weft searches your whole web.",
+    title: "Stan Campaigns searches your whole web.",
     body: "Everyone you know and everyone they know, across LinkedIn and Instagram, ranked by how warm the route is.",
     mock: <SearchMock />,
   },
@@ -120,7 +120,7 @@ function Chat({ step }: { step: number }) {
     <div className="flex h-[520px] flex-col overflow-hidden rounded-[20px] border border-[var(--lp-hair)] bg-[var(--lp-window)] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)]">
       <div className="flex items-center gap-1 border-b border-[var(--lp-hair)] px-3 py-2.5">
         <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[12.5px] font-medium">
-          <Sparkles size={13} strokeWidth={1.75} aria-hidden /> Ask Weft
+          <Sparkles size={13} strokeWidth={1.75} aria-hidden /> Ask Stan
         </span>
         <span className="ml-auto rounded-pill border border-[var(--lp-hair)] px-2 py-0.5 text-[11px] text-muted">Your web</span>
       </div>
@@ -184,7 +184,7 @@ export function HowItWorks() {
     <Container id="how" label="how-title" className="mt-36 md:mt-44">
       <Eyebrow>How it works</Eyebrow>
       <Heading id="how-title" className="mt-3">
-        You ask. Weft finds the way.
+        You ask. Stan Campaigns finds the way.
       </Heading>
 
       <div className="mt-12 grid gap-6 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px]">

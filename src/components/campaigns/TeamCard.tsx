@@ -87,7 +87,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
       <section aria-labelledby="team-title" className={`${cardClass} p-5 sm:p-6`}>
         {header}
         <p className="mt-3 text-[14px] leading-[20px] text-muted">
-          Team matching for this campaign is not switched on yet. When it is, Weft picks the closest people to fill the team and splits the campaign evenly.
+          Team matching for this campaign is not switched on yet. When it is, Stan Campaigns picks the closest people to fill the team and splits the campaign evenly.
         </p>
       </section>
     );
@@ -185,7 +185,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
           </div>
           <p className="mt-3 text-[12px] leading-[17px] text-muted">
             No money moves yet. The brand&apos;s budget is recorded as a commitment and each share stays pending until payments are switched on.
-            {team.firstTimerBonus.length > 0 && <> First-timers get a {usd(team.bonusTerms.amountUsd)} bonus from Weft for taking the risk{team.bonusTerms.final ? '' : ' (amount not final)'}.</>}
+            {team.firstTimerBonus.length > 0 && <> First-timers get a {usd(team.bonusTerms.amountUsd)} bonus from Stan Campaigns for taking the risk{team.bonusTerms.final ? '' : ' (amount not final)'}.</>}
           </p>
         </div>
       )}
@@ -199,7 +199,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
             <p className="text-[14px] leading-[20px] text-muted">You are not on this suggested team. Switch who you are viewing as to see theirs.</p>
           ) : belowMin ? (
             <div className="rounded-[12px] border border-warning/40 bg-warning/8 p-4">
-              <p className="text-[14px] font-medium leading-[20px]">This brand asks for a Weft credit of {min}+. Yours is {myScore}.</p>
+              <p className="text-[14px] font-medium leading-[20px]">This brand asks for a Stan credit of {min}+. Yours is {myScore}.</p>
               <p className="mt-1 text-[13px] leading-[19px] text-muted">
                 You can still see the campaign. To join, finish a campaign that has no minimum, deliver on time and get rated by teammates.
               </p>
@@ -210,7 +210,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
               <Button onClick={doJoin} disabled={join.state === 'busy'}>
                 {join.state === 'busy' ? <Spinner size={14} /> : <UsersIcon />} {join.state === 'busy' ? 'Joining' : 'Join this team'}
               </Button>
-              {typeof min === 'number' && <span className="text-[12px] text-muted">Needs Weft credit {min}+{typeof myScore === 'number' ? `, you have ${myScore}` : ''}.</span>}
+              {typeof min === 'number' && <span className="text-[12px] text-muted">Needs Stan credit {min}+{typeof myScore === 'number' ? `, you have ${myScore}` : ''}.</span>}
             </div>
           )}
           {join.state === 'error' && (
@@ -224,7 +224,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
       )}
 
       <p className="mt-4 text-[12px] text-faint">
-        <Link href={creditHref(viewerId, viewerId)} className="underline-offset-4 hover:text-text hover:underline">What is Weft credit?</Link>
+        <Link href={creditHref(viewerId, viewerId)} className="underline-offset-4 hover:text-text hover:underline">What is Stan credit?</Link>
         {typeof campaign.budget === 'number' && <> · Campaign budget {money(campaign.budget)} (recorded)</>}
       </p>
     </section>

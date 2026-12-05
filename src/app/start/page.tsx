@@ -6,7 +6,7 @@ import "@/components/landing/landing.css";
 
 export const metadata: Metadata = {
   title: "Get started",
-  description: "Choose how you use Weft: as a creator or as a brand.",
+  description: "Choose how you use Stan Campaigns: as a creator or as a brand.",
 };
 
 export default function StartPage() {
@@ -15,7 +15,7 @@ export default function StartPage() {
       <LandingNav />
       <main className="mx-auto w-full max-w-[1000px] flex-1 px-4 pb-24 pt-12 md:px-10 md:pt-20">
         <h1 className="animate-rise text-center text-[36px] font-semibold leading-[40px] tracking-[-0.05em] md:text-[56px] md:leading-[60px]">
-          How do you use Weft?
+          How do you use Stan Campaigns?
         </h1>
         <p className="animate-rise mx-auto mt-4 max-w-[520px] text-center text-[16px] leading-[25px] text-[var(--lp-body)] [animation-delay:80ms]">
           Creators build their web and join paid collabs. Brands learn their niche and fund campaigns.

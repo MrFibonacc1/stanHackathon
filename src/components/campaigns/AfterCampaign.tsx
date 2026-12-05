@@ -61,7 +61,7 @@ function CompleteDialog({ campaign, team, onClose, onDone }: {
       setState({
         s: 'error',
         message: denied
-          ? `Only ${campaign.brand} can record the outcome. Open this page in the browser that set up ${campaign.brand} on Weft.`
+          ? `Only ${campaign.brand} can record the outcome. Open this page in the browser that set up ${campaign.brand} on Stan Campaigns.`
           : err instanceof Error ? err.message : 'Could not record the outcome.',
       });
     }
@@ -190,7 +190,7 @@ export function AfterCampaign({ campaign, team, viewerId }: { campaign: Campaign
       <div className="mt-5 rounded-[12px] border border-dashed border-border-strong p-4">
         <SmallLabel>After the campaign</SmallLabel>
         <p className="mt-1 text-[13px] leading-[19px] text-muted">
-          When the videos are live the brand records the outcome, then everyone rates each other and Weft credit updates. For the demo you can do the brand&apos;s step here.
+          When the videos are live the brand records the outcome, then everyone rates each other and Stan credit updates. For the demo you can do the brand&apos;s step here.
         </p>
         <Button variant="secondary" size="sm" className="mt-3" onClick={() => { setBefore(now); setDialog(true); }}>Mark complete (demo)</Button>
         {dialog && <CompleteDialog campaign={campaign} team={team} onClose={() => setDialog(false)} onDone={() => { setDialog(false); setDone(true); }} />}

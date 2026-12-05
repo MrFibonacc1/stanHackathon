@@ -92,7 +92,7 @@ export function CampaignsShowcase() {
         </Link>
       </div>
       <p className="mt-4 max-w-[600px] text-[16px] leading-[26px] text-[var(--lp-body)]">
-        Brands post paid content campaigns. Weft matches you with a collaborator one friend away, names the friend who links
+        Brands post paid content campaigns. Stan Campaigns matches you with a collaborator one friend away, names the friend who links
         you, drafts the intro and a two-person script, and the collab earns an intro bonus.
       </p>
       <div className="no-scrollbar -mx-4 mt-10 flex gap-4 overflow-x-auto px-4 pb-4 md:-mx-10 md:px-10">

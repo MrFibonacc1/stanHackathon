@@ -44,7 +44,7 @@ export function PastePanel({
       const res = await readInstagramExport(files);
       if (res.posts.length === 0) {
         setImported(null);
-        setImportErr(`No posts with captions found in ${res.files.join(", ")}. Weft needs captions to read your niche.`);
+        setImportErr(`No posts with captions found in ${res.files.join(", ")}. Stan Campaigns needs captions to read your niche.`);
       } else {
         setImported(res);
       }

@@ -28,11 +28,11 @@ const NOTE_MAX = 280;
 function defaultNote(target: string, requester?: string): string {
   const t = firstName(target);
   return requester
-    ? `Hi ${t}, ${firstName(requester)} would love to meet you, and I think you two would get on. I use Weft to see who I know; if you join through my link we can sort the intro there.`
-    : `Hi ${t}, I use Weft to see who I know and find warm intros. It would be great to have you in my web; here is my invite.`;
+    ? `Hi ${t}, ${firstName(requester)} would love to meet you, and I think you two would get on. I use Stan Campaigns to see who I know; if you join through my link we can sort the intro there.`
+    : `Hi ${t}, I use Stan Campaigns to see who I know and find warm intros. It would be great to have you in my web; here is my invite.`;
 }
 
-/** "Invite to Weft": write a short note, create the invite, then copy the /join link. */
+/** "Invite to Stan Campaigns": write a short note, create the invite, then copy the /join link. */
 export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewerIsSeed, onClose }: InviteDialogProps) {
   const titleId = useId();
   const identity = useStoredIdentity();
@@ -121,9 +121,9 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
           </span>
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-[19px] font-bold leading-6 tracking-[-0.02em]">
-              Invite {first} to Weft
+              Invite {first} to Stan Campaigns
             </h2>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-muted">{target.name} is in your web but not on Weft yet.</p>
+            <p className="mt-0.5 text-[13px] leading-[18px] text-muted">{target.name} is in your web but not on Stan Campaigns yet.</p>
           </div>
           <button
             type="button"
@@ -141,7 +141,7 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
         ) : !sender && !identity ? (
           <div className="flex flex-col gap-4">
             <p className="text-[14px] leading-[21px] text-muted">
-              Invites are sent from you, so Weft needs to know who you are. Add your own LinkedIn or Instagram export first; it takes about a minute, and your invite links will work from then on.
+              Invites are sent from you, so Stan Campaigns needs to know who you are. Add your own LinkedIn or Instagram export first; it takes about a minute, and your invite links will work from then on.
             </p>
             <div className="flex flex-wrap gap-2">
               <Link href="/upload" className={buttonClass("primary", "md")}>Add your data</Link>

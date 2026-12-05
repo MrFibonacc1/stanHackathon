@@ -55,7 +55,7 @@ function IntroDialog({ match, viewerId, onClose }: { match: PersonMatch; viewerI
   return (
     <Modal
       title={via ? <>Ask {firstName(via.name)} for an intro</> : <>Say hello to {firstName(match.person.name)}</>}
-      subtitle={<>Edit it, copy it, and send it wherever you already talk. Weft never sends messages for you.</>}
+      subtitle={<>Edit it, copy it, and send it wherever you already talk. Stan Campaigns never sends messages for you.</>}
       onClose={onClose}
       wide
       footer={draft.state === 'ready' ? (

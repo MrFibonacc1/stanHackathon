@@ -166,7 +166,7 @@ export function FailureState({ failure, onRetry, onReset }: { failure: Failure; 
         title="Brand tools are being switched on"
         actions={onRetry && <Button variant="secondary" onClick={onRetry}><RotateCcw size={16} strokeWidth={1.75} aria-hidden />Check again</Button>}
       >
-        The brand side of Weft is almost ready on the server. Try again in a minute, or look at the creator side meanwhile.
+        The brand side of Stan Campaigns is almost ready on the server. Try again in a minute, or look at the creator side meanwhile.
       </EmptyState>
     );
   }

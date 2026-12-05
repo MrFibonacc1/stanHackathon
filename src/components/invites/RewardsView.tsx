@@ -70,7 +70,7 @@ export function RewardsView() {
       <header className="mb-8 mt-2 md:mb-10">
         <h1 className="display text-[34px] leading-[1.05] md:text-[48px]">Rewards</h1>
         <p className="mt-3 max-w-[560px] text-[15px] leading-[23px] text-muted">
-          Invite people from your web who are not on Weft yet. When they join with your link, you earn a referral reward.
+          Invite people from your web who are not on Stan Campaigns yet. When they join with your link, you earn a referral reward.
         </p>
       </header>
 
@@ -79,7 +79,7 @@ export function RewardsView() {
       ) : subject === null ? (
         <Notice
           title="Add your data to start inviting"
-          body="Invites and rewards belong to you, so Weft needs your own web first. Add your LinkedIn or Instagram export; it takes about a minute."
+          body="Invites and rewards belong to you, so Stan Campaigns needs your own web first. Add your LinkedIn or Instagram export; it takes about a minute."
           action={<ButtonLink href="/upload">Add your data</ButtonLink>}
         />
       ) : state.s === "loading" ? (
@@ -159,7 +159,7 @@ function Summary({ data, subject }: { data: RewardsSummary; subject: Subject }) 
       <section>
         <SectionTitle title="Links for one person" count={invites.length} />
         <p className="-mt-1 mb-3 text-[13px] leading-[19px] text-muted">
-          To invite someone in your web who is not on Weft, open them in Your web and choose Invite to Weft.
+          To invite someone in your web who is not on Stan Campaigns, open them in Your web and choose Invite to Stan Campaigns.
         </p>
         {invites.length === 0 ? (
           <Empty action={<ButtonLink href={subject.demo ? `/explore?viewer=${encodeURIComponent(subject.id)}` : "/explore"} variant="secondary" size="sm"><UserPlus size={15} aria-hidden /> Find someone to invite</ButtonLink>}>
@@ -262,7 +262,7 @@ function RewardRow({ entry, invite }: { entry: RewardEntry; invite?: Invite }) {
         : `${entry.discountPct ?? 0}% off`;
   const why =
     entry.kind === "welcome_discount"
-      ? "For joining Weft through an invite"
+      ? "For joining Stan Campaigns through an invite"
       : entry.kind === "referral"
         ? invite?.target ? `For inviting ${invite.target.name}` : invite?.kind === "general" ? "Someone joined with your general link" : "For an invite"
         : invite?.target ? `${invite.target.name} joined through ${firstName(invite.inviter.name)}'s invite` : "From an intro you asked for";

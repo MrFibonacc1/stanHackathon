@@ -52,7 +52,7 @@ function JustAsk() {
       </svg>
       <div className="absolute right-6 top-6 max-w-[230px] rounded-2xl rounded-tr-md border border-[var(--lp-hair)] bg-[var(--lp-window)] p-3 shadow-sm">
         <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted">
-          <Sparkles size={12} strokeWidth={1.75} /> Ask Weft
+          <Sparkles size={12} strokeWidth={1.75} /> Ask Stan
         </p>
         <p className="mt-1 text-[13px] leading-[18px]">Found 3 people, all two steps away. Sam knows all of them.</p>
       </div>
@@ -93,7 +93,7 @@ function DropIn() {
 const FEATURES: { Icon: LucideIcon; label: string; href: string }[] = [
   { Icon: Network, label: "Your web", href: "/explore?demo=1" },
   { Icon: Box, label: "2D & 3D", href: "/explore?demo=1" },
-  { Icon: Sparkles, label: "Ask Weft", href: "/ask" },
+  { Icon: Sparkles, label: "Ask Stan", href: "/ask" },
   { Icon: Users, label: "People to meet", href: "/matches" },
   { Icon: Megaphone, label: "Campaigns", href: "/campaigns" },
   { Icon: Handshake, label: "Warm intros", href: "/ask" },
@@ -106,18 +106,18 @@ const FEATURES: { Icon: LucideIcon; label: string; href: string }[] = [
 export function YoursSection() {
   return (
     <Container id="privacy" label="yours-title" className="mt-36 md:mt-44">
-      <Eyebrow>Weft AI</Eyebrow>
+      <Eyebrow>Stan AI</Eyebrow>
       <Heading id="yours-title" className="mt-3">
         Every intro stays yours to make.
       </Heading>
       <p className="mt-4 max-w-[560px] text-[16px] leading-[26px] text-[var(--lp-body)]">
-        Weft only points the way. You choose who to ask, what to say, and when. Your files are read in your browser, and
+        Stan Campaigns only points the way. You choose who to ask, what to say, and when. Your files are read in your browser, and
         emails, phone numbers and messages never leave it.
       </p>
 
       <div className="mt-12 grid gap-4 md:grid-cols-2">
         {[
-          { title: "Just ask", body: "Type it or say it. Long, messy, specific: Weft gets it.", art: <JustAsk /> },
+          { title: "Just ask", body: "Type it or say it. Long, messy, specific: Stan Campaigns gets it.", art: <JustAsk /> },
           { title: "Drop in anything", body: "Your LinkedIn and Instagram exports, as CSV, ZIP or JSON.", art: <DropIn /> },
         ].map((c) => (
           <article key={c.title} className="lp-card overflow-hidden">
