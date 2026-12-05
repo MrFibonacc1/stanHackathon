@@ -374,6 +374,69 @@ export interface RewardsSummary {
   invitesSent: Invite[];
 }
 
+// ---------- intro requests and vouches (docs/plan/intros-and-vouches.md) ----------
+
+/**
+ * awaiting_introducer: the mutual connection has to approve first (and may vouch for the requester).
+ * awaiting_target: the person you want to meet decides (or, when they are not a member yet, an invite was sent).
+ */
+export type IntroStatus = 'awaiting_introducer' | 'awaiting_target' | 'accepted' | 'declined' | 'withdrawn';
+/** Placeholder amounts until the team decides (`final: false`); no money moves. */
+export interface IntroIncentive { introducerUsd: number; targetUsd: number; currency: 'USD'; final: boolean }
+export interface IntroRequest {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  status: IntroStatus;
+  requester: PersonLite;
+  target: PersonLite;
+  /** The mutual connection asked to make the intro; null when you already know the target directly. */
+  introducer: PersonLite | null;
+  /** Why this introducer: plain sentences from the engine (e.g. "worked with Omar at Shopify"). */
+  why: string[];
+  /** requester → introducer → … → target, the real warm path. */
+  path: PersonLite[];
+  note?: string;                  // from the requester, max 280
+  introducerNote?: string;        // from the introducer when approving, max 280
+  /** The introducer vouched for the requester when approving. */
+  vouched: boolean;
+  /** Set when the target was not a member: the invite the introducer sent (/join/<code>). */
+  inviteCode?: string;
+  incentive: IntroIncentive;
+  /** Which side of this request the viewer is on (in GET /api/intros). */
+  myRole?: 'requester' | 'introducer' | 'target';
+}
+export interface IntroInbox {
+  outgoing: IntroRequest[];       // I asked
+  toApprove: IntroRequest[];      // I am the mutual connection and need to decide
+  incoming: IntroRequest[];       // someone wants to meet me
+  earned: { pendingUsd: number; earnedUsd: number; final: boolean }; // introducer + target incentives
+}
+export interface NewIntroRequest {
+  viewer: PersonId;
+  token?: string;                 // member delete token (seed personas may omit it in the demo)
+  target: PersonId;
+  /** Pick a specific mutual connection (e.g. AgentPerson.via.id); default: the best ranked one who is a member. */
+  introducer?: PersonId;
+  note?: string;
+}
+export type IntroAction = 'approve' | 'decline' | 'accept' | 'withdraw';
+export interface IntroResponse {
+  viewer: PersonId;
+  token?: string;
+  action: IntroAction;            // introducer: approve | decline; target: accept | decline; requester: withdraw
+  vouch?: boolean;                // introducer only: also vouch for the requester
+  note?: string;
+}
+export interface Vouch {
+  id: string;
+  from: PersonLite;               // must have a real tie (LinkedIn connection or mutual follow) with `about`
+  about: PersonLite;
+  note?: string;                  // max 280
+  introId?: string;               // set when given while approving an intro
+  createdAt: string;
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -577,7 +640,7 @@ export interface CampaignTeam {
 
 export type CreditBand = 'New' | 'Building' | 'Good' | 'Great' | 'Excellent';
 export interface CreditFactor {
-  key: 'campaigns' | 'performance' | 'reliability' | 'ratings' | 'network' | 'tenure' | 'payments';
+  key: 'campaigns' | 'performance' | 'reliability' | 'ratings' | 'network' | 'tenure' | 'payments' | 'vouches';
   label: string;
   effect: number;                 // points this factor adds (+) or takes away (-) from the 600 start
   detail: string;                 // plain words, e.g. "3 campaigns completed"
@@ -673,6 +736,18 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // intro requests and vouches
+  intros: (viewer: PersonId, token?: string) =>
+    request<IntroInbox>(`/api/intros${qs({ viewer })}`, token ? { headers: { 'x-weft-token': token } } : undefined),
+  requestIntro: (body: NewIntroRequest) =>
+    request<IntroRequest>('/api/intros', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  respondIntro: (id: string, body: IntroResponse) =>
+    request<IntroRequest>(`/api/intros/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  vouches: (person: PersonId) => request<{ about: Vouch[]; given: Vouch[] }>(`/api/vouches${qs({ person })}`),
+  vouch: (body: { viewer: PersonId; token?: string; about: PersonId; note?: string }) =>
+    request<Vouch>('/api/vouches', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  unvouch: (body: { viewer: PersonId; token?: string; about: PersonId }) =>
+    request<{ removed: boolean }>('/api/vouches', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   // accounts (signed-in user; 401 when signed out)
   account: () => request<Account>('/api/account'),
   setAccountRole: (role: AccountRoleChoice) =>

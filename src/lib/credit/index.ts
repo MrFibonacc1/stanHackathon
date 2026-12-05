@@ -14,6 +14,7 @@ import { CREDIT, creditBoost, creditScore, isAdvertiserId, type NetworkCounts, t
 import { SEED_NETWORK, seedOutcomes, seedRatings } from './seed';
 import { typicalViewsFor } from './typical';
 import { mirrorWrite } from '../data/files';
+import { introCounts } from '../intros';
 
 export { CREDIT, bandFor, creditBoost } from './score';
 export type { OutcomeRecord, RatingRecord } from './score';
@@ -120,6 +121,14 @@ function networkCounts(): Map<string, NetworkCounts & { first?: string }> {
     for (const d of dates) if (!cur.first || d < cur.first) cur.first = d;
     out.set(by, cur);
   }
+  // Intros made through intro requests the target accepted.
+  for (const [id, c] of introCounts()) {
+    if (!c.intros.length) continue;
+    const cur = out.get(id) ?? { joined: 0, intros: 0 };
+    cur.intros += c.intros.length;
+    for (const d of c.intros) if (!cur.first || d < cur.first) cur.first = d;
+    out.set(id, cur);
+  }
   return out;
 }
 
@@ -138,6 +147,8 @@ interface Snapshot {
   outcomes: OutcomeRecord[]; ratings: RatingRecord[]; network: Map<string, NetworkCounts & { first?: string }>;
   /** Team joins per person: accepted campaigns (reliability), the same joins teams' hasCampaignHistory counts. */
   joins: Map<string, Accepted>;
+  /** Vouches received per person (dates). */
+  vouches: Map<string, string[]>;
 }
 function teamJoins(): Map<string, Accepted> {
   const out = new Map<string, Accepted>();
@@ -151,7 +162,12 @@ function teamJoins(): Map<string, Accepted> {
   }
   return out;
 }
-function snapshot(): Snapshot { return { ...allRecords(), network: networkCounts(), joins: teamJoins() }; }
+function snapshot(): Snapshot { return { ...allRecords(), network: networkCounts(), joins: teamJoins(), vouches: vouchDates() }; }
+function vouchDates(): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  try { for (const [id, c] of introCounts()) if (c.vouches.length) out.set(id, c.vouches); } catch { /* none */ }
+  return out;
+}
 
 function scoreFrom(snap: Snapshot, subject: string, now: number): CreditScore {
   const kind = isAdvertiserId(subject) ? 'advertiser' : 'creator';
@@ -166,6 +182,7 @@ function scoreFrom(snap: Snapshot, subject: string, now: number): CreditScore {
     subject, kind, outcomes: snap.outcomes, ratings: snap.ratings,
     ...(kind === 'creator' && net ? { network: { joined: net.joined, intros: net.intros } } : {}),
     ...(kind === 'creator' && snap.joins.has(subject) ? { accepted: snap.joins.get(subject)! } : {}),
+    ...(kind === 'creator' && snap.vouches.has(subject) ? { vouches: snap.vouches.get(subject)! } : {}),
     ...(since ? { since } : {}),
   }, now);
 }

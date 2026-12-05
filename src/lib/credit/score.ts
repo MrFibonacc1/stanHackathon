@@ -32,6 +32,8 @@ export const CREDIT = {
   reliability: { prior: 0.8, priorWeight: 2, scale: 175, min: -100, max: 35 },
   ratings: { prior: 3.5, priorWeight: 3, perPoint: 100 / 3, maxRaterWeight: 1.5 },
   network: { joinedMax: 15, introsMax: 10, scale: 3 },
+  /** Vouches from direct connections: diminishing returns, capped. */
+  vouches: { max: 30, scale: 3 },
   tenure: { max: 15, fullDays: 365 },
   bands: { newBelow: 620, building: 650, good: 700, great: 750 },
 } as const;
@@ -64,6 +66,8 @@ export interface ScoreInput {
   accepted?: { campaignId: string; at: string }[];
   /** Earliest known activity (ISO), for tenure. */
   since?: string;
+  /** Dates of vouches received from direct connections (creators). */
+  vouches?: string[];
 }
 
 export const recencyWeight = (at: string, now: number): number => {
@@ -145,7 +149,8 @@ function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor
   const mine = input.outcomes.filter((o) => o.creator === input.subject);
   const received = input.ratings.filter((r) => r.to === input.subject && r.from !== input.subject);
   const completed = mine.filter((o) => o.completed);
-  const hasHistory = mine.length > 0 || received.length > 0;
+  const vouches = (input.vouches ?? []).filter((d) => Number.isFinite(Date.parse(d)) && Date.parse(d) <= now);
+  const hasHistory = mine.length > 0 || received.length > 0 || vouches.length > 0;
   const factors: CreditFactor[] = [];
 
   factors.push({
@@ -217,6 +222,15 @@ function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor
     detail: net.joined || net.intros
       ? `${plural(net.joined, 'person', 'people')} joined through their invites, ${plural(net.intros, 'intro')} made.`
       : 'No invites joined or intros made yet.',
+  });
+
+  const v = CREDIT.vouches;
+  factors.push({
+    key: 'vouches', label: 'Vouches',
+    effect: round(v.max * (1 - Math.exp(-vouches.length / v.scale))),
+    detail: vouches.length
+      ? `${plural(vouches.length, 'direct connection')} vouched for them; each extra vouch adds a little less.`
+      : 'No vouches yet. Mutual connections can vouch when they approve an intro.',
   });
 
   factors.push(tenureFactor(input.since, hasHistory, now));

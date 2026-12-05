@@ -41,7 +41,7 @@ describe('scoring rules', () => {
     const s = creditScore(input(), NOW);
     expect(s).toMatchObject({ subject: ME, kind: 'creator', score: 600, band: 'New' });
     expect(s.factors.every((f) => f.effect === 0)).toBe(true);
-    expect(s.factors.map((f) => f.key)).toEqual(['campaigns', 'performance', 'reliability', 'ratings', 'network', 'tenure']);
+    expect(s.factors.map((f) => f.key)).toEqual(['campaigns', 'performance', 'reliability', 'ratings', 'network', 'vouches', 'tenure']);
     expect(s.history).toEqual([{ at: new Date(NOW).toISOString(), score: 600 }]);
     const adv = creditScore(input({ subject: 'adv:new', kind: 'advertiser' }), NOW);
     expect(adv).toMatchObject({ score: 600, band: 'New' });
