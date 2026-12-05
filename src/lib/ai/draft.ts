@@ -214,6 +214,24 @@ const KIND_BRIEF: Record<DraftKind, string> = {
   reconnect: 'Write a message from the viewer to the target, who is an existing contact they have not spoken with recently.',
 };
 
+/**
+ * The AI draft, capped, or null when it breaks the rules and the template should be used instead:
+ * placeholders or brackets, contact details or links (the facts never hold any), or a greeting that does not
+ * name the person the message goes to (a sign the reply is not the requested message, e.g. after a goal
+ * that tried to steer it).
+ */
+export function acceptAiDraft(text: string | null, f: DraftFacts): string | null {
+  const t = text?.trim();
+  if (!t) return null;
+  if (/[[\]{}<>]/.test(t)) return null;
+  if (/[\w.+-]+@[\w-]+\.[\w.]+|https?:\/\/|www\./i.test(t)) return null;
+  if ((t.match(/\+?\d[\d\s().-]{6,}\d/g) ?? []).some((m) => m.replace(/\D/g, '').length >= 9)) return null;
+  const to = f.kind === 'intro_request' && f.introducer ? f.introducer : f.target;
+  const head = t.slice(0, 200).toLowerCase();
+  if (!head.includes(to.first.toLowerCase()) && !head.includes(to.name.toLowerCase())) return null;
+  return capWords(t);
+}
+
 /** System and user prompt for the AI version. The facts object is the model's only source of truth. */
 export function draftPrompt(f: DraftFacts): { system: string; prompt: string } {
   const system = [

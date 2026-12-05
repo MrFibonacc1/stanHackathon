@@ -1,7 +1,7 @@
 // POST /api/draft (body: DraftRequest) -> DraftResult
 // Builds the message from real web data only. AI when a key is configured, a template otherwise.
 import { aiEnabled, generateText } from '@/lib/ai';
-import { buildDraftFacts, capWords, draftPrompt, draftTemplate, isDraftKind, MAX_GOAL_CHARS } from '@/lib/ai/draft';
+import { acceptAiDraft, buildDraftFacts, draftPrompt, draftTemplate, isDraftKind, MAX_GOAL_CHARS } from '@/lib/ai/draft';
 import type { DraftResult } from '@/lib/api-client';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
@@ -41,8 +41,8 @@ export async function POST(request: Request) {
     }
 
     if (aiEnabled()) {
-      const ai = await generateText({ ...draftPrompt(facts), maxTokens: 400 });
-      if (ai) return json<DraftResult>({ text: capWords(ai), source: 'ai' });
+      const ai = acceptAiDraft(await generateText({ ...draftPrompt(facts), maxTokens: 400 }), facts);
+      if (ai) return json<DraftResult>({ text: ai, source: 'ai' });
     }
     return json<DraftResult>({ text: draftTemplate(facts), source: 'template' });
   } catch (err) {

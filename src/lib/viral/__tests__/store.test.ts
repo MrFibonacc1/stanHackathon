@@ -143,3 +143,26 @@ describe('tiktok spend across jobs', () => {
     expect(await store.getTiktokSpendThisMonth(now)).toBeCloseTo(2.0);
   });
 });
+
+describe('JsonViralStore across processes', () => {
+  it('does not drop another process\'s write to a file it did not touch', async () => {
+    let clock = Date.parse('2026-12-05T12:00:00.000Z');
+    const realNow = Date.now;
+    Date.now = () => clock;
+    try {
+      const b = new JsonViralStore(path.join(dir, 'viral'));                // e.g. the server
+      const a = new JsonViralStore(path.join(dir, 'viral'));                // e.g. the CLI
+      await a.appendSnapshots([{ videoId: 'youtube:x', capturedAt: NOW.toISOString(), views: 1 }]);
+      // b writes a different file before its reload check is due
+      await b.putVideos([{ id: 'youtube:y', platform: 'youtube', url: 'https://youtu.be/y', source: 'yt_search', firstSeenAt: NOW.toISOString() } as never]);
+      clock += 2000;
+      await b.appendSnapshots([{ videoId: 'youtube:y', capturedAt: NOW.toISOString(), views: 2 }]);
+      const fresh = new JsonViralStore(path.join(dir, 'viral'));
+      expect((await fresh.getSnapshots('youtube:x')).map((s) => s.views)).toEqual([1]);
+      expect((await fresh.getSnapshots('youtube:y')).map((s) => s.views)).toEqual([2]);
+      expect(await fresh.getVideo('youtube:y')).not.toBeNull();
+    } finally {
+      Date.now = realNow;
+    }
+  });
+});

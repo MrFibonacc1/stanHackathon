@@ -265,14 +265,20 @@ function readJson<T>(file: string): T | null {
 }
 
 export class JsonViralStore extends MemoryViralStore {
-  private signature: string | null = null;
+  /** Last seen size+mtime per file. Updated per file on write, so another process's change to a file we did
+   * not write still shows up as a difference and triggers a reload (instead of being overwritten later). */
+  private signature: Partial<Record<Part, string>> = {};
   private checkedAt = 0;
   constructor(readonly dir: string = viralDataDir()) { super(); this.reload(); }
 
-  private signatureOf(): string {
-    return (Object.values(FILES)).map((f) => {
-      try { const st = fs.statSync(path.join(this.dir, f)); return `${f}:${st.size}:${st.mtimeMs}`; } catch { return `${f}:-`; }
-    }).join(',');
+  private fileSignature(p: Part): string {
+    try { const st = fs.statSync(path.join(this.dir, FILES[p])); return `${st.size}:${st.mtimeMs}`; } catch { return '-'; }
+  }
+  private signatureOf(parts: Part[] = Object.keys(FILES) as Part[]): Partial<Record<Part, string>> {
+    return Object.fromEntries(parts.map((p) => [p, this.fileSignature(p)]));
+  }
+  private changedOnDisk(): boolean {
+    return (Object.keys(FILES) as Part[]).some((p) => this.fileSignature(p) !== this.signature[p]);
   }
   private reload() {
     const d = emptyViralData();
@@ -295,7 +301,7 @@ export class JsonViralStore extends MemoryViralStore {
   protected override sync() {
     if (Date.now() - this.checkedAt < SIGNATURE_TTL_MS) return;
     this.checkedAt = Date.now();
-    if (this.signatureOf() !== this.signature) this.reload();
+    if (this.changedOnDisk()) this.reload();
   }
   protected override persist(parts: Part[]) {
     for (const p of new Set(parts)) {
@@ -304,7 +310,7 @@ export class JsonViralStore extends MemoryViralStore {
           : this.data[p];
       writeAtomic(path.join(this.dir, FILES[p]), JSON.stringify(body));
     }
-    this.signature = this.signatureOf();
+    this.signature = { ...this.signature, ...this.signatureOf([...new Set(parts)]) };
     this.checkedAt = Date.now();
   }
 }

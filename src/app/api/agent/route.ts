@@ -3,7 +3,7 @@
 import { connection } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { aiEnabled } from '@/lib/ai';
-import { cleanAgentMessages, runAgentAI, runAgentBasic } from '@/lib/ai/agent/run';
+import { cleanAgentMessages, lastUserText, runAgent } from '@/lib/ai/agent/run';
 import { AGENT_MAX_CHARS, type AgentEvent } from '@/lib/api-client';
 import { getStore } from '@/lib/store';
 import { fail, parseId, readBodyCapped } from '@/lib/store/http';
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
 
   const messages = cleanAgentMessages(b.messages);
   if (!messages) return fail('Send at least one message, ending with yours.', 400);
-  if (messages[messages.length - 1].content.length > AGENT_MAX_CHARS) return fail(`Keep your message under ${AGENT_MAX_CHARS} characters.`, 400);
+  // Check what the user just typed, not the merged last turn (an earlier unanswered question merges into it).
+  if (lastUserText(b.messages).length > AGENT_MAX_CHARS) return fail(`Keep your message under ${AGENT_MAX_CHARS} characters.`, 400);
 
   const store = getStore();
   const viewerId = await store.resolveViewer(typeof b.viewer === 'string' ? parseId(b.viewer) : undefined);
@@ -40,8 +41,14 @@ export async function POST(request: Request) {
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(e)}\n\n`)); } catch { closed = true; }
       };
       try {
-        if (aiEnabled()) await runAgentAI(index, viewerId, messages, emit, abort.signal);
-        else await runAgentBasic(index, viewerId, messages, emit);
+        await runAgent(index, viewerId, messages, emit, {
+          ai: aiEnabled(),
+          signal: abort.signal,
+          onAiError: (err) => {
+            const status = err instanceof Anthropic.APIError ? ` ${err.status ?? ''}` : '';
+            console.warn(`[weft agent] AI failed, answering in basic mode: ${err instanceof Error ? err.name : 'unknown error'}${status}`);
+          },
+        });
       } catch (err) {
         if (!abort.signal.aborted) {
           const status = err instanceof Anthropic.APIError ? ` ${err.status ?? ''}` : '';

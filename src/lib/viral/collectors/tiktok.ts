@@ -70,7 +70,10 @@ class TikTokRunner {
       }
       try {
         const run = await this.client.actor(actorId).call(input, { maxItems, maxTotalChargeUsd: estimate, waitSecs: WAIT_SECS, log: null });
-        const cost = typeof run.usageTotalUsd === 'number' && Number.isFinite(run.usageTotalUsd) ? run.usageTotalUsd : estimate;
+        const usage = typeof run.usageTotalUsd === 'number' && Number.isFinite(run.usageTotalUsd) ? run.usageTotalUsd : undefined;
+        // A run still going after waitSecs keeps charging (up to maxTotalChargeUsd): count the cap, not the usage so far.
+        const unfinished = run.status === 'READY' || run.status === 'RUNNING';
+        const cost = usage === undefined ? estimate : unfinished ? Math.max(usage, estimate) : usage;
         this.costUsd += cost;
         if (run.status && run.status !== 'SUCCEEDED') this.ctx.log(`${actorId} finished with status ${run.status}; reading what it saved`);
         const { items } = await this.client.dataset(run.defaultDatasetId).listItems({ limit: maxItems, clean: true });

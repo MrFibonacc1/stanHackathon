@@ -174,3 +174,16 @@ describe('tt jobs', () => {
     expect((await store.getVideo('tiktok:7300000000000000001'))).toMatchObject({ latestViews: 2_000_000, source: 'tt_hashtag' });
   });
 });
+
+describe('TikTok cost of an unfinished run', () => {
+  it('counts the charge cap when the actor is still running after the wait (usage so far is not final)', async () => {
+    const client: ApifyLike = {
+      actor: () => ({ call: async () => ({ id: 'r1', status: 'RUNNING', defaultDatasetId: 'd1', usageTotalUsd: 0.0001 }) }),
+      dataset: () => ({ listItems: async () => ({ items: [] }) }),
+    };
+    setApifyClientFactory(() => client);
+    const { ctx } = makeCtx({ APIFY_TOKEN: TOKEN, TIKTOK_TRENDS_COUNTRIES: 'US' });
+    const r = await ttTrends(ctx);
+    expect(r.costUsd).toBeCloseTo(50 * 0.001, 6); // TRENDS_PER_COUNTRY x default price, the maxTotalChargeUsd cap
+  });
+});
