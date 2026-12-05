@@ -6,15 +6,16 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { AccountRoleChoice } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
 import { AccountsUnavailable, ErrorLine, Loading } from './OnboardingShell';
-import { CreatorScene, ExploreScene, ShopScene, TONES, type Tone } from './scenes';
+import { TONES, type Tone } from './scenes';
+import { GraffitiBusiness, GraffitiCreator, GraffitiExplore } from './graffiti';
 import { accountApi, useAccount } from './useAccount';
 
 type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; art: ReactNode; tone: Tone };
 
 const CHOICES: Choice[] = [
-  { id: 'creator', tag: 'Creators', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', art: <CreatorScene />, tone: 'rose' },
-  { id: 'explore', tag: 'Just looking', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', art: <ExploreScene />, tone: 'sky' },
-  { id: 'advertiser', tag: 'Businesses', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', art: <ShopScene />, tone: 'peach' },
+  { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', art: <GraffitiCreator />, tone: 'rose' },
+  { id: 'explore', tag: 'Look around', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', art: <GraffitiExplore />, tone: 'sky' },
+  { id: 'advertiser', tag: 'Grow a brand', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', art: <GraffitiBusiness />, tone: 'peach' },
 ];
 
 function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
@@ -28,11 +29,9 @@ function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () 
       className="group flex h-[560px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70"
     >
       {/* top half: the picture */}
-      <span className="relative flex h-1/2 shrink-0 flex-col items-center bg-[var(--tone-bg)]">
-        <span className="pt-4 text-[12px] font-medium text-[#1f1f2b]/45">{c.tag}</span>
-        <span className="flex w-full flex-1 items-center overflow-hidden">
-          <span className="block w-full scale-[1.18] transition-transform duration-500 group-hover:scale-[1.25]">{c.art}</span>
-        </span>
+      <span className="block py-3 text-center text-[12px] font-medium text-[#1f1f2b]">{c.tag}</span>
+      <span className="relative mx-3 block h-[46%] shrink-0 overflow-hidden rounded-[22px]">
+        <span className="block h-full w-full transition-transform duration-500 group-hover:scale-[1.06]">{c.art}</span>
       </span>
       {/* bottom half: the words */}
       <span className="flex flex-1 flex-col items-center px-6 pb-7 pt-7 text-center">
