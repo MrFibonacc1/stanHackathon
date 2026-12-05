@@ -803,7 +803,7 @@ export interface Account {
   /** Brand: the linked brand account (store as `weft.advertiser` AdvertiserSession). */
   advertiser: AdvertiserSession | null;
   /** Where the UI should send this person next. */
-  next: '/onboarding' | '/onboarding/creator' | '/onboarding/brand' | '/explore' | '/brand/dashboard';
+  next: '/onboarding' | '/onboarding/creator' | '/onboarding/brand' | '/home' | '/brand/dashboard';
 }
 
 export const IDENTITY_KEY = 'weft.me';

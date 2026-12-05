@@ -35,7 +35,7 @@ function nameOf(user: User): string | null {
 function nextFor(r: AccountRow): Account['next'] {
   if (!r.role) return '/onboarding';
   if (!r.onboarded) return r.role === 'creator' ? '/onboarding/creator' : '/onboarding/brand';
-  return r.role === 'creator' ? '/explore' : '/brand/dashboard';
+  return r.role === 'creator' ? '/home' : '/brand/dashboard';
 }
 
 function toAccount(r: AccountRow): Account {
