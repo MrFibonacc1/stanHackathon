@@ -82,7 +82,7 @@ export function percentileRank(values: number[], x: number): number {
   return (below + Math.max(0, equal - 1) / 2) / (n - 1);
 }
 
-export interface CohortMember { id: string; metrics: VideoMetrics }
+export interface CohortMember { id: string; metrics: VideoMetrics; platform?: 'youtube' | 'tiktok' | 'instagram'; views?: number }
 export interface CohortScore {
   viralScore: number; isViral: boolean;
   velocityPercentile: number; outlierPercentile: number; engagementPercentile: number;
@@ -91,9 +91,17 @@ export interface CohortScore {
   cohortSize: number;
 }
 
-/** isViral: outlier >= 10, or within the top 5% velocity of a cohort large enough to judge. */
-export function isViral(outlierRatio: number | undefined, velocityRank: number | undefined, cohortSize: number): boolean {
+/**
+ * isViral: outlier >= 10, or within the top 5% velocity of a cohort large enough to judge. When the
+ * view count is known and under the platform's floor, the video is not viral whatever its multiple.
+ */
+export function isViral(
+  outlierRatio: number | undefined, velocityRank: number | undefined, cohortSize: number,
+  size?: { platform?: 'youtube' | 'tiktok' | 'instagram'; views?: number },
+): boolean {
   const v = VIRAL_CONFIG.viral;
+  const floor = size?.platform ? v.minViews[size.platform] : undefined;
+  if (floor !== undefined && fin(size?.views) && size.views < floor) return false;
   if (fin(outlierRatio) && outlierRatio >= v.outlierRatio) return true;
   if (velocityRank === undefined || cohortSize < v.minCohortForVelocity) return false;
   return velocityRank < Math.ceil(cohortSize * v.topVelocityFraction);
@@ -121,7 +129,7 @@ export function scoreCohort(members: CohortMember[], weights: Weights = VIRAL_CO
     const velocityRank = rank.get(m.id);
     result.set(m.id, {
       viralScore: viralScore({ velocity: velocityPercentile, outlier: outlierPercentile, engagement: engagementPercentile }, weights),
-      isViral: isViral(m.metrics.outlierRatio, velocityRank, n),
+      isViral: isViral(m.metrics.outlierRatio, velocityRank, n, { platform: m.platform, views: m.views }),
       velocityPercentile, outlierPercentile, engagementPercentile, velocityRank, cohortSize: n,
     });
   }

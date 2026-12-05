@@ -100,6 +100,13 @@ describe('isViral', () => {
     expect(isViral(1, 1, 10)).toBe(false);
     expect(isViral(1, 0, 9)).toBe(false);         // cohort too small to judge
   });
+  it('a known view count under the platform floor is never viral', () => {
+    expect(isViral(50, 0, 100, { platform: 'youtube', views: 99_999 })).toBe(false);
+    expect(isViral(50, undefined, 1, { platform: 'youtube', views: 100_000 })).toBe(true);
+    expect(isViral(1, 0, 100, { platform: 'tiktok', views: 5_000 })).toBe(false);
+    expect(isViral(50, undefined, 1, { platform: 'instagram', views: 10 })).toBe(true); // no floor: no view counts there
+    expect(isViral(50, undefined, 1, { platform: 'youtube' })).toBe(true);             // views unknown
+  });
 });
 
 describe('schedule', () => {

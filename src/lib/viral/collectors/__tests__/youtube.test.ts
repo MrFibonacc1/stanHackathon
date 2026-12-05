@@ -76,7 +76,8 @@ describe('yt:discover', () => {
     expect(`${s.origin}${s.pathname}`).toBe(`${YT_BASE}/search`);
     expect(Object.fromEntries(s.searchParams)).toMatchObject({
       part: 'snippet', type: 'video', order: 'viewCount', regionCode: 'US', maxResults: '50', key: KEY,
-      publishedAfter: new Date(NOW.getTime() - 24 * 3_600_000).toISOString(), q: queryFor(NICHES[0].youtubeQueries, NOW),
+      publishedAfter: new Date(NOW.getTime() - 48 * 3_600_000).toISOString(), q: queryFor(NICHES[0].youtubeQueries, NOW),
+      videoDuration: 'short', relevanceLanguage: 'en',
     });
     const v = f.calls.find((c) => c.url.pathname.endsWith('/videos'))!.url;
     expect(v.searchParams.get('part')).toBe('snippet,statistics,contentDetails');
@@ -93,21 +94,21 @@ describe('yt:discover', () => {
     expect(creator).toMatchObject({ followers: 25000, handle: 'chanone', medianViews: 1000 });
     expect(r.touchedVideoIds?.sort()).toEqual(['youtube:aaa', 'youtube:bbb']);
 
-    // quota: 10 searches + 10 videos + 1 channels + 1 median lookup (playlistItems + videos)
-    expect(r.quotaUnits).toBe(10 * 100 + 10 + 1 + 2);
+    // quota: searches use their own bucket (0 units); 10 videos + 1 channels + 1 median lookup (playlistItems + videos)
+    expect(r.quotaUnits).toBe(10 + 1 + 2);
     expect(await store.getYoutubeUsage(NOW)).toMatchObject({ units: r.quotaUnits, searches: 10 });
   });
 
   it('refuses searches before passing the daily unit limit', async () => {
     const f = fakeFetch(route);
     const store = new MemoryViralStore();
-    await store.recordYoutubeUsage(9_450, 0, NOW); // 550 left: a search would leave less than the 500-unit reserve
+    await store.recordYoutubeUsage(9_600, 0, NOW); // 400 left: less than the 500-unit reserve kept for charts and re-checks
     const { ctx } = makeCtx(ENV, f.fn, store);
     const r = await ytDiscover(ctx);
     const searches = f.calls.filter((c) => c.url.pathname.endsWith('/search'));
     expect(searches).toHaveLength(0);
     expect(r.reason).toMatch(/quota/i);
-    expect((await store.getYoutubeUsage(NOW)).units).toBe(9_450);
+    expect((await store.getYoutubeUsage(NOW)).units).toBe(9_600);
   });
 
   it('refuses searches past 100 per day', async () => {
@@ -122,14 +123,23 @@ describe('yt:discover', () => {
 
   it('quota tracker allows a call that lands exactly on the limit and refuses one past it', async () => {
     const store = new MemoryViralStore();
-    await store.recordYoutubeUsage(9_900, 0, NOW);
+    await store.recordYoutubeUsage(9_999, 99, NOW);
     const q = new YoutubeQuota(store, NOW);
-    expect(await q.allows('search')).toBe(true);
-    await store.recordYoutubeUsage(1, 0, NOW);
+    expect(await q.allows('search')).toBe(true); // the 100th search
+    expect(await q.allows('videos')).toBe(true); // the 10,000th unit
+    await store.recordYoutubeUsage(1, 1, NOW);
     expect(await q.allows('search')).toBe(false);
-    expect(await q.allows('videos')).toBe(true);
-    await store.recordYoutubeUsage(99, 0, NOW);
     expect(await q.allows('videos')).toBe(false);
+  });
+
+  it('searches only the first region unless YOUTUBE_SEARCH_REGIONS says otherwise', async () => {
+    const one = fakeFetch(route);
+    await ytDiscover(makeCtx({ ...ENV, YOUTUBE_REGIONS: 'US,CA' }, one.fn).ctx);
+    const regions = (f: typeof one) => [...new Set(f.calls.filter((c) => c.url.pathname.endsWith('/search')).map((c) => c.url.searchParams.get('regionCode')))];
+    expect(regions(one)).toEqual(['US']);
+    const two = fakeFetch(route);
+    await ytDiscover(makeCtx({ ...ENV, YOUTUBE_REGIONS: 'US,CA', YOUTUBE_SEARCH_REGIONS: 'US,CA' }, two.fn).ctx);
+    expect(regions(two)).toEqual(['US', 'CA']);
   });
 
   it('stops for the day on a 403 quotaExceeded', async () => {
@@ -154,12 +164,28 @@ describe('yt:charts', () => {
     const { ctx, store } = makeCtx({ ...ENV, YOUTUBE_REGIONS: 'US,GB' }, f.fn);
     const r = await ytCharts(ctx);
     const charts = f.calls.filter((c) => c.url.searchParams.get('chart') === 'mostPopular');
-    expect(charts.map((c) => c.url.searchParams.get('regionCode'))).toEqual(['US', 'GB']);
+    // per region: the overall chart, then the Music (10) and Gaming (20) charts
+    expect(charts.map((c) => `${c.url.searchParams.get('regionCode')}:${c.url.searchParams.get('videoCategoryId') ?? 'all'}`))
+      .toEqual(['US:all', 'US:10', 'US:20', 'GB:all', 'GB:10', 'GB:20']);
     expect(charts[0].url.searchParams.get('maxResults')).toBe('50');
     const v = await store.getVideo('youtube:chart1');
     expect(v).toMatchObject({ source: 'yt_chart', isShort: false, durationSec: 210, country: 'US' });
     expect(v!.nicheId).toBe(NICHES.find((n) => n.name === 'music')!.id);
     expect(r.items).toBe(1);
+  });
+  it('skips a category chart a country does not have and labels the ones it has', async () => {
+    const notFound = { error: { code: 400, message: 'The requested video chart is not supported or is not available.', errors: [{ reason: 'videoChartNotFound' }] } };
+    const f = fakeFetch((u) => {
+      const cat = u.searchParams.get('videoCategoryId');
+      if (u.searchParams.get('chart') && cat === '10') return { status: 400, body: notFound };
+      if (u.searchParams.get('chart') && cat === '20') return { body: { items: [ytVideo('game1', 'PT40S', 'UCchan3', { categoryId: '22' })] } };
+      return route(u);
+    });
+    const { ctx, store } = makeCtx(ENV, f.fn);
+    const r = await ytCharts(ctx);
+    expect(r.reason).toBeUndefined();
+    expect((await store.getVideo('youtube:game1'))!.nicheId).toBe(NICHES.find((n) => n.name === 'gaming')!.id);
+    expect(r.items).toBe(2);
   });
 });
 
@@ -197,6 +223,6 @@ describe('through runJob', () => {
     const store = new MemoryViralStore();
     const run = await runJob('yt:charts', { store, now: NOW, fetch: f.fn, env: makeCtx(ENV).env, log: () => {} });
     expect(run.status).toBe('ok');
-    expect(f.calls.filter((c) => c.url.searchParams.get('chart'))).toHaveLength(2);
+    expect(f.calls.filter((c) => c.url.searchParams.get('chart') && !c.url.searchParams.get('videoCategoryId'))).toHaveLength(2);
   });
 });

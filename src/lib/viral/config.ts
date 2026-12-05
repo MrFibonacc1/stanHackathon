@@ -3,8 +3,10 @@
 
 export interface ViralEnv {
   youtubeApiKey?: string;
-  /** ISO country codes used for YouTube search regionCode and mostPopular charts. */
+  /** ISO country codes used for YouTube mostPopular charts. */
   youtubeRegions: string[];
+  /** Countries yt:discover searches. Defaults to the first of youtubeRegions: results overlap a lot between countries and searches are the scarce quota. */
+  youtubeSearchRegions: string[];
   apifyToken?: string;
   tiktokTrendsActor: string;
   tiktokHashtagActor: string;
@@ -36,9 +38,11 @@ function num(v: string | undefined, fallback: number): number {
 }
 
 export function readViralEnv(source: Record<string, string | undefined> = process.env): ViralEnv {
+  const youtubeRegions = list(source.YOUTUBE_REGIONS, ['US', 'CA', 'GB']);
   return {
     youtubeApiKey: str(source.YOUTUBE_API_KEY),
-    youtubeRegions: list(source.YOUTUBE_REGIONS, ['US', 'CA', 'GB']),
+    youtubeRegions,
+    youtubeSearchRegions: list(source.YOUTUBE_SEARCH_REGIONS, youtubeRegions.slice(0, 1)),
     apifyToken: str(source.APIFY_TOKEN),
     tiktokTrendsActor: str(source.APIFY_TIKTOK_TRENDS_ACTOR) ?? 'data_xplorer/tiktok-trends',
     tiktokHashtagActor: str(source.APIFY_TIKTOK_HASHTAG_ACTOR) ?? 'clockworks/tiktok-hashtag-scraper',
@@ -80,6 +84,13 @@ export const VIRAL_CONFIG = {
     topVelocityFraction: 0.05,
     /** The velocity rule needs at least this many videos in the cohort. */
     minCohortForVelocity: 10,
+    /**
+     * A video with a known view count below its platform's floor is never viral, however large its
+     * multiple (10x of a channel that gets 30 views is not viral). 100K views is roughly the top 1% of
+     * YouTube Shorts and the top 4-6% of TikTok videos (viral.app benchmark of 3.3M videos, 2026).
+     * Instagram's hashtag API returns no view count, so it has no floor.
+     */
+    minViews: { youtube: 100_000, tiktok: 100_000 } as Partial<Record<'youtube' | 'tiktok' | 'instagram', number>>,
   },
   /** First-sighting velocity divides by at least this many hours, so a minutes-old video does not explode. */
   minVelocityHours: 0.5,
@@ -104,6 +115,14 @@ export const VIRAL_CONFIG = {
     /** Quota resets at midnight in this zone. */
     quotaTimeZone: 'America/Los_Angeles',
     shortMaxSeconds: 180,
+    /** yt:discover looks at videos published within this many hours (a breakout often takes off on day two). */
+    discoverWindowHours: 48,
+    /** search.list videoDuration: 'short' is under 4 minutes, which keeps livestreams and long videos out. */
+    searchDuration: 'short',
+    /** search.list relevanceLanguage. */
+    searchLanguage: 'en',
+    /** Category charts fetched by yt:charts (1 unit each): YouTube's mostPopular chart only covers Music and Gaming (and Movies) since July 2025. */
+    chartCategories: { '10': 'music', '20': 'gaming' } as Record<string, string>,
   },
   tiktok: { hashtagVideosPerNiche: 15 },
   instagram: { uniqueHashtagsPer7Days: 30, mediaLimit: 50, graphVersion: process.env.IG_GRAPH_VERSION?.trim() || 'v23.0' },

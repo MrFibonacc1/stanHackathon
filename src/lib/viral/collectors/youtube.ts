@@ -10,7 +10,9 @@ import type { ViralStore } from '../store';
 import { chunk, getJson, HttpError, median, parseIsoDuration, toNum } from './util';
 
 export const YT_BASE = 'https://www.googleapis.com/youtube/v3';
-export const YT_COST = { search: 100, videos: 1, channels: 1, playlistItems: 1 } as const;
+// search.list has its own daily bucket (100 calls, 1 each) since June 2026 and no longer draws on the
+// 10,000 general units, so it costs 0 units here; the search count is tracked and capped separately.
+export const YT_COST = { search: 0, videos: 1, channels: 1, playlistItems: 1 } as const;
 type Endpoint = keyof typeof YT_COST;
 
 /** yt:discover leaves this many units for charts and re-checks. */
@@ -227,14 +229,14 @@ export async function ytDiscover(ctx: JobContext): Promise<JobResult> {
   const api = new YoutubeApi(ctx, quota, ctx.env.youtubeApiKey!);
   const channels = new Channels(api, ctx.store, DISCOVER_RESERVE_UNITS);
   const touched = new Set<string>();
-  const publishedAfter = new Date(ctx.now.getTime() - 24 * 3_600_000).toISOString();
+  const publishedAfter = new Date(ctx.now.getTime() - VIRAL_CONFIG.youtube.discoverWindowHours * 3_600_000).toISOString();
   let reason: string | undefined;
   let searches = 0;
 
   outer: for (const niche of NICHES) {
     const q = queryFor(niche.youtubeQueries, ctx.now);
     if (!q) continue;
-    for (const region of ctx.env.youtubeRegions) {
+    for (const region of ctx.env.youtubeSearchRegions) {
       // search + videos + channels must all fit, keeping the reserve for charts and re-checks
       const r = await quota.remaining();
       if (r.searches < 1 || r.units < YT_COST.search + 2 + DISCOVER_RESERVE_UNITS) {
@@ -244,6 +246,7 @@ export async function ytDiscover(ctx: JobContext): Promise<JobResult> {
       try {
         const sr = await api.call<YtList<YtSearchItem>>('search', {
           part: 'snippet', type: 'video', order: 'viewCount', publishedAfter, regionCode: region, maxResults: 50, q,
+          videoDuration: VIRAL_CONFIG.youtube.searchDuration, relevanceLanguage: VIRAL_CONFIG.youtube.searchLanguage,
         }, DISCOVER_RESERVE_UNITS);
         searches++;
         const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
@@ -273,21 +276,34 @@ export async function ytCharts(ctx: JobContext): Promise<JobResult> {
   const channels = new Channels(api, ctx.store, 0);
   const touched = new Set<string>();
   let reason: string | undefined;
-  for (const region of ctx.env.youtubeRegions) {
-    try {
-      const vr = await api.call<YtList<YtVideo>>('videos', { part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: region, maxResults: 50 });
-      const vids = vr.items ?? [];
-      const ch = await channels.load(vids.map((v) => v.snippet?.channelId).filter((x): x is string => !!x));
-      const obs = vids.map((v) => toObservation(v, {
-        source: 'yt_chart', country: region, nicheName: CHART_CATEGORY_NICHE[v.snippet?.categoryId ?? ''],
-      }, ch.get(v.snippet?.channelId ?? '')));
-      const { videoIds } = await upsertObservations(ctx.store, obs, ctx.now);
-      videoIds.forEach((id) => touched.add(id));
-      ctx.log(`chart ${region}: ${videoIds.length} videos`);
-    } catch (err) {
-      reason = stopReason(err);
-      ctx.log(reason);
-      break;
+  // The overall chart, then one chart per supported category (1 unit each instead of a search).
+  const charts: Array<{ categoryId?: string; niche?: string }> = [
+    {}, ...Object.entries(VIRAL_CONFIG.youtube.chartCategories).map(([categoryId, niche]) => ({ categoryId, niche })),
+  ];
+  outer: for (const region of ctx.env.youtubeRegions) {
+    for (const chart of charts) {
+      try {
+        const vr = await api.call<YtList<YtVideo>>('videos', {
+          part: 'snippet,statistics,contentDetails', chart: 'mostPopular', regionCode: region, maxResults: 50, videoCategoryId: chart.categoryId,
+        });
+        const vids = vr.items ?? [];
+        const ch = await channels.load(vids.map((v) => v.snippet?.channelId).filter((x): x is string => !!x));
+        const obs = vids.map((v) => toObservation(v, {
+          source: 'yt_chart', country: region, nicheName: chart.niche ?? CHART_CATEGORY_NICHE[v.snippet?.categoryId ?? ''],
+        }, ch.get(v.snippet?.channelId ?? '')));
+        const { videoIds } = await upsertObservations(ctx.store, obs, ctx.now);
+        videoIds.forEach((id) => touched.add(id));
+        ctx.log(`chart ${region}${chart.niche ? ` ${chart.niche}` : ''}: ${videoIds.length} videos`);
+      } catch (err) {
+        // A category chart that a country does not have is skipped, not an error.
+        if (chart.categoryId && err instanceof HttpError && (err.reason === 'videoChartNotFound' || err.status === 404)) {
+          ctx.log(`chart ${region} ${chart.niche}: not available`);
+          continue;
+        }
+        reason = stopReason(err);
+        ctx.log(reason);
+        break outer;
+      }
     }
   }
   return { items: touched.size, quotaUnits: quota.spent, touchedVideoIds: [...touched], reason };

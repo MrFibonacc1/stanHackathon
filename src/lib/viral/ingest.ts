@@ -140,7 +140,7 @@ export async function scoreCohorts(store: ViralStore, all: ViralVideo[], keys: S
     const withMetrics = members.map((v) => {
       const m = computeMetrics(v, v.creatorId ? creators.get(v.creatorId) : undefined, snaps.get(v.id) ?? [], now);
       Object.assign(v, m);
-      return { id: v.id, metrics: m };
+      return { id: v.id, metrics: m, platform: v.platform, views: v.latestViews };
     });
     out.set(k, { members, scores: scoreCohort(withMetrics) });
   }

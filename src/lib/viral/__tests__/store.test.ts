@@ -55,7 +55,7 @@ describe('ingest', () => {
   it('rescore writes scores within platform + niche only', async () => {
     const s = new MemoryViralStore();
     const many: Observation[] = [];
-    for (let i = 0; i < 12; i++) many.push(obs({ platformId: `y${i}`, url: `https://y.test/${i}`, views: 100 * (i + 1) }));
+    for (let i = 0; i < 12; i++) many.push(obs({ platformId: `y${i}`, url: `https://y.test/${i}`, views: 100_000 * (i + 1), creator: { platformId: 'UC1', handle: '@one', followers: 5_000_000 } }));
     many.push(obs({ platform: 'tiktok', platformId: 't1', url: 'https://t.test/1', views: 5, source: 'tt_hashtag' }));
     const { videoIds } = await upsertObservations(s, many, NOW);
     await rescore(s, { videoIds }, NOW);
