@@ -90,7 +90,20 @@ export interface Campaign {
   creatorsJoined?: number;
   platforms?: CampaignPlatform[];
   featured?: boolean;
+  /** Set when a brand account created the campaign (seed and member-posted campaigns have none). */
+  advertiserId?: string;
+  payoutModel?: PayoutModel;
+  /** USD each creator (or team) gets with 'fixed_per_creator'. */
+  fixedPerCreator?: number;
+  /** Creators per team; 'auto' lets trends decide. Absent means 1. */
+  teamSize?: number | 'auto';
+  deadline?: string;              // ISO date
+  status?: CampaignStatus;        // absent means 'active'
+  /** Optional minimum Weft credit score to join; never hides the campaign. */
+  minCreditScore?: number;
 }
+export type PayoutModel = 'per_1k_views' | 'fixed_per_creator';
+export type CampaignStatus = 'active' | 'paused' | 'completed';
 export type CampaignPlatform = 'tiktok' | 'instagram' | 'youtube' | 'x';
 export type CampaignCategoryId =
   | 'comedy' | 'food' | 'beauty' | 'gaming' | 'music' | 'pets' | 'fitness' | 'tech' | 'finance' | 'motivation'
@@ -467,6 +480,130 @@ export interface GrowthCampaign {
   source: 'ai' | 'template';
 }
 
+// ---------- advertisers and teams ----------
+export type AccountRole = 'creator' | 'advertiser';
+export interface Advertiser {
+  id: string;                     // "adv:<random>"
+  name: string;
+  website?: string;
+  createdAt: string;
+  isSeed?: boolean;
+  hasProfile: boolean;            // the business learner has run
+}
+export interface NewAdvertiser { name: string; website?: string }
+export interface AdvertiserSession { advertiserId: string; token: string; name: string }
+export const ADVERTISER_KEY = 'weft.advertiser';
+
+export interface LearnRequest {
+  description: string;            // what the business does, max 2000 chars
+  website?: string;
+  audience?: string;
+  productType?: string;           // "mobile game", "skincare", "budgeting app"
+  links?: string[];               // max 5
+}
+export interface BusinessProfile {
+  advertiserId: string;
+  name: string;
+  category: CampaignCategoryId;
+  subNiche: string;
+  audience: string;
+  valueProp: string;
+  keywords: string[];
+  alternatives: string[];         // competitors / alternatives named by the brand or found in sources
+  researchNotes: string[];
+  sources: { title: string; url: string }[];
+  source: 'ai' | 'keywords';
+  researched: boolean;            // false when web research did not run (no key)
+  editedFields?: string[];        // fields the brand changed by hand (kept on re-learn)
+  updatedAt: string;
+}
+export type FeatureEffort = 'small' | 'medium' | 'large';
+export interface ViralFeature {
+  id: string;
+  title: string;                  // "Shareable result card"
+  what: string;
+  whyItSpreads: string;           // grounded in trending videos in the niche
+  campaignHook: string;           // the content angle it enables
+  effort: FeatureEffort;
+  exampleVideoIds: string[];      // viral tracker ids (may be sample data)
+}
+export interface NewAdvertiserCampaign {
+  title: string;
+  brief: string;
+  category: CampaignCategoryId;
+  platforms: CampaignPlatform[];
+  budget: number;                 // fixed total USD, recorded only: no money moves
+  payoutModel: PayoutModel;
+  ratePer1k?: number;             // with 'per_1k_views'
+  fixedPerCreator?: number;       // with 'fixed_per_creator'
+  teamSize?: number | 'auto';
+  deadline?: string;
+  minCreditScore?: number;
+  referenceNotes?: string;
+}
+export interface AdvertiserCampaignSummary {
+  campaign: Campaign;
+  committedUsd: number;           // budget recorded
+  allocatedUsd: number;           // promised to joined creators/teams
+  remainingUsd: number;
+  creatorsJoined: number;
+  teams: CampaignTeam[];
+}
+export interface AdvertiserDashboard {
+  advertiser: Advertiser;
+  profile: BusinessProfile | null;
+  campaigns: AdvertiserCampaignSummary[];
+  credit: CreditScore;
+}
+
+export interface TeamSplit { person: PersonLite; sharePct: number; amountUsd: number }
+export interface CampaignTeam {
+  campaignId: string;
+  size: number;
+  members: (PersonLite & { creditScore?: number; joined: boolean; firstCampaign: boolean })[];
+  split: TeamSplit[];             // even split of the team's payout
+  firstTimerBonus: { person: PersonLite; amountUsd: number }[];
+  bonusTerms: { amountUsd: number; final: boolean };
+  reason: string;                 // why these people
+  trendReason?: string;           // why this team size, when 'auto'
+  payoutNote: string;             // e.g. "$400 for the team, $133.33 each" or "$2.00 per 1,000 views, split 3 ways"
+}
+
+export type CreditBand = 'New' | 'Building' | 'Good' | 'Great' | 'Excellent';
+export interface CreditFactor {
+  key: 'campaigns' | 'performance' | 'reliability' | 'ratings' | 'network' | 'tenure' | 'payments';
+  label: string;
+  effect: number;                 // points this factor adds (+) or takes away (-) from the 600 start
+  detail: string;                 // plain words, e.g. "3 campaigns completed"
+}
+export interface CreditScore {
+  subject: string;                // PersonId or advertiser id
+  kind: 'creator' | 'advertiser';
+  score: number;                  // 300..850
+  band: CreditBand;
+  factors: CreditFactor[];
+  history: { at: string; score: number }[];
+  updatedAt: string;
+}
+export interface CampaignOutcome {
+  id: string;
+  campaignId: string;
+  creator: PersonId;
+  completed: boolean;
+  onTime?: boolean;
+  views?: number; likes?: number; comments?: number;
+  recordedAt: string;
+}
+export interface Rating {
+  id: string;
+  campaignId: string;
+  from: string;                   // PersonId or advertiser id
+  to: string;
+  stars: 1 | 2 | 3 | 4 | 5;
+  note?: string;                  // max 280
+  createdAt: string;
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -588,6 +725,32 @@ export const api = {
     request<GrowthMatch>(`/api/growth/${encodeURIComponent(id)}/ideas`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, partner, token }),
     }),
+  // advertisers
+  createAdvertiser: (body: NewAdvertiser) =>
+    request<AdvertiserSession & { advertiser: Advertiser }>('/api/advertisers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  advertisers: () => request<Advertiser[]>('/api/advertisers'),
+  advertiserDashboard: (id: string, token?: string) =>
+    request<AdvertiserDashboard>(`/api/advertisers/${encodeURIComponent(id)}` + qs({ token })),
+  learnBusiness: (id: string, token: string | undefined, body: LearnRequest) =>
+    request<BusinessProfile>(`/api/advertisers/${encodeURIComponent(id)}/learn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token }) }),
+  updateBusinessProfile: (id: string, token: string | undefined, patch: Partial<Pick<BusinessProfile, 'category' | 'subNiche' | 'audience' | 'valueProp' | 'keywords' | 'alternatives'>>) =>
+    request<BusinessProfile>(`/api/advertisers/${encodeURIComponent(id)}/learn`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...patch, token }) }),
+  /** 409 until the business learner has run. */
+  viralFeatures: (id: string, token?: string, regenerate = false) =>
+    request<ViralFeature[]>(`/api/advertisers/${encodeURIComponent(id)}/viral-features` + qs({ token, regenerate: regenerate ? 1 : undefined })),
+  createAdvertiserCampaign: (id: string, token: string | undefined, body: NewAdvertiserCampaign) =>
+    request<{ campaign: Campaign; viralFeatures: ViralFeature[] }>(`/api/advertisers/${encodeURIComponent(id)}/campaigns`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token }) }),
+  // teams
+  campaignTeam: (campaignId: string, viewer: PersonId) =>
+    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team` + qs({ viewer })),
+  joinCampaignTeam: (campaignId: string, viewer: PersonId, token?: string) =>
+    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, token }) }),
+  // credit
+  credit: (subject: string) => request<CreditScore>('/api/credit' + qs({ subject })),
+  completeCampaign: (campaignId: string, advertiserId: string, token: string | undefined, outcome: Omit<CampaignOutcome, 'id' | 'campaignId' | 'recordedAt'>) =>
+    request<CampaignOutcome>(`/api/campaigns/${encodeURIComponent(campaignId)}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ advertiserId, token, ...outcome }) }),
+  rate: (campaignId: string, body: { from: string; token?: string; to: string; stars: 1 | 2 | 3 | 4 | 5; note?: string }) =>
+    request<Rating>(`/api/campaigns/${encodeURIComponent(campaignId)}/rate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
 };
