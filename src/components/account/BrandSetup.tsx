@@ -161,7 +161,7 @@ function CompanyStep({ account, data, patch, onCreated }: { account: Account; da
 
   return (
     <>
-      <StepTitle eyebrow="Business · 1 of 3" title="Tell us about your business" sub="Just the basics. Next you'll connect the details in one paste." />
+      <StepTitle eyebrow="Step 1 of 3" title="Tell us about your business" sub="Just the basics. Next you'll connect the details in one paste." />
       <div className={card}>
         <Input label="Business name" value={c.name ?? ''} onChange={(e) => setC({ name: e.target.value.slice(0, 120) })} placeholder="Northline Coffee" autoComplete="organization" required />
         <Input label="Website (optional)" value={c.website ?? ''} onChange={(e) => setC({ website: e.target.value.slice(0, 120) })} placeholder="northline.coffee" inputMode="url" autoComplete="url" />
@@ -206,7 +206,7 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
   return (
     <>
       <StepTitle
-        eyebrow="Business · 2 of 3"
+        eyebrow="Step 2 of 3"
         title="Connect your business"
         sub="The fastest way: ask Claude (or any AI you use for work) about your business, then paste its answer here. We read it and learn what you do."
       />
@@ -264,7 +264,7 @@ function WantsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
   const ok = (data.goalsBrand?.length ?? 0) > 0 && (data.targetNiches?.length ?? 0) > 0;
   return (
     <>
-      <StepTitle eyebrow="Business · 3 of 3" title="What are you looking for?" sub="We use this to suggest creators and set up your first campaign." />
+      <StepTitle eyebrow="Step 3 of 3" title="What are you looking for?" sub="We use this to suggest creators and set up your first campaign." />
       <div className={card}>
         <Group label="Your goals" hint="Pick all that fit.">
           {GOALS.map((g) => <ToggleChip key={g} selected={!!data.goalsBrand?.includes(g)} onClick={() => patch({ goalsBrand: toggle(data.goalsBrand, g), goals: toggle(data.goalsBrand, g) })}>{g}</ToggleChip>)}

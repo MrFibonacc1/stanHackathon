@@ -3,7 +3,7 @@
 import { AlertCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { Wordmark } from '@/components/shell/Wordmark';
+import { WeftMark, Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 
@@ -71,12 +71,16 @@ export function OnboardingShell({ children, steps, current, wide = false, aside 
   );
 }
 
-export function StepTitle({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode }) {
+export function StepTitle({ eyebrow, title, sub, mark = false }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; mark?: boolean }) {
   return (
     <div className="mx-auto mb-10 max-w-[560px] text-center">
-      {eyebrow && (
-        <p className="mb-4 inline-flex h-7 items-center rounded-full bg-surface-2 px-3 text-[12px] font-medium tracking-[0.02em] text-muted">{eyebrow}</p>
+      {mark && (
+        <div className="relative mx-auto mb-7 grid size-16 place-items-center">
+          <span aria-hidden className="absolute inset-0 rounded-[20px] bg-accent/40 blur-xl" />
+          <WeftMark size={64} className="relative drop-shadow-[0_8px_24px_rgba(0,0,0,0.25)]" />
+        </div>
       )}
+      {eyebrow && <p className="mb-3 text-[13px] font-medium text-accent">{eyebrow}</p>}
       <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.04em] [text-wrap:balance] sm:text-[40px]">{title}</h1>
       {sub && <p className="mx-auto mt-4 max-w-[480px] text-[16px] leading-[1.6] text-muted [text-wrap:pretty] sm:text-[17px]">{sub}</p>}
     </div>

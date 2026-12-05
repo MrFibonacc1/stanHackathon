@@ -146,7 +146,7 @@ function ProfileStep({ data, patch, onNext, saving, error }: { data: Answers; pa
   const ok = (data.name ?? '').trim().length >= 2 && !!data.niche;
   return (
     <>
-      <StepTitle eyebrow="Creator · 1 of 4" title="Tell us about you" sub="This goes on your profile and helps us match you." />
+      <StepTitle eyebrow="Step 1 of 4" title="Tell us about you" sub="This goes on your profile and helps us match you." />
       <div className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-7">
         <Input label="Your name" value={data.name ?? ''} onChange={(e) => patch({ name: e.target.value.slice(0, 80) })} autoComplete="name" required />
         <Input label="City (optional)" value={data.city ?? ''} onChange={(e) => patch({ city: e.target.value.slice(0, 80) })} placeholder="Toronto" autoComplete="address-level2" />
@@ -179,7 +179,7 @@ function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
   const ok = (data.lookingFor?.length ?? 0) > 0;
   return (
     <>
-      <StepTitle eyebrow="Creator · 2 of 4" title="What are you looking for?" sub="We use this to pick campaigns and people for you." />
+      <StepTitle eyebrow="Step 2 of 4" title="What are you looking for?" sub="We use this to pick campaigns and people for you." />
       <div className="flex flex-col gap-6 rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-7">
         <Group label="I want…" hint="Pick all that fit.">
           {GOALS.map((g) => <ToggleChip key={g} selected={!!data.lookingFor?.includes(g)} onClick={() => patch({ lookingFor: toggle(data.lookingFor, g), goals: toggle(data.lookingFor, g) })}>{g}</ToggleChip>)}
@@ -210,7 +210,7 @@ function ConnectStep({ account, name, onBack, onNext, onLinked, saving, error }:
   const linked = !!account.member;
   return (
     <>
-      <StepTitle eyebrow="Creator · 3 of 4" title="Connect your accounts" sub="Add your LinkedIn and Instagram exports. This builds your web of people, so we can find collaborators one friend away." />
+      <StepTitle eyebrow="Step 3 of 4" title="Connect your accounts" sub="Add your LinkedIn and Instagram exports. This builds your web of people, so we can find collaborators one friend away." />
       {linked ? (
         <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm">
           <span className="grid size-10 place-items-center rounded-full bg-success/15 text-success"><Check size={18} aria-hidden /></span>
@@ -249,7 +249,7 @@ function PersonalityStep({ initial, onBack, onSkip, onDone, saving, error }: {
   const result = complete ? score(answers) : null;
   return (
     <>
-      <StepTitle eyebrow="Creator · 4 of 4 · Optional" title="Your creator personality" sub="Six quick questions. We use it to pair you with people who complement you. Skip it if you like." />
+      <StepTitle eyebrow="Step 4 of 4 · optional" title="Your creator personality" sub="Six quick questions. We use it to pair you with people who complement you. Skip it if you like." />
       <ol className="flex flex-col gap-4">
         {QUESTIONS.map((q, i) => (
           <li key={q.id} className="rounded-lg border border-border bg-surface p-5 shadow-sm">

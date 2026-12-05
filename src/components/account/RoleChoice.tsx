@@ -80,7 +80,7 @@ export function RoleChoice() {
   return (
     <>
       <StepTitle
-        eyebrow="Welcome to Stan Campaigns"
+        mark
         title={first ? <>Hi {first}, how will you use it?</> : 'How will you use it?'}
         sub="Pick one so we can set things up for you. You can change it until setup is done."
       />
