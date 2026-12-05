@@ -302,7 +302,13 @@ export interface Roadmap {
   distance: { hops: number | null; explanation: string };
   summary: string;
   /** People to get closer to, in order, each one step nearer the target. Real people only. */
-  ladder: { person: PersonLite; why: string; hop: number | null }[];
+  ladder: {
+    person: PersonLite; why: string; hop: number | null;
+    /** How the viewer's route to this person starts: 'social' = a real connection or follow, 'shared' = only a shared school/company/field. */
+    linked: 'social' | 'shared';
+    /** What is shared when the first link is 'shared', e.g. "University of Waterloo". */
+    shared?: string;
+  }[];
   stages: RoadmapStage[];         // usually 3: get closer, build visibility with content, make the ask
   contentIdeas: { title: string; why: string; videoIds?: string[] }[];
   source: 'ai' | 'template';

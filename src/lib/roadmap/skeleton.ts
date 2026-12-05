@@ -608,7 +608,11 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
     target: { ...(target ? { person: lite(target) } : {}), label: target ? target.name : t.label, fields: t.fields, ...(t.company ? { company: t.company } : {}), inWeb: !!target },
     distance,
     summary: `${today} ${plan}`,
-    ladder: rungs.map((r) => ({ person: lite(r.person), why: r.why, hop: r.hop })),
+    ladder: rungs.map((r) => {
+      const first = r.route?.steps[0];
+      const social = !!first && first.via !== 'attr';
+      return { person: lite(r.person), why: r.why, hop: r.hop, linked: social ? 'social' as const : 'shared' as const, ...(!social && first?.hub ? { shared: first.hub.label } : {}) };
+    }),
     stages,
     contentIdeas,
     source: 'template',
