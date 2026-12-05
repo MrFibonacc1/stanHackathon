@@ -32,12 +32,15 @@ export function PlatformMark({ platform, size = 32 }: { platform: CreatorPlatfor
 
 /** Why the connect buttons are off, in plain words, or null when they work. */
 function disabledReason(state: ConnState, subject: Subject): string | null {
-  if (subject.demo) return "Connecting accounts needs your own web. Demo personas can paste posts below instead.";
   if (state.s === "off") return "Account connections are being switched on. Paste your posts below in the meantime.";
   if (state.s === "denied") return "We could not confirm it is you from this browser. Add your data again to get a fresh key.";
   if (state.s === "error") return state.msg;
-  if (state.s === "ready" && !state.data.available)
-    return "Official TikTok, YouTube and Instagram logins are not set up on this server yet. Paste your posts below instead; it gives the same result.";
+  if (state.s === "ready" && !state.data.available) {
+    // One shared reason reads better once, under the cards, than three times.
+    const reasons = new Set(state.data.platforms.map((p) => p.reason).filter(Boolean));
+    return reasons.size === 1 ? [...reasons][0]! : "Account logins are not set up on this server yet. Paste your posts below instead.";
+  }
+  if (subject.demo) return "Connecting accounts needs your own web. Demo personas can paste posts below instead.";
   return null;
 }
 
@@ -59,6 +62,7 @@ export function ConnectCards({
   const reason = disabledReason(state, subject);
   const rows = state.s === "ready" ? state.data.platforms : [];
   const connected = rows.filter((r) => r.connected).map((r) => r.platform);
+  const sharedReason = state.s === "ready" && !state.data.available && new Set(rows.map((r) => r.reason)).size === 1;
 
   async function connect(platform: CreatorPlatform) {
     setErr(null);
@@ -126,12 +130,12 @@ export function ConnectCards({
                   </Badge>
                 )}
               </div>
-              {row?.reason && !isOn && <p className="text-[12px] leading-[17px] text-muted">{row.reason}</p>}
+              {row?.reason && !isOn && !sharedReason && <p className="text-[12px] leading-[17px] text-muted">{row.reason}</p>}
               <Button
                 variant={isOn ? "secondary" : "primary"}
                 size="sm"
                 className="w-full"
-                disabled={!!reason || state.s !== "ready" || busy !== null}
+                disabled={!!reason || (!!row?.reason && !isOn) || state.s !== "ready" || busy !== null}
                 onClick={() => connect(p.id)}
               >
                 {busy === p.id ? <Spinner size={14} label="Opening login" /> : reason ? <Lock size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}

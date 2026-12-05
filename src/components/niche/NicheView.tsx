@@ -98,24 +98,21 @@ function NicheBody({ subject }: { subject: Subject }) {
       .catch((e) => setConn(isOff(e) ? { s: "off" } : isDenied(e) ? { s: "denied" } : { s: "error", msg: errText(e) }));
   }, [subject.id, subject.token]);
   useEffect(() => {
-    if (subject.demo) return;
     loadConnections();
-  }, [loadConnections, subject.demo]);
+  }, [loadConnections]);
 
   async function analyze(opts: { posts?: CreatorPost[]; bio?: string; platforms?: CreatorPlatform[] }) {
     setAnalyzing(true);
     setAnalyzeErr(null);
     setJustSaved(false);
     try {
-      // `bio` rides along in the request body (the server reads it when present).
-      const body = opts.bio ? opts : { posts: opts.posts, platforms: opts.platforms };
-      const p = await api.analyzeNiche(subject.id, subject.token, body);
+      const p = await api.analyzeNiche(subject.id, subject.token, { ...opts, bio: opts.bio || undefined });
       setProfile({ s: "ready", profile: p });
       setShowInputs(false);
       // The main panel scrolls, not the window.
       requestAnimationFrame(() => document.getElementById("niche-headline")?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } catch (e) {
-      setAnalyzeErr(isDenied(e) && subject.demo ? "Demo personas can't save a niche. Add your own data to try it on your posts." : errText(e, "Could not analyse your posts. Try again."));
+      setAnalyzeErr(errText(e, "Could not analyse your posts. Try again."));
     } finally {
       setAnalyzing(false);
     }
@@ -125,7 +122,7 @@ function NicheBody({ subject }: { subject: Subject }) {
     <div className="flex flex-col gap-6">
       <ConnectCards
         subject={subject}
-        state={subject.demo ? { s: "denied" } : conn}
+        state={conn}
         onRefresh={loadConnections}
         analyzing={analyzing}
         onAnalyze={(platforms) => analyze({ platforms })}

@@ -26,7 +26,10 @@ export function nicheColor(id: CampaignCategoryId, strong = true): string {
 }
 
 function shareTitle(s: NicheShare): string {
-  return s.subNiche?.trim() || s.label || categoryLabel(s.niche);
+  const label = s.label || categoryLabel(s.niche);
+  const sub = s.subNiche?.trim();
+  // The keyword tagger can echo the category ("tech" under Tech); show the proper label then.
+  return sub && sub.toLowerCase() !== label.toLowerCase() ? sub : label;
 }
 
 function campaignsHref(niche: CampaignCategoryId, subject: Subject): string {
@@ -155,7 +158,9 @@ function ShareBars({ shares }: { shares: NicheShare[] }) {
             <div className="mb-1.5 flex items-baseline justify-between gap-3">
               <div className="min-w-0">
                 <span className={cn("text-[15px]", i === 0 ? "font-semibold" : "font-medium")}>{shareTitle(s)}</span>
-                <span className="ml-2 text-[12px] text-muted">{categoryLabel(s.niche)}{i === 0 ? " · main" : ""}</span>
+                <span className="ml-2 text-[12px] text-muted">
+                  {[shareTitle(s).toLowerCase() !== categoryLabel(s.niche).toLowerCase() && categoryLabel(s.niche), i === 0 && "main"].filter(Boolean).join(" · ")}
+                </span>
               </div>
               <span className="num shrink-0 text-[15px] font-semibold">{pct(s.share)}</span>
             </div>
