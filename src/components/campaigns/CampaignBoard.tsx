@@ -1,76 +1,35 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { api, type CampaignListItem } from '@/lib/api-client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, type Campaign, type CampaignCategoryId, type CampaignListItem } from '@/lib/api-client';
 import { isFieldId } from '@/lib/taxonomy';
-import type { FieldId } from '@/lib/types';
 import { AppShell } from '@/components/shell';
-import { Badge, Button, ButtonLink, EmptyState } from '@/components/ui';
-import { AlertIcon, ArrowRightIcon } from '@/components/ui/icons';
+import { Button, ButtonLink, EmptyState } from '@/components/ui';
+import { AlertIcon } from '@/components/ui/icons';
+import { MegaphoneIcon, PageHeader, PlusIcon, Skeleton, cardClass, pageClass } from './bits';
 import {
-  Meter, Monogram, MegaphoneIcon, NicheChip, PageHeader, PlusIcon, Skeleton, SparkIcon, UsersIcon, cardClass, pageClass,
-} from './bits';
+  categoryForField, featuredOf, isCategoryId, groupCampaigns, itemMatches, money, queryTokens, type GroupKey,
+} from './discoverData';
+import { CardSkeleton, CollabStrip, DiscoverCard, HeroCarousel, Row, SearchPill } from './Discover';
 import { Modal } from './Modal';
 import { NewCampaignForm } from './NewCampaignForm';
 import { useViewer } from './useViewer';
 
-function CampaignCard({ item, href }: { item: CampaignListItem; href: string }) {
-  const { campaign: c, fit, matchCount } = item;
-  return (
-    <li className="flex min-w-0">
-      <Link
-        href={href}
-        className={`${cardClass} group flex w-full min-w-0 flex-col p-5 transition-[border-color,box-shadow,transform] duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-6`}
-      >
-        <div className="flex items-center gap-3">
-          <Monogram name={c.brand} size={40} tone="square" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-semibold leading-[18px]">{c.brand}</div>
-            <div className="mt-0.5 truncate text-[12px] leading-[16px] text-faint">{c.isSeed ? 'Demo campaign' : 'Open campaign'}</div>
-          </div>
-        </div>
-        <div className="mt-4"><NicheChip niche={c.niche} /></div>
-
-        <h2 className="mt-3 text-[20px] font-semibold leading-[26px] tracking-[-0.02em]">{c.title}</h2>
-        <p className="mt-2 line-clamp-3 text-[14px] leading-[21px] text-muted">{c.brief}</p>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[14px] leading-[20px] text-text">{c.reward}</span>
-          <Badge tone="accent" className="max-w-full"><SparkIcon size={12} /><span className="min-w-0 truncate">{c.introBonus}</span></Badge>
-        </div>
-
-        <div className="mt-auto pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-4">
-            <div className="flex items-center gap-2.5 whitespace-nowrap">
-              <span className="text-[12px] text-muted">Your fit</span>
-              <Meter value={fit.score} label="Your fit, out of 100" />
-            </div>
-            <span className="flex items-center gap-1.5 text-[13px] leading-[18px]">
-              {matchCount > 0 ? (
-                <>
-                  <UsersIcon size={15} className="shrink-0 text-muted" />
-                  <span className="text-muted">
-                    <span className="font-mono font-medium text-text">{matchCount}</span> {matchCount === 1 ? 'person' : 'people'} one friend away
-                  </span>
-                </>
-              ) : (
-                <span className="text-faint">No one a friend away yet</span>
-              )}
-              <ArrowRightIcon className="shrink-0 text-faint transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-text" />
-            </span>
-          </div>
-        </div>
-      </Link>
-    </li>
-  );
-}
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 type Load =
   | { state: 'loading' }
   | { state: 'error'; message: string }
-  | { state: 'ready'; items: CampaignListItem[]; forViewer: string };
+  | { state: 'ready'; items: CampaignListItem[]; forViewer: string; at: number };
+
+function rowSub(count: number, left: number | null, people: number): string {
+  return [
+    plural(count, 'live campaign'),
+    left !== null ? `${money(left)} left` : null,
+    people > 0 ? `${plural(people, 'person', 'people')} one friend away` : null,
+  ].filter(Boolean).join(' · ');
+}
 
 export function CampaignBoard() {
   const router = useRouter();
@@ -79,16 +38,19 @@ export function CampaignBoard() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [posting, setPosting] = useState(false);
-  const [postNiche, setPostNiche] = useState<FieldId | undefined>(undefined);
+  const [postCategory, setPostCategory] = useState<CampaignCategoryId | undefined>(undefined);
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<GroupKey | null>(null);
 
-  // `/campaigns?post=1&niche=<FieldId>` opens the post form with that niche (used by Trending).
+  // `/campaigns?post=1&niche=<FieldId>` (or `&category=<id>`) opens the post form preselected (used by Trending).
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.get('post') !== '1') return;
+    const cat = sp.get('category');
     const n = sp.get('niche');
     // Reading the URL once on mount; nothing else drives this state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPostNiche(n && isFieldId(n) ? n : undefined);
+    setPostCategory(cat && isCategoryId(cat) ? cat : n && isFieldId(n) ? categoryForField(n) : undefined);
     setPosting(true);
   }, []);
 
@@ -98,7 +60,7 @@ export function CampaignBoard() {
     if (key === null) return;
     let alive = true;
     api.campaigns(key)
-      .then((items) => { if (alive) setLoad({ state: 'ready', items, forViewer: key }); })
+      .then((items) => { if (alive) setLoad({ state: 'ready', items, forViewer: key, at: Date.now() }); })
       .catch((err: unknown) => { if (alive) setLoad({ state: 'error', message: err instanceof Error ? err.message : 'Could not load campaigns.' }); });
     return () => { alive = false; };
   }, [key, attempt]);
@@ -108,12 +70,42 @@ export function CampaignBoard() {
   const loading = !failed && (load.state === 'loading' || key === null);
   const retry = () => { setLoad({ state: 'loading' }); if (status === 'error') viewer.retry(); else setAttempt((n) => n + 1); };
 
+  const items = useMemo(() => (load.state === 'ready' ? load.items : []), [load]);
+  const now = load.state === 'ready' ? load.at : 0;
+  const groups = useMemo(() => groupCampaigns(items), [items]);
+  const tokens = queryTokens(query);
+  const searching = tokens.length > 0;
+  const shown = useMemo(() => groups
+    .map((g) => {
+      const labelHit = searching && tokens.every((t) => g.label.toLowerCase().includes(t) || String(g.key).includes(t));
+      return labelHit ? g : { ...g, items: g.items.filter((it) => itemMatches(tokens, it, g.label)) };
+    })
+    .filter((g) => g.items.length > 0),
+  // tokens is derived from query
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [groups, query]);
+  const hero = useMemo(() => featuredOf(items), [items]);
+  const easiest = useMemo(() => (items.length >= 6 ? [...items].filter((i) => i.matchCount > 0).sort((a, b) => b.matchCount - a.matchCount).slice(0, 8) : []), [items]);
+  const hrefFor = useCallback((c: Campaign) => withViewer(`/campaigns/${encodeURIComponent(c.id)}`), [withViewer]);
+  const collabViewer = status === 'ready' ? viewerId : null;
+
+  const jump = () => {
+    const first = shown[0];
+    if (!first) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(`row-${first.key}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  const totalLeft = groups.some((g) => g.left !== null) ? groups.reduce((s, g) => s + (g.left ?? 0), 0) : null;
+
   return (
     <AppShell active="campaigns" title="Campaigns">
       <div className={pageClass}>
         <PageHeader
-          title="Campaigns"
-          sub="Paid work, through a friend. Pick a campaign and we find the collaborator who fits it and is one friend away, name the friend, and draft the intro."
+          title="Discover campaigns"
+          sub={load.state === 'ready' && items.length > 0
+            ? <>Paid work, made better with a friend. {rowSub(items.length, totalLeft, 0)}, each with people one friend away who fit it.</>
+            : 'Paid work, made better with a friend. Every campaign shows who fits it and is one friend away.'}
           action={<Button onClick={() => setPosting(true)}><PlusIcon /> Post a campaign</Button>}
         />
 
@@ -124,7 +116,7 @@ export function CampaignBoard() {
           </div>
         )}
 
-        <section aria-label="Open campaigns" aria-busy={loading || stale} className="@container mt-8 sm:mt-10">
+        <div aria-busy={loading || stale} className="mt-8 sm:mt-10">
           {failed ? (
             <div role="alert">
               <EmptyState
@@ -136,15 +128,16 @@ export function CampaignBoard() {
               </EmptyState>
             </div>
           ) : loading ? (
-            <ul className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3" aria-label="Loading campaigns">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className={`${cardClass} p-6`}>
-                  <div className="flex items-center gap-3"><Skeleton className="size-10 rounded-[12px]" /><Skeleton className="h-4 w-28" /></div>
-                  <Skeleton className="mt-6 h-6 w-4/5" /><Skeleton className="mt-3 h-14 w-full" /><Skeleton className="mt-8 h-8 w-full" />
-                </li>
+            <div aria-label="Loading campaigns">
+              <Skeleton className="h-[440px] w-full !rounded-[24px] sm:h-[360px] xl:h-[380px]" />
+              {[0, 1].map((r) => (
+                <div key={r} className="mt-12">
+                  <Skeleton className="h-7 w-56" /><Skeleton className="mt-2 h-4 w-72 max-w-full" />
+                  <ul className="mt-5 flex gap-4 overflow-hidden">{[0, 1, 2].map((i) => <CardSkeleton key={i} />)}</ul>
+                </div>
               ))}
-            </ul>
-          ) : load.state === 'ready' && load.items.length === 0 ? (
+            </div>
+          ) : items.length === 0 ? (
             <EmptyState
               icon={<MegaphoneIcon size={20} />}
               title="No campaigns are open"
@@ -152,21 +145,57 @@ export function CampaignBoard() {
             >
               Post the first one. It is matched against every web on Weft as soon as you post it.
             </EmptyState>
-          ) : load.state === 'ready' ? (
-            <ul className={`grid grid-cols-1 gap-4 transition-opacity duration-150 @xl:grid-cols-2 @4xl:grid-cols-3 ${stale ? 'opacity-50' : ''}`}>
-              {load.items.map((item) => (
-                <CampaignCard key={item.campaign.id} item={item} href={withViewer(`/campaigns/${encodeURIComponent(item.campaign.id)}`)} />
-              ))}
-            </ul>
-          ) : null}
-        </section>
+          ) : (
+            <div className={`flex flex-col gap-12 transition-opacity duration-150 sm:gap-14 ${stale ? 'opacity-50' : ''}`}>
+              {!searching && <HeroCarousel items={hero} hrefFor={hrefFor} now={now} />}
+
+              {!searching && easiest.length > 0 && (
+                <Row id="row-easiest" title="Easiest to start" sub="The most people one friend away who fit">
+                  {easiest.map((it) => <DiscoverCard key={it.campaign.id} item={it} href={hrefFor(it.campaign)} now={now} />)}
+                </Row>
+              )}
+
+              {shown.length === 0 ? (
+                <EmptyState
+                  icon={<MegaphoneIcon size={20} />}
+                  title="No campaigns match"
+                  actions={<Button variant="secondary" size="sm" onClick={() => setQuery('')}>Clear search</Button>}
+                >
+                  Nothing matches &ldquo;{query.trim()}&rdquo;. Try a niche like {groups.slice(0, 3).map((g) => g.label.toLowerCase()).join(', ')}.
+                </EmptyState>
+              ) : shown.map((g, gi) => {
+                const open = expanded === g.key;
+                return (
+                  <Row
+                    key={g.key}
+                    id={`row-${g.key}`}
+                    title={`${g.label} campaigns`}
+                    sub={rowSub(g.items.length, g.left, g.people)}
+                    band={gi === 0 && !searching ? g.key : undefined}
+                    canExpand={g.items.length > 2}
+                    expanded={open}
+                    onToggle={() => setExpanded(open ? null : g.key)}
+                    gridChildren={g.items.map((it) => <DiscoverCard key={it.campaign.id} item={it} href={hrefFor(it.campaign)} now={now} wide />)}
+                    after={collabViewer ? <CollabStrip viewer={collabViewer} group={g.key} items={g.items} withViewer={withViewer} /> : null}
+                  >
+                    {g.items.map((it) => <DiscoverCard key={it.campaign.id} item={it} href={hrefFor(it.campaign)} now={now} />)}
+                  </Row>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {load.state === 'ready' && items.length > 0 && !failed && (
+          <SearchPill value={query} onChange={setQuery} onSubmit={jump} suggestions={groups.map((g) => g.label)} />
+        )}
       </div>
 
       {posting && (
         <Modal title="Post a campaign" subtitle="It is matched against every web on Weft as soon as you post it." onClose={() => setPosting(false)} wide>
           <NewCampaignForm
             createdBy={viewerId}
-            initialNiche={postNiche}
+            initialCategory={postCategory}
             onCancel={() => setPosting(false)}
             onCreated={(c) => router.push(withViewer(`/campaigns/${encodeURIComponent(c.id)}`))}
           />

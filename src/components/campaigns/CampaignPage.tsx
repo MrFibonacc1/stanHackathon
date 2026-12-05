@@ -12,6 +12,8 @@ import {
   CopyButton, Meter, Monogram, NicheChip, PathChain, Reasons, ScriptIcon, Skeleton, SmallLabel, SparkIcon, Stat, UsersIcon, WebIcon,
   cardClass, fieldClass, firstName, pageClass, pct, roleLine,
 } from './bits';
+import { Cover } from './Cover';
+import { groupLabel, groupOf, money } from './discoverData';
 import { Modal } from './Modal';
 import { useViewer } from './useViewer';
 
@@ -297,11 +299,15 @@ export function CampaignPage() {
         ) : (
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
             <header className="mt-4">
+              <Cover campaign={detail.campaign} className="mb-6 h-[150px] rounded-[24px] sm:h-[200px]" />
               <h1 className="max-w-[820px] text-[32px] font-bold leading-[36px] tracking-[-0.035em] sm:text-[44px] sm:leading-[48px] lg:text-[52px] lg:leading-[56px]">
                 {detail.campaign.title}
               </h1>
               <p className="mt-3 text-[15px] leading-[23px] text-muted sm:text-[16px]">
-                {detail.campaign.brand} · <span className="font-mono text-[14px] text-text">{detail.campaign.reward}</span>
+                {detail.campaign.brand} · {groupLabel(groupOf(detail.campaign))} · <span className="font-mono text-[14px] text-text">{detail.campaign.reward}</span>
+                {typeof detail.campaign.budget === 'number' && (
+                  <span className="font-mono text-[14px]"> · {money(detail.campaign.spent ?? 0)} / {money(detail.campaign.budget)} paid out</span>
+                )}
               </p>
             </header>
 

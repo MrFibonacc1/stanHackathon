@@ -2,77 +2,41 @@
 
 import { ArrowRight, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
-import { FIELD_LABELS } from "@/lib/taxonomy";
+import { Cover } from "@/components/campaigns/Cover";
+import { groupLabel, groupOf, money, type CampaignLook } from "@/components/campaigns/discoverData";
 import { Container, Heading } from "./parts";
 
-type Card = { id: string; brand: string; title: string; niche: string; reward: string; bonus: string; people: number };
+type Card = CampaignLook & { title: string; label: string; reward: string; budget?: number; bonus: string; people: number };
 
 /** Shown until the live list loads, and if it fails. Ids match the seeded campaigns. */
 const SAMPLES: Card[] = [
-  { id: "seed-framekit-redesign-in-one-take", brand: "Framekit", title: "Redesign it in one take", niche: "Design", reward: "$250 per approved video", bonus: "+$80", people: 102 },
-  { id: "seed-second-crack-neighbourhood-pour", brand: "Second Crack Coffee", title: "A neighbourhood, one pour at a time", niche: "Creators", reward: "$150 per approved video", bonus: "+$50", people: 91 },
-  { id: "seed-pennyloop-money-conversation", brand: "Pennyloop", title: "The money conversation you keep putting off", niche: "Finance", reward: "$220 per approved video", bonus: "+$75", people: 62 },
-  { id: "seed-tidewake-first-ten-minutes", brand: "Lanternfish Games", title: "First ten minutes of Tidewake, with someone who has never played", niche: "Software", reward: "$180 per approved video", bonus: "+$60", people: 71 },
-  { id: "seed-margin-notes-teach-it-back", brand: "Margin Notes", title: "Teach it back in 45 seconds", niche: "Education", reward: "$120 per approved video", bonus: "+$40", people: 122 },
+  { id: "seed-tidewake-first-ten-minutes", brand: "Lanternfish Games", title: "First ten minutes of Tidewake, with someone who has never played", niche: "creator_media", category: "gaming", label: "Gaming", reward: "$3.00 per 1,000 views", budget: 15000, bonus: "+$60", people: 91 },
+  { id: "seed-hollow-oak-chili-crisp", brand: "Hollow Oak Pantry", title: "One jar, three dinners", niche: "creator_media", category: "food", label: "Food & Cooking", reward: "$2.00 per 1,000 views", budget: 18000, bonus: "+$60", people: 91 },
+  { id: "seed-dewfall-morning-routine", brand: "Dewfall Botanics", title: "A morning routine for someone who hates routines", niche: "creator_media", category: "beauty", label: "Beauty", reward: "$3.00 per 1,000 views", budget: 32000, bonus: "+$90", people: 91 },
+  { id: "seed-ironbloom-kettlebell", brand: "Ironbloom", title: "Ten minutes, one kettlebell, two people", niche: "health", category: "fitness", label: "Fitness", reward: "$2.50 per 1,000 views", budget: 26000, bonus: "+$80", people: 49 },
+  { id: "seed-framekit-redesign-in-one-take", brand: "Framekit", title: "Redesign it in one take", niche: "software", category: "tech", label: "Tech", reward: "$3.50 per 1,000 views", budget: 18000, bonus: "+$80", people: 71 },
+  { id: "seed-pennyloop-money-conversation", brand: "Pennyloop", title: "The money conversation you keep putting off", niche: "finance", category: "finance", label: "Finance", reward: "$4.00 per 1,000 views", budget: 22000, bonus: "+$75", people: 62 },
 ];
 
-const GRADS = [
-  ["#dbe8ff", "#f3f7ff", "#1d4fa8"],
-  ["#ffe4d2", "#fff6ef", "#a24a14"],
-  ["#e0f4ec", "#f4fbf8", "#11745f"],
-  ["#ece6ff", "#f7f4ff", "#5536b8"],
-  ["#ffe1ec", "#fff4f8", "#a42459"],
-];
-const GRADS_DARK = [
-  ["#1d2b44", "#202634", "#9cc1ff"],
-  ["#3a2a1f", "#2b2420", "#ffbd8a"],
-  ["#1b3530", "#1f2a27", "#7fe3cd"],
-  ["#2b2545", "#24222f", "#c6b5ff"],
-  ["#3b2230", "#2c2127", "#ff9fc4"],
-];
-
-function initialsOf(brand: string) {
-  return brand
-    .split(/\s+/)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-function CampaignCard({ c, i }: { c: Card; i: number }) {
-  const [a, b, ink] = GRADS[i % GRADS.length];
-  const [da, db, dink] = GRADS_DARK[i % GRADS_DARK.length];
+function CampaignCard({ c }: { c: Card }) {
   return (
     <Link
       href={`/campaigns/${encodeURIComponent(c.id)}`}
       className="group flex w-[264px] shrink-0 flex-col overflow-hidden rounded-[20px] border border-[var(--lp-hair)] bg-[var(--lp-window)] transition-transform duration-200 hover:-translate-y-1 md:w-[284px]"
-      style={
-        {
-          "--g-a": a,
-          "--g-b": b,
-          "--g-ink": ink,
-          "--gd-a": da,
-          "--gd-b": db,
-          "--gd-ink": dink,
-        } as CSSProperties
-      }
     >
-      <div className="relative m-1.5 flex h-[250px] flex-col justify-between rounded-[15px] bg-[linear-gradient(160deg,var(--g-a),var(--g-b))] p-4 text-[var(--g-ink)] dark:bg-[linear-gradient(160deg,var(--gd-a),var(--gd-b))] dark:text-[var(--gd-ink)] md:h-[300px]">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate rounded-pill bg-white/70 px-2.5 py-1 text-[11.5px] font-medium dark:bg-black/25">{c.niche}</span>
-          <span className="num shrink-0 whitespace-nowrap rounded-pill bg-[var(--lp-pill)] px-2.5 py-1 text-[11px] text-[var(--lp-pill-ink)]">
-            {c.bonus} intro bonus
-          </span>
-        </div>
-        <span className="lp-head text-[64px] font-semibold leading-none tracking-[-0.06em] opacity-90">{initialsOf(c.brand)}</span>
-        <p className="lp-head line-clamp-2 text-[18px] font-semibold leading-[22px] tracking-[-0.03em]">{c.title}</p>
-      </div>
+      <Cover campaign={c} className="m-1.5 h-[250px] rounded-[15px] md:h-[300px]">
+        <span className="num absolute right-4 top-4 whitespace-nowrap rounded-pill bg-white/90 px-2.5 py-1 text-[11px] text-[#141414]">
+          {c.bonus} intro bonus
+        </span>
+      </Cover>
       <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-2.5">
-        <p className="text-[13px] font-medium">{c.brand}</p>
-        <p className="num text-[12.5px] text-[var(--lp-body)]">{c.reward}</p>
+        <p className="lp-head line-clamp-2 text-[16px] font-semibold leading-[21px] tracking-[-0.02em]">{c.title}</p>
+        <p className="text-[13px] font-medium text-[var(--lp-body)]">{c.brand} · {c.label}</p>
+        <p className="num text-[12.5px] text-[var(--lp-body)]">
+          {c.reward}{typeof c.budget === "number" ? ` · ${money(c.budget)} budget` : ""}
+        </p>
         <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-[var(--lp-muted)]">
           <Users size={13} strokeWidth={1.75} aria-hidden />
           {c.people} people one friend away
@@ -99,8 +63,11 @@ export function CampaignsShowcase() {
             id: c.id,
             brand: c.brand,
             title: c.title,
-            niche: FIELD_LABELS[c.niche] ?? c.niche,
+            niche: c.niche,
+            category: c.category,
+            label: groupLabel(groupOf(c)),
             reward: c.reward,
+            budget: c.budget,
             bonus: c.introBonus.match(/\+\$\d+/)?.[0] ?? "+bonus",
             people: matchCount,
           })),
@@ -129,8 +96,8 @@ export function CampaignsShowcase() {
         you, drafts the intro and a two-person script, and the collab earns an intro bonus.
       </p>
       <div className="no-scrollbar -mx-4 mt-10 flex gap-4 overflow-x-auto px-4 pb-4 md:-mx-10 md:px-10">
-        {cards.map((c, i) => (
-          <CampaignCard key={c.id} c={c} i={i} />
+        {cards.map((c) => (
+          <CampaignCard key={c.id} c={c} />
         ))}
       </div>
     </Container>

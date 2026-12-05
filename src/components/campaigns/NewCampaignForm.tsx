@@ -1,11 +1,12 @@
 'use client';
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { api, type Campaign, type NewCampaign } from '@/lib/api-client';
+import {
+  CAMPAIGN_CATEGORIES, api, type Campaign, type CampaignCategoryId, type CampaignPlatform, type NewCampaign,
+} from '@/lib/api-client';
 import { Button, Spinner } from '@/components/ui';
 import { AlertIcon, CheckIcon } from '@/components/ui/icons';
-import { FIELDS } from '@/lib/taxonomy';
-import type { FieldId, PersonId } from '@/lib/types';
+import type { PersonId } from '@/lib/types';
 import { fieldClass } from './bits';
 
 function Field({ label, hint, optional, children, id }: { label: string; hint?: ReactNode; optional?: boolean; children: ReactNode; id?: string }) {
@@ -34,15 +35,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The advertiser's side: post a campaign. It is matched against everyone's web right away. */
-export function NewCampaignForm({ createdBy, onCreated, onCancel, initialNiche }: {
+const PLATFORM_OPTIONS: { id: CampaignPlatform; label: string }[] = [
+  { id: 'tiktok', label: 'TikTok' }, { id: 'instagram', label: 'Instagram' }, { id: 'youtube', label: 'YouTube' }, { id: 'x', label: 'X' },
+];
+
+const chipClass = (on: boolean) =>
+  `inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+    on ? 'border-primary bg-primary text-primary-ink' : 'border-border bg-surface text-text hover:bg-surface-2'
+  }`;
+
+/** A positive number from a text field, or undefined when empty or invalid. */
+function num(v: string): number | undefined {
+  const n = Number(v.replace(/[$,\s]/g, ''));
+  return v.trim() && Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategory }: {
   createdBy: PersonId | null; onCreated: (c: Campaign) => void; onCancel: () => void;
-  /** Preselected niche, e.g. when coming from a trending video. */
-  initialNiche?: FieldId;
+  /** Preselected category, e.g. when coming from a trending video. */
+  initialCategory?: CampaignCategoryId;
 }) {
   const uid = useId();
   const [brand, setBrand] = useState('');
   const [title, setTitle] = useState('');
-  const [niche, setNiche] = useState<FieldId>(initialNiche ?? 'creator_media');
+  const [category, setCategory] = useState<CampaignCategoryId>(initialCategory ?? CAMPAIGN_CATEGORIES[0].id);
+  const [budget, setBudget] = useState('');
+  const [ratePer1k, setRatePer1k] = useState('');
+  const [platforms, setPlatforms] = useState<CampaignPlatform[]>([]);
   const [brief, setBrief] = useState('');
   const [reward, setReward] = useState('');
   const [introBonus, setIntroBonus] = useState('');
@@ -56,8 +75,14 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialNiche }
     if (busy) return;
     setBusy(true);
     setError(null);
+    const niche = CAMPAIGN_CATEGORIES.find((c) => c.id === category)?.field ?? 'creator_media';
+    const b = num(budget);
+    const r = num(ratePer1k);
     const body: NewCampaign = {
-      brand, title, niche, brief, reward, introBonus,
+      brand, title, niche, category, brief, reward, introBonus,
+      ...(b !== undefined ? { budget: b } : {}),
+      ...(r !== undefined ? { ratePer1k: r } : {}),
+      ...(platforms.length ? { platforms } : {}),
       ...(referenceUrl.trim() ? { referenceUrl: referenceUrl.trim() } : {}),
       ...(referenceNotes.trim() ? { referenceNotes } : {}),
       ...(createdBy ? { createdBy } : {}),
@@ -83,23 +108,28 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialNiche }
             <input id={id('title')} className={fieldClass} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A neighbourhood, one pour at a time" maxLength={100} required />
           </Field>
         </div>
-        <Field label="Niche" hint="We match people whose work sits in or next to it.">
-          <div role="radiogroup" aria-label="Niche" className="flex flex-wrap gap-1.5">
-            {FIELDS.map((f) => {
-              const on = niche === f.id;
+        <Field label="Category" hint="Where it shows on the discover page. We match people whose work sits in or next to it.">
+          <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-1.5">
+            {CAMPAIGN_CATEGORIES.map((c) => {
+              const on = category === c.id;
               return (
-                <button
-                  key={f.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setNiche(f.id)}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    on ? 'border-primary bg-primary text-primary-ink' : 'border-border bg-surface text-text hover:bg-surface-2'
-                  }`}
-                >
+                <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => setCategory(c.id)} className={chipClass(on)}>
                   {on && <CheckIcon size={13} />}
-                  {f.label}
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+        </Field>
+        <Field label="Platforms" optional>
+          <div role="group" aria-label="Platforms" className="flex flex-wrap gap-1.5">
+            {PLATFORM_OPTIONS.map((p) => {
+              const on = platforms.includes(p.id);
+              return (
+                <button key={p.id} type="button" aria-pressed={on} className={chipClass(on)}
+                  onClick={() => setPlatforms((list) => (on ? list.filter((x) => x !== p.id) : [...list, p.id]))}>
+                  {on && <CheckIcon size={13} />}
+                  {p.label}
                 </button>
               );
             })}
@@ -114,10 +144,18 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialNiche }
       <Section title="Pay">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reward" id={id('reward')}>
-            <input id={id('reward')} className={`${fieldClass} font-mono text-[14px]`} value={reward} onChange={(e) => setReward(e.target.value)} placeholder="$150 per approved video" maxLength={80} required />
+            <input id={id('reward')} className={`${fieldClass} font-mono text-[14px]`} value={reward} onChange={(e) => setReward(e.target.value)} placeholder="$1.50 per 1,000 views" maxLength={80} required />
           </Field>
           <Field label="Intro bonus" id={id('bonus')} hint="Paid when the two people were introduced by a mutual friend.">
             <input id={id('bonus')} className={`${fieldClass} font-mono text-[14px]`} value={introBonus} onChange={(e) => setIntroBonus(e.target.value)} placeholder="+$50 with a friend's intro" maxLength={120} required />
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Total budget, USD" optional id={id('budget')}>
+            <input id={id('budget')} inputMode="decimal" className={`${fieldClass} font-mono text-[14px]`} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="12000" maxLength={12} />
+          </Field>
+          <Field label="Rate per 1,000 views, USD" optional id={id('rate')}>
+            <input id={id('rate')} inputMode="decimal" className={`${fieldClass} font-mono text-[14px]`} value={ratePer1k} onChange={(e) => setRatePer1k(e.target.value)} placeholder="1.50" maxLength={8} />
           </Field>
         </div>
       </Section>
