@@ -12,9 +12,9 @@ import { accountApi, useAccount } from './useAccount';
 type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; body: string; cta: string; art: ReactNode; tone: Tone };
 
 const CHOICES: Choice[] = [
-  { id: 'creator', tag: 'Creators', title: "I'm a creator", body: 'Connect your accounts, meet collaborators one friend away and join paid campaigns.', cta: 'Start creating', art: <CreatorScene />, tone: 'rose' },
-  { id: 'explore', tag: 'Just looking', title: 'Just exploring', body: 'Take a look around a demo web first. No account, nothing to fill in.', cta: 'Take a look', art: <ExploreScene />, tone: 'sky' },
-  { id: 'advertiser', tag: 'Businesses', title: "I'm a business", body: 'Tell us about your business in one paste and fund campaigns creators love.', cta: 'Find creators', art: <ShopScene />, tone: 'peach' },
+  { id: 'creator', tag: 'Creators', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', art: <CreatorScene />, tone: 'rose' },
+  { id: 'explore', tag: 'Just looking', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', art: <ExploreScene />, tone: 'sky' },
+  { id: 'advertiser', tag: 'Businesses', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', art: <ShopScene />, tone: 'peach' },
 ];
 
 function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () => void }) {
@@ -25,14 +25,20 @@ function ChoiceCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () 
       onClick={onPick}
       disabled={busy}
       style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
-      className="group flex w-full flex-col overflow-hidden rounded-[28px] bg-white p-3 text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:shadow-[0_26px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70 sm:hover:-rotate-1"
+      className="group flex h-[480px] w-[260px] shrink-0 flex-col overflow-hidden rounded-[30px] bg-white text-left shadow-[0_18px_40px_-22px_rgba(120,80,0,0.45)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-20px_rgba(120,80,0,0.5)] disabled:opacity-70"
     >
-      <span className="block text-center text-[12px] font-medium text-[#9a9aa6]">{c.tag}</span>
-      <span className="mt-2 block h-[180px] overflow-hidden rounded-[22px] bg-[var(--tone-bg)] px-4 pt-3 transition-transform duration-300 group-hover:scale-[1.02]">{c.art}</span>
-      <span className="flex flex-1 flex-col items-center px-4 pb-4 pt-6 text-center">
-        <span className="text-[22px] font-bold tracking-[-0.03em] text-[#1f1f2b]">{c.title}</span>
-        <span className="mt-2 text-[14px] leading-[1.5] text-[#6b6b78]">{c.body}</span>
-        <span className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--tone-btn)] px-6 text-[14px] font-semibold text-[var(--tone-ink)] transition-colors duration-200 group-hover:bg-[var(--tone-deep)] group-hover:text-white">
+      {/* top half: the picture */}
+      <span className="relative flex h-1/2 shrink-0 flex-col items-center bg-[var(--tone-bg)]">
+        <span className="pt-4 text-[12px] font-medium text-[#1f1f2b]/45">{c.tag}</span>
+        <span className="flex w-full flex-1 items-center overflow-hidden">
+          <span className="block w-full scale-[1.18] transition-transform duration-500 group-hover:scale-[1.25]">{c.art}</span>
+        </span>
+      </span>
+      {/* bottom half: the words */}
+      <span className="flex flex-1 flex-col items-center px-6 pb-7 pt-7 text-center">
+        <span className="text-[22px] font-bold leading-[1.15] tracking-[-0.03em] text-[#1f1f2b]">{c.title}</span>
+        <span className="mt-2.5 text-[14px] leading-[1.5] text-[#6b6b78]">{c.body}</span>
+        <span className="mt-auto inline-flex h-11 items-center gap-2 rounded-full bg-[var(--tone-btn)] px-7 text-[14px] font-semibold text-[var(--tone-ink)] transition-colors duration-200 group-hover:bg-[var(--tone-deep)] group-hover:text-white">
           {c.cta}<ArrowRight size={15} strokeWidth={2.25} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </span>
       </span>
@@ -90,7 +96,7 @@ export function RoleChoice() {
         </h1>
         <p className="mt-3 text-[16px] leading-[1.5] text-[#1f1f2b]/70">Pick one. You can change it later.</p>
       </div>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="flex flex-wrap justify-center gap-6">
         {CHOICES.map((c) => <ChoiceCard key={c.id} c={c} busy={busy} onPick={() => pick(c)} />)}
       </div>
       {(error || acc.state === 'error') && (
