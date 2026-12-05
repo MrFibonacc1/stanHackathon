@@ -422,6 +422,11 @@ export interface GrowthCampaignRequest {
   goal?: string;                  // "grow on TikTok", max 200 chars
   platforms?: CampaignPlatform[];
   partnerLimit?: number;          // default 6, max 12
+  /** 'new' = only people one friend away (not ones you already know). Default 'any'. */
+  reach?: 'any' | 'new';
+  timeframeWeeks?: 2 | 4 | 8 | 12;
+  /** Follower goal for the campaign, e.g. 10000. Shapes the ideas' ambition; not a promise. */
+  followerGoal?: number;
 }
 export interface CollabIdea {
   id: string;
@@ -441,6 +446,8 @@ export interface GrowthMatch {
   score: number;                  // 0..1
   reasons: string[];              // plain words, max 3
   sharedNiches: CampaignCategoryId[];
+  /** Instagram followers seen in the data for the partner and the viewer (see the 'followed' lens note). */
+  followersSeen?: { partner: number; you: number };
   /** Why the two audiences help each other, e.g. "Similar audience size, different but related niches". */
   audienceFit: string;
   ideas: CollabIdea[];            // 2-3 per partner
@@ -452,6 +459,9 @@ export interface GrowthCampaign {
   owner: PersonLite;
   category: CampaignCategoryId;
   goal?: string;
+  reach?: 'any' | 'new';
+  timeframeWeeks?: number;
+  followerGoal?: number;
   platforms: CampaignPlatform[];
   matches: GrowthMatch[];
   source: 'ai' | 'template';
