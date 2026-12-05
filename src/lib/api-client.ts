@@ -413,6 +413,50 @@ export interface NicheCorrection {
   main?: { niche: CampaignCategoryId; subNiche?: string };
 }
 
+// ---------- growth campaigns (creator-to-creator collabs, no brand) ----------
+export interface GrowthCampaignRequest {
+  viewer: PersonId;
+  token?: string;                 // member delete token (seed personas may omit it in the demo)
+  /** Defaults to the viewer's detected main niche, else their strongest field. */
+  category?: CampaignCategoryId;
+  goal?: string;                  // "grow on TikTok", max 200 chars
+  platforms?: CampaignPlatform[];
+  partnerLimit?: number;          // default 6, max 12
+}
+export interface CollabIdea {
+  id: string;
+  title: string;
+  hook: string;                   // the first line / first 2 seconds
+  format: ContentFormat;
+  roles: { you: string; partner: string };
+  whyItWorks: string;             // grounded in the trending videos and both creators' niches
+  platform?: CampaignPlatform;
+  inspirationVideoIds: string[];  // viral tracker videos it is modelled on (may be sample data)
+}
+export interface GrowthMatch {
+  partner: PersonLite;
+  hop: number | null;             // 1 = you already know them
+  mutual?: PersonLite;            // the friend who can introduce you, when hop is 2
+  path?: PathResult;
+  score: number;                  // 0..1
+  reasons: string[];              // plain words, max 3
+  sharedNiches: CampaignCategoryId[];
+  /** Why the two audiences help each other, e.g. "Similar audience size, different but related niches". */
+  audienceFit: string;
+  ideas: CollabIdea[];            // 2-3 per partner
+  introDraft: string;             // message to the partner, or to the mutual friend when hop is 2
+}
+export interface GrowthCampaign {
+  id: string;
+  createdAt: string;
+  owner: PersonLite;
+  category: CampaignCategoryId;
+  goal?: string;
+  platforms: CampaignPlatform[];
+  matches: GrowthMatch[];
+  source: 'ai' | 'template';
+}
+
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
 
 export const IDENTITY_KEY = 'weft.me';
@@ -524,6 +568,15 @@ export const api = {
   correctNiche: (uploader: PersonId, token: string, correction: NicheCorrection) =>
     request<NicheProfile>('/api/creator/niche/correct', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploader, token, correction }),
+    }),
+  createGrowthCampaign: (body: GrowthCampaignRequest) =>
+    request<GrowthCampaign>('/api/growth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  growthCampaigns: (viewer: PersonId) => request<GrowthCampaign[]>('/api/growth' + qs({ viewer })),
+  growthCampaign: (id: string) => request<GrowthCampaign>(`/api/growth/${encodeURIComponent(id)}`),
+  /** New ideas for one partner in a growth campaign (replaces that partner's ideas). */
+  growthIdeas: (id: string, viewer: PersonId, partner: PersonId, token?: string) =>
+    request<GrowthMatch>(`/api/growth/${encodeURIComponent(id)}/ideas`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, partner, token }),
     }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader, token }), { method: 'DELETE' }),
