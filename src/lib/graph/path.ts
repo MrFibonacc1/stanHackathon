@@ -267,7 +267,7 @@ export function getHops(index: GraphIndex, viewerRaw: PersonId, targetRaw: Perso
   }
   // Ties go to the more specific web: social first, "all" last.
   let best: HopSummary['best'] = null;
-  for (const web of ['direct', 'following', 'followers', 'school', 'company', 'degree', 'interest', 'field', 'all'] as const) {
+  for (const web of ['direct', 'following', 'followers', 'school', 'company', 'degree', 'interest', 'field', 'follows', 'all'] as const) {
     const h = perWeb[web];
     if (h !== null && h !== undefined && (best === null || h < best.hops)) best = { web, hops: h };
   }

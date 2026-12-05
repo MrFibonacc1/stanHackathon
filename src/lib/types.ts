@@ -23,6 +23,7 @@ export type WebId =
   | 'following'   // Instagram, traverse follower -> followee
   | 'followers'   // Instagram, traverse followee -> follower
   | 'school' | 'degree' | 'company' | 'field' | 'interest'  // attribute webs
+  | 'follows'     // Instagram accounts two uploaders both follow (shared taste, not a way in)
   | 'all';        // social + attribute combined
 
 export interface Person {

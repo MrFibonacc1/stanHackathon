@@ -6,11 +6,12 @@ import { STRENGTH_CAP, tieFromStrength } from './strength';
 /** Longest path we ever report. Hop maps and path searches share this limit, so they always agree. */
 export const MAX_HOPS = 4;
 
-export const WEB_IDS: WebId[] = ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'all'];
+export const WEB_IDS: WebId[] = ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'follows', 'all'];
 /**
  * Hub kinds the attribute webs travel through. "follows" hubs (an account two uploaders both follow) are
  * left out on purpose: the follow edges already connect those people through the account itself, and a
- * shared follow is a taste, not a way in. Matching (match.ts) reads them directly.
+ * shared follow is a taste, not a way in. Matching (match.ts) reads them directly, and the dedicated
+ * "follows" web shows them on their own.
  */
 export const ATTRIBUTE_KINDS: HubKind[] = ['company', 'school', 'degree', 'interest', 'field'];
 
@@ -34,7 +35,7 @@ const USES_FOLLOWERS = new Set<TraverseWeb>(['followers', 'all', 'social', 'intr
 
 export function hubKindsFor(web: TraverseWeb): HubKind[] {
   switch (web) {
-    case 'school': case 'degree': case 'company': case 'field': case 'interest': return [web];
+    case 'school': case 'degree': case 'company': case 'field': case 'interest': case 'follows': return [web];
     case 'all': return ATTRIBUTE_KINDS;
     case 'intro': return ['company', 'school'];
     default: return [];

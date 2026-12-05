@@ -3,7 +3,7 @@ import type { FieldId, WebId } from '../types';
 import { StoreError } from './index';
 import { UploadError } from './validate';
 
-const WEBS: readonly WebId[] = ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'all'];
+const WEBS: readonly WebId[] = ['direct', 'following', 'followers', 'school', 'degree', 'company', 'field', 'interest', 'follows', 'all'];
 const FIELD_IDS: readonly FieldId[] = ['software', 'data_ai', 'product', 'design', 'marketing', 'sales', 'finance',
   'founder_exec', 'creator_media', 'health', 'education_research', 'ops_people'];
 
