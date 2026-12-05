@@ -23,7 +23,7 @@ function readPrefs(): Prefs {
   }
   return cache.value;
 }
-function savePrefs(p: Partial<Prefs>) {
+export function savePrefs(p: Partial<Prefs>) {
   try { window.localStorage.setItem(KEY, JSON.stringify({ ...readPrefs(), ...p })); } catch { /* blocked */ }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -84,6 +84,13 @@ export function Buddy() {
   const [hover, setHover] = useState(false);
   const self = useRef<HTMLButtonElement>(null);
   const color = colorValue(prefs.color);
+
+  // Settings can replay the tour.
+  useEffect(() => {
+    const go = () => { setStep(0); setPhase('tour'); };
+    window.addEventListener('weft:buddy-tour', go);
+    return () => window.removeEventListener('weft:buddy-tour', go);
+  }, []);
 
   // First visit: say hi after a moment.
   useEffect(() => {

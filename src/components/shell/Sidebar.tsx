@@ -11,6 +11,7 @@ import {
   PanelLeft,
   Route,
   Send,
+  Settings,
   Sparkles,
   Target,
   TrendingUp,
@@ -30,7 +31,7 @@ import { SidebarAccount } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 import { NotificationBell } from "@/components/home/NotificationBell";
 
-export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home";
+export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home" | "settings";
 
 const NAV: { id: ShellActive; href: string; label: string; Icon: LucideIcon }[] = [
   { id: "home", href: "/home", label: "Home", Icon: House },
@@ -245,7 +246,20 @@ export function SidebarContent({
             <InviteButton />
           </div>
         )}
-        <div className={cn("mt-2", rail && "rail:hidden")}>
+        <Link
+          href="/settings"
+          title={rail ? "Settings" : undefined}
+          aria-current={active === "settings" ? "page" : undefined}
+          className={cn(
+            "mt-2 flex h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-[160ms]",
+            active === "settings" ? "bg-surface font-medium text-text shadow-sm dark:bg-surface-3" : "text-text/85 hover:bg-surface-2 hover:text-text",
+            rail && "rail:justify-center rail:px-0",
+          )}
+        >
+          <Settings size={19} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
+          <span className={cn(rail && "rail:sr-only")}>Settings</span>
+        </Link>
+        <div className={cn("mt-1", rail && "rail:hidden")}>
           <SidebarAccount />
         </div>
         <div className={cn("mt-1 flex h-10 items-center justify-between px-2", rail && "rail:mt-1 rail:justify-center rail:px-0")}>
