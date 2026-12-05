@@ -9,6 +9,7 @@ import { Avatar, Badge, Spinner, buttonClass, cn } from "@/components/ui";
 import { AlertIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/campaigns/Modal";
 import { CopyButton, fieldClass } from "@/components/campaigns/bits";
+import { CreditBadge } from "@/components/credit/CreditBadge";
 
 export interface ToolStep {
   id: string;
@@ -119,6 +120,7 @@ export function PersonCard({
             </Badge>
           </div>
           {role && <p className="truncate text-[13px] leading-[18px] text-muted">{role}</p>}
+          {p.isUploader && <CreditBadge subject={p.id} viewer={viewerId} className="mt-1.5" />}
         </div>
       </div>
       <div className="mt-3">

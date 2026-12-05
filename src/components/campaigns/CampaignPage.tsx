@@ -17,6 +17,8 @@ import { groupLabel, groupOf, money } from './discoverData';
 import { Modal } from './Modal';
 import { CampaignTrends } from './trending';
 import { useViewer } from './useViewer';
+import { TeamCard } from './TeamCard';
+import { CreditBadge } from '@/components/credit/CreditBadge';
 
 /* ---------- intro draft ---------- */
 
@@ -148,6 +150,7 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
             {match.partner.isUploader && (
               <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Weft</span>
             )}
+            {match.partner.isUploader && <CreditBadge subject={match.partner.id} viewer={viewerId} />}
           </div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
         </div>
@@ -188,6 +191,14 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
 
 /* ---------- brief ---------- */
 
+function fmtDay(iso: string) {
+  // A bare YYYY-MM-DD is a calendar day: read it as local time, not UTC midnight.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const STATUS_STYLE = { active: 'bg-success/12 text-success', paused: 'bg-warning/12 text-warning', completed: 'bg-surface-2 text-muted' } as const;
+
 function Brief({ detail }: { detail: CampaignDetail }) {
   const { campaign: c, fit } = detail;
   return (
@@ -206,9 +217,18 @@ function Brief({ detail }: { detail: CampaignDetail }) {
         <div className="mt-5 grid gap-4 rounded-[12px] bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-1">
           <Stat label="Reward" mono>{c.reward}</Stat>
           <Stat label="Intro bonus"><span className="font-medium text-accent">{c.introBonus}</span></Stat>
+          {c.payoutModel && (
+            <Stat label="How earnings work">
+              {c.payoutModel === 'fixed_per_creator'
+                ? <>Fixed{typeof c.fixedPerCreator === 'number' ? <> · <span className="font-mono text-[14px]">{money(c.fixedPerCreator)}</span> per creator</> : ' per creator'}</>
+                : <>Per 1,000 views{typeof c.ratePer1k === 'number' ? <> · <span className="font-mono text-[14px]">${c.ratePer1k.toFixed(2)}</span></> : ''}</>}
+            </Stat>
+          )}
+          {c.deadline && <Stat label="Deadline">{fmtDay(c.deadline)}</Stat>}
+          {typeof c.minCreditScore === 'number' && <Stat label="Weft credit needed"><span className="font-mono text-[14px]">{c.minCreditScore}+</span></Stat>}
         </div>
         <p className="mt-3 text-[12px] leading-[17px] text-muted">
-          The bonus is paid when you make the video with someone a mutual friend introduced. Every match on this page qualifies.
+          The bonus is earned when you make the video with someone a mutual friend introduced. Every match on this page qualifies.
         </p>
       </div>
 
@@ -301,13 +321,16 @@ export function CampaignPage() {
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
             <header className="mt-4">
               <Cover campaign={detail.campaign} className="mb-6 h-[150px] rounded-[24px] sm:h-[200px]" />
+              {detail.campaign.status && (
+                <span className={`mb-3 inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-medium capitalize ${STATUS_STYLE[detail.campaign.status] ?? STATUS_STYLE.active}`}>{detail.campaign.status}</span>
+              )}
               <h1 className="max-w-[820px] text-[32px] font-bold leading-[36px] tracking-[-0.035em] sm:text-[44px] sm:leading-[48px] lg:text-[52px] lg:leading-[56px]">
                 {detail.campaign.title}
               </h1>
               <p className="mt-3 text-[15px] leading-[23px] text-muted sm:text-[16px]">
                 {detail.campaign.brand} · {groupLabel(groupOf(detail.campaign))} · <span className="font-mono text-[14px] text-text">{detail.campaign.reward}</span>
                 {typeof detail.campaign.budget === 'number' && (
-                  <span className="font-mono text-[14px]"> · {money(detail.campaign.spent ?? 0)} / {money(detail.campaign.budget)} paid out</span>
+                  <span className="font-mono text-[14px]"> · {money(detail.campaign.budget)} budget</span>
                 )}
               </p>
             </header>
@@ -316,6 +339,8 @@ export function CampaignPage() {
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
               <Brief detail={detail} />
+              <div className="flex min-w-0 flex-col gap-10">
+              {viewerId && <TeamCard key={`${detail.campaign.id}|${viewerId}`} campaign={detail.campaign} viewerId={viewerId} viewerName={viewerName} />}
               <section aria-labelledby="matches-title" className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h2 id="matches-title" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">
@@ -353,6 +378,7 @@ export function CampaignPage() {
                   </ol>
                 )}
               </section>
+              </div>
             </div>
           </div>
         )}

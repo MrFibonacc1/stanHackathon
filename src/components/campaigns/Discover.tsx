@@ -256,6 +256,12 @@ export function DiscoverCard({ item, href, now, wide = false }: { item: Campaign
             {typeof c.ratePer1k === 'number' && (
               <span className="inline-flex h-6 items-center rounded-full bg-success/12 px-2 font-mono text-[12px] font-medium text-success">{rate(c.ratePer1k)}</span>
             )}
+            {typeof c.minCreditScore === 'number' && (
+              <span className="inline-flex h-6 items-center rounded-full border border-border px-2 font-mono text-[11px] text-muted" title={`Needs a Weft credit of ${c.minCreditScore} or more to join a team`}>
+                Credit {c.minCreditScore}+
+              </span>
+            )}
+            {c.status === 'completed' && <span className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2 text-[12px] text-muted">Completed</span>}
             <TrendingChip campaign={c} />
           </div>
           {share !== null && (

@@ -11,6 +11,7 @@ import {
 } from '@/components/campaigns/bits';
 import { Modal } from '@/components/campaigns/Modal';
 import { useViewer } from '@/components/campaigns/useViewer';
+import { CreditBadge } from '@/components/credit/CreditBadge';
 import type { PersonId } from '@/lib/types';
 
 export const KIND_LABELS: Record<SharedKind, string> = {
@@ -99,7 +100,7 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
       <div className="flex items-start gap-3.5">
         <Monogram name={match.person.name} size={44} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}</div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5"><Platforms platforms={match.platforms} /></div>
         </div>

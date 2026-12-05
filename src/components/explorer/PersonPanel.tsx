@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditBadge } from '@/components/credit/CreditBadge';
 import Link from 'next/link';
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
@@ -59,6 +60,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
         <div className="wx-person-id">
           <h2>{name}</h2>
           <p>{person ? roleLine(person) || (person.isUploader ? 'Weft member' : 'No role listed') : ' '}</p>
+          {person && (person.isUploader || hops === 1) && <CreditBadge subject={person.id} className="mt-1.5" />}
         </div>
         {person?.profileUrl && (
           <a className="wx-icon-btn" href={person.profileUrl} target="_blank" rel="noreferrer noopener" aria-label={`Open ${name}'s profile`} title="Open profile">
