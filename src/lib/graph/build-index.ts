@@ -1,6 +1,7 @@
 // Builds the in-memory web index from all stored uploads. Pure: same input, same output.
 import { hubSlug, igKey, igUsername, liKey, liSlugFromUrl } from '../normalize';
 import { FIELD_LABELS, inferFields, inferSeniority } from '../taxonomy';
+import { CAMPAIGN_CATEGORIES, type CampaignCategoryId } from '../api-client';
 import type { Edge, Hub, HubId, HubKind, IdentityKey, IgSignals, LiSignals, Membership, Person, PersonId, Upload } from '../types';
 import type { Adj, GraphIndex, HubLink, HubMember, InterestSource } from './types';
 import {
@@ -35,10 +36,15 @@ export const FOLLOWS_HUB_MAX = 150;
 const FOLLOWS_HUB_MAX_SHARE = 0.6;
 const FOLLOWS_HUB_SHARE_MIN_UPLOADERS = 10;
 
+export interface BuildIndexOptions {
+  /** Detected creator niches per uploader (main first), from src/lib/creator. They join interest hubs like self-picked niches. */
+  creatorNiches?: ReadonlyMap<PersonId, readonly CampaignCategoryId[]>;
+}
+
 /**
  * @param now clock for age-based strengths; pass a fixed value in tests.
  */
-export function buildIndex(uploads: Upload[], version: number, now: number = Date.now()): GraphIndex {
+export function buildIndex(uploads: Upload[], version: number, now: number = Date.now(), options: BuildIndexOptions = {}): GraphIndex {
   // ---- 1. identity: the only merges are an uploader's own LinkedIn + Instagram keys ----
   const alias = new Map<string, PersonId>();
   const owners: Owner[] = [];
@@ -202,6 +208,17 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
   // ---- 4. hubs and memberships ----
   const memberMap = new Map<string, Membership>();
   const interestSources = new Map<PersonId, Map<HubId, InterestSource[]>>();
+  const creatorNiches = new Map<PersonId, CampaignCategoryId[]>();
+  const creatorNicheOf = (o: Owner): CampaignCategoryId[] => {
+    const src = options.creatorNiches;
+    if (!src?.size) return [];
+    const stored = typeof o.upload.uploaderId === 'string' ? o.upload.uploaderId.trim().toLowerCase() : '';
+    for (const key of [o.id, o.li, o.ig, stored]) {
+      const list = key ? src.get(key) : undefined;
+      if (list?.length) return [...new Set(list)].filter((id) => CAMPAIGN_CATEGORIES.some((c) => c.id === id));
+    }
+    return [];
+  };
   const ownerIds = new Set(owners.map((o) => o.id));
   const followsCap = owners.length >= FOLLOWS_HUB_SHARE_MIN_UPLOADERS
     ? Math.min(FOLLOWS_HUB_MAX, Math.floor(owners.length * FOLLOWS_HUB_MAX_SHARE))
@@ -249,6 +266,11 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
     interests(data.linkedin?.skills, 'skill');
     interests(data.niches, 'niche');
     interests(data.instagram?.topics, 'topic');
+    const detected = creatorNicheOf(o);
+    if (detected.length) {
+      creatorNiches.set(o.id, detected);
+      interests(detected.map((id) => CAMPAIGN_CATEGORIES.find((c) => c.id === id)!.label), 'niche');
+    }
     // Accounts this uploader follows, except other uploaders (those are people, not shared tastes).
     for (const ref of data.instagram?.following ?? []) {
       const handle = ref?.username ? igUsername(ref.username) : null;
@@ -357,7 +379,7 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
 
   return {
     version, builtAt: now, people, alias, hubs, edges, memberships,
-    liAdj, igOut, igIn, personHubs, hubMembers, uploaderIds, soloCompanies, igSignals, interestSources,
+    liAdj, igOut, igIn, personHubs, hubMembers, uploaderIds, soloCompanies, igSignals, interestSources, creatorNiches,
     cache: { hops: new Map(), searches: new Map(), profiles: new Map() },
   };
 }

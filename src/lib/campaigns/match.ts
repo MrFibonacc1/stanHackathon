@@ -48,6 +48,18 @@ export function nicheFit(fields: readonly FieldId[], niche: FieldId): NicheFit {
   return adjacent ? { fit: FIT_ADJACENT, field: adjacent, exact: false } : { fit: 0, field: null, exact: false };
 }
 
+/** The person's fields plus the fields of their detected creator niches (src/lib/creator), own fields first. */
+export function fitFields(index: GraphIndex, person: Person): FieldId[] {
+  const detected = index.creatorNiches?.get(person.id);
+  if (!detected?.length) return person.fields;
+  const out = [...person.fields];
+  for (const id of detected) {
+    const field = CAMPAIGN_CATEGORIES.find((c) => c.id === id)?.field;
+    if (field && !out.includes(field)) out.push(field);
+  }
+  return out;
+}
+
 const lite = (p: Person): PersonLite => ({ id: p.id, name: p.name, company: p.company, position: p.position, isUploader: p.isUploader });
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
@@ -110,7 +122,7 @@ function candidatesFor(index: GraphIndex, viewerId: PersonId, niche: FieldId): C
       if (partnerId === viewerId || dist.get(partnerId) !== 2) continue;
       const partner = index.people.get(partnerId);
       if (!partner) continue;
-      const fit = nicheFit(partner.fields, niche);
+      const fit = nicheFit(fitFields(index, partner), niche);
       if (fit.fit <= 0) continue;
       const score = fit.fit * first.strength * second.strength;
       const prev = best.get(partnerId);
@@ -293,7 +305,11 @@ export function viewerFit(index: GraphIndex, viewerRaw: PersonId, campaign: Camp
   if (!viewerId || !viewer) return { score: 0, reasons: ['Add your web to see how you fit.'] };
 
   const nicheLabel = FIELD_LABELS[campaign.niche];
-  const own = nicheFit(viewer.fields, campaign.niche);
+  const own = nicheFit(fitFields(index, viewer), campaign.niche);
+  // A detected creator niche (from the member's own posts) that is the campaign's category counts as the strongest fit.
+  const detected = index.creatorNiches?.get(viewerId) ?? [];
+  const categoryAt = campaign.category ? detected.indexOf(campaign.category) : -1;
+  const categoryLabel = campaign.category ? CAMPAIGN_CATEGORIES.find((c) => c.id === campaign.category)?.label : undefined;
   let known = 0;
   for (const id of directSteps(index, viewerId).keys()) {
     const p = index.people.get(id);
@@ -302,11 +318,12 @@ export function viewerFit(index: GraphIndex, viewerRaw: PersonId, campaign: Camp
   const total = matchTotal ?? nicheMatchTotal(index, viewerId, campaign.niche);
 
   // Own field carries most of it; a web that leans into the niche carries the rest.
-  const base = own.exact ? (own.fit === FIT_PRIMARY ? 0.7 : 0.6) : own.fit > 0 ? 0.4 : 0.15;
+  const base = categoryAt === 0 ? 0.75 : categoryAt > 0 ? 0.65 : own.exact ? (own.fit === FIT_PRIMARY ? 0.7 : 0.6) : own.fit > 0 ? 0.4 : 0.15;
   const score = Math.min(1, base + Math.min(0.15, known * 0.015) + Math.min(0.15, total * 0.01));
 
   const reasons: string[] = [];
-  if (own.exact) reasons.push(`You work in ${nicheLabel}`);
+  if (categoryAt >= 0 && categoryLabel) reasons.push(categoryAt === 0 ? `Your posts are mostly ${categoryLabel}` : `You also post ${categoryLabel} content`);
+  else if (own.exact) reasons.push(`You work in ${nicheLabel}`);
   else if (own.field) reasons.push(`Your field, ${FIELD_LABELS[own.field]}, sits close to ${nicheLabel}`);
   else reasons.push(`${nicheLabel} is outside your own field, so a partner from it matters more`);
   if (known > 0) reasons.push(`You already know ${known} ${known === 1 ? 'person' : 'people'} in ${nicheLabel}`);

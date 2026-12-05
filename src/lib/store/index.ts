@@ -13,6 +13,7 @@ import {
   analyzeGaps, buildCoachContext, buildIndex, expand, findMatches, getCompanyReach, getGraphFor, getHops, getOutreach, getPath, getPerson,
   getShortestPath, listCompanies, listLenses, listPeople, listUploaders, nicheCloseness, rankIntroducers, type GraphIndex,
 } from '../graph';
+import { creatorsDir, readCreatorNiches } from '../creator/store';
 import { uploaderIdFor } from '../normalize';
 import type {
   FilterState, GraphData, HopSummary, HubId, IntroducerRank, ParsedUpload, PathResult, Person, PersonId, Upload, WebId,
@@ -96,7 +97,8 @@ function jsonFiles(dir: string): string[] {
 function signatureOf(): string {
   const { seedDir, uploadsDir } = dirs();
   const parts: string[] = [];
-  for (const dir of [seedDir, uploadsDir]) {
+  // Creator niche profiles feed interest hubs and campaign fit, so a new profile rebuilds the index too.
+  for (const dir of [seedDir, uploadsDir, creatorsDir()]) {
     for (const f of jsonFiles(dir)) {
       try { const st = fs.statSync(path.join(dir, f)); parts.push(`${f}:${st.size}:${st.mtimeMs}`); } catch { /* removed meanwhile */ }
     }
@@ -170,7 +172,7 @@ function fresh(force = false): State & { loaded: Loaded[] } {
 }
 function index(): GraphIndex {
   const s = fresh();
-  if (!s.index || s.index.version !== s.version) s.index = buildIndex(s.loaded.map((l) => l.upload), s.version);
+  if (!s.index || s.index.version !== s.version) s.index = buildIndex(s.loaded.map((l) => l.upload), s.version, Date.now(), { creatorNiches: readCreatorNiches() });
   return s.index;
 }
 

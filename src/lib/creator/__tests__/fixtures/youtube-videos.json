@@ -1,0 +1,4 @@
+{ "items": [
+  { "id": "v1", "snippet": { "title": "Exam week skit", "description": "when the prof says it's open book", "tags": ["Comedy", "student life"], "publishedAt": "2026-10-01T12:00:00Z", "thumbnails": { "default": { "url": "https://i.ytimg.com/d.jpg" }, "high": { "url": "https://i.ytimg.com/h.jpg" } } }, "statistics": { "viewCount": "54000", "likeCount": "3000", "commentCount": "120" } },
+  { "id": "v2", "snippet": { "title": "Gym fails compilation" }, "statistics": {} }
+] }

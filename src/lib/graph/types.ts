@@ -1,4 +1,5 @@
 // Internal shapes of the in-memory web index. Nothing here crosses the HTTP boundary.
+import type { CampaignCategoryId } from '../api-client';
 import type { Confidence, Edge, Hub, HubId, IgSignals, Membership, Person, PersonId, StepVia, TieCategory, WebId } from '../types';
 
 export interface Adj { to: PersonId; edge: Edge }
@@ -77,6 +78,8 @@ export interface GraphIndex {
   igSignals: Map<string, IgSignals>;
   /** Uploaders only: each interest hub they joined and which of their own lists it came from. */
   interestSources: Map<PersonId, Map<HubId, InterestSource[]>>;
+  /** Uploaders with a detected creator niche profile: main niche first, then secondary (CAMPAIGN_CATEGORIES ids). */
+  creatorNiches?: Map<PersonId, CampaignCategoryId[]>;
   /** Per viewer+web caches. The index is immutable, so these never go stale. */
   cache: { hops: Map<string, HopMap>; searches: Map<string, SearchResult>; profiles: Map<PersonId, unknown> };
 }
