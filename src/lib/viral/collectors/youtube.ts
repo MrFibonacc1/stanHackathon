@@ -185,7 +185,14 @@ class Channels {
       const r = await this.api.quota.remaining();
       if (r.units - 2 < MEDIAN_MIN_REMAINING_UNITS) return;
       this.medianLookups++;
-      const pl = await this.api.call<YtList<YtPlaylistItem>>('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: MEDIAN_SAMPLE_UPLOADS });
+      // optional extra: a hidden or deleted uploads playlist (404) must not fail the whole job
+      let pl: YtList<YtPlaylistItem>;
+      try {
+        pl = await this.api.call<YtList<YtPlaylistItem>>('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: MEDIAN_SAMPLE_UPLOADS });
+      } catch (err) {
+        if (err instanceof QuotaRefusedError || err instanceof YoutubeStopError) throw err;
+        continue;
+      }
       const vids = (pl.items ?? []).map((p) => p.contentDetails?.videoId).filter((x): x is string => !!x);
       if (!vids.length) continue;
       const vs = await this.api.call<YtList<YtVideo>>('videos', { part: 'statistics', id: vids.join(','), maxResults: 50 });
