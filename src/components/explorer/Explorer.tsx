@@ -5,19 +5,22 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type UploaderSummary } from '@/lib/api-client';
 import type { FieldId, GraphData, GraphLink, GraphNode, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
+import { AgentChatPanel } from '@/components/agent';
+import { Web2D } from '@/components/web3d/Web2D';
 import { Web3D } from '@/components/web3d/Web3D';
+import { weakDeviceReason } from '@/components/web3d/device';
+import { LARGE_WEB } from '@/components/web3d/shared';
 import { fixtureSource, type ExplorerSource } from './dev-fixture';
-import { Coach } from './CoachPanel';
 import { CompaniesPanel } from './CompaniesPanel';
 import { GapsPanel } from './GapsPanel';
-import { IconClose, IconRetry, IconUpload } from './icons';
+import { IconClose, IconRetry, IconSpark, IconUpload } from './icons';
 import { IntroModal, type DraftCandidate, type DraftSpec } from './IntroModal';
 import { LeftPanel } from './LeftPanel';
 import { Legend } from './Legend';
 import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
-import { TopBar } from './TopBar';
+import { TopBar, type ExplorerView } from './TopBar';
 import { ROLE_LABELS, errText, parseUrlMode, parseWeb, plural, webOption, type PanelMode } from './meta';
 import { useLoad } from './useLoad';
 import './explorer.css';
@@ -38,8 +41,33 @@ const getSheet = () => window.matchMedia(SHEET_QUERY).matches;
 const getSheetServer = () => false;
 
 interface Highlight { key: string; label: string; ids: string[] }
+
+type CanvasView = '2d' | '3d';
+const VIEW_KEY = 'weft.view';
+/** Nodes asked of the server per view: 3D gets fewer, the flat view can carry many more. */
+const BUDGET: Record<CanvasView, number> = { '3d': 1500, '2d': 4000 };
+const parseView = (v: string | null): CanvasView | null => (v === '2d' || v === '3d' ? v : null);
+function readStoredView(): CanvasView | null {
+  try {
+    return parseView(localStorage.getItem(VIEW_KEY));
+  } catch {
+    return null;
+  }
+}
+function storeView(v: CanvasView) {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* private mode: the URL still carries it */
+  }
+}
+const AUTO_HINTS: Record<string, string> = {
+  large: 'Large web, showing 2D for speed',
+  phone: 'Showing 2D for speed on this device',
+  cores: 'Showing 2D for speed on this device',
+  'no-webgl': '3D is not available here, showing 2D',
+};
 const NO_IDS: string[] = [];
-const NO_NODES: GraphNode[] = [];
 const linkKey = (l: GraphLink) => (l.source < l.target ? `${l.source}|${l.target}|${l.layer}` : `${l.target}|${l.source}|${l.layer}`);
 
 /** Add an expansion page to the current web without replacing anything already on screen. */
@@ -76,6 +104,7 @@ export function Explorer() {
     focus: sp.get('focus'),
     web: parseWeb(sp.get('web')),
     mode: parseUrlMode(sp.get('mode')),
+    view: parseView(sp.get('view')),
   }));
   const source: ExplorerSource = init.fixture ? fixtureSource : api;
 
@@ -108,6 +137,28 @@ export function Explorer() {
   }, [source, init, bootKey]);
   const uploaders = boot.status === 'ready' ? boot.uploaders : [];
 
+  // ---- 2D / 3D: the URL wins, then the saved choice, then an automatic pick (weak devices and
+  // large webs get 2D). null = not decided yet: the first web that loads decides.
+  const [canvasView, setCanvasView] = useState<CanvasView | null>(init.view);
+  const [viewExplicit, setViewExplicit] = useState(init.view !== null);
+  const [autoHint, setAutoHint] = useState<string | null>(null);
+  const [showList, setShowList] = useState(false);
+  const viewPending = useRef(init.view === null);
+  // Browser-only inputs (saved choice, device) are read after mount so the server render matches.
+  useEffect(() => {
+    if (init.view) return;
+    const stored = readStoredView();
+    const weak = stored ? null : weakDeviceReason();
+    if (!stored && !weak) return;
+    viewPending.current = false;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-off sync from localStorage / the device after hydration */
+    setCanvasView(stored ?? '2d');
+    setViewExplicit(!!stored);
+    if (weak) setAutoHint(AUTO_HINTS[weak]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [init]);
+  const budget = BUDGET[canvasView ?? '2d'];
+
   // ---- filters
   const [web, setWeb] = useState<WebId>(init.web);
   const [maxHops, setMaxHops] = useState<1 | 2 | 3>(2);
@@ -119,15 +170,23 @@ export function Explorer() {
   const [reloadKey, setReloadKey] = useState(0);
 
   // ---- the web itself
-  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', reloadKey].join('|') : '';
+  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', budget, reloadKey].join('|') : '';
   const [g, setG] = useState<{ key: string; data: GraphData | null; error: string | null }>({ key: '', data: null, error: null });
   useEffect(() => {
     if (!graphKey || !viewerId) return;
     let off = false;
     source
-      .graph(viewerId, { web, maxHops, fields: fields.length ? fields : undefined, focusId: focusQuery })
+      .graph(viewerId, { web, maxHops, fields: fields.length ? fields : undefined, focusId: focusQuery, nodeBudget: budget })
       .then((data) => {
-        if (!off) setG({ key: graphKey, data, error: null });
+        if (off) return;
+        if (viewPending.current) {
+          // First web in: large ones open flat, small ones in 3D.
+          viewPending.current = false;
+          const big = data.nodes.length > LARGE_WEB;
+          setCanvasView(big ? '2d' : '3d');
+          if (big) setAutoHint(AUTO_HINTS.large);
+        }
+        setG({ key: graphKey, data, error: null });
       })
       .catch((e) => {
         if (!off) setG((prev) => ({ key: graphKey, data: prev.data, error: errText(e) }));
@@ -206,7 +265,7 @@ export function Explorer() {
   const niches = nicheState.viewer === viewerId ? nicheState.data : null;
 
   // ---- view state
-  const [view, setView] = useState<'3d' | 'list'>('3d');
+  const view: ExplorerView | null = showList ? 'list' : canvasView;
   const [canUse3d, setCanUse3d] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [recenterKey, setRecenterKey] = useState(0);
@@ -214,6 +273,7 @@ export function Explorer() {
   const [draft, setDraft] = useState<DraftSpec | null>(null);
   const [panelMode, setPanelMode] = useState<PanelMode>(init.mode === 'coach' ? 'web' : init.mode);
   const [visited, setVisited] = useState<PanelMode[]>([init.mode === 'coach' ? 'web' : init.mode]);
+  // "Ask Weft" (the agent chat) sits in the right panel slot; ?mode=coach opens it.
   const [coachOpen, setCoachOpen] = useState(init.mode === 'coach');
   const [colorBy, setColorBy] = useState<'hop' | 'role'>('hop');
   const [highlight, setHighlight] = useState<Highlight | null>(null);
@@ -231,6 +291,7 @@ export function Explorer() {
     q.set('viewer', viewerId);
     if (web !== 'all') q.set('web', web);
     if (selectedPersonId) q.set('focus', selectedPersonId);
+    if (viewExplicit && canvasView) q.set('view', canvasView);
     if (panelMode !== 'web') q.set('mode', panelMode);
     else if (coachOpen) q.set('mode', 'coach');
     const fixtureAi = init.fixture && new URLSearchParams(window.location.search).get('ai');
@@ -238,7 +299,7 @@ export function Explorer() {
     const next = `${window.location.pathname}?${q.toString()}`;
     if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
     // sp: a sidebar link can replace the query (e.g. /explore?mode=gaps); put the rest back.
-  }, [init, viewerId, web, selectedPersonId, panelMode, coachOpen, sp]);
+  }, [init, viewerId, web, selectedPersonId, panelMode, coachOpen, viewExplicit, canvasView, sp]);
 
   // ---- actions
   const clearSelection = useCallback(() => {
@@ -376,9 +437,42 @@ export function Explorer() {
   );
   const handleUnavailable = useCallback((reason: string) => {
     setCanUse3d(false);
-    setView('list');
-    setNotice(`${reason} Showing the 2D list instead.`);
+    viewPending.current = false;
+    setCanvasView('2d');
+    setAutoHint(null);
+    setNotice(`${reason} Showing the flat web instead.`);
   }, []);
+  const chooseView = (v: ExplorerView) => {
+    if (v === 'list') {
+      setShowList(true);
+      return;
+    }
+    setShowList(false);
+    viewPending.current = false;
+    setCanvasView(v);
+    setViewExplicit(true);
+    setAutoHint(null);
+    storeView(v);
+  };
+
+  // ---- Ask Weft hooks: "Show in web" selects the person (loading them if trimmed), "Draft" opens the intro modal.
+  const showFromAgent = useCallback(
+    (id: PersonId) => {
+      setShowList(false);
+      setHighlight(null);
+      pickPerson(id);
+      // Narrow screens cannot fit the chat and the person side by side: step aside (the chat stays mounted).
+      if (window.matchMedia('(max-width: 1360px)').matches) setCoachOpen(false);
+    },
+    [pickPerson],
+  );
+  const draftFromAgent = useCallback(
+    (person: DraftSpec['target'], via?: { id: PersonId; name: string }) => {
+      const candidates: DraftCandidate[] = via && via.id !== person.id ? [{ id: via.id, name: via.name }] : [];
+      setDraft({ target: person, candidates, kind: candidates.length ? 'intro_request' : 'direct' });
+    },
+    [],
+  );
 
   // The shell's "view as" switcher announces a new viewer.
   const changeViewerRef = useRef(changeViewer);
@@ -438,9 +532,15 @@ export function Explorer() {
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
+  const askOpen = coachOpen;
+  const [askMounted, setAskMounted] = useState(askOpen);
+  if (askOpen && !askMounted) setAskMounted(true);
   const inset = useMemo(
-    () => (sheet ? { top: 60, bottom: panelOpen ? Math.round(vh * 0.55) + 60 : 68 } : { top: 64, bottom: 56, left: 328, right: panelOpen ? 360 : 0 }),
-    [sheet, panelOpen, vh],
+    () =>
+      sheet
+        ? { top: 60, bottom: panelOpen ? Math.round(vh * 0.55) + 60 : 68 }
+        : { top: 64, bottom: 56, left: 328, right: (panelOpen ? 360 : 0) + (askOpen ? 404 : 0) },
+    [sheet, panelOpen, askOpen, vh],
   );
 
   // ---- full-screen states
@@ -483,8 +583,23 @@ export function Explorer() {
   }
 
   return (
-    <div className="wx" data-panel={panelOpen || undefined} data-view={view} data-sheet={sheet || undefined}>
+    <div className="wx" data-panel={panelOpen || undefined} data-ask={askOpen || undefined} data-view={view ?? undefined} data-sheet={sheet || undefined}>
       <div className="wx-canvas">
+        {graph && view === '2d' && (
+          <Web2D
+            data={graph}
+            selectedId={selectedId}
+            pathIds={pathIds}
+            hoveredId={listHover}
+            highlightIds={highlightIds}
+            colorBy={colorBy}
+            onSelect={handleSelect}
+            onBackgroundClick={clearSelection}
+            recenterKey={recenterKey}
+            inset={inset}
+            ariaLabel={`Flat web of ${plural(peopleCount, 'person', 'people')} around ${viewerName}, ${wo.long}, depth ${maxHops}`}
+          />
+        )}
         {graph && view === '3d' && (
           <Web3D
             data={graph}
@@ -501,7 +616,7 @@ export function Explorer() {
             ariaLabel={`Web of ${plural(peopleCount, 'person', 'people')} around ${viewerName}, ${wo.long}, depth ${maxHops}`}
           />
         )}
-        {!graph && <ExplorerSkeleton />}
+        {(!graph || !view) && <ExplorerSkeleton />}
       </div>
 
       {graph && view === 'list' && <ListView graph={graph} selectedId={selectedId} notice={notice} onPick={pickPerson} onHover={setListHover} />}
@@ -527,8 +642,9 @@ export function Explorer() {
       <TopBar
         web={web}
         onWeb={changeWeb}
-        view={view}
-        onView={setView}
+        view={view ?? '3d'}
+        canvasView={canvasView ?? '3d'}
+        onView={chooseView}
         canUse3d={canUse3d}
         onRecenter={() => setRecenterKey((k) => k + 1)}
         busy={graphLoading || expanding}
@@ -621,9 +737,25 @@ export function Explorer() {
         />
       ) : null}
 
-      {view === '3d' && <Legend web={web} hasPath={pathIds.length > 1} hint={!panelOpen && !highlight} colorBy={colorBy} activeRole={activeRole} onRole={highlightRole} />}
+      {view && view !== 'list' && (
+        <Legend web={web} hasPath={pathIds.length > 1} hint={!panelOpen && !highlight && !askOpen} colorBy={colorBy} activeRole={activeRole} onRole={highlightRole} flat={view === '2d'} />
+      )}
 
-      {highlight && view === '3d' && (
+      {autoHint && view === '2d' && !selectedId && (
+        <div className="wx-hint wx-glass" role="status">
+          <span>{autoHint}</span>
+          {canUse3d && (
+            <button type="button" className="wx-link" onClick={() => chooseView('3d')}>
+              Try 3D
+            </button>
+          )}
+          <button type="button" className="wx-icon-btn" onClick={() => setAutoHint(null)} aria-label="Dismiss" title="Dismiss">
+            <IconClose />
+          </button>
+        </div>
+      )}
+
+      {highlight && view && view !== 'list' && (
         <div className="wx-highlight wx-glass" role="status">
           <i className="wx-highlight-dot" aria-hidden />
           <span className="wx-highlight-label">{highlight.label}</span>
@@ -636,9 +768,39 @@ export function Explorer() {
         </div>
       )}
 
-      <Coach source={source} viewerId={viewerId} aiEnabled={aiEnabled} nodes={graph?.nodes ?? NO_NODES} onPick={pickPerson} open={coachOpen} onOpenChange={setCoachOpen} />
+      {!askOpen && (
+        <button type="button" className="wx-coach-fab" onClick={() => setCoachOpen(true)} title="Ask Weft who to meet and how to reach them">
+          <IconSpark /> <span>Ask Weft</span>
+        </button>
+      )}
+      {/* Mounted once opened, then only hidden, so the conversation survives closing the panel. */}
+      {(askOpen || askMounted) && (
+        <section
+          className="wx-ask wx-glass"
+          aria-label="Ask Weft"
+          hidden={!askOpen}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault(); // keep the current selection in the web
+              e.stopPropagation();
+              setCoachOpen(false);
+            }
+          }}
+        >
+          <header>
+            <IconSpark />
+            <h2>Ask Weft</h2>
+            <button type="button" className="wx-icon-btn" onClick={() => setCoachOpen(false)} aria-label="Close Ask Weft" title="Close (Esc)">
+              <IconClose />
+            </button>
+          </header>
+          <div className="wx-ask-body">
+            <AgentChatPanel viewerId={viewerId} onShowInWeb={showFromAgent} onDraft={draftFromAgent} />
+          </div>
+        </section>
+      )}
 
-      {(graphError || (notice && view === '3d')) && (
+      {(graphError || (notice && view !== 'list')) && (
         <div className="wx-toast" role="status">
           <span>{graphError ? `Could not refresh: ${graphError}` : notice}</span>
           {graphError ? (

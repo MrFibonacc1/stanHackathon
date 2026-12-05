@@ -11,9 +11,11 @@ interface Props {
   activeRole?: NetworkRole | null;
   /** Light everyone with this role (null clears). Only offered while colouring by role. */
   onRole?: (role: NetworkRole | null) => void;
+  /** The flat (2D) view: drag pans instead of rotating. */
+  flat?: boolean;
 }
 
-export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null, onRole }: Props) {
+export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null, onRole, flat = false }: Props) {
   const layers = web === 'all' ? ALL_LAYERS : [webOption(web)];
   return (
     <div className="wx-legend wx-glass" aria-label="Legend">
@@ -53,7 +55,7 @@ export function Legend({ web, hasPath, hint, colorBy = 'hop', activeRole = null,
           </li>
         )}
       </ul>
-      {hint && <span className="wx-legend-hint">drag to rotate · scroll to zoom · click a person</span>}
+      {hint && <span className="wx-legend-hint">{flat ? 'drag to pan' : 'drag to rotate'} · scroll to zoom · click a person</span>}
     </div>
   );
 }

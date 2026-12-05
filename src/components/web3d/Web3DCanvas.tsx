@@ -17,7 +17,13 @@ import ForceGraph3D, { type ForceGraphMethods } from 'react-force-graph-3d';
 import * as THREE from 'three';
 import { forceRadial } from 'd3-force-3d';
 import type { GraphData, GraphNode } from '@/lib/types';
-import { hopColor, hubLayer, linkLayer, withAlpha, type LayerKey, type ThemePalette } from './palette';
+import { getReduced, getReducedServer, detectWebGL, subscribeReduced } from './device';
+import { labelStyle, labelSubStyle } from './labelStyle';
+import { hubLayer, type LayerKey, type ThemePalette } from './palette';
+import {
+  EMPTY_IDS, LARGE_WEB, SHELL, buildLinks, clusterRadius, crowding, hash01, highlightSet, hubRadius, isYou, labelFor,
+  linkAlphaFor, linkStroke, nodeFill, nodeRadius, personVal, pickLabels, relevantSet, shellRadius, type BaseNode, type LabelSpec,
+} from './shared';
 import { useThemePalette } from './useThemePalette';
 
 export interface Web3DProps {
@@ -37,7 +43,7 @@ export interface Web3DProps {
   ambient?: boolean;
   /** @deprecated Bloom was removed (it washes the charcoal panel out); kept so callers still compile. */
   glow?: boolean;
-  /** Idle auto-rotate (stops on input, resumes after 8s, never while something is selected). Default true. */
+  /** Idle auto-rotate (stops on input, resumes after 8s, never while something is selected). Default true; off for large webs. */
   autoRotate?: boolean;
   /** Change this number to fly the camera back to the whole-web view. */
   recenterKey?: number;
@@ -52,19 +58,17 @@ export interface Web3DProps {
 
 // ---------------------------------------------------------------- simulation data
 
-type SimNode = GraphNode & {
-  x?: number; y?: number; z?: number;
+type SimNode = BaseNode & {
+  z?: number;
   fx?: number; fy?: number; fz?: number;
-  __deg: number;
-  /** True for the viewer (hubs the viewer belongs to also report hop 0, so hop alone is not enough). */
-  __you?: boolean;
-  /** Target distance from the centre: the hop shell this node sits on. */
-  __r: number;
   __threeObj?: THREE.Object3D;
 };
 interface SimLink {
   source: string | SimNode;
   target: string | SimNode;
+  /** Endpoint ids (the simulation swaps source/target for node objects). */
+  s: string;
+  t: string;
   layerKey: LayerKey;
   strength: number;
 }
@@ -79,49 +83,6 @@ interface SimGraph {
   linkAlpha: number;
 }
 
-const SHELL = 150;
-const REL_SIZE = 3.2;
-const EMPTY_IDS: string[] = [];
-
-function hash01(str: string, salt: number): number {
-  let h = 2166136261 ^ salt;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  h ^= h >>> 13;
-  h = Math.imul(h, 0x5bd1e995);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
-
-function shellRadius(n: Pick<GraphNode, 'kind' | 'hop'>, you: boolean, shell: number): number {
-  if (you) return 0;
-  if (n.hop === null || n.hop === undefined) return n.kind === 'hub' ? 1.5 * shell : 3.6 * shell;
-  // A hub reports the hop of its closest member; it floats just outside that shell so it reads as
-  // "something these people share" rather than as a person.
-  if (n.kind === 'hub') return (Math.min(n.hop, 3) + 0.55) * shell;
-  return Math.max(1, Math.min(n.hop, 4)) * shell;
-}
-
-function nodeRadius(n: SimNode, relSize: number): number {
-  if (n.__you) return 13;
-  if (n.kind === 'hub') return hubRadius(n);
-  if (n.kind === 'cluster') return clusterRadius(n);
-  return Math.cbrt(personVal(n)) * relSize;
-}
-function hubRadius(n: GraphNode): number {
-  return Math.min(16, 5 + Math.sqrt(n.size ?? 4) * 0.9);
-}
-function clusterRadius(n: GraphNode): number {
-  return Math.max(10, Math.min(24, 6 + Math.log10((n.hiddenCount ?? 10) + 1) * 5));
-}
-function personVal(n: SimNode): number {
-  const v = n.val > 0 ? n.val : 1 + 1.5 * Math.sqrt(n.__deg);
-  return Math.max(1, Math.min(12, v));
-}
-const endId = (e: string | SimNode): string => (typeof e === 'object' ? e.id : e);
-
 /**
  * Merge fresh server data into the long-lived node objects. Node objects keep their identity (and so
  * their x/y/z) across web switches, filter changes and expansions; only links are rebuilt.
@@ -131,34 +92,10 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
   for (const n of data.nodes) incoming.set(n.id, n);
   for (const id of [...cache.keys()]) if (!incoming.has(id)) cache.delete(id);
 
-  const neighbours = new Map<string, Set<string>>();
-  const links: SimLink[] = [];
-  const seen = new Set<string>();
-  for (const l of data.links) {
-    const s = incoming.get(l.source);
-    const t = incoming.get(l.target);
-    if (!s || !t || s === t) continue;
-    const key = l.source < l.target ? `${l.source}|${l.target}|${l.layer}` : `${l.target}|${l.source}|${l.layer}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    links.push({ source: l.source, target: l.target, strength: l.strength, layerKey: linkLayer(l, data.web, s, t) });
-    if (!neighbours.has(l.source)) neighbours.set(l.source, new Set());
-    if (!neighbours.has(l.target)) neighbours.set(l.target, new Set());
-    neighbours.get(l.source)!.add(l.target);
-    neighbours.get(l.target)!.add(l.source);
-  }
-
-  // Denser webs get wider shells and smaller spheres so the centre never clogs.
-  const perHop = [0, 0, 0, 0];
-  let people = 0;
-  for (const n of data.nodes) {
-    if (n.kind !== 'person') continue;
-    people++;
-    if (n.hop !== null && n.hop >= 1 && n.hop <= 3) perHop[n.hop]++;
-  }
-  const crowd = Math.max(perHop[1] / 160, perHop[2] / 640, perHop[3] / 1440);
-  const shell = SHELL * Math.max(1, Math.min(1.7, Math.sqrt(crowd)));
-  const relSize = REL_SIZE * Math.max(0.8, Math.min(1, Math.sqrt(400 / Math.max(people, 1))));
+  const built = buildLinks(data, incoming);
+  const neighbours = built.neighbours;
+  const links: SimLink[] = built.links.map((l) => ({ source: l.source, target: l.target, s: l.source, t: l.target, layerKey: l.layerKey, strength: l.strength }));
+  const { shell, relSize } = crowding(data);
 
   let viewerId: string | null = null;
   const fresh: SimNode[] = [];
@@ -173,7 +110,7 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
       fresh.push(node);
     }
     node.__deg = neighbours.get(n.id)?.size ?? 0;
-    node.__you = n.kind === 'person' && (n.id === data.viewerId || n.hop === 0) && (viewerId === null || viewerId === n.id);
+    node.__you = isYou(n, data, viewerId);
     node.__r = shellRadius(n, node.__you, shell);
     if (node.__you) {
       viewerId = n.id;
@@ -228,7 +165,7 @@ function reconcile(cache: Map<string, SimNode>, data: GraphData): SimGraph {
     viewerId,
     maxRadius,
     relSize,
-    linkAlpha: Math.max(0.45, Math.min(1, Math.sqrt(1400 / Math.max(links.length, 1)))),
+    linkAlpha: linkAlphaFor(links.length),
   };
 }
 
@@ -356,24 +293,6 @@ function makeClusterObject(node: GraphNode, pal: ThemePalette): THREE.Object3D {
 
 // ---------------------------------------------------------------- environment helpers
 
-function detectWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
-function subscribeReduced(cb: () => void): () => void {
-  const mq = window.matchMedia(REDUCED_QUERY);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-const getReduced = () => window.matchMedia(REDUCED_QUERY).matches;
-const getReducedServer = () => false;
-
 class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -385,15 +304,6 @@ class CanvasBoundary extends Component<{ onError: () => void; children: ReactNod
   render() {
     return this.state.failed ? null : this.props.children;
   }
-}
-
-interface LabelSpec {
-  id: string;
-  text: string;
-  tone: 'you' | 'selected' | 'hover' | 'path' | 'uploader';
-  sub?: string;
-  /** Hubs and clusters hang their label below the node so it does not cover people's names. */
-  below?: boolean;
 }
 
 type Controls = { autoRotate: boolean; autoRotateSpeed: number; enabled: boolean };
@@ -424,10 +334,10 @@ export default function Web3DCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<FG | undefined>(undefined);
   const labelEls = useRef(new Map<string, HTMLDivElement>());
+  const hoverEl = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [webglOk] = useState(detectWebGL);
   const [crashed, setCrashed] = useState(false);
-  const [localHover, setLocalHover] = useState<string | null>(null);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, getReducedServer);
   const pal = useThemePalette();
   const dark = pal.mode === 'dark';
@@ -436,43 +346,45 @@ export default function Web3DCanvas({
   // Long-lived node objects, keyed by id. Mutated on purpose: the simulation owns x/y/z on them.
   const [cache] = useState(() => new Map<string, SimNode>());
   const sim = useMemo(() => reconcile(cache, data), [cache, data]);
+  const nodeCount = sim.graph.nodes.length;
+  const large = nodeCount > LARGE_WEB;
 
   const pathKey = pathIds.join('>');
   const highlightKey = highlightIds.join('|');
-  const effectiveHover = hoveredId ?? localHover;
 
   // The highlighted set plus the viewer; links inside it stay lit.
-  const highlight = useMemo(() => {
-    if (highlightIds.length === 0) return null;
-    const set = new Set<string>(highlightIds);
-    if (sim.viewerId) set.add(sim.viewerId);
-    return set;
+  const highlight = useMemo(
+    () => highlightSet(highlightIds, sim.viewerId),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- highlightKey stands in for highlightIds
-  }, [highlightKey, sim.viewerId]);
-
-  // What stays lit while something is selected: the path, the selection and its neighbours.
-  const relevant = useMemo(() => {
-    if (!selectedId && pathIds.length === 0 && !highlight) return null;
-    const set = new Set<string>(pathIds);
-    if (highlight) for (const id of highlight) set.add(id);
-    if (selectedId) {
-      set.add(selectedId);
-      // Neighbours stay lit for hubs (their members) and for people with a readable number of
-      // contacts; a 500-contact fan would bury the path.
-      const nb = sim.neighbours.get(selectedId);
-      const isPerson = cache.get(selectedId)?.kind === 'person';
-      if (nb && (!isPerson || nb.size <= 36 || pathIds.length === 0)) for (const id of nb) set.add(id);
-    }
-    if (sim.viewerId) set.add(sim.viewerId);
-    return set;
+    [highlightKey, sim.viewerId],
+  );
+  const relevant = useMemo(
+    () => relevantSet(selectedId, pathIds, highlight, sim.neighbours, (id) => cache.get(id)?.kind, sim.viewerId),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pathKey stands in for pathIds
-  }, [selectedId, pathKey, sim, cache, highlight]);
+    [selectedId, pathKey, sim, cache, highlight],
+  );
 
   // Latest values for the animation loop and event handlers, without re-subscribing them.
-  const live = useRef({ sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal });
+  const live = useRef({ sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal, hoveredId });
   useEffect(() => {
-    live.current = { sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal };
+    live.current = { sim, relevant, reduced, ambient, selectedId, onSelect, onHover, onBackgroundClick, onUnavailable, size, inset, pal, hoveredId };
   });
+
+  // ---- render-on-demand: the library renders every frame; once the layout has settled and nothing
+  // moves, pause it. Input and prop changes wake it for a while.
+  const engineRunning = useRef(true);
+  const linksDirty = useRef(true);
+  const awakeUntil = useRef(0);
+  const paused = useRef(false);
+  const rotating = useRef(false);
+  const wake = useCallback((ms = 3000) => {
+    awakeUntil.current = Math.max(awakeUntil.current, performance.now() + ms);
+    if (paused.current) {
+      paused.current = false;
+      fgRef.current?.resumeAnimation();
+    }
+  }, []);
+  const wakeRender = useCallback(() => wake(), [wake]);
 
   // ---- sizing
   useEffect(() => {
@@ -498,43 +410,11 @@ export default function Web3DCanvas({
     if (!webglOk) reportUnavailable('WebGL is not available in this browser.');
   }, [webglOk, reportUnavailable]);
 
-  // ---- accessors. Identity changes only when the selection changes, which re-colours in place.
-  const linkAlpha = sim.linkAlpha;
+  // ---- accessors. Identity changes only when the selection changes, which re-colours in place
+  // (the library shares one material per colour).
   const nodeColor = useCallback(
-    (n: object) => {
-      const node = n as SimNode;
-      if (relevant && !relevant.has(node.id)) return pal.dimNode;
-      if (node.id === selectedId) return pal.text;
-      if (node.kind === 'person') {
-        const dormant = node.role === 'dormant' || node.tie === 'dormant';
-        if (colorBy === 'role') {
-          if (node.role) return pal.roles[node.role];
-          if (dormant) return pal.roles.dormant;
-          if (node.hop === 1) return pal.roleNone;
-        } else if (dormant && node.hop === 1) return pal.dormantHop;
-      }
-      return hopColor(pal, node.hop);
-    },
+    (n: object) => nodeFill(pal, n as SimNode, relevant, selectedId, colorBy),
     [relevant, selectedId, colorBy, pal],
-  );
-  const linkColor = useCallback(
-    (l: object) => {
-      const link = l as SimLink;
-      const base = pal.layers[link.layerKey];
-      if (relevant) {
-        const s = endId(link.source), t = endId(link.target);
-        const lit =
-          (selectedId !== null && (s === selectedId || t === selectedId) && relevant.has(s) && relevant.has(t)) ||
-          (highlight !== null && highlight.has(s) && highlight.has(t));
-        return lit ? withAlpha(base, dark ? 0.62 : 0.7) : withAlpha(pal.dimLink, dark ? 0.35 : 0.5);
-      }
-      // Three alpha steps by strength keeps the material cache tiny. Light theme: thinner, softer threads.
-      const a = dark
-        ? link.strength >= 0.66 ? 0.62 : link.strength >= 0.33 ? 0.44 : 0.3
-        : link.strength >= 0.66 ? 0.5 : link.strength >= 0.33 ? 0.4 : 0.3;
-      return withAlpha(base, Math.round(a * linkAlpha * 100) / 100);
-    },
-    [relevant, selectedId, linkAlpha, highlight, pal, dark],
   );
   const nodeVal = useCallback((n: object) => personVal(n as SimNode), []);
   const nodeThreeObject = useCallback((n: object) => {
@@ -553,13 +433,80 @@ export default function Web3DCanvas({
     for (const n of sim.custom) (n.__threeObj?.userData.theme as ThemeFn | undefined)?.(pal);
   }, [pal, sim]);
 
+  // ---- links: one LineSegments for the whole web (one draw call instead of one per link). Colours
+  // are blended onto the background up front, so the lines can be opaque.
+  const linesRef = useRef<THREE.LineSegments | null>(null);
+  useEffect(() => {
+    const fg = fgRef.current;
+    if (!mounted || !fg) return;
+    const n = sim.graph.links.length;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    const mat = new THREE.LineBasicMaterial({ vertexColors: true });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.raycast = noRaycast;
+    lines.frustumCulled = false;
+    lines.renderOrder = 10;
+    fg.scene().add(lines);
+    linesRef.current = lines;
+    linksDirty.current = true;
+    return () => {
+      fg.scene().remove(lines);
+      geo.dispose();
+      mat.dispose();
+      if (linesRef.current === lines) linesRef.current = null;
+    };
+  }, [mounted, sim]);
+  useEffect(() => {
+    const lines = linesRef.current;
+    if (!mounted || !lines) return;
+    const attr = lines.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const bg = new THREE.Color(pal.bg);
+    const c = new THREE.Color();
+    const memo = new Map<string, [number, number, number]>();
+    // No alpha accumulation with opaque lines, so light threads get a stronger blend to stay visible.
+    const opacity = dark ? 0.6 : 1.6;
+    const links = sim.graph.links;
+    for (let i = 0; i < links.length; i++) {
+      const l = links[i];
+      const { color, alpha } = linkStroke(pal, l.layerKey, l.strength, l.s, l.t, relevant, highlight, selectedId, sim.linkAlpha);
+      const key = `${color}${alpha}`;
+      let rgb = memo.get(key);
+      if (!rgb) {
+        c.set(color).lerp(bg, 1 - Math.min(0.85, alpha * opacity));
+        rgb = [c.r, c.g, c.b];
+        memo.set(key, rgb);
+      }
+      arr.set(rgb, i * 6);
+      arr.set(rgb, i * 6 + 3);
+    }
+    attr.needsUpdate = true;
+  }, [mounted, sim, relevant, highlight, selectedId, pal, dark]);
+
+  // Anything that changes what is drawn wakes the renderer.
+  useEffect(() => {
+    if (mounted) wake();
+  }, [mounted, wake, sim, relevant, selectedId, pathKey, highlightKey, pal, colorBy, size, inset, recenterKey, hoveredId]);
+
   // ---- events
   const handleNodeClick = useCallback((n: object) => live.current.onSelect?.(n as SimNode), []);
+  const hoverId = useRef<string | null>(null);
   const handleNodeHover = useCallback((n: object | null) => {
     const node = n as SimNode | null;
     if (containerRef.current) containerRef.current.style.cursor = node ? 'pointer' : '';
-    setLocalHover(node ? node.id : null);
+    // Hover is drawn by hand (one label element), so it never re-renders React.
+    hoverId.current = node ? node.id : null;
     live.current.onHover?.(node);
+  }, []);
+  const handleEngineTick = useCallback(() => {
+    engineRunning.current = true;
+    linksDirty.current = true;
+  }, []);
+  const handleEngineStop = useCallback(() => {
+    engineRunning.current = false;
+    linksDirty.current = true;
   }, []);
   const handleBackgroundClick = useCallback(() => live.current.onBackgroundClick?.(), []);
 
@@ -612,9 +559,6 @@ export default function Web3DCanvas({
     fg.lights([new THREE.AmbientLight(0xffffff, 0.76 * Math.PI), key]);
 
     const renderer = fg.renderer();
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    renderer.setPixelRatio(ratio);
-    fg.postProcessingComposer().setPixelRatio(ratio);
     fg.cameraPosition({ x: 0, y: 300, z: 1400 });
 
     const canvas = renderer.domElement;
@@ -628,6 +572,16 @@ export default function Web3DCanvas({
       fg.d3Force('radial', null);
     };
   }, [mounted, reportUnavailable]);
+
+  // ---- pixel ratio: capped, and lower for large webs (fill rate is most of the GPU cost)
+  useEffect(() => {
+    const fg = fgRef.current;
+    if (!mounted || !fg) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, large ? 1.25 : 1.5);
+    fg.renderer().setPixelRatio(ratio);
+    fg.postProcessingComposer().setPixelRatio(ratio);
+    wake();
+  }, [mounted, large, wake]);
 
   // ---- no bloom: through the library's composer it washes a charcoal (non-black) panel out to grey,
   // even with an OutputPass. The dark theme's glow comes from the viewer halo and bright nodes instead.
@@ -645,11 +599,12 @@ export default function Web3DCanvas({
       introDone.current = true;
       introAt.current = performance.now();
       if (lastFly.current) return; // a selection already took the camera
+      wake(2600);
       const d = fitDistance();
       fg.cameraPosition({ x: 0, y: d * 0.22, z: d * 0.975 }, { x: 0, y: 0, z: 0 }, live.current.reduced ? 0 : 1800);
     }, 250);
     return () => window.clearTimeout(t);
-  }, [mounted, hasNodes, fitDistance]);
+  }, [mounted, hasNodes, fitDistance, wake]);
 
   // ---- fly to the selection, or frame the whole path once it is known
   useEffect(() => {
@@ -766,13 +721,16 @@ export default function Web3DCanvas({
     const controls = fg.controls() as Controls;
     controls.autoRotateSpeed = 0.35;
     const apply = () => {
-      controls.autoRotate = autoRotate && !reduced && !selectedId && idle.current;
+      // Large webs never spin on their own: a still web can stop rendering altogether.
+      controls.autoRotate = autoRotate && !large && !reduced && !selectedId && idle.current;
+      rotating.current = controls.autoRotate;
+      if (controls.autoRotate) wakeRender();
     };
     let timer = window.setTimeout(() => {
       idle.current = true;
       apply();
     }, idle.current ? 0 : 3200);
-    const wake = () => {
+    const onInput = () => {
       idle.current = false;
       apply();
       window.clearTimeout(timer);
@@ -782,17 +740,37 @@ export default function Web3DCanvas({
       }, 8000);
     };
     apply();
-    el.addEventListener('pointerdown', wake);
-    el.addEventListener('wheel', wake, { passive: true });
-    window.addEventListener('keydown', wake);
+    el.addEventListener('pointerdown', onInput);
+    el.addEventListener('wheel', onInput, { passive: true });
+    window.addEventListener('keydown', onInput);
     return () => {
       window.clearTimeout(timer);
       controls.autoRotate = false;
-      el.removeEventListener('pointerdown', wake);
-      el.removeEventListener('wheel', wake);
-      window.removeEventListener('keydown', wake);
+      rotating.current = false;
+      el.removeEventListener('pointerdown', onInput);
+      el.removeEventListener('wheel', onInput);
+      window.removeEventListener('keydown', onInput);
     };
-  }, [mounted, ambient, autoRotate, reduced, selectedId]);
+  }, [mounted, ambient, autoRotate, large, reduced, selectedId, wakeRender]);
+
+  // ---- any input on the canvas wakes the renderer (hover picking and orbiting run in its loop)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!mounted || !el) return;
+    const on = () => wake();
+    el.addEventListener('pointermove', on, { passive: true });
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('wheel', on, { passive: true });
+    el.addEventListener('touchstart', on, { passive: true });
+    window.addEventListener('keydown', on);
+    return () => {
+      el.removeEventListener('pointermove', on);
+      el.removeEventListener('pointerdown', on);
+      el.removeEventListener('wheel', on);
+      el.removeEventListener('touchstart', on);
+      window.removeEventListener('keydown', on);
+    };
+  }, [mounted, wake]);
 
   // ---- pause rendering when hidden or scrolled away
   useEffect(() => {
@@ -801,8 +779,13 @@ export default function Web3DCanvas({
     if (!mounted || !fg || !el) return;
     let onScreen = true;
     const sync = () => {
-      if (onScreen && !document.hidden) fg.resumeAnimation();
-      else fg.pauseAnimation();
+      if (onScreen && !document.hidden) {
+        paused.current = true; // so wake() resumes
+        wake();
+      } else {
+        paused.current = true;
+        fg.pauseAnimation();
+      }
     };
     const io = new IntersectionObserver((entries) => {
       onScreen = entries[0].isIntersecting;
@@ -814,7 +797,7 @@ export default function Web3DCanvas({
       io.disconnect();
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [mounted]);
+  }, [mounted, wake]);
 
   // ---- highlighted path: accent tubes drawn outward from the viewer, with particles flowing along them
   const segments = useRef<PathSegment[]>([]);
@@ -870,49 +853,18 @@ export default function Web3DCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pathKey stands in for pathIds
   }, [mounted, pathKey, sim, reduced, cache]);
 
-  // ---- labels (HTML overlay): you, selected, hovered, path and uploader nodes only
-  const labels = useMemo<LabelSpec[]>(() => {
-    if (ambient) return [];
-    const out = new Map<string, LabelSpec>();
-    const add = (id: string | null, tone: LabelSpec['tone']) => {
-      if (!id || out.has(id)) return;
-      const n = cache.get(id);
-      if (!n) return;
-      if (n.__you) {
-        out.set(id, { id, tone: 'you', text: 'You' });
-        return;
-      }
-      let sub: string | undefined;
-      if (n.kind === 'cluster') sub = 'click to load more';
-      else if (n.kind === 'hub') sub = n.size ? `${n.size.toLocaleString()} people` : n.hubKind;
-      else if (tone === 'hover' || tone === 'selected') sub = n.position || n.company;
-      const text = n.kind === 'cluster' && n.hiddenCount ? `+${n.hiddenCount.toLocaleString()} more` : n.label;
-      out.set(id, { id, tone, text, sub, below: n.kind !== 'person' });
-    };
-    add(sim.viewerId, 'you');
-    add(selectedId, 'selected');
-    for (const id of pathIds) add(id, 'path');
-    add(effectiveHover, 'hover');
-    // Name the first few highlighted people so a lit set is readable without hovering.
-    let named = 0;
-    for (const id of highlightIds) {
-      if (named >= 8) break;
-      if (!out.has(id) && cache.get(id)?.kind === 'person') {
-        add(id, 'path');
-        named++;
-      }
-    }
-    let uploaders = 0;
-    for (const n of sim.graph.nodes) {
-      if (uploaders >= 10) break;
-      if (n.isUploader && n.kind === 'person' && n.hop !== 0 && !(relevant && !relevant.has(n.id))) {
-        if (!out.has(n.id)) uploaders++;
-        add(n.id, 'uploader');
-      }
-    }
-    return [...out.values()];
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pathKey stands in for pathIds
-  }, [ambient, sim, selectedId, pathKey, effectiveHover, relevant, cache, highlightKey]);
+  // ---- labels (HTML overlay): you, selected, path, a lit set and uploaders only. The hovered node
+  // gets one extra label element that the frame loop fills in, so hovering never re-renders React.
+  const labels = useMemo<LabelSpec[]>(
+    () => (ambient ? [] : pickLabels((id) => cache.get(id), sim.graph.nodes, sim.viewerId, selectedId, pathIds, highlightIds, relevant)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pathKey/highlightKey stand in for the arrays
+    [ambient, sim, selectedId, pathKey, relevant, cache, highlightKey],
+  );
+  const labelIds = useMemo(() => new Set(labels.map((l) => l.id)), [labels]);
+  const liveLabels = useRef(labelIds);
+  useEffect(() => {
+    liveLabels.current = labelIds;
+  }, [labelIds]);
 
   // ---- per-frame work: path animation, billboards, hub spin, label positions, ambient orbit
   useEffect(() => {
@@ -930,6 +882,7 @@ export default function Web3DCanvas({
       if (!fg || !s.size || document.hidden) return;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (paused.current) return;
       const cam = fg.camera() as THREE.PerspectiveCamera;
 
       // Slide the principal point so the web sits in the middle of the area the panels leave free.
@@ -999,9 +952,56 @@ export default function Web3DCanvas({
         }
       }
 
+      // Link positions follow the nodes only while the layout moves.
+      const movedLinks = linksDirty.current;
+      const lines = linesRef.current;
+      if (movedLinks && lines) {
+        linksDirty.current = false;
+        const attr = lines.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const arr = attr.array as Float32Array;
+        const links = s.sim.graph.links;
+        for (let i = 0; i < links.length; i++) {
+          const l = links[i];
+          const na = typeof l.source === 'object' ? l.source : cache.get(l.s);
+          const nb = typeof l.target === 'object' ? l.target : cache.get(l.t);
+          const o = i * 6;
+          arr[o] = na?.x ?? 0; arr[o + 1] = na?.y ?? 0; arr[o + 2] = na?.z ?? 0;
+          arr[o + 3] = nb?.x ?? 0; arr[o + 4] = nb?.y ?? 0; arr[o + 5] = nb?.z ?? 0;
+        }
+        attr.needsUpdate = true;
+        lines.geometry.computeBoundingSphere();
+      }
+
+      // Hover label: one element, refilled when the hovered node changes.
+      const hid = s.hoveredId ?? hoverId.current;
+      const hEl = hoverEl.current;
+      const hoverShown = hid && !liveLabels.current.has(hid) ? hid : null;
+      if (hEl && hEl.dataset.id !== (hoverShown ?? '')) {
+        hEl.dataset.id = hoverShown ?? '';
+        const n = hoverShown ? cache.get(hoverShown) : undefined;
+        const spec = n ? labelFor(n, 'hover') : null;
+        (hEl.firstChild as HTMLElement).textContent = spec?.text ?? '';
+        const sub = hEl.lastChild as HTMLElement;
+        sub.textContent = spec?.sub ?? '';
+        sub.style.display = spec?.sub ? '' : 'none';
+        hEl.dataset.below = spec?.below ? '1' : '';
+        if (!spec) hEl.style.opacity = '0';
+      }
+
+      // Nothing moving: stop rendering until input or a prop change wakes it.
+      if (
+        !movedLinks && !engineRunning.current && !rotating.current && !s.ambient && segments.current.length === 0 &&
+        now > awakeUntil.current && shift.x === shift.ax && shift.y === shift.ay
+      ) {
+        paused.current = true;
+        fg.pauseAnimation();
+      }
+
       const halfH = s.size.h / 2;
       const focal = halfH / Math.tan((cam.fov * Math.PI) / 360);
-      for (const [id, el] of labelEls.current) {
+      const placed: [string, HTMLDivElement][] = [...labelEls.current];
+      if (hEl && hEl.dataset.id) placed.push([hEl.dataset.id, hEl]);
+      for (const [id, el] of placed) {
         const n = cache.get(id);
         if (!n || n.x === undefined) {
           el.style.opacity = '0';
@@ -1033,7 +1033,6 @@ export default function Web3DCanvas({
     else labelEls.current.delete(id);
   }, []);
 
-  const nodeCount = sim.graph.nodes.length;
   return (
     <div
       ref={containerRef}
@@ -1064,12 +1063,10 @@ export default function Web3DCanvas({
             nodeVal={nodeVal}
             nodeColor={nodeColor}
             nodeOpacity={0.95}
-            nodeResolution={nodeCount > 1500 ? 6 : nodeCount > 700 ? 8 : 12}
+            nodeResolution={nodeCount > 1000 ? 6 : nodeCount > 500 ? 8 : 12}
             nodeThreeObject={nodeThreeObject}
             nodeLabel={noLabel}
-            linkColor={linkColor}
-            linkWidth={0}
-            linkOpacity={dark ? 0.55 : 0.6}
+            linkVisibility={false}
             linkHoverPrecision={0}
             warmupTicks={reduced ? 80 : 20}
             cooldownTicks={reduced ? 0 : 140}
@@ -1079,6 +1076,8 @@ export default function Web3DCanvas({
             onNodeClick={handleNodeClick}
             onNodeHover={handleNodeHover}
             onBackgroundClick={handleBackgroundClick}
+            onEngineTick={handleEngineTick}
+            onEngineStop={handleEngineStop}
           />
         </CanvasBoundary>
       )}
@@ -1097,6 +1096,12 @@ export default function Web3DCanvas({
             {l.sub && <span style={labelSubStyle}>{l.sub}</span>}
           </div>
         ))}
+        {!ambient && (
+          <div ref={hoverEl} style={labelStyle('hover')}>
+            <span />
+            <span style={labelSubStyle} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1104,32 +1109,3 @@ export default function Web3DCanvas({
 
 const noLabel = () => '';
 
-// Labels are HTML, so they read the theme tokens directly.
-const labelBase: CSSProperties = {
-  position: 'absolute', left: 0, top: 0, opacity: 0, willChange: 'transform',
-  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
-  padding: '3px 8px', borderRadius: 8, whiteSpace: 'nowrap', maxWidth: 240,
-  font: '500 12px/16px var(--font-geist-sans, ui-sans-serif, system-ui, sans-serif)',
-  color: 'var(--text)', background: 'color-mix(in srgb, var(--surface) 88%, transparent)', border: '1px solid var(--border)',
-  boxShadow: 'var(--shadow-sm, none)',
-  transition: 'opacity 160ms cubic-bezier(.2,.8,.2,1)',
-};
-const labelSubStyle: CSSProperties = { fontWeight: 400, fontSize: 11, lineHeight: '14px', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 };
-function labelStyle(tone: LabelSpec['tone']): CSSProperties {
-  if (tone === 'you') {
-    return {
-      ...labelBase,
-      font: '600 11px/14px var(--font-geist-mono, ui-monospace, monospace)',
-      letterSpacing: '0.06em', textTransform: 'uppercase', color: '#FFFFFF',
-      background: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: 999, zIndex: 2,
-    };
-  }
-  if (tone === 'selected') {
-    return { ...labelBase, zIndex: 3, fontWeight: 600, background: 'var(--primary, var(--text))', color: 'var(--primary-ink, var(--bg))', border: '1px solid var(--primary, var(--text))' };
-  }
-  if (tone === 'uploader') {
-    return { ...labelBase, color: 'var(--muted)', background: 'color-mix(in srgb, var(--panel, var(--bg)) 70%, transparent)', border: '1px solid transparent', boxShadow: 'none', padding: '2px 6px' };
-  }
-  if (tone === 'path') return { ...labelBase, zIndex: 1, border: '1px solid color-mix(in srgb, var(--accent) 45%, var(--border))' };
-  return { ...labelBase, zIndex: tone === 'hover' ? 4 : 1 };
-}
