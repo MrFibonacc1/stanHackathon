@@ -264,11 +264,11 @@ describe('ladder linked field', () => {
       upload({ name: 'Viv', li: 'v', education: [{ school: 'University of Toronto' }], conns: [{ slug: 'f', name: 'Fay Friend' }] }),
       upload({ name: 'Sam', li: 's', education: [{ school: 'University of Toronto' }], conns: [{ slug: 't', name: 'Tia Target' }] }),
     ], 1, NOW);
-    const r = buildRoadmapSkeleton(shared, 'li:v', { target: 'li:t' }, NICHES);
+    const r = buildRoadmapSkeleton(shared, 'li:v', { target: 'li:t', horizonWeeks: 8 }, NICHES);
     const sam = r.ladder.find((l) => l.person.id === 'li:s');
     expect(sam?.linked).toBe('shared');
     expect(sam?.shared).toMatch(/Toronto/);
-    for (const l of buildRoadmapSkeleton(index, 'li:v', { target: 'li:t' }, NICHES).ladder) {
+    for (const l of buildRoadmapSkeleton(index, 'li:v', { target: 'li:t', horizonWeeks: 8 }, NICHES).ladder) {
       expect(['social', 'shared']).toContain(l.linked);
       if (l.linked === 'social') expect(l.shared).toBeUndefined();
     }
