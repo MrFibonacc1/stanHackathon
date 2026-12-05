@@ -10,6 +10,8 @@ import type { UploadResult } from '../../api-client';
 import { getStore } from '../../store';
 import type { Person } from '../../types';
 import { GET as termsRoute } from '@/app/api/invites/terms/route';
+import { GET as rewardsRoute } from '@/app/api/rewards/route';
+import { NextRequest } from 'next/server';
 import { INVITE_LIMITS, createInvite, publicInvite, rewardTerms, rewardsSummary } from '../index';
 
 const MAYA = 'li:maya-chen-to';
@@ -109,6 +111,10 @@ describe('creating invites', () => {
     await expect(rewardsSummary(result.uploaderId)).rejects.toMatchObject({ status: 403 });
     await expect(rewardsSummary(result.uploaderId, 'nope')).rejects.toMatchObject({ status: 403 });
     expect((await rewardsSummary(result.uploaderId, result.deleteToken)).pendingUsd).toBe(5);
+    // Over HTTP the token travels in a header, so it never sits in a URL or request log.
+    const url = `http://x/api/rewards?uploader=${encodeURIComponent(result.uploaderId)}`;
+    expect((await rewardsRoute(new NextRequest(url))).status).toBe(403);
+    expect((await rewardsRoute(new NextRequest(url, { headers: { 'x-weft-token': result.deleteToken } }))).status).toBe(200);
   });
 
   it('rate-limits new invites per inviter per day, but still returns existing ones', async () => {
