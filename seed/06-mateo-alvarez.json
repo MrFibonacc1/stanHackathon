@@ -1,0 +1,1493 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Mateo Alvarez",
+  "linkedin": "mateo-alvarez-ml",
+  "instagram": "mateo.alvz",
+  "headline": "Machine Learning Researcher at Vector Institute · NLP and retrieval",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-01T15:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "nadia-abdi",
+    "firstName": "Nadia",
+    "lastName": "Abdi",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2026-10-12"
+   },
+   {
+    "slug": "ethan-costa",
+    "firstName": "Ethan",
+    "lastName": "Costa",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Data Scientist",
+    "connectedOn": "2026-10-09",
+    "signals": {
+     "messagesSent": 59,
+     "messagesReceived": 46,
+     "lastMessageAt": "2026-11-09",
+     "endorsementsReceived": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "felix-morales",
+    "firstName": "Felix",
+    "lastName": "Morales",
+    "company": "University of Toronto",
+    "position": "Clinical Research Coordinator",
+    "connectedOn": "2026-07-29",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "thomas-gupta",
+    "firstName": "Thomas",
+    "lastName": "Gupta",
+    "company": "MaRS Discovery District",
+    "position": "Registered Nurse",
+    "connectedOn": "2026-07-12",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "fatima-hernandez",
+    "firstName": "Fatima",
+    "lastName": "Hernandez",
+    "company": "University of Toronto",
+    "position": "Data Scientist",
+    "connectedOn": "2026-06-27"
+   },
+   {
+    "slug": "tariq-morin",
+    "firstName": "Tariq",
+    "lastName": "Morin",
+    "company": "University Health Network",
+    "position": "Research Scientist",
+    "connectedOn": "2026-03-09"
+   },
+   {
+    "slug": "ahmed-wright",
+    "firstName": "Ahmed",
+    "lastName": "Wright",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2026-02-02",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-03-04",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "aisha-williams",
+    "firstName": "Aisha",
+    "lastName": "Williams",
+    "company": "Cohere",
+    "position": "Engineering Manager",
+    "connectedOn": "2025-11-28"
+   },
+   {
+    "slug": "lina-silva-b6860ea2",
+    "firstName": "Lina",
+    "lastName": "Silva",
+    "company": "University of Toronto",
+    "position": "Biotech Research Lead",
+    "connectedOn": "2025-07-07",
+    "signals": {
+     "messagesSent": 4,
+     "messagesReceived": 1,
+     "lastMessageAt": "2026-04-14",
+     "endorsementsReceived": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "yara-iyer-cpa",
+    "firstName": "Yara",
+    "lastName": "Iyer",
+    "company": "Faire",
+    "position": "iOS Developer",
+    "connectedOn": "2025-06-04"
+   },
+   {
+    "slug": "alice-li-12011f54",
+    "firstName": "Alice",
+    "lastName": "Li",
+    "company": "MaRS Discovery District",
+    "position": "Lecturer",
+    "connectedOn": "2025-05-26",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "daniela-kapoor-6e57216c",
+    "firstName": "Daniela",
+    "lastName": "Kapoor",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2025-05-10",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 3,
+     "lastMessageAt": "2026-10-05"
+    }
+   },
+   {
+    "slug": "thomas-wu",
+    "firstName": "Thomas",
+    "lastName": "Wu",
+    "company": "University of Waterloo",
+    "position": "Backend Developer",
+    "connectedOn": "2025-03-15",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "tariq-kapoor",
+    "firstName": "Tariq",
+    "lastName": "Kapoor",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2025-03-02"
+   },
+   {
+    "slug": "akira-gupta-723f212e",
+    "firstName": "Akira",
+    "lastName": "Gupta",
+    "company": "SickKids",
+    "position": "Research Scientist",
+    "connectedOn": "2024-11-04"
+   },
+   {
+    "slug": "liam-pham",
+    "firstName": "Liam",
+    "lastName": "Pham",
+    "company": "OpenText",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2024-11-04"
+   },
+   {
+    "slug": "rachel-nguyen",
+    "firstName": "Rachel",
+    "lastName": "Nguyen",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2024-11-04",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "amir-cheng",
+    "firstName": "Amir",
+    "lastName": "Cheng",
+    "company": "Amazon",
+    "position": "DevOps Engineer",
+    "connectedOn": "2024-09-12",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 4,
+     "lastMessageAt": "2024-09-23"
+    }
+   },
+   {
+    "slug": "sahar-hakimi",
+    "firstName": "Sahar",
+    "lastName": "Hakimi",
+    "company": "Google",
+    "position": "Engineering Manager",
+    "connectedOn": "2024-08-12"
+   },
+   {
+    "slug": "rachel-rahman",
+    "firstName": "Rachel",
+    "lastName": "Rahman",
+    "company": "Vector Institute",
+    "position": "Data Scientist",
+    "connectedOn": "2024-08-02"
+   },
+   {
+    "slug": "deepa-tremblay",
+    "firstName": "Deepa",
+    "lastName": "Tremblay",
+    "company": "Cohere",
+    "position": "Engineering Manager",
+    "connectedOn": "2024-05-26"
+   },
+   {
+    "slug": "arjun-mbeki",
+    "firstName": "Arjun",
+    "lastName": "Mbeki",
+    "company": "Vector Institute",
+    "position": "Lecturer",
+    "connectedOn": "2024-04-15"
+   },
+   {
+    "slug": "deepa-novak-7816eb6c",
+    "firstName": "Deepa",
+    "lastName": "Novak",
+    "company": "University of Toronto",
+    "position": "Lecturer",
+    "connectedOn": "2024-03-25",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 3,
+     "lastMessageAt": "2024-07-24",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "yara-brown-20891256",
+    "firstName": "Yara",
+    "lastName": "Brown",
+    "company": "University Health Network",
+    "position": "Assistant Professor",
+    "connectedOn": "2024-01-10"
+   },
+   {
+    "slug": "simone-clarke",
+    "firstName": "Simone",
+    "lastName": "Clarke",
+    "company": "Knix",
+    "position": "Merchant Success Manager",
+    "connectedOn": "2023-12-08"
+   },
+   {
+    "slug": "amir-hernandez",
+    "firstName": "Amir",
+    "lastName": "Hernandez",
+    "company": "Pocketwise",
+    "position": "Head of Product",
+    "connectedOn": "2023-09-08"
+   },
+   {
+    "slug": "ben-ramos-dev",
+    "firstName": "Ben",
+    "lastName": "Ramos",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2023-08-29",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2024-11-09",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "zainab-siddiqui-cpa",
+    "firstName": "Zainab",
+    "lastName": "Siddiqui",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2023-08-05"
+   },
+   {
+    "slug": "nikhil-williams",
+    "firstName": "Nikhil",
+    "lastName": "Williams",
+    "company": "Vector Institute",
+    "position": "Teaching Assistant",
+    "connectedOn": "2023-08-03"
+   },
+   {
+    "slug": "sara-zhou",
+    "firstName": "Sara",
+    "lastName": "Zhou",
+    "company": "Manulife",
+    "position": "Data Analyst",
+    "connectedOn": "2023-06-27"
+   },
+   {
+    "slug": "vikram-rahman-04bca345",
+    "firstName": "Vikram",
+    "lastName": "Rahman",
+    "company": "Cohere",
+    "position": "Product Manager",
+    "connectedOn": "2023-04-26"
+   },
+   {
+    "slug": "kavya-lam",
+    "firstName": "Kavya",
+    "lastName": "Lam",
+    "company": "Mount Sinai Hospital",
+    "position": "Teaching Assistant",
+    "connectedOn": "2023-03-22",
+    "signals": {
+     "messagesSent": 26,
+     "messagesReceived": 28,
+     "lastMessageAt": "2026-11-29",
+     "endorsementsReceived": 3,
+     "endorsementsGiven": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "tariq-zhang",
+    "firstName": "Tariq",
+    "lastName": "Zhang",
+    "company": "MaRS Discovery District",
+    "position": "Research Scientist",
+    "connectedOn": "2023-02-26"
+   },
+   {
+    "slug": "laila-smith-8deb27ab",
+    "firstName": "Laila",
+    "lastName": "Smith",
+    "company": "MaRS Discovery District",
+    "position": "Data Scientist",
+    "connectedOn": "2023-02-19"
+   },
+   {
+    "slug": "thandi-martin",
+    "firstName": "Thandi",
+    "lastName": "Martin",
+    "company": "Cohere",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2023-02-14",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "alejandro-nowak-5000511a",
+    "firstName": "Alejandro",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Data Scientist",
+    "connectedOn": "2023-02-02",
+    "signals": {
+     "messagesSent": 21,
+     "messagesReceived": 55,
+     "lastMessageAt": "2026-10-14",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "kai-gupta",
+    "firstName": "Kai",
+    "lastName": "Gupta",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2022-10-14"
+   },
+   {
+    "slug": "mariam-fraser",
+    "firstName": "Mariam",
+    "lastName": "Fraser",
+    "company": "SickKids",
+    "position": "Research Associate",
+    "connectedOn": "2022-09-08"
+   },
+   {
+    "slug": "daniel-okafor",
+    "firstName": "Daniel",
+    "lastName": "Okafor",
+    "company": "Pocketwise",
+    "position": "Founder & CEO",
+    "connectedOn": "2022-08-30"
+   },
+   {
+    "slug": "kai-hussain",
+    "firstName": "Kai",
+    "lastName": "Hussain",
+    "company": "University of Waterloo",
+    "position": "UX Designer",
+    "connectedOn": "2022-07-20"
+   },
+   {
+    "slug": "hannah-yilmaz",
+    "firstName": "Hannah",
+    "lastName": "Yilmaz",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Machine Learning Researcher",
+    "connectedOn": "2022-06-12"
+   },
+   {
+    "slug": "chidi-lam-to",
+    "firstName": "Chidi",
+    "lastName": "Lam",
+    "company": "Vector Institute",
+    "position": "Registered Nurse",
+    "connectedOn": "2022-04-14"
+   },
+   {
+    "slug": "kofi-eze",
+    "firstName": "Kofi",
+    "lastName": "Eze",
+    "company": "Zulu Alpha Kilo",
+    "position": "Podcast Producer",
+    "connectedOn": "2022-02-17"
+   },
+   {
+    "slug": "ahmed-ramos-cpa",
+    "firstName": "Ahmed",
+    "lastName": "Ramos",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2021-12-26"
+   },
+   {
+    "slug": "jia-hernandez-a528d80b",
+    "firstName": "Jia",
+    "lastName": "Hernandez",
+    "company": "Vector Institute",
+    "position": "Research Scientist",
+    "connectedOn": "2021-10-18"
+   },
+   {
+    "slug": "michael-hernandez-776310cf",
+    "firstName": "Michael",
+    "lastName": "Hernandez",
+    "company": "University of Toronto",
+    "position": "PhD Candidate",
+    "connectedOn": "2021-06-19",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 3,
+     "lastMessageAt": "2024-12-09"
+    }
+   },
+   {
+    "slug": "mariam-chaudhry",
+    "firstName": "Mariam",
+    "lastName": "Chaudhry",
+    "company": "University of Toronto",
+    "position": "Pharmacist",
+    "connectedOn": "2021-06-07"
+   },
+   {
+    "slug": "darius-costa-9dd363d3",
+    "firstName": "Darius",
+    "lastName": "Costa",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2021-06-04"
+   },
+   {
+    "slug": "zainab-varga",
+    "firstName": "Zainab",
+    "lastName": "Varga",
+    "company": "University Health Network",
+    "position": "Program Manager",
+    "connectedOn": "2021-03-07"
+   },
+   {
+    "slug": "mariam-martin",
+    "firstName": "Mariam",
+    "lastName": "Martin",
+    "company": "MaRS Discovery District",
+    "position": "Registered Nurse",
+    "connectedOn": "2021-02-07",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-03-16",
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "zainab-ghosh-38345ba2",
+    "firstName": "Zainab",
+    "lastName": "Ghosh",
+    "company": "MaRS Discovery District",
+    "position": "Lecturer",
+    "connectedOn": "2020-12-19"
+   },
+   {
+    "slug": "rachel-ramos-558684c6",
+    "firstName": "Rachel",
+    "lastName": "Ramos",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2020-11-12"
+   },
+   {
+    "slug": "david-lopez-cpa",
+    "firstName": "David",
+    "lastName": "Lopez",
+    "company": "Faire",
+    "position": "DevOps Engineer",
+    "connectedOn": "2020-09-14"
+   },
+   {
+    "slug": "david-roy-ed65e3b6",
+    "firstName": "David",
+    "lastName": "Roy",
+    "company": "MaRS Discovery District",
+    "position": "Registered Nurse",
+    "connectedOn": "2020-08-25"
+   },
+   {
+    "slug": "amir-bailey",
+    "firstName": "Amir",
+    "lastName": "Bailey",
+    "company": "Cohere",
+    "position": "UX Designer",
+    "connectedOn": "2020-08-09"
+   },
+   {
+    "slug": "kenji-bouchard",
+    "firstName": "Kenji",
+    "lastName": "Bouchard",
+    "company": "Unity Health Toronto",
+    "position": "Assistant Professor",
+    "connectedOn": "2020-07-01"
+   },
+   {
+    "slug": "dmitri-cho",
+    "firstName": "Dmitri",
+    "lastName": "Cho",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Teaching Assistant",
+    "connectedOn": "2020-04-17"
+   },
+   {
+    "slug": "omar-haddad",
+    "firstName": "Omar",
+    "lastName": "Haddad",
+    "company": "RBC",
+    "position": "Investment Banking Associate",
+    "connectedOn": "2020-01-17",
+    "signals": {
+     "messagesSent": 3,
+     "messagesReceived": 4,
+     "lastMessageAt": "2025-02-08"
+    }
+   },
+   {
+    "slug": "malik-wong",
+    "firstName": "Malik",
+    "lastName": "Wong",
+    "company": "MaRS Discovery District",
+    "position": "Resident Physician",
+    "connectedOn": "2019-12-13"
+   },
+   {
+    "slug": "isabel-agarwal",
+    "firstName": "Isabel",
+    "lastName": "Agarwal",
+    "company": "Vector Institute",
+    "position": "Pharmacist",
+    "connectedOn": "2019-11-17"
+   },
+   {
+    "slug": "jin-wong-to",
+    "firstName": "Jin",
+    "lastName": "Wong",
+    "company": "ApplyBoard",
+    "position": "Backend Developer",
+    "connectedOn": "2019-10-09"
+   },
+   {
+    "slug": "maya-chen-to",
+    "firstName": "Maya",
+    "lastName": "Chen",
+    "company": "Shopify",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2019-10-02",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 6,
+     "lastMessageAt": "2024-06-11",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "arjun-cheng",
+    "firstName": "Arjun",
+    "lastName": "Cheng",
+    "company": "University of Toronto",
+    "position": "Resident Physician",
+    "connectedOn": "2019-06-24"
+   },
+   {
+    "slug": "noor-kapoor",
+    "firstName": "Noor",
+    "lastName": "Kapoor",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Data Scientist",
+    "connectedOn": "2019-06-04"
+   },
+   {
+    "slug": "hamza-abdi-3bf53772",
+    "firstName": "Hamza",
+    "lastName": "Abdi",
+    "company": "D2L",
+    "position": "DevOps Engineer",
+    "connectedOn": "2019-05-26"
+   },
+   {
+    "slug": "nia-ghosh-dev",
+    "firstName": "Nia",
+    "lastName": "Ghosh",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Program Manager",
+    "connectedOn": "2019-04-28"
+   },
+   {
+    "slug": "aditi-james-2673ec24",
+    "firstName": "Aditi",
+    "lastName": "James",
+    "company": "University of Waterloo",
+    "position": "Product Manager",
+    "connectedOn": "2019-03-03"
+   },
+   {
+    "slug": "zara-kowalski-dev",
+    "firstName": "Zara",
+    "lastName": "Kowalski",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Pharmacist",
+    "connectedOn": "2019-01-24"
+   },
+   {
+    "slug": "farah-mehta-a4aa7bb9",
+    "firstName": "Farah",
+    "lastName": "Mehta",
+    "company": "Cohere",
+    "position": "Software Engineer",
+    "connectedOn": "2018-11-27"
+   },
+   {
+    "slug": "ahmed-cheng",
+    "firstName": "Ahmed",
+    "lastName": "Cheng",
+    "company": "University Health Network",
+    "position": "Teaching Assistant",
+    "connectedOn": "2018-10-17"
+   },
+   {
+    "slug": "grace-williams-to",
+    "firstName": "Grace",
+    "lastName": "Williams",
+    "company": "Knix",
+    "position": "Backend Developer",
+    "connectedOn": "2018-09-09",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "vikram-petrov-phd",
+    "firstName": "Vikram",
+    "lastName": "Petrov",
+    "company": "University of Toronto",
+    "position": "Research Scientist",
+    "connectedOn": "2018-06-24"
+   },
+   {
+    "slug": "elena-kaur",
+    "firstName": "Elena",
+    "lastName": "Kaur",
+    "company": "Zulu Alpha Kilo",
+    "position": "Journalist",
+    "connectedOn": "2018-05-24"
+   },
+   {
+    "slug": "elena-reid-cafb082b",
+    "firstName": "Elena",
+    "lastName": "Reid",
+    "company": "University of Waterloo",
+    "position": "Machine Learning Engineer",
+    "connectedOn": "2018-04-28"
+   },
+   {
+    "slug": "leila-kaur",
+    "firstName": "Leila",
+    "lastName": "Kaur",
+    "company": "University of Waterloo",
+    "position": "Engineering Manager",
+    "connectedOn": "2018-04-25"
+   },
+   {
+    "slug": "mariam-yilmaz",
+    "firstName": "Mariam",
+    "lastName": "Yilmaz",
+    "company": "University of Toronto",
+    "position": "Assistant Professor",
+    "connectedOn": "2018-04-24"
+   },
+   {
+    "slug": "camila-eze",
+    "firstName": "Camila",
+    "lastName": "Eze",
+    "company": "University of Toronto",
+    "position": "Pharmacist",
+    "connectedOn": "2018-04-21"
+   },
+   {
+    "slug": "yara-abdi",
+    "firstName": "Yara",
+    "lastName": "Abdi",
+    "company": "University Health Network",
+    "position": "Research Scientist",
+    "connectedOn": "2018-03-17"
+   },
+   {
+    "slug": "ivan-osei-e7592add",
+    "firstName": "Ivan",
+    "lastName": "Osei",
+    "company": "Corus Entertainment",
+    "position": "Producer",
+    "connectedOn": "2017-10-23"
+   },
+   {
+    "slug": "hassan-martin-43809f5d",
+    "firstName": "Hassan",
+    "lastName": "Martin",
+    "company": "University of Toronto",
+    "position": "Biotech Research Lead",
+    "connectedOn": "2017-09-24"
+   },
+   {
+    "slug": "chiara-banerjee-5599318b",
+    "firstName": "Chiara",
+    "lastName": "Banerjee",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2017-09-19"
+   },
+   {
+    "slug": "valentina-garcia-37c0fb54",
+    "firstName": "Valentina",
+    "lastName": "Garcia",
+    "company": "University of Toronto",
+    "position": "Program Manager",
+    "connectedOn": "2017-09-18"
+   },
+   {
+    "slug": "laila-ghosh",
+    "firstName": "Laila",
+    "lastName": "Ghosh",
+    "company": "OpenText",
+    "position": "Technical Program Manager",
+    "connectedOn": "2017-09-11"
+   },
+   {
+    "slug": "jin-adeyemi",
+    "firstName": "Jin",
+    "lastName": "Adeyemi",
+    "company": "Cohere",
+    "position": "Product Manager",
+    "connectedOn": "2017-06-10"
+   },
+   {
+    "slug": "zainab-asante",
+    "firstName": "Zainab",
+    "lastName": "Asante",
+    "company": "Vidyard",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2017-03-25"
+   },
+   {
+    "slug": "mia-wright",
+    "firstName": "Mia",
+    "lastName": "Wright",
+    "company": "University of Toronto",
+    "position": "Biotech Research Lead",
+    "connectedOn": "2017-03-17",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "chiara-martin-phd",
+    "firstName": "Chiara",
+    "lastName": "Martin",
+    "company": "University Health Network",
+    "position": "PhD Candidate",
+    "connectedOn": "2016-11-15"
+   },
+   {
+    "slug": "nadia-thompson",
+    "firstName": "Nadia",
+    "lastName": "Thompson",
+    "company": "Unity Health Toronto",
+    "position": "Assistant Professor",
+    "connectedOn": "2016-11-05"
+   },
+   {
+    "slug": "rahul-morin-yyz",
+    "firstName": "Rahul",
+    "lastName": "Morin",
+    "company": "D2L",
+    "position": "Engineering Manager",
+    "connectedOn": "2016-10-20"
+   },
+   {
+    "slug": "yara-nakamura",
+    "firstName": "Yara",
+    "lastName": "Nakamura",
+    "company": "D2L",
+    "position": "Data Scientist",
+    "connectedOn": "2016-10-14"
+   },
+   {
+    "slug": "kareem-lee-ce43e681",
+    "firstName": "Kareem",
+    "lastName": "Lee",
+    "company": "Borrowell",
+    "position": "Compliance Manager",
+    "connectedOn": "2016-09-19"
+   },
+   {
+    "slug": "seo-yeon-gupta",
+    "firstName": "Seo-yeon",
+    "lastName": "Gupta",
+    "company": "Mount Sinai Hospital",
+    "position": "Teaching Assistant",
+    "connectedOn": "2016-09-02"
+   },
+   {
+    "slug": "leila-lam",
+    "firstName": "Leila",
+    "lastName": "Lam",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Teaching Assistant",
+    "connectedOn": "2016-08-09"
+   },
+   {
+    "slug": "wei-goldberg-f7ad52ed",
+    "firstName": "Wei",
+    "lastName": "Goldberg",
+    "company": "Shopify",
+    "position": "Senior Product Designer",
+    "connectedOn": "2016-07-09"
+   },
+   {
+    "slug": "ahmed-pandey",
+    "firstName": "Ahmed",
+    "lastName": "Pandey",
+    "company": "Unity Health Toronto",
+    "position": "Postdoctoral Researcher",
+    "connectedOn": "2016-03-20",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 6,
+     "lastMessageAt": "2025-10-16",
+     "endorsementsReceived": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "aiden-ghosh-49e5d10d",
+    "firstName": "Aiden",
+    "lastName": "Ghosh",
+    "company": "University of Toronto",
+    "position": "Pharmacist",
+    "connectedOn": "2016-02-09"
+   },
+   {
+    "slug": "chiara-zhang",
+    "firstName": "Chiara",
+    "lastName": "Zhang",
+    "company": "Mount Sinai Hospital",
+    "position": "PhD Candidate",
+    "connectedOn": "2016-01-05"
+   }
+  ],
+  "positions": [
+   {
+    "company": "Vector Institute",
+    "title": "Machine Learning Researcher",
+    "start": "2023-09"
+   },
+   {
+    "company": "Cohere",
+    "title": "Data Scientist",
+    "start": "2021-05",
+    "end": "2023-08"
+   },
+   {
+    "company": "University of Toronto",
+    "title": "Graduate Research Assistant",
+    "start": "2019-09",
+    "end": "2021-04"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Toronto",
+    "degree": "Master of Science",
+    "fieldOfStudy": "Computer Science",
+    "start": "2019",
+    "end": "2021"
+   },
+   {
+    "school": "University of British Columbia",
+    "degree": "Bachelor of Science",
+    "fieldOfStudy": "Statistics",
+    "start": "2015",
+    "end": "2019"
+   }
+  ],
+  "skills": [
+   "Machine Learning",
+   "Natural Language Processing",
+   "PyTorch",
+   "Python",
+   "Deep Learning",
+   "Statistics",
+   "Data Analysis"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "itsmateusnowak",
+    "at": "2026-10-04"
+   },
+   {
+    "username": "tariqzhang53",
+    "at": "2026-09-17"
+   },
+   {
+    "username": "aditij.to",
+    "at": "2026-08-08"
+   },
+   {
+    "username": "itsconnormacdonald",
+    "at": "2026-05-30"
+   },
+   {
+    "username": "malik.s",
+    "at": "2026-05-23"
+   },
+   {
+    "username": "hassanmehta14",
+    "at": "2026-05-20"
+   },
+   {
+    "username": "mariam.m",
+    "at": "2026-05-04"
+   },
+   {
+    "username": "itsdanielapatel",
+    "at": "2026-04-03"
+   },
+   {
+    "username": "deepa.ibrahim",
+    "at": "2026-02-06"
+   },
+   {
+    "username": "katarina_12",
+    "at": "2025-12-10"
+   },
+   {
+    "username": "the.deepa",
+    "at": "2025-11-04"
+   },
+   {
+    "username": "the.jin",
+    "at": "2025-08-07"
+   },
+   {
+    "username": "itsalejandromartin",
+    "at": "2025-07-03"
+   },
+   {
+    "username": "itszainabsiddiqui",
+    "at": "2025-07-02"
+   },
+   {
+    "username": "naveen_40",
+    "at": "2025-06-14"
+   },
+   {
+    "username": "the.jia",
+    "at": "2025-05-06"
+   },
+   {
+    "username": "hossain.zainab",
+    "at": "2025-04-02"
+   },
+   {
+    "username": "eliffarouk48",
+    "at": "2025-03-15"
+   },
+   {
+    "username": "the.samir",
+    "at": "2024-12-14"
+   },
+   {
+    "username": "ananyal.to",
+    "at": "2024-11-28"
+   },
+   {
+    "username": "anikapopov78",
+    "at": "2024-10-06"
+   },
+   {
+    "username": "the.kofi",
+    "at": "2024-08-30"
+   },
+   {
+    "username": "yang.marco",
+    "at": "2024-07-06"
+   },
+   {
+    "username": "oliviasingh61",
+    "at": "2024-05-12"
+   },
+   {
+    "username": "seoyeon_55",
+    "at": "2024-05-01"
+   },
+   {
+    "username": "jin_adeyemi",
+    "at": "2024-01-04"
+   },
+   {
+    "username": "jamalliu92",
+    "at": "2023-11-08"
+   },
+   {
+    "username": "biancah.to",
+    "at": "2023-10-28"
+   },
+   {
+    "username": "kaur.aditi",
+    "at": "2023-10-10"
+   },
+   {
+    "username": "andrea.to",
+    "at": "2023-09-26"
+   },
+   {
+    "username": "abdi.yara",
+    "at": "2023-09-23"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2023-09-04"
+   },
+   {
+    "username": "ivanm.to",
+    "at": "2023-04-13"
+   },
+   {
+    "username": "racheln.to",
+    "at": "2023-03-03"
+   },
+   {
+    "username": "tariqmorin",
+    "at": "2023-01-31"
+   },
+   {
+    "username": "nadia.thompson",
+    "at": "2022-12-28"
+   },
+   {
+    "username": "hernandez.michael",
+    "at": "2022-11-19"
+   },
+   {
+    "username": "yang.yara",
+    "at": "2022-10-08"
+   },
+   {
+    "username": "kofi_lam",
+    "at": "2022-08-23"
+   },
+   {
+    "username": "itsandrebaptiste",
+    "at": "2022-08-13"
+   },
+   {
+    "username": "the.rachel",
+    "at": "2022-06-18"
+   },
+   {
+    "username": "noor.g",
+    "at": "2022-05-31"
+   },
+   {
+    "username": "antoinejames",
+    "at": "2022-05-13"
+   },
+   {
+    "username": "akirayang36",
+    "at": "2022-03-29"
+   },
+   {
+    "username": "thomassandhu",
+    "at": "2022-02-03"
+   },
+   {
+    "username": "zainab_andersson",
+    "at": "2022-01-13"
+   },
+   {
+    "username": "minh.smith",
+    "at": "2021-11-06"
+   },
+   {
+    "username": "nadial.to",
+    "at": "2021-04-09"
+   },
+   {
+    "username": "gupta.ethan",
+    "at": "2021-02-11"
+   },
+   {
+    "username": "felix.s",
+    "at": "2020-10-27"
+   },
+   {
+    "username": "aditi_99",
+    "at": "2020-09-30"
+   },
+   {
+    "username": "mariam.garcia",
+    "at": "2020-06-23"
+   },
+   {
+    "username": "wright.lucas",
+    "at": "2020-06-12"
+   },
+   {
+    "username": "alejandros.to",
+    "at": "2020-05-02"
+   },
+   {
+    "username": "elenasiddiqui",
+    "at": "2019-12-18"
+   },
+   {
+    "username": "luciapopov30",
+    "at": "2019-11-03"
+   },
+   {
+    "username": "wong.malik",
+    "at": "2019-06-07"
+   },
+   {
+    "username": "hirowright",
+    "at": "2019-03-10"
+   },
+   {
+    "username": "fatimahernandez48",
+    "at": "2018-12-07"
+   },
+   {
+    "username": "petrov.sara",
+    "at": "2018-09-12"
+   },
+   {
+    "username": "vikram_92",
+    "at": "2018-08-19"
+   },
+   {
+    "username": "zara_38",
+    "at": "2018-07-25"
+   }
+  ],
+  "following": [
+   {
+    "username": "ivan.osei",
+    "at": "2026-10-02"
+   },
+   {
+    "username": "isabelhakimi55",
+    "at": "2026-09-24"
+   },
+   {
+    "username": "the.keisha",
+    "at": "2026-07-28"
+   },
+   {
+    "username": "akirayang36",
+    "at": "2026-07-22"
+   },
+   {
+    "username": "mira_99",
+    "at": "2026-03-28"
+   },
+   {
+    "username": "chidi.n",
+    "at": "2025-12-10"
+   },
+   {
+    "username": "the.rachel",
+    "at": "2025-11-24"
+   },
+   {
+    "username": "jamal.p",
+    "at": "2025-10-01"
+   },
+   {
+    "username": "wong.malik",
+    "at": "2025-08-06"
+   },
+   {
+    "username": "mirah.to",
+    "at": "2025-07-16"
+   },
+   {
+    "username": "vikram_92",
+    "at": "2025-06-07"
+   },
+   {
+    "username": "andre.fraser",
+    "at": "2025-04-23"
+   },
+   {
+    "username": "designto",
+    "at": "2025-04-21"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2025-04-04"
+   },
+   {
+    "username": "aidenp.to",
+    "at": "2025-03-29"
+   },
+   {
+    "username": "darius_ahmed",
+    "at": "2025-03-12"
+   },
+   {
+    "username": "mariamc.to",
+    "at": "2025-01-13"
+   },
+   {
+    "username": "rosamacdonald65",
+    "at": "2024-11-30"
+   },
+   {
+    "username": "fatimahernandez48",
+    "at": "2024-11-09"
+   },
+   {
+    "username": "amir_hernandez",
+    "at": "2024-09-03"
+   },
+   {
+    "username": "jin_adeyemi",
+    "at": "2024-08-09"
+   },
+   {
+    "username": "oliviasingh61",
+    "at": "2024-07-21"
+   },
+   {
+    "username": "wealthsimple",
+    "at": "2024-07-19"
+   },
+   {
+    "username": "tariqzhang53",
+    "at": "2024-07-14"
+   },
+   {
+    "username": "elena.k",
+    "at": "2024-04-12"
+   },
+   {
+    "username": "the.jin",
+    "at": "2024-03-24"
+   },
+   {
+    "username": "nadia.thompson",
+    "at": "2024-03-14"
+   },
+   {
+    "username": "hotdocs",
+    "at": "2024-02-27"
+   },
+   {
+    "username": "yarali56",
+    "at": "2024-02-15"
+   },
+   {
+    "username": "tiff_net",
+    "at": "2023-12-04"
+   },
+   {
+    "username": "itszainabsiddiqui",
+    "at": "2023-09-04"
+   },
+   {
+    "username": "maya.builds",
+    "at": "2023-08-09"
+   },
+   {
+    "username": "the.deepa",
+    "at": "2023-06-10"
+   },
+   {
+    "username": "itssimoneclarke",
+    "at": "2023-04-30"
+   },
+   {
+    "username": "jasmine_ali",
+    "at": "2023-03-07"
+   },
+   {
+    "username": "itskavyaabdi",
+    "at": "2023-02-01"
+   },
+   {
+    "username": "mariam.f",
+    "at": "2022-11-17"
+   },
+   {
+    "username": "raptors",
+    "at": "2022-04-10"
+   },
+   {
+    "username": "mariam.m",
+    "at": "2022-03-10"
+   },
+   {
+    "username": "hassanmehta14",
+    "at": "2022-01-12"
+   },
+   {
+    "username": "ethan.wang",
+    "at": "2021-12-30"
+   },
+   {
+    "username": "collisionconf",
+    "at": "2021-10-21"
+   },
+   {
+    "username": "aditij.to",
+    "at": "2021-07-05"
+   },
+   {
+    "username": "the.arjun",
+    "at": "2021-05-11"
+   },
+   {
+    "username": "racheln.to",
+    "at": "2021-05-09"
+   },
+   {
+    "username": "abdi.yara",
+    "at": "2021-05-06"
+   },
+   {
+    "username": "andrea.to",
+    "at": "2020-10-19"
+   },
+   {
+    "username": "itskaigupta",
+    "at": "2020-10-19"
+   },
+   {
+    "username": "lailaghosh",
+    "at": "2020-02-20"
+   },
+   {
+    "username": "yara_iyer",
+    "at": "2020-01-23"
+   },
+   {
+    "username": "kofi_lam",
+    "at": "2020-01-07"
+   },
+   {
+    "username": "tariqmorin",
+    "at": "2019-12-19"
+   },
+   {
+    "username": "bluejays",
+    "at": "2019-10-24"
+   },
+   {
+    "username": "evergreenbrickworks",
+    "at": "2019-06-14"
+   },
+   {
+    "username": "zara_38",
+    "at": "2019-05-29"
+   },
+   {
+    "username": "hernandez.michael",
+    "at": "2019-05-16"
+   },
+   {
+    "username": "narcity",
+    "at": "2019-04-20"
+   },
+   {
+    "username": "aditi_99",
+    "at": "2019-02-18"
+   },
+   {
+    "username": "valentina_22",
+    "at": "2019-02-11"
+   },
+   {
+    "username": "macdonald.bianca",
+    "at": "2018-12-18"
+   },
+   {
+    "username": "lam.leila",
+    "at": "2018-12-05"
+   },
+   {
+    "username": "ghosh.zainab",
+    "at": "2018-11-20"
+   },
+   {
+    "username": "wright.lucas",
+    "at": "2018-10-05"
+   },
+   {
+    "username": "dmitri_49",
+    "at": "2018-08-06"
+   },
+   {
+    "username": "saharhakimi29",
+    "at": "2018-07-20"
+   },
+   {
+    "username": "shopify",
+    "at": "2018-06-25"
+   },
+   {
+    "username": "torontolife",
+    "at": "2018-06-13"
+   },
+   {
+    "username": "jia.hernandez",
+    "at": "2018-05-31"
+   },
+   {
+    "username": "chloe.a",
+    "at": "2018-05-26"
+   },
+   {
+    "username": "morales.felix",
+    "at": "2018-03-01"
+   }
+  ]
+ },
+ "niches": [
+  "Artificial intelligence",
+  "Open source",
+  "Research",
+  "Cycling"
+ ],
+ "stats": {
+  "rowsSeen": 241,
+  "rowsDropped": 0
+ }
+}

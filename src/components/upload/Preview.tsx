@@ -1,0 +1,88 @@
+import type { ParseSummary } from "@/lib/parsers";
+import { AlertIcon, FileIcon } from "@/components/ui/icons";
+import { CountUp } from "./CountUp";
+
+export interface PreviewCounts {
+  companies: number;
+  schools: number;
+}
+
+function Counter({ label, value, color }: { label: string; value: number | null; color?: string }) {
+  return (
+    <div className="bg-surface p-4">
+      <div className="flex items-center gap-2">
+        {color && <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: color }} />}
+        <span className="label-caps">{label}</span>
+      </div>
+      <div className="num mt-2 text-[32px] leading-[36px] sm:text-[40px] sm:leading-[44px]">
+        {value === null ? <span className="text-faint" aria-label="none">–</span> : <CountUp value={value} />}
+      </div>
+    </div>
+  );
+}
+
+const SOURCE: Record<string, { label: string; color: string }> = {
+  linkedin: { label: "LinkedIn", color: "var(--l-linkedin)" },
+  instagram: { label: "Instagram", color: "var(--l-ig-followers)" },
+  unknown: { label: "Not used", color: "var(--faint)" },
+};
+
+export function Preview({ summary, extra }: { summary: ParseSummary; extra: PreviewCounts }) {
+  const li = summary.linkedin;
+  const ig = summary.instagram;
+  return (
+    <div className="panel overflow-hidden">
+      <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3">
+        <Counter label="LinkedIn connections" value={li ? li.connections : null} color="var(--l-linkedin)" />
+        <Counter label="Instagram followers" value={ig ? ig.followers : null} color="var(--l-ig-followers)" />
+        <Counter label="Instagram following" value={ig ? ig.following : null} color="var(--l-ig-following)" />
+        <Counter label="Follow both ways" value={ig ? ig.mutual : null} />
+        <Counter label="Companies found" value={li ? extra.companies : null} color="var(--l-company)" />
+        <Counter label="Schools found" value={li ? extra.schools : null} color="var(--l-school)" />
+      </div>
+
+      <div className="border-t border-border p-4">
+        <h3 className="label-caps">Files we read</h3>
+        <ul className="mt-3 flex flex-col">
+          {summary.files.map((f, i) => {
+            const s = SOURCE[f.source] ?? SOURCE.unknown;
+            const used = f.source !== "unknown" && f.kind !== "ignored" && f.kind !== "unknown";
+            return (
+              <li key={`${f.name}-${i}`} className="flex items-center gap-3 border-t border-border py-2 first:border-t-0 first:pt-0">
+                <FileIcon className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate text-[13px]">{f.name}</span>
+                <span className="hidden items-center gap-2 text-[13px] text-muted sm:inline-flex">
+                  <span aria-hidden className="size-1.5 rounded-full" style={{ background: s.color }} />
+                  {s.label}
+                  {used ? ` · ${f.kind}` : ""}
+                </span>
+                <span className="num w-[72px] text-right text-[13px] text-muted">
+                  {used ? `${f.rows.toLocaleString("en-US")} ${f.rows === 1 ? "row" : "rows"}` : "skipped"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {summary.warnings.length > 0 && (
+        <div className="border-t border-border p-4">
+          <h3 className="label-caps">Worth knowing</h3>
+          <ul className="mt-3 flex flex-col gap-2">
+            {summary.warnings.map((w) => (
+              <li key={w} className="flex gap-3 text-[13px] leading-[18px] text-muted">
+                <AlertIcon className="mt-px shrink-0 text-l-field" />
+                <span>{w}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="border-t border-border p-4 text-[13px] leading-[18px] text-muted">
+        Exports only list the people you know directly. People two and three steps out come from shared schools,
+        shared companies and other members&rsquo; webs.
+      </p>
+    </div>
+  );
+}

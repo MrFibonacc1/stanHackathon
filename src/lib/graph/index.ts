@@ -1,0 +1,10 @@
+// Web engine: pure functions over an in-memory index built from all uploads. No I/O, no Node-only APIs.
+// Interface: docs/plan/build-contract.md ("Web engine"). Design: docs/plan/graph-model.md sections 3-6.
+export type { GraphIndex } from './types';
+export { buildIndex } from './build-index';
+export { getGraphFor, expand, DEFAULT_NODE_BUDGET } from './select';
+export { getPath, getShortestPath, getHops } from './path';
+export { rankIntroducers } from './introducers';
+export { listPeople, listUploaders, getPerson } from './people';
+export { nicheCloseness } from './niches';
+export { MAX_HOPS } from './traverse';

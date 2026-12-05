@@ -1,0 +1,660 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type UploaderSummary } from '@/lib/api-client';
+import type { FieldId, GraphData, GraphLink, GraphNode, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
+import { Web3D } from '@/components/web3d/Web3D';
+import { fixtureSource, type ExplorerSource } from './dev-fixture';
+import { Coach } from './CoachPanel';
+import { CompaniesPanel } from './CompaniesPanel';
+import { GapsPanel } from './GapsPanel';
+import { IconClose, IconRetry, IconUpload } from './icons';
+import { IntroModal, type DraftCandidate, type DraftSpec } from './IntroModal';
+import { LeftPanel } from './LeftPanel';
+import { Legend } from './Legend';
+import { ListView } from './ListView';
+import { OutreachPanel } from './OutreachPanel';
+import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
+import { TopBar } from './TopBar';
+import { ROLE_LABELS, errText, parseMode, parseWeb, plural, webOption, type PanelMode } from './meta';
+import { useLoad } from './useLoad';
+import './explorer.css';
+
+type Boot =
+  | { status: 'loading' }
+  | { status: 'ready'; uploaders: UploaderSummary[]; myName?: string }
+  | { status: 'empty' }
+  | { status: 'error'; message: string };
+
+const NARROW_QUERY = '(max-width: 767px)';
+const SHEET_QUERY = '(max-width: 900px)';
+const subscribeSheet = (cb: () => void) => {
+  const mq = window.matchMedia(SHEET_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const getSheet = () => window.matchMedia(SHEET_QUERY).matches;
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia(NARROW_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const getNarrow = () => window.matchMedia(NARROW_QUERY).matches;
+const getNarrowServer = () => false;
+
+interface Highlight { key: string; label: string; ids: string[] }
+const NO_IDS: string[] = [];
+const NO_NODES: GraphNode[] = [];
+const linkKey = (l: GraphLink) => (l.source < l.target ? `${l.source}|${l.target}|${l.layer}` : `${l.target}|${l.source}|${l.layer}`);
+
+/** Add an expansion page to the current web without replacing anything already on screen. */
+function mergeExpansion(graph: GraphData, cluster: GraphNode, res: GraphData): { graph: GraphData; added: number } {
+  const have = new Set(graph.nodes.map((n) => n.id));
+  const fresh = res.nodes.filter((n) => !have.has(n.id) && n.kind !== 'cluster');
+  const added = fresh.filter((n) => n.kind === 'person').length;
+  const replacement = res.nodes.find((n) => n.id === cluster.id);
+  const remaining = replacement?.hiddenCount ?? (cluster.hiddenCount ?? 0) - added;
+  const keepCluster = added > 0 && remaining > 0;
+  let nodes = graph.nodes
+    .filter((n) => n.id !== cluster.id || keepCluster)
+    .map((n) => (n.id === cluster.id ? { ...n, ...replacement, hiddenCount: remaining } : n));
+  nodes = nodes.concat(fresh);
+  const ids = new Set(nodes.map((n) => n.id));
+  const seen = new Set<string>();
+  const links: GraphLink[] = [];
+  for (const l of graph.links.concat(res.links)) {
+    if (!ids.has(l.source) || !ids.has(l.target)) continue;
+    const k = linkKey(l);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    links.push(l);
+  }
+  return { graph: { ...graph, nodes, links }, added };
+}
+
+export function Explorer() {
+  const sp = useSearchParams();
+  const [init] = useState(() => ({
+    fixture: sp.get('fixture') === '1',
+    demo: sp.get('demo') === '1',
+    viewer: sp.get('viewer'),
+    focus: sp.get('focus'),
+    web: parseWeb(sp.get('web')),
+    mode: parseMode(sp.get('mode')),
+  }));
+  const source: ExplorerSource = init.fixture ? fixtureSource : api;
+
+  // ---- who is looking
+  const [boot, setBoot] = useState<Boot>({ status: 'loading' });
+  const [bootKey, setBootKey] = useState(0);
+  const [viewerId, setViewerId] = useState<PersonId | null>(init.viewer);
+  useEffect(() => {
+    let off = false;
+    source
+      .uploaders()
+      .then((ups) => {
+        if (off) return;
+        const me = init.demo ? null : readIdentity();
+        const mine = me && ups.some((u) => u.id === me.uploaderId) ? me.uploaderId : null;
+        const chosen = init.viewer ?? mine ?? ups[0]?.id ?? null;
+        if (!chosen) {
+          setBoot({ status: 'empty' });
+          return;
+        }
+        setViewerId((cur) => cur ?? chosen);
+        setBoot({ status: 'ready', uploaders: ups, myName: me?.name });
+      })
+      .catch((e) => {
+        if (!off) setBoot({ status: 'error', message: errText(e) });
+      });
+    return () => {
+      off = true;
+    };
+  }, [source, init, bootKey]);
+  const uploaders = boot.status === 'ready' ? boot.uploaders : [];
+
+  // ---- filters
+  const [web, setWeb] = useState<WebId>(init.web);
+  const [maxHops, setMaxHops] = useState<1 | 2 | 3>(2);
+  const [fields, setFields] = useState<FieldId[]>([]);
+  const [focusQuery, setFocusQuery] = useState<PersonId | undefined>(init.focus ?? undefined);
+  const [selectedId, setSelectedId] = useState<string | null>(init.focus);
+  const [selectedName, setSelectedName] = useState('');
+  const [mode, setMode] = useState<PathMode>('warmest');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // ---- the web itself
+  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', reloadKey].join('|') : '';
+  const [g, setG] = useState<{ key: string; data: GraphData | null; error: string | null }>({ key: '', data: null, error: null });
+  useEffect(() => {
+    if (!graphKey || !viewerId) return;
+    let off = false;
+    source
+      .graph(viewerId, { web, maxHops, fields: fields.length ? fields : undefined, focusId: focusQuery })
+      .then((data) => {
+        if (!off) setG({ key: graphKey, data, error: null });
+      })
+      .catch((e) => {
+        if (!off) setG((prev) => ({ key: graphKey, data: prev.data, error: errText(e) }));
+      });
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- graphKey covers every input
+  }, [source, graphKey]);
+  const graph = g.data;
+  const graphLoading = graphKey !== '' && g.key !== graphKey;
+  const graphError = g.key === graphKey ? g.error : null;
+
+  const nodeById = useMemo(() => {
+    const m = new Map<string, GraphNode>();
+    for (const n of graph?.nodes ?? []) m.set(n.id, n);
+    return m;
+  }, [graph]);
+  const selectedNode = selectedId ? nodeById.get(selectedId) : undefined;
+  const selectedIsHub = selectedNode?.kind === 'hub' || (!!selectedId && selectedId.startsWith('hub:'));
+  const selectedPersonId = selectedId && !selectedIsHub ? selectedId : null;
+
+  // ---- details for the selected person
+  const detailKey = viewerId && selectedPersonId && boot.status === 'ready' ? [viewerId, selectedPersonId, web, reloadKey].join('|') : '';
+  const [d, setD] = useState<{ key: string; id: string; data: PersonDetail | null; error: string | null }>({ key: '', id: '', data: null, error: null });
+  useEffect(() => {
+    if (!detailKey || !viewerId || !selectedPersonId) return;
+    let off = false;
+    source
+      .person(viewerId, selectedPersonId, web)
+      .then((data) => {
+        if (!off) setD({ key: detailKey, id: selectedPersonId, data, error: null });
+      })
+      .catch((e) => {
+        if (!off) setD({ key: detailKey, id: selectedPersonId, data: null, error: errText(e) });
+      });
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- detailKey covers every input
+  }, [source, detailKey]);
+  const detailFresh = d.key === detailKey && detailKey !== '' ? d.data : null;
+  const detailShown = d.id === selectedPersonId ? d.data : null; // may be one web behind while loading
+  const detailError = d.key === detailKey && detailKey !== '' ? d.error : null;
+
+  const pickPath = (det: PersonDetail | null): PathResult | null => (det ? (mode === 'shortest' && det.shortest ? det.shortest : det.path) : null);
+  const path = pickPath(detailFresh);
+  const shownPath = pickPath(detailShown);
+
+  const pathIds = useMemo(() => {
+    if (!path?.found || path.people.length < 2) return [];
+    const ids: string[] = [path.people[0].id];
+    path.people.slice(1).forEach((p, i) => {
+      const hub = path.steps[i]?.hub;
+      if (hub && nodeById.has(hub.id)) ids.push(hub.id);
+      ids.push(p.id);
+    });
+    // The canvas draws from its own viewer node; make sure the chain starts there.
+    if (graph && ids[0] !== graph.viewerId && nodeById.has(graph.viewerId) && !nodeById.has(ids[0])) ids[0] = graph.viewerId;
+    return ids;
+  }, [path, nodeById, graph]);
+
+  // ---- niches
+  const [nicheState, setNicheState] = useState<{ viewer: string; data: NicheCloseness[] }>({ viewer: '', data: [] });
+  useEffect(() => {
+    if (!viewerId || boot.status !== 'ready') return;
+    let off = false;
+    source
+      .niches(viewerId)
+      .then((data) => !off && setNicheState({ viewer: viewerId, data }))
+      .catch(() => !off && setNicheState({ viewer: viewerId, data: [] }));
+    return () => {
+      off = true;
+    };
+  }, [source, viewerId, boot.status, reloadKey]);
+  const niches = nicheState.viewer === viewerId ? nicheState.data : null;
+
+  // ---- view state
+  const [view, setView] = useState<'3d' | 'list'>('3d');
+  const [canUse3d, setCanUse3d] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [glow, setGlow] = useState(true);
+  const [recenterKey, setRecenterKey] = useState(0);
+  const [listHover, setListHover] = useState<string | null>(null);
+  const [draft, setDraft] = useState<DraftSpec | null>(null);
+  const [panelMode, setPanelMode] = useState<PanelMode>(init.mode);
+  const [visited, setVisited] = useState<PanelMode[]>([init.mode]);
+  const [colorBy, setColorBy] = useState<'hop' | 'role'>('hop');
+  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const ai = useLoad(boot.status === 'ready' ? 'ai' : '', () => source.aiStatus());
+  const aiEnabled = ai.data ? !!ai.data.enabled : null;
+  const [expanding, setExpanding] = useState(false);
+  const narrow = useSyncExternalStore(subscribeNarrow, getNarrow, getNarrowServer);
+  const sheet = useSyncExternalStore(subscribeSheet, getSheet, getNarrowServer);
+
+  // ---- keep web, viewer and focus in the URL
+  useEffect(() => {
+    if (!viewerId) return;
+    const q = new URLSearchParams();
+    if (init.fixture) q.set('fixture', '1');
+    if (init.demo) q.set('demo', '1');
+    q.set('viewer', viewerId);
+    if (web !== 'all') q.set('web', web);
+    if (selectedPersonId) q.set('focus', selectedPersonId);
+    if (panelMode !== 'web') q.set('mode', panelMode);
+    const fixtureAi = init.fixture && new URLSearchParams(window.location.search).get('ai');
+    if (fixtureAi) q.set('ai', fixtureAi);
+    const next = `${window.location.pathname}?${q.toString()}`;
+    if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next);
+  }, [init, viewerId, web, selectedPersonId, panelMode]);
+
+  // ---- actions
+  const clearSelection = useCallback(() => {
+    setSelectedId(null);
+    setDraft(null);
+  }, []);
+  const pickPerson = useCallback(
+    (id: PersonId, name?: string) => {
+      setSelectedId(id);
+      setSelectedName(name ?? nodeById.get(id)?.label ?? '');
+      setMode('warmest');
+      if (!nodeById.has(id)) setFocusQuery(id); // trimmed from the render: ask the server to include them
+    },
+    [nodeById],
+  );
+  const keepFocus = () => {
+    if (selectedPersonId) setFocusQuery(selectedPersonId);
+  };
+  const changeWeb = (w: WebId) => {
+    keepFocus();
+    setWeb(w);
+  };
+  const changeViewer = (id: PersonId) => {
+    setViewerId(id);
+    setSelectedId(null);
+    setFocusQuery(undefined);
+    setFields([]);
+    setHighlight(null);
+    setDraft(null);
+  };
+  const changeMode = (m: PanelMode) => {
+    if (m === panelMode) return;
+    setPanelMode(m);
+    setVisited((v) => (v.includes(m) ? v : [...v, m]));
+    setHighlight(null);
+  };
+  const changeColorBy = (c: 'hop' | 'role') => {
+    setColorBy(c);
+    if (c === 'hop' && highlight?.key.startsWith('role-')) setHighlight(null);
+  };
+  const highlightRole = (role: NetworkRole | null) => {
+    if (!role || !graph) return setHighlight(null);
+    const ids = graph.nodes.filter((n) => n.kind === 'person' && (n.role === role || (role === 'dormant' && n.tie === 'dormant'))).map((n) => n.id);
+    setSelectedId(null);
+    setHighlight({ key: `role-${role}`, label: `${ROLE_LABELS[role]} contacts`, ids });
+  };
+  const showCompany = (c: { hubId: string; label: string; personIds: PersonId[] } | null) => {
+    if (!c) {
+      setHighlight(null);
+      if (selectedId?.startsWith('hub:')) setSelectedId(null);
+      return;
+    }
+    setHighlight({ key: `co-${c.hubId}`, label: `People at ${c.label}`, ids: c.personIds });
+    if (nodeById.has(c.hubId)) {
+      setSelectedId(c.hubId);
+      setSelectedName(c.label);
+    } else setSelectedId(null);
+  };
+  /** Open the message modal for someone from a list (outreach queue, company reach). */
+  const draftFor = (t: { person: DraftSpec['target']; hop: number; via?: { id: PersonId; name: string }; tie?: string; role?: string; reason?: string }) => {
+    const candidates: DraftCandidate[] = t.hop >= 2 && t.via ? [{ id: t.via.id, name: t.via.name, reason: t.reason }] : [];
+    const kind: DraftKind = candidates.length ? 'intro_request' : t.tie === 'dormant' || t.role === 'dormant' ? 'reconnect' : 'direct';
+    setDraft({ target: t.person, candidates, kind });
+  };
+  /** Open it for the person in the right panel, offering every introducer we know of. */
+  const draftForSelected = () => {
+    if (!detailFresh || !path?.found) return;
+    const person = detailFresh.person;
+    const candidates: DraftCandidate[] = [];
+    for (const r of detailFresh.introducers) {
+      if (r.introducer.id !== person.id && !candidates.some((c) => c.id === r.introducer.id)) {
+        candidates.push({ id: r.introducer.id, name: r.introducer.name, reason: r.path.steps[r.path.steps.length - 1]?.label ?? r.reasons[0] });
+      }
+    }
+    // The person just before the target on the shown path can always make the intro.
+    if (path.hops >= 2) {
+      const p = path.people[path.people.length - 2];
+      if (p && !candidates.some((c) => c.id === p.id)) candidates.push({ id: p.id, name: p.name, reason: path.steps[path.steps.length - 1]?.label });
+    }
+    const dormant = selectedNode?.tie === 'dormant' || selectedNode?.role === 'dormant' || (path.hops === 1 && path.steps[0]?.tie === 'dormant');
+    setDraft({ target: person, candidates, kind: candidates.length ? 'intro_request' : dormant ? 'reconnect' : 'direct' });
+  };
+
+  const offsets = useRef(new Map<string, number>());
+  const expandCluster = useCallback(
+    async (cluster: GraphNode) => {
+      if (!viewerId || expanding) return;
+      setExpanding(true);
+      const key = g.key;
+      try {
+        const offset = offsets.current.get(`${key}/${cluster.id}`) ?? 0;
+        let res = await source.expand(viewerId, cluster.id, web, offset);
+        if (res.nodes.length === 0 && cluster.ownerId) res = await source.expand(viewerId, cluster.ownerId, web, offset);
+        offsets.current.set(`${key}/${cluster.id}`, offset + res.nodes.filter((n) => n.kind === 'person').length);
+        let added = 0;
+        setG((prev) => {
+          if (prev.key !== key || !prev.data) return prev;
+          const merged = mergeExpansion(prev.data, cluster, res);
+          added = merged.added;
+          return { ...prev, data: merged.graph };
+        });
+        setNotice(res.nodes.length ? null : 'Nothing more to load there.');
+        void added;
+      } catch (e) {
+        setNotice(`Could not load more: ${errText(e)}`);
+      } finally {
+        setExpanding(false);
+      }
+    },
+    [viewerId, expanding, g.key, source, web],
+  );
+
+  const handleSelect = useCallback(
+    (node: GraphNode) => {
+      if (node.kind === 'cluster') void expandCluster(node);
+      else if (node.kind === 'hub') {
+        setSelectedId(node.id);
+        setSelectedName(node.label);
+      } else pickPerson(node.id, node.label);
+    },
+    [expandCluster, pickPerson],
+  );
+  const handleUnavailable = useCallback((reason: string) => {
+    setCanUse3d(false);
+    setView('list');
+    setNotice(`${reason} Showing the 2D list instead.`);
+  }, []);
+
+  // Esc clears the selection (the intro modal handles its own Esc first).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) clearSelection();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clearSelection]);
+
+  // ---- derived
+  const viewerName =
+    uploaders.find((u) => u.id === viewerId)?.name ?? (boot.status === 'ready' ? boot.myName : undefined) ?? (graph ? nodeById.get(graph.viewerId)?.label : undefined) ?? 'Me';
+  const peopleCount = graph ? graph.nodes.filter((n) => n.kind === 'person').length : 0;
+  const hubMembers = useMemo(() => {
+    if (!graph || !selectedIsHub || !selectedId) return [];
+    const out: GraphNode[] = [];
+    for (const l of graph.links) {
+      const other = l.source === selectedId ? l.target : l.target === selectedId ? l.source : null;
+      const n = other ? nodeById.get(other) : undefined;
+      if (n && n.kind === 'person') out.push(n);
+    }
+    return out.sort((a, b) => (a.hop ?? 9) - (b.hop ?? 9) || a.label.localeCompare(b.label));
+  }, [graph, selectedIsHub, selectedId, nodeById]);
+
+  const announce = useMemo(() => {
+    if (selectedIsHub && selectedNode) return `${selectedNode.label}, shared ${selectedNode.hubKind ?? 'group'}, ${plural(hubMembers.length, 'person', 'people')} in your web.`;
+    if (!detailFresh || !path) return '';
+    if (!path.found) return `${detailFresh.person.name}: not linked in this web.`;
+    return `${detailFresh.person.name}, ${plural(path.hops, 'step')} away: ${path.people.map((p, i) => (i === 0 ? 'You' : p.name)).join(', ')}.`;
+  }, [selectedIsHub, selectedNode, hubMembers.length, detailFresh, path]);
+
+  const highlightIds = highlight?.ids ?? NO_IDS;
+  const highlightShown = useMemo(() => highlightIds.filter((id) => nodeById.has(id)).length, [highlightIds, nodeById]);
+  const activeRole = highlight?.key.startsWith('role-') ? (highlight.key.slice(5) as NetworkRole) : null;
+  const wo = webOption(web);
+  const emptyWeb = !!graph && !graphLoading && peopleCount <= 1;
+  const panelOpen = !!selectedId;
+  const [vh, setVh] = useState(800);
+  useEffect(() => {
+    const on = () => setVh(window.innerHeight);
+    on();
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const inset = useMemo(
+    () => (sheet ? { top: 104, bottom: panelOpen ? Math.round(vh * 0.55) : 68 } : { top: 64, bottom: 56, left: 320, right: panelOpen ? 352 : 0 }),
+    [sheet, panelOpen, vh],
+  );
+
+  // ---- full-screen states
+  if (boot.status === 'error' || (graphError && !graph)) {
+    const message = boot.status === 'error' ? boot.message : graphError;
+    return (
+      <main className="wx">
+        <div className="wx-center">
+          <div className="wx-card" role="alert">
+            <p className="wx-wordmark">Weft</p>
+            <h1>The web did not load</h1>
+            <p>{message}</p>
+            <div className="wx-card-actions">
+              <button type="button" className="wx-btn wx-btn-primary" onClick={() => (boot.status === 'error' ? setBootKey((k) => k + 1) : setReloadKey((k) => k + 1))}>
+                <IconRetry /> Try again
+              </button>
+              <Link href="/" className="wx-btn">Back home</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  if (boot.status === 'empty') {
+    return (
+      <main className="wx">
+        <div className="wx-center">
+          <div className="wx-card">
+            <p className="wx-wordmark">Weft</p>
+            <h1>No webs here yet</h1>
+            <p>Bring your LinkedIn or Instagram export and your people appear here as a 3D web.</p>
+            <div className="wx-card-actions">
+              <Link href="/upload" className="wx-btn wx-btn-primary"><IconUpload /> Upload your exports</Link>
+              <Link href="/explore?demo=1" className="wx-btn" prefetch={false}>Try the demo web</Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="wx" data-panel={panelOpen || undefined} data-view={view} data-sheet={sheet || undefined}>
+      <div className="wx-canvas">
+        {graph && view === '3d' && (
+          <Web3D
+            data={graph}
+            selectedId={selectedId}
+            pathIds={pathIds}
+            hoveredId={listHover}
+            highlightIds={highlightIds}
+            colorBy={colorBy}
+            onSelect={handleSelect}
+            onBackgroundClick={clearSelection}
+            glow={glow && !narrow}
+            recenterKey={recenterKey}
+            inset={inset}
+            onUnavailable={handleUnavailable}
+            ariaLabel={`Web of ${plural(peopleCount, 'person', 'people')} around ${viewerName}, ${wo.long}, depth ${maxHops}`}
+          />
+        )}
+        {!graph && <ExplorerSkeleton />}
+      </div>
+
+      {graph && view === 'list' && <ListView graph={graph} selectedId={selectedId} notice={notice} onPick={pickPerson} onHover={setListHover} />}
+
+      {emptyWeb && (
+        <div className="wx-center wx-center-pass">
+          <div className="wx-card">
+            <h1>{web === 'all' && fields.length === 0 ? 'No one in this web yet' : `No one in the ${fields.length ? 'chosen fields' : `${wo.label} web`} yet`}</h1>
+            <p>{web === 'all' && fields.length === 0 ? 'Upload an export to add your people, or look around the demo web.' : 'Try another web type, a wider depth, or clear the filters.'}</p>
+            <div className="wx-card-actions">
+              {(web !== 'all' || fields.length > 0) && (
+                <button type="button" className="wx-btn wx-btn-primary" onClick={() => { setFields([]); setWeb('all'); }}>
+                  Show all webs
+                </button>
+              )}
+              <Link href="/upload" className="wx-btn"><IconUpload /> Upload</Link>
+              {web === 'all' && fields.length === 0 && <Link href="/explore?demo=1" className="wx-btn" prefetch={false}>Demo web</Link>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <TopBar
+        web={web}
+        onWeb={changeWeb}
+        uploaders={uploaders}
+        viewerId={viewerId}
+        onViewer={changeViewer}
+        view={view}
+        onView={setView}
+        canUse3d={canUse3d}
+        glow={glow}
+        onGlow={setGlow}
+        onRecenter={() => setRecenterKey((k) => k + 1)}
+        busy={graphLoading || expanding}
+      />
+
+      <LeftPanel
+        source={source}
+        viewerId={viewerId}
+        graph={graph}
+        loading={graphLoading}
+        maxHops={maxHops}
+        onMaxHops={(h) => { keepFocus(); setMaxHops(h); }}
+        fields={fields}
+        onFields={(f) => { keepFocus(); setFields(f); }}
+        niches={niches}
+        onPick={pickPerson}
+        onClear={clearSelection}
+        mode={panelMode}
+        onMode={changeMode}
+        colorBy={colorBy}
+        onColorBy={changeColorBy}
+      >
+        {visited.includes('outreach') && (
+          <div hidden={panelMode !== 'outreach'}>
+            <OutreachPanel
+              source={source}
+              viewerId={viewerId}
+              reloadKey={reloadKey}
+              selectedId={selectedId}
+              onPick={pickPerson}
+              onDraft={(t) => draftFor({ ...t, reason: t.reasons?.[0] })}
+            />
+          </div>
+        )}
+        {visited.includes('companies') && (
+          <div hidden={panelMode !== 'companies'}>
+            <CompaniesPanel
+              source={source}
+              viewerId={viewerId}
+              reloadKey={reloadKey}
+              active={panelMode === 'companies'}
+              selectedId={selectedId}
+              onPick={pickPerson}
+              onDraft={(p) => draftFor({ ...p, reason: p.pathLabel })}
+              onCompany={showCompany}
+            />
+          </div>
+        )}
+        {visited.includes('gaps') && (
+          <div hidden={panelMode !== 'gaps'}>
+            <GapsPanel
+              source={source}
+              viewerId={viewerId}
+              reloadKey={reloadKey}
+              colorBy={colorBy}
+              onColorBy={changeColorBy}
+              highlightKey={highlight?.key ?? null}
+              onHighlight={(h) => {
+                if (h) setSelectedId(null);
+                setHighlight(h);
+              }}
+            />
+          </div>
+        )}
+      </LeftPanel>
+
+      {selectedIsHub && selectedNode ? (
+        <HubPanel hub={selectedNode} members={hubMembers} onPick={pickPerson} onClose={clearSelection} />
+      ) : selectedPersonId ? (
+        <PersonPanel
+          key={selectedPersonId}
+          detail={detailShown}
+          fallbackName={selectedName || selectedNode?.label || 'Loading'}
+          error={detailError}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          web={web}
+          onWeb={changeWeb}
+          mode={mode}
+          onMode={setMode}
+          path={shownPath}
+          onPick={pickPerson}
+          onClose={clearSelection}
+          onDraft={draftForSelected}
+          signals={selectedNode?.kind === 'person' && selectedNode.hop === 1 ? selectedNode : undefined}
+        />
+      ) : null}
+
+      {view === '3d' && <Legend web={web} hasPath={pathIds.length > 1} hint={!panelOpen && !highlight} colorBy={colorBy} activeRole={activeRole} onRole={highlightRole} />}
+
+      {highlight && view === '3d' && (
+        <div className="wx-highlight wx-glass" role="status">
+          <i className="wx-highlight-dot" aria-hidden />
+          <span className="wx-highlight-label">{highlight.label}</span>
+          <span className="wx-mono">
+            {highlightShown === highlight.ids.length ? highlightShown : `${highlightShown} of ${highlight.ids.length}`} lit
+          </span>
+          <button type="button" className="wx-icon-btn" onClick={() => setHighlight(null)} aria-label="Clear highlight" title="Clear highlight">
+            <IconClose />
+          </button>
+        </div>
+      )}
+
+      <Coach source={source} viewerId={viewerId} aiEnabled={aiEnabled} nodes={graph?.nodes ?? NO_NODES} onPick={pickPerson} />
+
+      {(graphError || (notice && view === '3d')) && (
+        <div className="wx-toast" role="status">
+          <span>{graphError ? `Could not refresh: ${graphError}` : notice}</span>
+          {graphError ? (
+            <button type="button" className="wx-link" onClick={() => setReloadKey((k) => k + 1)}>Retry</button>
+          ) : (
+            <button type="button" className="wx-link" onClick={() => setNotice(null)}>Dismiss</button>
+          )}
+        </div>
+      )}
+
+      {draft && viewerId && (
+        <IntroModal key={`${draft.target.id}|${draft.kind}`} source={source} viewerId={viewerId} viewerName={viewerName} spec={draft} aiEnabled={aiEnabled} onClose={() => setDraft(null)} />
+      )}
+
+      <p className="wx-sr" aria-live="polite">{announce}</p>
+    </main>
+  );
+}
+
+export function ExplorerSkeleton() {
+  return (
+    <div className="wx-loading" role="status">
+      <p className="wx-wordmark">Weft</p>
+      <p className="wx-mono">Laying out your web…</p>
+      <span className="wx-loading-bar" aria-hidden><span /></span>
+    </div>
+  );
+}
+
+/** Static shell shown while the client reads the URL (Suspense fallback). */
+export function ExplorerFallback() {
+  return (
+    <main className="wx">
+      <div className="wx-canvas">
+        <ExplorerSkeleton />
+      </div>
+    </main>
+  );
+}

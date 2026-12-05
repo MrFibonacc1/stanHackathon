@@ -1,0 +1,1298 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Zoe Tremblay",
+  "linkedin": "zoe-tremblay-uw",
+  "instagram": "zoe.tremblay",
+  "headline": "Computer Science student at the University of Waterloo · seeking summer 2027 internships",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-01T15:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "leila-liu",
+    "firstName": "Leila",
+    "lastName": "Liu",
+    "company": "University of Toronto",
+    "position": "Engineering Student",
+    "connectedOn": "2026-10-29"
+   },
+   {
+    "slug": "valentina-dubois-dev",
+    "firstName": "Valentina",
+    "lastName": "Dubois",
+    "company": "Google",
+    "position": "Data Science Intern",
+    "connectedOn": "2026-08-02"
+   },
+   {
+    "slug": "zara-li",
+    "firstName": "Zara",
+    "lastName": "Li",
+    "company": "University of Waterloo",
+    "position": "Teaching Assistant",
+    "connectedOn": "2026-07-21",
+    "signals": {
+     "messagesSent": 3,
+     "messagesReceived": 3,
+     "lastMessageAt": "2026-09-27",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "aaliyah-leblanc",
+    "firstName": "Aaliyah",
+    "lastName": "Leblanc",
+    "company": "Borrowell",
+    "position": "Communications Lead",
+    "connectedOn": "2026-07-04",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "minh-kowalski",
+    "firstName": "Minh",
+    "lastName": "Kowalski",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2026-06-17"
+   },
+   {
+    "slug": "kai-malik",
+    "firstName": "Kai",
+    "lastName": "Malik",
+    "company": "Google",
+    "position": "Data Science Intern",
+    "connectedOn": "2026-06-10",
+    "signals": {
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "thandi-lopez-9b8cab61",
+    "firstName": "Thandi",
+    "lastName": "Lopez",
+    "company": "University of Waterloo",
+    "position": "Product Management Intern",
+    "connectedOn": "2026-05-14",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-07-28"
+    }
+   },
+   {
+    "slug": "zara-lee",
+    "firstName": "Zara",
+    "lastName": "Lee",
+    "company": "Cohere",
+    "position": "Data Science Intern",
+    "connectedOn": "2025-12-29"
+   },
+   {
+    "slug": "ben-nguyen-47d782fd",
+    "firstName": "Ben",
+    "lastName": "Nguyen",
+    "company": "University of Toronto",
+    "position": "Computer Science Student",
+    "connectedOn": "2025-12-26"
+   },
+   {
+    "slug": "emeka-mehta-c24f60be",
+    "firstName": "Emeka",
+    "lastName": "Mehta",
+    "company": "University of Toronto",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2025-12-02"
+   },
+   {
+    "slug": "connor-patel",
+    "firstName": "Connor",
+    "lastName": "Patel",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2025-08-04"
+   },
+   {
+    "slug": "aisha-nowak",
+    "firstName": "Aisha",
+    "lastName": "Nowak",
+    "company": "Faire",
+    "position": "Teaching Assistant",
+    "connectedOn": "2025-05-16"
+   },
+   {
+    "slug": "xavier-kapoor-2",
+    "firstName": "Xavier",
+    "lastName": "Kapoor",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2025-05-10"
+   },
+   {
+    "slug": "darius-patel",
+    "firstName": "Darius",
+    "lastName": "Patel",
+    "company": "University of Toronto",
+    "position": "Data Science Intern",
+    "connectedOn": "2025-04-21",
+    "signals": {
+     "messagesSent": 60,
+     "messagesReceived": 26,
+     "lastMessageAt": "2026-08-26",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "rosa-ahmed",
+    "firstName": "Rosa",
+    "lastName": "Ahmed",
+    "company": "University of Toronto",
+    "position": "Computer Science Student",
+    "connectedOn": "2025-01-21"
+   },
+   {
+    "slug": "akira-ali",
+    "firstName": "Akira",
+    "lastName": "Ali",
+    "company": "Zulu Alpha Kilo",
+    "position": "Community Manager",
+    "connectedOn": "2025-01-06"
+   },
+   {
+    "slug": "zainab-takahashi",
+    "firstName": "Zainab",
+    "lastName": "Takahashi",
+    "company": "University of Toronto",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2024-11-10",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 5,
+     "lastMessageAt": "2025-08-06",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "darius-petrov-ff325e03",
+    "firstName": "Darius",
+    "lastName": "Petrov",
+    "company": "Amazon",
+    "position": "Product Management Intern",
+    "connectedOn": "2024-10-10"
+   },
+   {
+    "slug": "paolo-pereira-94182019",
+    "firstName": "Paolo",
+    "lastName": "Pereira",
+    "company": "University of Waterloo",
+    "position": "Product Management Intern",
+    "connectedOn": "2024-09-12"
+   },
+   {
+    "slug": "grace-hakimi-6353bf7b",
+    "firstName": "Grace",
+    "lastName": "Hakimi",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2024-07-13"
+   },
+   {
+    "slug": "anika-zhang",
+    "firstName": "Anika",
+    "lastName": "Zhang",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2024-04-25",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2024-10-25"
+    }
+   },
+   {
+    "slug": "wei-mahmoud",
+    "firstName": "Wei",
+    "lastName": "Mahmoud",
+    "company": "Cohere",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2024-04-24"
+   },
+   {
+    "slug": "sara-osei-af425c89",
+    "firstName": "Sara",
+    "lastName": "Osei",
+    "company": "University of Waterloo",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2024-03-13"
+   },
+   {
+    "slug": "nikhil-zhou-1",
+    "firstName": "Nikhil",
+    "lastName": "Zhou",
+    "company": "Google",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2024-01-17"
+   },
+   {
+    "slug": "camila-novak-76237ac4",
+    "firstName": "Camila",
+    "lastName": "Novak",
+    "company": "University Health Network",
+    "position": "Data Science Intern",
+    "connectedOn": "2023-09-05"
+   },
+   {
+    "slug": "ben-smith-176d8abf",
+    "firstName": "Ben",
+    "lastName": "Smith",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2023-06-04"
+   },
+   {
+    "slug": "nikhil-kaur-d83cd5fe",
+    "firstName": "Nikhil",
+    "lastName": "Kaur",
+    "company": "Bell Media",
+    "position": "Social Media Manager",
+    "connectedOn": "2023-05-29"
+   },
+   {
+    "slug": "hannah-garcia-yyz",
+    "firstName": "Hannah",
+    "lastName": "Garcia",
+    "company": "D2L",
+    "position": "Teaching Assistant",
+    "connectedOn": "2023-05-06"
+   },
+   {
+    "slug": "akira-kumar-c2a85fbd",
+    "firstName": "Akira",
+    "lastName": "Kumar",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2023-01-24",
+    "signals": {
+     "messagesSent": 32,
+     "messagesReceived": 48,
+     "lastMessageAt": "2026-08-16",
+     "endorsementsReceived": 2,
+     "endorsementsGiven": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "elena-kumar-4f973a92",
+    "firstName": "Elena",
+    "lastName": "Kumar",
+    "company": "University of Toronto",
+    "position": "Computer Science Student",
+    "connectedOn": "2022-12-20"
+   },
+   {
+    "slug": "antoine-brown",
+    "firstName": "Antoine",
+    "lastName": "Brown",
+    "company": "University of Waterloo",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2022-12-10"
+   },
+   {
+    "slug": "sara-abdi-c2d42286",
+    "firstName": "Sara",
+    "lastName": "Abdi",
+    "company": "University of Waterloo",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2022-11-29"
+   },
+   {
+    "slug": "noor-abdi-dev",
+    "firstName": "Noor",
+    "lastName": "Abdi",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2022-11-28",
+    "signals": {
+     "messagesSent": 19,
+     "messagesReceived": 20,
+     "lastMessageAt": "2026-10-03",
+     "endorsementsReceived": 2,
+     "endorsementsGiven": 1,
+     "recommendationGiven": true,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jia-morales",
+    "firstName": "Jia",
+    "lastName": "Morales",
+    "company": "D2L",
+    "position": "Engineering Student",
+    "connectedOn": "2022-10-19"
+   },
+   {
+    "slug": "ines-martin",
+    "firstName": "Ines",
+    "lastName": "Martin",
+    "company": "Google",
+    "position": "Product Management Intern",
+    "connectedOn": "2022-08-11"
+   },
+   {
+    "slug": "nikhil-obi-2928974d",
+    "firstName": "Nikhil",
+    "lastName": "Obi",
+    "company": "University of Toronto",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2022-06-11"
+   },
+   {
+    "slug": "ananya-fraser-1",
+    "firstName": "Ananya",
+    "lastName": "Fraser",
+    "company": "Vector Institute",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2022-04-08"
+   },
+   {
+    "slug": "amara-adeyemi",
+    "firstName": "Amara",
+    "lastName": "Adeyemi",
+    "company": "University of Toronto",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2022-03-23"
+   },
+   {
+    "slug": "ananya-pham",
+    "firstName": "Ananya",
+    "lastName": "Pham",
+    "company": "ApplyBoard",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2022-02-24",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "kwame-singh",
+    "firstName": "Kwame",
+    "lastName": "Singh",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2022-02-20",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "hamza-bouchard",
+    "firstName": "Hamza",
+    "lastName": "Bouchard",
+    "company": "University of Waterloo",
+    "position": "Teaching Assistant",
+    "connectedOn": "2022-01-31"
+   },
+   {
+    "slug": "neha-li",
+    "firstName": "Neha",
+    "lastName": "Li",
+    "company": "University of Toronto",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2021-11-16"
+   },
+   {
+    "slug": "felix-huang-f661a619",
+    "firstName": "Felix",
+    "lastName": "Huang",
+    "company": "University of Waterloo",
+    "position": "Engineering Student",
+    "connectedOn": "2021-09-12"
+   },
+   {
+    "slug": "ahmed-lee",
+    "firstName": "Ahmed",
+    "lastName": "Lee",
+    "company": "University of Waterloo",
+    "position": "Teaching Assistant",
+    "connectedOn": "2021-08-28"
+   },
+   {
+    "slug": "nadia-eze",
+    "firstName": "Nadia",
+    "lastName": "Eze",
+    "company": "Amazon",
+    "position": "Engineering Student",
+    "connectedOn": "2021-08-20",
+    "signals": {
+     "messagesSent": 13,
+     "messagesReceived": 55,
+     "lastMessageAt": "2026-11-07",
+     "endorsementsReceived": 3,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "imani-fraser-ba2997f1",
+    "firstName": "Imani",
+    "lastName": "Fraser",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Computer Science Student",
+    "connectedOn": "2021-08-09"
+   },
+   {
+    "slug": "kai-costa-324d41c3",
+    "firstName": "Kai",
+    "lastName": "Costa",
+    "company": "University of Toronto",
+    "position": "Data Science Intern",
+    "connectedOn": "2021-07-27",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "diego-macdonald-1",
+    "firstName": "Diego",
+    "lastName": "MacDonald",
+    "company": "University of Waterloo",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2021-06-10"
+   },
+   {
+    "slug": "zainab-bianchi",
+    "firstName": "Zainab",
+    "lastName": "Bianchi",
+    "company": "University of Waterloo",
+    "position": "Product Management Intern",
+    "connectedOn": "2021-05-22"
+   },
+   {
+    "slug": "jamal-mbeki-817d7d51",
+    "firstName": "Jamal",
+    "lastName": "Mbeki",
+    "company": "University of Toronto",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2021-05-10",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2021-08-05"
+    }
+   },
+   {
+    "slug": "david-andersson",
+    "firstName": "David",
+    "lastName": "Andersson",
+    "company": "University of Toronto",
+    "position": "Computer Science Student",
+    "connectedOn": "2021-02-16"
+   },
+   {
+    "slug": "chidi-asante-fe2e2f44",
+    "firstName": "Chidi",
+    "lastName": "Asante",
+    "company": "Cohere",
+    "position": "Data Science Intern",
+    "connectedOn": "2021-02-06"
+   },
+   {
+    "slug": "mira-campbell",
+    "firstName": "Mira",
+    "lastName": "Campbell",
+    "company": "University of Toronto",
+    "position": "Data Science Intern",
+    "connectedOn": "2021-01-21"
+   },
+   {
+    "slug": "camila-james",
+    "firstName": "Camila",
+    "lastName": "James",
+    "company": "University of Waterloo",
+    "position": "Data Science Intern",
+    "connectedOn": "2020-11-23"
+   },
+   {
+    "slug": "liam-banerjee",
+    "firstName": "Liam",
+    "lastName": "Banerjee",
+    "company": "University of Toronto",
+    "position": "Computer Science Student",
+    "connectedOn": "2020-09-26"
+   },
+   {
+    "slug": "marco-james-a4ff9c2b",
+    "firstName": "Marco",
+    "lastName": "James",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2020-09-25"
+   },
+   {
+    "slug": "noah-adeyemi",
+    "firstName": "Noah",
+    "lastName": "Adeyemi",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2020-05-25"
+   },
+   {
+    "slug": "ivan-novak-2708788f",
+    "firstName": "Ivan",
+    "lastName": "Novak",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2020-05-05"
+   },
+   {
+    "slug": "noor-ghosh",
+    "firstName": "Noor",
+    "lastName": "Ghosh",
+    "company": "Faire",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2020-03-18"
+   },
+   {
+    "slug": "aaliyah-suzuki-dev",
+    "firstName": "Aaliyah",
+    "lastName": "Suzuki",
+    "company": "University of Waterloo",
+    "position": "Data Science Intern",
+    "connectedOn": "2020-02-20"
+   },
+   {
+    "slug": "imani-novak",
+    "firstName": "Imani",
+    "lastName": "Novak",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2019-12-21"
+   },
+   {
+    "slug": "valentina-tran",
+    "firstName": "Valentina",
+    "lastName": "Tran",
+    "company": "University of Toronto",
+    "position": "Engineering Student",
+    "connectedOn": "2019-11-30"
+   },
+   {
+    "slug": "isabel-macdonald",
+    "firstName": "Isabel",
+    "lastName": "MacDonald",
+    "company": "University of Toronto",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2019-07-14"
+   },
+   {
+    "slug": "antoine-santos-to",
+    "firstName": "Antoine",
+    "lastName": "Santos",
+    "company": "Zulu Alpha Kilo",
+    "position": "PR Manager",
+    "connectedOn": "2019-04-26"
+   },
+   {
+    "slug": "lucia-kowalski-1",
+    "firstName": "Lucia",
+    "lastName": "Kowalski",
+    "company": "CBC",
+    "position": "Social Media Manager",
+    "connectedOn": "2019-03-13"
+   },
+   {
+    "slug": "liam-andersson-92b37eba",
+    "firstName": "Liam",
+    "lastName": "Andersson",
+    "company": "University Health Network",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2019-01-16"
+   },
+   {
+    "slug": "rohan-sharma-2",
+    "firstName": "Rohan",
+    "lastName": "Sharma",
+    "company": "University of Waterloo",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2019-01-04"
+   },
+   {
+    "slug": "alice-wright-0df6806d",
+    "firstName": "Alice",
+    "lastName": "Wright",
+    "company": "University of Toronto",
+    "position": "Data Science Intern",
+    "connectedOn": "2018-11-09"
+   },
+   {
+    "slug": "dmitri-andersson",
+    "firstName": "Dmitri",
+    "lastName": "Andersson",
+    "company": "University of Toronto",
+    "position": "Engineering Student",
+    "connectedOn": "2018-11-07"
+   },
+   {
+    "slug": "hannah-wright-20231af7",
+    "firstName": "Hannah",
+    "lastName": "Wright",
+    "company": "University of Waterloo",
+    "position": "Teaching Assistant",
+    "connectedOn": "2018-10-22"
+   },
+   {
+    "slug": "imani-mbeki",
+    "firstName": "Imani",
+    "lastName": "Mbeki",
+    "company": "University of Waterloo",
+    "position": "Data Science Intern",
+    "connectedOn": "2018-09-14"
+   },
+   {
+    "slug": "imani-varga",
+    "firstName": "Imani",
+    "lastName": "Varga",
+    "company": "University of Toronto",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2018-09-05"
+   },
+   {
+    "slug": "katarina-jackson",
+    "firstName": "Katarina",
+    "lastName": "Jackson",
+    "company": "University of Toronto",
+    "position": "Product Management Intern",
+    "connectedOn": "2018-08-30"
+   },
+   {
+    "slug": "laila-novak-phd",
+    "firstName": "Laila",
+    "lastName": "Novak",
+    "company": "Amazon",
+    "position": "Computer Science Student",
+    "connectedOn": "2018-03-02"
+   },
+   {
+    "slug": "noor-hernandez-c04e86e7",
+    "firstName": "Noor",
+    "lastName": "Hernandez",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2018-01-10"
+   },
+   {
+    "slug": "daniela-mehta",
+    "firstName": "Daniela",
+    "lastName": "Mehta",
+    "company": "OpenText",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2017-10-22"
+   },
+   {
+    "slug": "tariq-takahashi-530a1ab3",
+    "firstName": "Tariq",
+    "lastName": "Takahashi",
+    "company": "University of Toronto",
+    "position": "Product Management Intern",
+    "connectedOn": "2017-09-14"
+   },
+   {
+    "slug": "xavier-kim-02f6a70e",
+    "firstName": "Xavier",
+    "lastName": "Kim",
+    "company": "Amazon",
+    "position": "Data Science Intern",
+    "connectedOn": "2017-05-19",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "rahul-pandey-47028c00",
+    "firstName": "Rahul",
+    "lastName": "Pandey",
+    "company": "University of Waterloo",
+    "position": "Computer Science Student",
+    "connectedOn": "2017-05-04"
+   },
+   {
+    "slug": "sean-campbell",
+    "firstName": "Sean",
+    "lastName": "Campbell",
+    "company": "Amazon",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2017-03-31"
+   },
+   {
+    "slug": "rohan-pandey-44c45837",
+    "firstName": "Rohan",
+    "lastName": "Pandey",
+    "company": "University of Toronto",
+    "position": "Data Science Intern",
+    "connectedOn": "2017-03-14"
+   },
+   {
+    "slug": "jonah-tan",
+    "firstName": "Jonah",
+    "lastName": "Tan",
+    "company": "OpenText",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2017-02-24"
+   },
+   {
+    "slug": "liam-sharma-ca",
+    "firstName": "Liam",
+    "lastName": "Sharma",
+    "company": "ApplyBoard",
+    "position": "Computer Science Student",
+    "connectedOn": "2017-02-03"
+   },
+   {
+    "slug": "wei-yang-ca",
+    "firstName": "Wei",
+    "lastName": "Yang",
+    "company": "University of Waterloo",
+    "position": "Undergraduate Research Assistant",
+    "connectedOn": "2017-01-26"
+   },
+   {
+    "slug": "rachel-banerjee",
+    "firstName": "Rachel",
+    "lastName": "Banerjee",
+    "company": "Mount Sinai Hospital",
+    "position": "Engineering Student",
+    "connectedOn": "2016-08-31"
+   },
+   {
+    "slug": "david-obi-1",
+    "firstName": "David",
+    "lastName": "Obi",
+    "company": "Hot Docs",
+    "position": "Brand Strategist",
+    "connectedOn": "2016-08-03"
+   },
+   {
+    "slug": "kavya-ahmed-d6622e6f",
+    "firstName": "Kavya",
+    "lastName": "Ahmed",
+    "company": "University of Waterloo",
+    "position": "Engineering Student",
+    "connectedOn": "2016-07-29"
+   },
+   {
+    "slug": "andre-mensah-b42a632c",
+    "firstName": "Andre",
+    "lastName": "Mensah",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2016-03-17"
+   },
+   {
+    "slug": "dmitri-wong-0da26791",
+    "firstName": "Dmitri",
+    "lastName": "Wong",
+    "company": "University of Waterloo",
+    "position": "Software Engineering Intern",
+    "connectedOn": "2016-01-31"
+   },
+   {
+    "slug": "lucas-gupta-5d1cdeed",
+    "firstName": "Lucas",
+    "lastName": "Gupta",
+    "company": "University of Waterloo",
+    "position": "Software Developer Co-op",
+    "connectedOn": "2016-01-04"
+   }
+  ],
+  "positions": [
+   {
+    "company": "University of Waterloo",
+    "title": "Undergraduate Teaching Assistant",
+    "start": "2026-01"
+   },
+   {
+    "company": "ApplyBoard",
+    "title": "Software Developer Intern",
+    "start": "2025-05",
+    "end": "2025-08"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Waterloo",
+    "degree": "Bachelor of Computer Science",
+    "fieldOfStudy": "Computer Science",
+    "start": "2023",
+    "end": "2027"
+   }
+  ],
+  "skills": [
+   "Python",
+   "Java",
+   "React",
+   "Data Structures",
+   "Algorithms",
+   "Git"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "itskatarinajackson",
+    "at": "2026-08-13"
+   },
+   {
+    "username": "arjun_36",
+    "at": "2026-06-01"
+   },
+   {
+    "username": "grace.h",
+    "at": "2026-05-23"
+   },
+   {
+    "username": "xavier.kapoor",
+    "at": "2026-04-14"
+   },
+   {
+    "username": "ivan_martin",
+    "at": "2026-03-07"
+   },
+   {
+    "username": "the.minh",
+    "at": "2026-02-06"
+   },
+   {
+    "username": "camila_92",
+    "at": "2026-01-09"
+   },
+   {
+    "username": "darius_92",
+    "at": "2025-09-21"
+   },
+   {
+    "username": "itsjonahtan",
+    "at": "2025-05-21"
+   },
+   {
+    "username": "itsdavidandersson",
+    "at": "2025-02-23"
+   },
+   {
+    "username": "rohan.p",
+    "at": "2024-08-17"
+   },
+   {
+    "username": "the.rohan",
+    "at": "2024-04-02"
+   },
+   {
+    "username": "kaicosta21",
+    "at": "2024-03-19"
+   },
+   {
+    "username": "pereira.paolo",
+    "at": "2024-02-24"
+   },
+   {
+    "username": "nikhilzhou",
+    "at": "2023-12-22"
+   },
+   {
+    "username": "liam.sharma",
+    "at": "2023-04-10"
+   },
+   {
+    "username": "elenakumar94",
+    "at": "2023-03-10"
+   },
+   {
+    "username": "rahulpandey94",
+    "at": "2022-12-15"
+   },
+   {
+    "username": "ananya.p",
+    "at": "2022-10-18"
+   },
+   {
+    "username": "liu.leila",
+    "at": "2022-10-06"
+   },
+   {
+    "username": "fatima.l",
+    "at": "2022-10-02"
+   },
+   {
+    "username": "mahmoud.wei",
+    "at": "2022-08-13"
+   },
+   {
+    "username": "kavya_ahmed",
+    "at": "2022-04-26"
+   },
+   {
+    "username": "itsthandilopez",
+    "at": "2022-02-25"
+   },
+   {
+    "username": "campbell.mira",
+    "at": "2021-10-17"
+   },
+   {
+    "username": "noor.ghosh",
+    "at": "2021-05-19"
+   },
+   {
+    "username": "zhang.anika",
+    "at": "2021-03-26"
+   },
+   {
+    "username": "kwame.singh",
+    "at": "2021-03-19"
+   },
+   {
+    "username": "zainab_5",
+    "at": "2021-03-16"
+   },
+   {
+    "username": "imani_novak",
+    "at": "2021-02-19"
+   },
+   {
+    "username": "valentinatran",
+    "at": "2021-01-21"
+   },
+   {
+    "username": "the.dmitri",
+    "at": "2020-10-23"
+   },
+   {
+    "username": "rachel.b",
+    "at": "2020-07-21"
+   },
+   {
+    "username": "imanifraser65",
+    "at": "2020-04-29"
+   },
+   {
+    "username": "abdi.sara",
+    "at": "2020-01-09"
+   },
+   {
+    "username": "isabel_3",
+    "at": "2019-11-01"
+   },
+   {
+    "username": "valentina_dubois",
+    "at": "2019-10-13"
+   },
+   {
+    "username": "varga.imani",
+    "at": "2019-06-27"
+   },
+   {
+    "username": "bens.to",
+    "at": "2018-12-21"
+   },
+   {
+    "username": "noah.a",
+    "at": "2018-12-21"
+   },
+   {
+    "username": "noor.hernandez",
+    "at": "2018-11-28"
+   },
+   {
+    "username": "itszainabtakahashi",
+    "at": "2018-10-23"
+   },
+   {
+    "username": "itshannahwright",
+    "at": "2018-09-30"
+   },
+   {
+    "username": "gupta.lucas",
+    "at": "2018-08-19"
+   },
+   {
+    "username": "hannah.garcia",
+    "at": "2018-04-24"
+   },
+   {
+    "username": "imani_72",
+    "at": "2018-04-18"
+   },
+   {
+    "username": "marcojames",
+    "at": "2018-03-27"
+   },
+   {
+    "username": "alice_wright",
+    "at": "2018-02-24"
+   },
+   {
+    "username": "brown.antoine",
+    "at": "2018-02-05"
+   },
+   {
+    "username": "bennguyen",
+    "at": "2018-01-01"
+   }
+  ],
+  "following": [
+   {
+    "username": "ahmed_77",
+    "at": "2026-12-01"
+   },
+   {
+    "username": "paolo_99",
+    "at": "2026-11-26"
+   },
+   {
+    "username": "itsravimacdonald",
+    "at": "2026-11-20"
+   },
+   {
+    "username": "zainab_5",
+    "at": "2026-09-23"
+   },
+   {
+    "username": "brown.antoine",
+    "at": "2026-09-12"
+   },
+   {
+    "username": "camilanovak",
+    "at": "2026-06-30"
+   },
+   {
+    "username": "noor.ghosh",
+    "at": "2026-05-09"
+   },
+   {
+    "username": "darius_92",
+    "at": "2026-03-01"
+   },
+   {
+    "username": "gupta.lucas",
+    "at": "2026-01-24"
+   },
+   {
+    "username": "xavierk.to",
+    "at": "2025-11-18"
+   },
+   {
+    "username": "nadiaeze",
+    "at": "2025-08-23"
+   },
+   {
+    "username": "malik.kai",
+    "at": "2025-07-20"
+   },
+   {
+    "username": "the.neha",
+    "at": "2025-01-05"
+   },
+   {
+    "username": "liam_andersson",
+    "at": "2024-12-21"
+   },
+   {
+    "username": "noah.a",
+    "at": "2024-10-25"
+   },
+   {
+    "username": "itsthandilopez",
+    "at": "2024-10-14"
+   },
+   {
+    "username": "bianchi.vikram",
+    "at": "2024-07-18"
+   },
+   {
+    "username": "amaraa.to",
+    "at": "2024-04-19"
+   },
+   {
+    "username": "dmitri_wong",
+    "at": "2024-04-12"
+   },
+   {
+    "username": "rohan.s",
+    "at": "2024-04-06"
+   },
+   {
+    "username": "imani_novak",
+    "at": "2024-01-23"
+   },
+   {
+    "username": "the.minh",
+    "at": "2023-10-17"
+   },
+   {
+    "username": "itsoliviagagnon",
+    "at": "2023-09-03"
+   },
+   {
+    "username": "tariqtakahashi33",
+    "at": "2023-08-09"
+   },
+   {
+    "username": "aaliyah.s",
+    "at": "2023-07-22"
+   },
+   {
+    "username": "itsjamalmbeki",
+    "at": "2023-07-21"
+   },
+   {
+    "username": "aishan.to",
+    "at": "2023-06-18"
+   },
+   {
+    "username": "the.connor",
+    "at": "2023-03-10"
+   },
+   {
+    "username": "pereira.paolo",
+    "at": "2023-01-10"
+   },
+   {
+    "username": "itslailanovak",
+    "at": "2022-12-19"
+   },
+   {
+    "username": "zara_42",
+    "at": "2022-08-30"
+   },
+   {
+    "username": "elenakumar94",
+    "at": "2022-02-03"
+   },
+   {
+    "username": "sara.o",
+    "at": "2021-12-18"
+   },
+   {
+    "username": "emekamehta",
+    "at": "2021-12-07"
+   },
+   {
+    "username": "weiy.to",
+    "at": "2021-11-04"
+   },
+   {
+    "username": "ananya.p",
+    "at": "2021-11-03"
+   },
+   {
+    "username": "liambanerjee93",
+    "at": "2021-07-25"
+   },
+   {
+    "username": "daniela_12",
+    "at": "2021-06-03"
+   },
+   {
+    "username": "itszainabtakahashi",
+    "at": "2021-05-15"
+   },
+   {
+    "username": "itsakirakumar",
+    "at": "2021-05-01"
+   },
+   {
+    "username": "imani_72",
+    "at": "2021-04-13"
+   },
+   {
+    "username": "ivan.novak",
+    "at": "2021-03-22"
+   },
+   {
+    "username": "bens.to",
+    "at": "2021-01-22"
+   },
+   {
+    "username": "the.andre",
+    "at": "2020-10-26"
+   },
+   {
+    "username": "rohan.p",
+    "at": "2020-09-03"
+   },
+   {
+    "username": "mahmoud.wei",
+    "at": "2020-05-01"
+   },
+   {
+    "username": "zara_li",
+    "at": "2020-04-15"
+   },
+   {
+    "username": "darius_14",
+    "at": "2020-03-11"
+   },
+   {
+    "username": "the.paolo",
+    "at": "2020-03-11"
+   },
+   {
+    "username": "kwame.singh",
+    "at": "2019-11-08"
+   },
+   {
+    "username": "diego_macdonald",
+    "at": "2019-09-05"
+   },
+   {
+    "username": "jiam.to",
+    "at": "2019-09-02"
+   },
+   {
+    "username": "varga.imani",
+    "at": "2019-08-18"
+   },
+   {
+    "username": "felixhuang18",
+    "at": "2019-06-24"
+   },
+   {
+    "username": "noor_abdi",
+    "at": "2019-05-16"
+   },
+   {
+    "username": "noor.hernandez",
+    "at": "2019-05-02"
+   },
+   {
+    "username": "ananyaf.to",
+    "at": "2018-10-23"
+   },
+   {
+    "username": "isabel_3",
+    "at": "2018-07-22"
+   },
+   {
+    "username": "rosa_ahmed",
+    "at": "2018-07-05"
+   },
+   {
+    "username": "chidiasante",
+    "at": "2018-04-14"
+   }
+  ]
+ },
+ "niches": [
+  "Hackathons",
+  "Developer tools",
+  "Artificial intelligence",
+  "Ultimate frisbee"
+ ],
+ "stats": {
+  "rowsSeen": 209,
+  "rowsDropped": 0
+ }
+}

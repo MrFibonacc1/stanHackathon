@@ -1,0 +1,1340 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Daniel Okafor",
+  "linkedin": "daniel-okafor",
+  "headline": "Founder & CEO at Pocketwise · budgeting for newcomers to Canada",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-01T15:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "mariam-macdonald-736099f4",
+    "firstName": "Mariam",
+    "lastName": "MacDonald",
+    "company": "OpenText",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2026-11-01",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "naveen-nowak",
+    "firstName": "Naveen",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Technical Program Manager",
+    "connectedOn": "2026-10-13"
+   },
+   {
+    "slug": "isabel-hakimi",
+    "firstName": "Isabel",
+    "lastName": "Hakimi",
+    "company": "Wealthsimple",
+    "position": "Senior Accountant",
+    "connectedOn": "2026-07-11",
+    "signals": {
+     "messagesSent": 4,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-09-08",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jin-kumar",
+    "firstName": "Jin",
+    "lastName": "Kumar",
+    "company": "Vidyard",
+    "position": "Data Engineer",
+    "connectedOn": "2026-06-24"
+   },
+   {
+    "slug": "kofi-rahman-2",
+    "firstName": "Kofi",
+    "lastName": "Rahman",
+    "company": "Shopify",
+    "position": "Software Engineer",
+    "connectedOn": "2026-06-16",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "amir-bailey",
+    "firstName": "Amir",
+    "lastName": "Bailey",
+    "company": "Cohere",
+    "position": "UX Designer",
+    "connectedOn": "2026-05-18",
+    "signals": {
+     "messagesSent": 3,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-09-20",
+     "endorsementsReceived": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "sahar-liu",
+    "firstName": "Sahar",
+    "lastName": "Liu",
+    "company": "Cohere",
+    "position": "Engineering Manager",
+    "connectedOn": "2026-05-05"
+   },
+   {
+    "slug": "elif-jackson-phd",
+    "firstName": "Elif",
+    "lastName": "Jackson",
+    "company": "OpenText",
+    "position": "Product Manager",
+    "connectedOn": "2026-04-08",
+    "signals": {
+     "messagesSent": 26,
+     "messagesReceived": 20,
+     "lastMessageAt": "2026-08-09",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "elif-farouk-4b8192aa",
+    "firstName": "Elif",
+    "lastName": "Farouk",
+    "company": "Faire",
+    "position": "Backend Developer",
+    "connectedOn": "2026-04-05"
+   },
+   {
+    "slug": "chloe-das",
+    "firstName": "Chloe",
+    "lastName": "Das",
+    "company": "Google",
+    "position": "Engineering Manager",
+    "connectedOn": "2026-02-20"
+   },
+   {
+    "slug": "rahul-morin-yyz",
+    "firstName": "Rahul",
+    "lastName": "Morin",
+    "company": "D2L",
+    "position": "Engineering Manager",
+    "connectedOn": "2026-02-02"
+   },
+   {
+    "slug": "keisha-yilmaz-ecb82aef",
+    "firstName": "Keisha",
+    "lastName": "Yilmaz",
+    "company": "CIBC",
+    "position": "Equity Research Associate",
+    "connectedOn": "2025-10-14"
+   },
+   {
+    "slug": "akira-yang-56867aea",
+    "firstName": "Akira",
+    "lastName": "Yang",
+    "company": "Clearco",
+    "position": "Director of Engineering",
+    "connectedOn": "2025-08-08"
+   },
+   {
+    "slug": "zara-ghosh-3c7e62db",
+    "firstName": "Zara",
+    "lastName": "Ghosh",
+    "company": "Wealthsimple",
+    "position": "Compliance Manager",
+    "connectedOn": "2025-08-05"
+   },
+   {
+    "slug": "amir-cheng",
+    "firstName": "Amir",
+    "lastName": "Cheng",
+    "company": "Amazon",
+    "position": "DevOps Engineer",
+    "connectedOn": "2025-06-24"
+   },
+   {
+    "slug": "jamal-adeyemi",
+    "firstName": "Jamal",
+    "lastName": "Adeyemi",
+    "company": "ApplyBoard",
+    "position": "Product Manager",
+    "connectedOn": "2025-04-20"
+   },
+   {
+    "slug": "elena-bianchi",
+    "firstName": "Elena",
+    "lastName": "Bianchi",
+    "company": "D2L",
+    "position": "Product Manager",
+    "connectedOn": "2025-03-01"
+   },
+   {
+    "slug": "ines-ahmed",
+    "firstName": "Ines",
+    "lastName": "Ahmed",
+    "company": "University of Toronto",
+    "position": "Resident Physician",
+    "connectedOn": "2025-02-12"
+   },
+   {
+    "slug": "valentina-pandey",
+    "firstName": "Valentina",
+    "lastName": "Pandey",
+    "company": "Cohere",
+    "position": "Data Scientist",
+    "connectedOn": "2025-02-09"
+   },
+   {
+    "slug": "dmitri-tremblay",
+    "firstName": "Dmitri",
+    "lastName": "Tremblay",
+    "company": "Zulu Alpha Kilo",
+    "position": "Video Editor",
+    "connectedOn": "2025-01-11"
+   },
+   {
+    "slug": "keisha-ramos-cpa",
+    "firstName": "Keisha",
+    "lastName": "Ramos",
+    "company": "OpenText",
+    "position": "Backend Developer",
+    "connectedOn": "2024-12-23"
+   },
+   {
+    "slug": "grace-hussain-2787ba0f",
+    "firstName": "Grace",
+    "lastName": "Hussain",
+    "company": "CIBC",
+    "position": "Director of Finance",
+    "connectedOn": "2024-12-13",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-06-15"
+    }
+   },
+   {
+    "slug": "mira-hossain-phd",
+    "firstName": "Mira",
+    "lastName": "Hossain",
+    "company": "RBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2024-11-14"
+   },
+   {
+    "slug": "naveen-wong",
+    "firstName": "Naveen",
+    "lastName": "Wong",
+    "company": "TD",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2024-08-01"
+   },
+   {
+    "slug": "zainab-siddiqui-cpa",
+    "firstName": "Zainab",
+    "lastName": "Siddiqui",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2024-07-12",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2024-09-16"
+    }
+   },
+   {
+    "slug": "noah-banerjee",
+    "firstName": "Noah",
+    "lastName": "Banerjee",
+    "company": "TD",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2024-07-10"
+   },
+   {
+    "slug": "gabriel-kowalski",
+    "firstName": "Gabriel",
+    "lastName": "Kowalski",
+    "company": "TD",
+    "position": "Product Designer",
+    "connectedOn": "2024-06-17"
+   },
+   {
+    "slug": "noah-williams",
+    "firstName": "Noah",
+    "lastName": "Williams",
+    "company": "Wealthsimple",
+    "position": "VP Finance",
+    "connectedOn": "2024-05-03"
+   },
+   {
+    "slug": "kofi-da-silva-4fcc565e",
+    "firstName": "Kofi",
+    "lastName": "Da-Silva",
+    "company": "ApplyBoard",
+    "position": "Backend Developer",
+    "connectedOn": "2024-04-06",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-03-24"
+    }
+   },
+   {
+    "slug": "emma-kumar-44abb6b1",
+    "firstName": "Emma",
+    "lastName": "Kumar",
+    "company": "ApplyBoard",
+    "position": "Technical Program Manager",
+    "connectedOn": "2024-03-26",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2025-01-26"
+    }
+   },
+   {
+    "slug": "kai-hussain",
+    "firstName": "Kai",
+    "lastName": "Hussain",
+    "company": "University of Waterloo",
+    "position": "UX Designer",
+    "connectedOn": "2024-03-19"
+   },
+   {
+    "slug": "yara-iyer-cpa",
+    "firstName": "Yara",
+    "lastName": "Iyer",
+    "company": "Faire",
+    "position": "iOS Developer",
+    "connectedOn": "2024-02-10"
+   },
+   {
+    "slug": "carlos-ramos-2",
+    "firstName": "Carlos",
+    "lastName": "Ramos",
+    "company": "University of Waterloo",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2023-11-15"
+   },
+   {
+    "slug": "mateus-nowak-a9c03afe",
+    "firstName": "Mateus",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Data Engineer",
+    "connectedOn": "2023-11-11",
+    "signals": {
+     "messagesSent": 51,
+     "messagesReceived": 23,
+     "lastMessageAt": "2026-09-07",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "lucia-sharma-1",
+    "firstName": "Lucia",
+    "lastName": "Sharma",
+    "company": "OpenText",
+    "position": "DevOps Engineer",
+    "connectedOn": "2023-09-30"
+   },
+   {
+    "slug": "ivan-cho",
+    "firstName": "Ivan",
+    "lastName": "Cho",
+    "company": "Google",
+    "position": "Data Engineer",
+    "connectedOn": "2023-06-19"
+   },
+   {
+    "slug": "aisha-williams",
+    "firstName": "Aisha",
+    "lastName": "Williams",
+    "company": "Cohere",
+    "position": "Engineering Manager",
+    "connectedOn": "2023-05-31"
+   },
+   {
+    "slug": "liam-pham",
+    "firstName": "Liam",
+    "lastName": "Pham",
+    "company": "OpenText",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2023-03-05"
+   },
+   {
+    "slug": "anika-eze",
+    "firstName": "Anika",
+    "lastName": "Eze",
+    "company": "RBC",
+    "position": "Software Engineer",
+    "connectedOn": "2023-02-13"
+   },
+   {
+    "slug": "hiro-wu",
+    "firstName": "Hiro",
+    "lastName": "Wu",
+    "company": "Wealthsimple",
+    "position": "Equity Research Associate",
+    "connectedOn": "2023-01-19"
+   },
+   {
+    "slug": "valentina-garcia-37c0fb54",
+    "firstName": "Valentina",
+    "lastName": "Garcia",
+    "company": "University of Toronto",
+    "position": "Program Manager",
+    "connectedOn": "2023-01-16",
+    "signals": {
+     "messagesSent": 33,
+     "messagesReceived": 26,
+     "lastMessageAt": "2026-10-25",
+     "endorsementsGiven": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "sanjay-williams",
+    "firstName": "Sanjay",
+    "lastName": "Williams",
+    "company": "Wealthsimple",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2022-12-30"
+   },
+   {
+    "slug": "aditi-james-2673ec24",
+    "firstName": "Aditi",
+    "lastName": "James",
+    "company": "University of Waterloo",
+    "position": "Product Manager",
+    "connectedOn": "2022-11-23"
+   },
+   {
+    "slug": "lina-kumar-ca",
+    "firstName": "Lina",
+    "lastName": "Kumar",
+    "company": "Sid Lee",
+    "position": "Cinematographer",
+    "connectedOn": "2022-11-04"
+   },
+   {
+    "slug": "jin-farouk-c41e9763",
+    "firstName": "Jin",
+    "lastName": "Farouk",
+    "company": "Faire",
+    "position": "Data Scientist",
+    "connectedOn": "2022-11-03",
+    "signals": {
+     "messagesSent": 54,
+     "messagesReceived": 39,
+     "lastMessageAt": "2026-10-17",
+     "endorsementsReceived": 3,
+     "recommendationGiven": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "zara-lavoie",
+    "firstName": "Zara",
+    "lastName": "Lavoie",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2022-11-02"
+   },
+   {
+    "slug": "andre-andersson",
+    "firstName": "Andre",
+    "lastName": "Andersson",
+    "company": "ApplyBoard",
+    "position": "Engineering Manager",
+    "connectedOn": "2022-10-30"
+   },
+   {
+    "slug": "yara-ali-d931b799",
+    "firstName": "Yara",
+    "lastName": "Ali",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2022-10-04"
+   },
+   {
+    "slug": "vikram-rahman-04bca345",
+    "firstName": "Vikram",
+    "lastName": "Rahman",
+    "company": "Cohere",
+    "position": "Product Manager",
+    "connectedOn": "2022-10-03"
+   },
+   {
+    "slug": "minh-lee",
+    "firstName": "Minh",
+    "lastName": "Lee",
+    "company": "Wealthsimple",
+    "position": "Product Designer",
+    "connectedOn": "2022-09-27"
+   },
+   {
+    "slug": "alejandro-nowak-5000511a",
+    "firstName": "Alejandro",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Data Scientist",
+    "connectedOn": "2022-09-12",
+    "signals": {
+     "messagesSent": 27,
+     "messagesReceived": 28,
+     "lastMessageAt": "2026-11-06",
+     "recommendationGiven": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "fatima-tan",
+    "firstName": "Fatima",
+    "lastName": "Tan",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2022-09-04"
+   },
+   {
+    "slug": "mateo-alvarez-ml",
+    "firstName": "Mateo",
+    "lastName": "Alvarez",
+    "company": "Vector Institute",
+    "position": "Machine Learning Researcher",
+    "connectedOn": "2022-08-30"
+   },
+   {
+    "slug": "laila-costa-ca",
+    "firstName": "Laila",
+    "lastName": "Costa",
+    "company": "TD",
+    "position": "Product Designer",
+    "connectedOn": "2022-06-11",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 3,
+     "lastMessageAt": "2025-05-05"
+    }
+   },
+   {
+    "slug": "lucia-nguyen",
+    "firstName": "Lucia",
+    "lastName": "Nguyen",
+    "company": "Cohere",
+    "position": "Data Scientist",
+    "connectedOn": "2022-06-11"
+   },
+   {
+    "slug": "lina-bouchard",
+    "firstName": "Lina",
+    "lastName": "Bouchard",
+    "company": "Faire",
+    "position": "Android Developer",
+    "connectedOn": "2022-05-18"
+   },
+   {
+    "slug": "jin-wu-ca",
+    "firstName": "Jin",
+    "lastName": "Wu",
+    "company": "KOHO",
+    "position": "VP Finance",
+    "connectedOn": "2022-04-27"
+   },
+   {
+    "slug": "david-reid-3de0d22e",
+    "firstName": "David",
+    "lastName": "Reid",
+    "company": "University of Waterloo",
+    "position": "Engineering Manager",
+    "connectedOn": "2022-04-23",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-05-18",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "kavya-abdi",
+    "firstName": "Kavya",
+    "lastName": "Abdi",
+    "company": "University of Waterloo",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2022-04-05"
+   },
+   {
+    "slug": "bianca-macdonald-3c07d9f9",
+    "firstName": "Bianca",
+    "lastName": "MacDonald",
+    "company": "Google",
+    "position": "iOS Developer",
+    "connectedOn": "2022-02-28"
+   },
+   {
+    "slug": "thomas-wu",
+    "firstName": "Thomas",
+    "lastName": "Wu",
+    "company": "University of Waterloo",
+    "position": "Backend Developer",
+    "connectedOn": "2022-02-20"
+   },
+   {
+    "slug": "chloe-yamamoto-79f27572",
+    "firstName": "Chloe",
+    "lastName": "Yamamoto",
+    "company": "OpenText",
+    "position": "Software Engineer",
+    "connectedOn": "2022-01-22",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "ivan-nakamura-661eaeec",
+    "firstName": "Ivan",
+    "lastName": "Nakamura",
+    "company": "Vidyard",
+    "position": "Machine Learning Engineer",
+    "connectedOn": "2021-12-19",
+    "signals": {
+     "messagesSent": 4,
+     "lastMessageAt": "2025-03-21"
+    }
+   },
+   {
+    "slug": "ahmed-ali-64986626",
+    "firstName": "Ahmed",
+    "lastName": "Ali",
+    "company": "Faire",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2021-11-25",
+    "signals": {
+     "messagesSent": 36,
+     "messagesReceived": 23,
+     "lastMessageAt": "2026-11-16",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "rahul-ghosh-8672c5ac",
+    "firstName": "Rahul",
+    "lastName": "Ghosh",
+    "company": "OpenText",
+    "position": "Backend Developer",
+    "connectedOn": "2021-11-08"
+   },
+   {
+    "slug": "amara-asante-b105c048",
+    "firstName": "Amara",
+    "lastName": "Asante",
+    "company": "Wealthsimple",
+    "position": "VP Finance",
+    "connectedOn": "2021-10-21",
+    "signals": {
+     "messagesSent": 33,
+     "messagesReceived": 48,
+     "lastMessageAt": "2026-08-18",
+     "endorsementsReceived": 2,
+     "endorsementsGiven": 2,
+     "recommendationReceived": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "marco-das",
+    "firstName": "Marco",
+    "lastName": "Das",
+    "company": "Vidyard",
+    "position": "Data Engineer",
+    "connectedOn": "2021-10-02"
+   },
+   {
+    "slug": "noor-garcia-31f4de72",
+    "firstName": "Noor",
+    "lastName": "Garcia",
+    "company": "TD",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2021-09-06",
+    "signals": {
+     "messagesSent": 16,
+     "messagesReceived": 29,
+     "lastMessageAt": "2026-10-24",
+     "endorsementsReceived": 3,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "grace-pham-phd",
+    "firstName": "Grace",
+    "lastName": "Pham",
+    "company": "D2L",
+    "position": "Backend Developer",
+    "connectedOn": "2021-09-02"
+   },
+   {
+    "slug": "daniela-petrov-1",
+    "firstName": "Daniela",
+    "lastName": "Petrov",
+    "company": "Amazon",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2021-08-16"
+   },
+   {
+    "slug": "hamza-abdi-3bf53772",
+    "firstName": "Hamza",
+    "lastName": "Abdi",
+    "company": "D2L",
+    "position": "DevOps Engineer",
+    "connectedOn": "2021-08-01"
+   },
+   {
+    "slug": "emeka-lee-16deba3b",
+    "firstName": "Emeka",
+    "lastName": "Lee",
+    "company": "Cohere",
+    "position": "Backend Developer",
+    "connectedOn": "2021-07-23"
+   },
+   {
+    "slug": "priya-nair-design",
+    "firstName": "Priya",
+    "lastName": "Nair",
+    "company": "Wealthsimple",
+    "position": "Staff Product Designer",
+    "connectedOn": "2021-06-21",
+    "signals": {
+     "messagesSent": 17,
+     "messagesReceived": 14,
+     "lastMessageAt": "2026-10-02",
+     "endorsementsReceived": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "seo-yeon-yang-2",
+    "firstName": "Seo-yeon",
+    "lastName": "Yang",
+    "company": "Wealthsimple",
+    "position": "Compliance Manager",
+    "connectedOn": "2021-06-02"
+   },
+   {
+    "slug": "thandi-martin",
+    "firstName": "Thandi",
+    "lastName": "Martin",
+    "company": "Cohere",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2021-05-27"
+   },
+   {
+    "slug": "jasmine-lin-e2d3ef44",
+    "firstName": "Jasmine",
+    "lastName": "Lin",
+    "company": "Wealthsimple",
+    "position": "Product Designer",
+    "connectedOn": "2021-04-15"
+   },
+   {
+    "slug": "nadia-popov-cpa",
+    "firstName": "Nadia",
+    "lastName": "Popov",
+    "company": "Google",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2021-03-14"
+   },
+   {
+    "slug": "jamal-yamamoto",
+    "firstName": "Jamal",
+    "lastName": "Yamamoto",
+    "company": "Bell Media",
+    "position": "Video Editor",
+    "connectedOn": "2021-03-01"
+   },
+   {
+    "slug": "sara-malik",
+    "firstName": "Sara",
+    "lastName": "Malik",
+    "company": "Freelance",
+    "position": "Filmmaker",
+    "connectedOn": "2021-01-21"
+   },
+   {
+    "slug": "jin-adeyemi",
+    "firstName": "Jin",
+    "lastName": "Adeyemi",
+    "company": "Cohere",
+    "position": "Product Manager",
+    "connectedOn": "2020-11-14"
+   },
+   {
+    "slug": "ananya-mehta",
+    "firstName": "Ananya",
+    "lastName": "Mehta",
+    "company": "Wealthsimple",
+    "position": "Data Analyst",
+    "connectedOn": "2020-10-31"
+   },
+   {
+    "slug": "camila-da-silva-yyz",
+    "firstName": "Camila",
+    "lastName": "Da-Silva",
+    "company": "CIBC",
+    "position": "Software Engineer",
+    "connectedOn": "2020-10-20"
+   },
+   {
+    "slug": "elena-reid-cafb082b",
+    "firstName": "Elena",
+    "lastName": "Reid",
+    "company": "University of Waterloo",
+    "position": "Machine Learning Engineer",
+    "connectedOn": "2020-07-14"
+   },
+   {
+    "slug": "amir-hernandez",
+    "firstName": "Amir",
+    "lastName": "Hernandez",
+    "company": "Pocketwise",
+    "position": "Head of Product",
+    "connectedOn": "2020-06-26"
+   },
+   {
+    "slug": "fatima-takahashi",
+    "firstName": "Fatima",
+    "lastName": "Takahashi",
+    "company": "RBC",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2020-06-02"
+   },
+   {
+    "slug": "michael-novak-2",
+    "firstName": "Michael",
+    "lastName": "Novak",
+    "company": "Cohere",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2020-05-10"
+   },
+   {
+    "slug": "rachel-kowalski",
+    "firstName": "Rachel",
+    "lastName": "Kowalski",
+    "company": "RBC",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2020-04-21"
+   },
+   {
+    "slug": "noor-mahmoud-4e581a55",
+    "firstName": "Noor",
+    "lastName": "Mahmoud",
+    "company": "Manulife",
+    "position": "Software Engineer",
+    "connectedOn": "2020-04-15"
+   },
+   {
+    "slug": "akira-huang",
+    "firstName": "Akira",
+    "lastName": "Huang",
+    "company": "Shopify",
+    "position": "UX Researcher",
+    "connectedOn": "2020-04-02"
+   },
+   {
+    "slug": "zainab-asante",
+    "firstName": "Zainab",
+    "lastName": "Asante",
+    "company": "Vidyard",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2020-03-30"
+   },
+   {
+    "slug": "jin-gagnon-2",
+    "firstName": "Jin",
+    "lastName": "Gagnon",
+    "company": "Google",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2020-03-29"
+   },
+   {
+    "slug": "kai-gupta",
+    "firstName": "Kai",
+    "lastName": "Gupta",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2020-02-15"
+   },
+   {
+    "slug": "sahar-hakimi",
+    "firstName": "Sahar",
+    "lastName": "Hakimi",
+    "company": "Google",
+    "position": "Engineering Manager",
+    "connectedOn": "2020-02-06"
+   },
+   {
+    "slug": "diego-garcia",
+    "firstName": "Diego",
+    "lastName": "Garcia",
+    "company": "Scotiabank",
+    "position": "Financial Analyst",
+    "connectedOn": "2020-02-05"
+   },
+   {
+    "slug": "amara-cho",
+    "firstName": "Amara",
+    "lastName": "Cho",
+    "company": "ApplyBoard",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2020-01-13"
+   },
+   {
+    "slug": "yara-li",
+    "firstName": "Yara",
+    "lastName": "Li",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2019-10-17"
+   },
+   {
+    "slug": "noor-macdonald-b7f85380",
+    "firstName": "Noor",
+    "lastName": "MacDonald",
+    "company": "Manulife",
+    "position": "Wealth Advisor",
+    "connectedOn": "2019-08-28",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 1,
+     "lastMessageAt": "2025-06-10",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "paolo-castillo",
+    "firstName": "Paolo",
+    "lastName": "Castillo",
+    "company": "Cohere",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2019-05-16",
+    "signals": {
+     "messagesSent": 59,
+     "messagesReceived": 54,
+     "lastMessageAt": "2026-10-20",
+     "endorsementsReceived": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "ethan-wang",
+    "firstName": "Ethan",
+    "lastName": "Wang",
+    "company": "Borrowell",
+    "position": "VP Finance",
+    "connectedOn": "2019-04-30",
+    "signals": {
+     "messagesSent": 40,
+     "messagesReceived": 24,
+     "lastMessageAt": "2026-11-30",
+     "endorsementsGiven": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "dmitri-jackson",
+    "firstName": "Dmitri",
+    "lastName": "Jackson",
+    "company": "Wealthsimple",
+    "position": "Equity Research Associate",
+    "connectedOn": "2019-04-15"
+   },
+   {
+    "slug": "darius-clarke-ecf2b76a",
+    "firstName": "Darius",
+    "lastName": "Clarke",
+    "company": "Wealthsimple",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2019-04-13"
+   },
+   {
+    "slug": "javier-singh-52628637",
+    "firstName": "Javier",
+    "lastName": "Singh",
+    "company": "Knix",
+    "position": "Frontend Developer",
+    "connectedOn": "2019-04-10"
+   },
+   {
+    "slug": "neha-obi",
+    "firstName": "Neha",
+    "lastName": "Obi",
+    "company": "D2L",
+    "position": "DevOps Engineer",
+    "connectedOn": "2019-03-25"
+   },
+   {
+    "slug": "farah-fraser",
+    "firstName": "Farah",
+    "lastName": "Fraser",
+    "company": "University of Waterloo",
+    "position": "Data Engineer",
+    "connectedOn": "2018-11-15"
+   },
+   {
+    "slug": "david-lopez-cpa",
+    "firstName": "David",
+    "lastName": "Lopez",
+    "company": "Faire",
+    "position": "DevOps Engineer",
+    "connectedOn": "2018-09-23"
+   },
+   {
+    "slug": "malik-zhou-476f98b8",
+    "firstName": "Malik",
+    "lastName": "Zhou",
+    "company": "Google",
+    "position": "Software Engineer",
+    "connectedOn": "2018-07-18"
+   },
+   {
+    "slug": "farah-bouchard",
+    "firstName": "Farah",
+    "lastName": "Bouchard",
+    "company": "Faire",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2018-06-18"
+   },
+   {
+    "slug": "chidi-huang",
+    "firstName": "Chidi",
+    "lastName": "Huang",
+    "company": "Scotiabank",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2018-05-28",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2019-11-01"
+    }
+   },
+   {
+    "slug": "ethan-ali-84c6d181",
+    "firstName": "Ethan",
+    "lastName": "Ali",
+    "company": "Questrade",
+    "position": "Financial Analyst",
+    "connectedOn": "2018-05-27"
+   },
+   {
+    "slug": "thandi-lam",
+    "firstName": "Thandi",
+    "lastName": "Lam",
+    "company": "D2L",
+    "position": "Engineering Manager",
+    "connectedOn": "2018-05-22"
+   },
+   {
+    "slug": "lina-wang-2",
+    "firstName": "Lina",
+    "lastName": "Wang",
+    "company": "Wealthsimple",
+    "position": "Risk Analyst",
+    "connectedOn": "2018-05-15"
+   },
+   {
+    "slug": "daniela-wang-e9acc859",
+    "firstName": "Daniela",
+    "lastName": "Wang",
+    "company": "Google",
+    "position": "Product Manager",
+    "connectedOn": "2018-04-25"
+   },
+   {
+    "slug": "kai-eze-c08a025a",
+    "firstName": "Kai",
+    "lastName": "Eze",
+    "company": "Wealthsimple",
+    "position": "Senior Accountant",
+    "connectedOn": "2018-04-07"
+   },
+   {
+    "slug": "julia-kumar",
+    "firstName": "Julia",
+    "lastName": "Kumar",
+    "company": "Amazon",
+    "position": "Engineering Manager",
+    "connectedOn": "2018-02-24"
+   },
+   {
+    "slug": "arjun-banerjee",
+    "firstName": "Arjun",
+    "lastName": "Banerjee",
+    "company": "BMO",
+    "position": "Product Manager",
+    "connectedOn": "2018-01-21"
+   },
+   {
+    "slug": "fatima-tran",
+    "firstName": "Fatima",
+    "lastName": "Tran",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2018-01-19"
+   },
+   {
+    "slug": "mateus-tan-7dcd05a5",
+    "firstName": "Mateus",
+    "lastName": "Tan",
+    "company": "Wealthsimple",
+    "position": "Wealth Advisor",
+    "connectedOn": "2017-12-28"
+   },
+   {
+    "slug": "jia-obi-8d90fd05",
+    "firstName": "Jia",
+    "lastName": "Obi",
+    "company": "Cossette",
+    "position": "Writer",
+    "connectedOn": "2017-12-24"
+   },
+   {
+    "slug": "imani-morin-80526f9e",
+    "firstName": "Imani",
+    "lastName": "Morin",
+    "company": "Borrowell",
+    "position": "Data Analyst",
+    "connectedOn": "2017-11-26"
+   },
+   {
+    "slug": "javier-roy",
+    "firstName": "Javier",
+    "lastName": "Roy",
+    "company": "RBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2017-10-10"
+   },
+   {
+    "slug": "farah-mehta-a4aa7bb9",
+    "firstName": "Farah",
+    "lastName": "Mehta",
+    "company": "Cohere",
+    "position": "Software Engineer",
+    "connectedOn": "2017-09-16"
+   },
+   {
+    "slug": "laila-ghosh",
+    "firstName": "Laila",
+    "lastName": "Ghosh",
+    "company": "OpenText",
+    "position": "Technical Program Manager",
+    "connectedOn": "2017-09-10"
+   },
+   {
+    "slug": "sara-clarke-9daa5a04",
+    "firstName": "Sara",
+    "lastName": "Clarke",
+    "company": "Faire",
+    "position": "UX Designer",
+    "connectedOn": "2017-08-21"
+   },
+   {
+    "slug": "aditi-okonkwo-0149c1f4",
+    "firstName": "Aditi",
+    "lastName": "Okonkwo",
+    "company": "BMO",
+    "position": "VP Finance",
+    "connectedOn": "2017-06-18"
+   },
+   {
+    "slug": "lucas-wong",
+    "firstName": "Lucas",
+    "lastName": "Wong",
+    "company": "D2L",
+    "position": "Data Engineer",
+    "connectedOn": "2017-06-05"
+   },
+   {
+    "slug": "chloe-jackson",
+    "firstName": "Chloe",
+    "lastName": "Jackson",
+    "company": "Pocketwise",
+    "position": "Founding Engineer",
+    "connectedOn": "2017-04-29"
+   },
+   {
+    "slug": "rosa-petrov",
+    "firstName": "Rosa",
+    "lastName": "Petrov",
+    "company": "MaRS Discovery District",
+    "position": "Research Associate",
+    "connectedOn": "2017-04-14"
+   },
+   {
+    "slug": "yara-nakamura",
+    "firstName": "Yara",
+    "lastName": "Nakamura",
+    "company": "D2L",
+    "position": "Data Scientist",
+    "connectedOn": "2017-02-21",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-05-03",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "noah-lin-dev",
+    "firstName": "Noah",
+    "lastName": "Lin",
+    "company": "Vidyard",
+    "position": "Product Manager",
+    "connectedOn": "2017-02-16"
+   },
+   {
+    "slug": "xavier-nakamura-cpa",
+    "firstName": "Xavier",
+    "lastName": "Nakamura",
+    "company": "TIFF",
+    "position": "Video Editor",
+    "connectedOn": "2017-02-14",
+    "signals": {
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "ben-ramos-dev",
+    "firstName": "Ben",
+    "lastName": "Ramos",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2016-09-25"
+   },
+   {
+    "slug": "chidi-hernandez-to",
+    "firstName": "Chidi",
+    "lastName": "Hernandez",
+    "company": "D2L",
+    "position": "Backend Developer",
+    "connectedOn": "2016-09-25"
+   },
+   {
+    "slug": "emeka-nakamura-85c5c775",
+    "firstName": "Emeka",
+    "lastName": "Nakamura",
+    "company": "Cohere",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2016-08-05"
+   },
+   {
+    "slug": "michael-hussain",
+    "firstName": "Michael",
+    "lastName": "Hussain",
+    "company": "BMO",
+    "position": "Financial Analyst",
+    "connectedOn": "2016-07-30"
+   },
+   {
+    "slug": "leila-kaur",
+    "firstName": "Leila",
+    "lastName": "Kaur",
+    "company": "University of Waterloo",
+    "position": "Engineering Manager",
+    "connectedOn": "2016-07-11"
+   },
+   {
+    "slug": "diego-yamamoto",
+    "firstName": "Diego",
+    "lastName": "Yamamoto",
+    "company": "D2L",
+    "position": "iOS Developer",
+    "connectedOn": "2016-07-05"
+   },
+   {
+    "slug": "deepa-tremblay",
+    "firstName": "Deepa",
+    "lastName": "Tremblay",
+    "company": "Cohere",
+    "position": "Engineering Manager",
+    "connectedOn": "2016-05-14"
+   },
+   {
+    "slug": "jin-wong-to",
+    "firstName": "Jin",
+    "lastName": "Wong",
+    "company": "ApplyBoard",
+    "position": "Backend Developer",
+    "connectedOn": "2016-04-29"
+   },
+   {
+    "slug": "valentina-adeyemi",
+    "firstName": "Valentina",
+    "lastName": "Adeyemi",
+    "company": "Google",
+    "position": "Product Manager",
+    "connectedOn": "2016-03-05"
+   },
+   {
+    "slug": "nikhil-yang-f9ded141",
+    "firstName": "Nikhil",
+    "lastName": "Yang",
+    "company": "Wealthsimple",
+    "position": "Data Analyst",
+    "connectedOn": "2016-01-27"
+   }
+  ],
+  "positions": [
+   {
+    "company": "Pocketwise",
+    "title": "Founder & CEO",
+    "start": "2024-02"
+   },
+   {
+    "company": "KOHO",
+    "title": "Senior Product Manager",
+    "start": "2020-09",
+    "end": "2024-01"
+   },
+   {
+    "company": "Google",
+    "title": "Associate Product Manager",
+    "start": "2018-08",
+    "end": "2020-08"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Waterloo",
+    "degree": "Bachelor of Applied Science",
+    "fieldOfStudy": "Systems Design Engineering",
+    "start": "2013",
+    "end": "2018"
+   }
+  ],
+  "skills": [
+   "Entrepreneurship",
+   "Product Strategy",
+   "Fundraising",
+   "Go-to-market",
+   "Team Building",
+   "Payments",
+   "Public Speaking"
+  ]
+ },
+ "niches": [
+  "Startups",
+  "Fintech",
+  "Venture capital",
+  "Newcomer communities"
+ ],
+ "stats": {
+  "rowsSeen": 151,
+  "rowsDropped": 0
+ }
+}

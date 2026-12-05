@@ -1,0 +1,2577 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Maya Chen",
+  "linkedin": "maya-chen-to",
+  "instagram": "maya.builds",
+  "headline": "Senior Software Engineer at Shopify · building checkout infrastructure",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-01T15:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "sean-sharma",
+    "firstName": "Sean",
+    "lastName": "Sharma",
+    "company": "Shopify",
+    "position": "Engineering Manager",
+    "connectedOn": "2026-10-25",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-11-01"
+    }
+   },
+   {
+    "slug": "yusuf-yilmaz-ef4a2afb",
+    "firstName": "Yusuf",
+    "lastName": "Yilmaz",
+    "company": "Ritual",
+    "position": "Senior Product Designer",
+    "connectedOn": "2026-10-13"
+   },
+   {
+    "slug": "anika-popov",
+    "firstName": "Anika",
+    "lastName": "Popov",
+    "company": "Shopify",
+    "position": "Director of Engineering",
+    "connectedOn": "2026-09-26"
+   },
+   {
+    "slug": "lucia-nakamura-05daa69a",
+    "firstName": "Lucia",
+    "lastName": "Nakamura",
+    "company": "Freelance",
+    "position": "Cinematographer",
+    "connectedOn": "2026-09-06"
+   },
+   {
+    "slug": "jamal-adeyemi",
+    "firstName": "Jamal",
+    "lastName": "Adeyemi",
+    "company": "ApplyBoard",
+    "position": "Product Manager",
+    "connectedOn": "2026-08-19",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 1,
+     "lastMessageAt": "2026-09-02"
+    }
+   },
+   {
+    "slug": "minh-singh",
+    "firstName": "Minh",
+    "lastName": "Singh",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2026-08-18",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-10-04"
+    }
+   },
+   {
+    "slug": "chidi-nowak-287e7352",
+    "firstName": "Chidi",
+    "lastName": "Nowak",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2026-07-08"
+   },
+   {
+    "slug": "andre-bouchard-phd",
+    "firstName": "Andre",
+    "lastName": "Bouchard",
+    "company": "Shopify",
+    "position": "Software Engineer",
+    "connectedOn": "2026-05-22",
+    "signals": {
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "ethan-wang",
+    "firstName": "Ethan",
+    "lastName": "Wang",
+    "company": "Borrowell",
+    "position": "VP Finance",
+    "connectedOn": "2026-05-18"
+   },
+   {
+    "slug": "thomas-wu",
+    "firstName": "Thomas",
+    "lastName": "Wu",
+    "company": "University of Waterloo",
+    "position": "Backend Developer",
+    "connectedOn": "2026-05-07",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "akira-abdi-1",
+    "firstName": "Akira",
+    "lastName": "Abdi",
+    "company": "SSENSE",
+    "position": "Data Scientist",
+    "connectedOn": "2026-04-24",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "gabriel-kowalski",
+    "firstName": "Gabriel",
+    "lastName": "Kowalski",
+    "company": "TD",
+    "position": "Product Designer",
+    "connectedOn": "2026-04-15"
+   },
+   {
+    "slug": "akira-yang-56867aea",
+    "firstName": "Akira",
+    "lastName": "Yang",
+    "company": "Clearco",
+    "position": "Director of Engineering",
+    "connectedOn": "2026-04-04",
+    "signals": {
+     "messagesSent": 31,
+     "messagesReceived": 54,
+     "lastMessageAt": "2026-08-29",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "ravi-leblanc",
+    "firstName": "Ravi",
+    "lastName": "Leblanc",
+    "company": "Lightspeed Commerce",
+    "position": "Account Executive",
+    "connectedOn": "2026-01-24",
+    "signals": {
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "seo-yeon-ghosh",
+    "firstName": "Seo-yeon",
+    "lastName": "Ghosh",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2025-10-30"
+   },
+   {
+    "slug": "chloe-jackson",
+    "firstName": "Chloe",
+    "lastName": "Jackson",
+    "company": "Pocketwise",
+    "position": "Founding Engineer",
+    "connectedOn": "2025-10-15"
+   },
+   {
+    "slug": "valentina-huang",
+    "firstName": "Valentina",
+    "lastName": "Huang",
+    "company": "Clearco",
+    "position": "Product Manager",
+    "connectedOn": "2025-09-17",
+    "signals": {
+     "messagesSent": 31,
+     "messagesReceived": 52,
+     "lastMessageAt": "2026-09-10",
+     "endorsementsReceived": 3,
+     "endorsementsGiven": 1,
+     "recommendationReceived": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "kofi-lam",
+    "firstName": "Kofi",
+    "lastName": "Lam",
+    "company": "Shopify",
+    "position": "UX Researcher",
+    "connectedOn": "2025-06-02"
+   },
+   {
+    "slug": "nadia-leblanc-to",
+    "firstName": "Nadia",
+    "lastName": "Leblanc",
+    "company": "SSENSE",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2025-03-24"
+   },
+   {
+    "slug": "priya-nair-design",
+    "firstName": "Priya",
+    "lastName": "Nair",
+    "company": "Wealthsimple",
+    "position": "Staff Product Designer",
+    "connectedOn": "2025-03-14",
+    "signals": {
+     "messagesSent": 46,
+     "messagesReceived": 41,
+     "lastMessageAt": "2026-11-28",
+     "endorsementsReceived": 3,
+     "endorsementsGiven": 2,
+     "recommendationReceived": true,
+     "recommendationGiven": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "simone-clarke",
+    "firstName": "Simone",
+    "lastName": "Clarke",
+    "company": "Knix",
+    "position": "Merchant Success Manager",
+    "connectedOn": "2025-03-13",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jin-adeyemi",
+    "firstName": "Jin",
+    "lastName": "Adeyemi",
+    "company": "Cohere",
+    "position": "Product Manager",
+    "connectedOn": "2025-03-07"
+   },
+   {
+    "slug": "neha-obi",
+    "firstName": "Neha",
+    "lastName": "Obi",
+    "company": "D2L",
+    "position": "DevOps Engineer",
+    "connectedOn": "2025-02-06"
+   },
+   {
+    "slug": "hiro-sharma",
+    "firstName": "Hiro",
+    "lastName": "Sharma",
+    "company": "Lightspeed Commerce",
+    "position": "UX Researcher",
+    "connectedOn": "2025-01-21"
+   },
+   {
+    "slug": "valentina-pandey",
+    "firstName": "Valentina",
+    "lastName": "Pandey",
+    "company": "Cohere",
+    "position": "Data Scientist",
+    "connectedOn": "2024-12-16",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "olivia-kapoor",
+    "firstName": "Olivia",
+    "lastName": "Kapoor",
+    "company": "Shopify",
+    "position": "Merchant Success Manager",
+    "connectedOn": "2024-11-18"
+   },
+   {
+    "slug": "lucia-sharma-1",
+    "firstName": "Lucia",
+    "lastName": "Sharma",
+    "company": "OpenText",
+    "position": "DevOps Engineer",
+    "connectedOn": "2024-10-12"
+   },
+   {
+    "slug": "naveen-nowak",
+    "firstName": "Naveen",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Technical Program Manager",
+    "connectedOn": "2024-10-12"
+   },
+   {
+    "slug": "imani-morin-80526f9e",
+    "firstName": "Imani",
+    "lastName": "Morin",
+    "company": "Borrowell",
+    "position": "Data Analyst",
+    "connectedOn": "2024-09-03"
+   },
+   {
+    "slug": "lina-bouchard",
+    "firstName": "Lina",
+    "lastName": "Bouchard",
+    "company": "Faire",
+    "position": "Android Developer",
+    "connectedOn": "2024-08-31",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 2,
+     "lastMessageAt": "2024-10-15",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jamal-da-silva",
+    "firstName": "Jamal",
+    "lastName": "Da-Silva",
+    "company": "Shopify",
+    "position": "Backend Developer",
+    "connectedOn": "2024-08-19"
+   },
+   {
+    "slug": "lina-bianchi",
+    "firstName": "Lina",
+    "lastName": "Bianchi",
+    "company": "Scotiabank",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2024-08-17"
+   },
+   {
+    "slug": "lucas-novak",
+    "firstName": "Lucas",
+    "lastName": "Novak",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2024-08-14"
+   },
+   {
+    "slug": "kofi-shah",
+    "firstName": "Kofi",
+    "lastName": "Shah",
+    "company": "Shopify",
+    "position": "Recruiter",
+    "connectedOn": "2024-05-30",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "minh-ibrahim-yyz",
+    "firstName": "Minh",
+    "lastName": "Ibrahim",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2024-05-16",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 4,
+     "lastMessageAt": "2025-12-11",
+     "endorsementsReceived": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "emeka-nakamura-85c5c775",
+    "firstName": "Emeka",
+    "lastName": "Nakamura",
+    "company": "Cohere",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2024-03-19"
+   },
+   {
+    "slug": "jin-kumar",
+    "firstName": "Jin",
+    "lastName": "Kumar",
+    "company": "Vidyard",
+    "position": "Data Engineer",
+    "connectedOn": "2024-03-08",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 3,
+     "lastMessageAt": "2026-06-22",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "zainab-leblanc",
+    "firstName": "Zainab",
+    "lastName": "Leblanc",
+    "company": "Lightspeed Commerce",
+    "position": "Operations Manager",
+    "connectedOn": "2024-03-02"
+   },
+   {
+    "slug": "elena-reid-cafb082b",
+    "firstName": "Elena",
+    "lastName": "Reid",
+    "company": "University of Waterloo",
+    "position": "Machine Learning Engineer",
+    "connectedOn": "2024-01-07",
+    "signals": {
+     "messagesSent": 29,
+     "messagesReceived": 31,
+     "lastMessageAt": "2026-08-14",
+     "endorsementsReceived": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "simone-tran",
+    "firstName": "Simone",
+    "lastName": "Tran",
+    "company": "Shopify",
+    "position": "Software Engineer",
+    "connectedOn": "2023-12-04"
+   },
+   {
+    "slug": "camila-nowak-aed78edd",
+    "firstName": "Camila",
+    "lastName": "Nowak",
+    "company": "Lightspeed Commerce",
+    "position": "Data Scientist",
+    "connectedOn": "2023-08-07"
+   },
+   {
+    "slug": "liam-pham",
+    "firstName": "Liam",
+    "lastName": "Pham",
+    "company": "OpenText",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2023-07-17",
+    "signals": {
+     "messagesSent": 18,
+     "messagesReceived": 14,
+     "lastMessageAt": "2026-10-08",
+     "endorsementsReceived": 3,
+     "recommendationReceived": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "kavya-jackson-1",
+    "firstName": "Kavya",
+    "lastName": "Jackson",
+    "company": "Bell Media",
+    "position": "Documentary Producer",
+    "connectedOn": "2023-05-26",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 1,
+     "lastMessageAt": "2025-08-24",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "kenji-macdonald",
+    "firstName": "Kenji",
+    "lastName": "MacDonald",
+    "company": "Ritual",
+    "position": "Merchant Success Manager",
+    "connectedOn": "2023-05-22",
+    "signals": {
+     "messagesSent": 26,
+     "messagesReceived": 33,
+     "lastMessageAt": "2026-10-28",
+     "endorsementsReceived": 2,
+     "endorsementsGiven": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "diego-banerjee-48a5c9fe",
+    "firstName": "Diego",
+    "lastName": "Banerjee",
+    "company": "Corus Entertainment",
+    "position": "Cinematographer",
+    "connectedOn": "2023-05-15",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 3,
+     "lastMessageAt": "2025-03-28",
+     "endorsementsReceived": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "zara-kaur-5bd95d1d",
+    "firstName": "Zara",
+    "lastName": "Kaur",
+    "company": "CIBC",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-04-16",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 4,
+     "lastMessageAt": "2025-01-06",
+     "endorsementsReceived": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "akira-roy-to",
+    "firstName": "Akira",
+    "lastName": "Roy",
+    "company": "Shopify",
+    "position": "UX Researcher",
+    "connectedOn": "2023-03-30",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2025-07-14"
+    }
+   },
+   {
+    "slug": "olivia-yang",
+    "firstName": "Olivia",
+    "lastName": "Yang",
+    "company": "Shopify",
+    "position": "Product Manager",
+    "connectedOn": "2023-03-07"
+   },
+   {
+    "slug": "kofi-da-silva-4fcc565e",
+    "firstName": "Kofi",
+    "lastName": "Da-Silva",
+    "company": "ApplyBoard",
+    "position": "Backend Developer",
+    "connectedOn": "2023-02-22"
+   },
+   {
+    "slug": "zainab-siddiqui-cpa",
+    "firstName": "Zainab",
+    "lastName": "Siddiqui",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2023-02-18"
+   },
+   {
+    "slug": "elif-jackson-phd",
+    "firstName": "Elif",
+    "lastName": "Jackson",
+    "company": "OpenText",
+    "position": "Product Manager",
+    "connectedOn": "2023-02-12"
+   },
+   {
+    "slug": "lina-diaz",
+    "firstName": "Lina",
+    "lastName": "Diaz",
+    "company": "Clearco",
+    "position": "Senior Product Designer",
+    "connectedOn": "2023-02-03"
+   },
+   {
+    "slug": "katarina-pereira-a50bc6d7",
+    "firstName": "Katarina",
+    "lastName": "Pereira",
+    "company": "Shopify",
+    "position": "Recruiter",
+    "connectedOn": "2023-01-21"
+   },
+   {
+    "slug": "kai-hussain",
+    "firstName": "Kai",
+    "lastName": "Hussain",
+    "company": "University of Waterloo",
+    "position": "UX Designer",
+    "connectedOn": "2022-12-25"
+   },
+   {
+    "slug": "fatima-tan",
+    "firstName": "Fatima",
+    "lastName": "Tan",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2022-08-05"
+   },
+   {
+    "slug": "simone-ramos-ef7b17e3",
+    "firstName": "Simone",
+    "lastName": "Ramos",
+    "company": "Knix",
+    "position": "Product Manager",
+    "connectedOn": "2022-07-27"
+   },
+   {
+    "slug": "rosa-kapoor-8530ea03",
+    "firstName": "Rosa",
+    "lastName": "Kapoor",
+    "company": "Shopify",
+    "position": "Product Manager",
+    "connectedOn": "2022-06-21"
+   },
+   {
+    "slug": "julia-tremblay-to",
+    "firstName": "Julia",
+    "lastName": "Tremblay",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2022-04-28"
+   },
+   {
+    "slug": "chloe-iyer",
+    "firstName": "Chloe",
+    "lastName": "Iyer",
+    "company": "Knix",
+    "position": "Partnerships Manager",
+    "connectedOn": "2022-02-25",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "aaliyah-baptiste-11a7e137",
+    "firstName": "Aaliyah",
+    "lastName": "Baptiste",
+    "company": "SSENSE",
+    "position": "Frontend Developer",
+    "connectedOn": "2022-01-21"
+   },
+   {
+    "slug": "lucia-pandey-ca",
+    "firstName": "Lucia",
+    "lastName": "Pandey",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2022-01-11"
+   },
+   {
+    "slug": "jin-farouk-c41e9763",
+    "firstName": "Jin",
+    "lastName": "Farouk",
+    "company": "Faire",
+    "position": "Data Scientist",
+    "connectedOn": "2021-12-08"
+   },
+   {
+    "slug": "akira-okonkwo",
+    "firstName": "Akira",
+    "lastName": "Okonkwo",
+    "company": "Corus Entertainment",
+    "position": "Cinematographer",
+    "connectedOn": "2021-10-20",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "zainab-ghosh-38345ba2",
+    "firstName": "Zainab",
+    "lastName": "Ghosh",
+    "company": "MaRS Discovery District",
+    "position": "Lecturer",
+    "connectedOn": "2021-10-01"
+   },
+   {
+    "slug": "amir-cheng",
+    "firstName": "Amir",
+    "lastName": "Cheng",
+    "company": "Amazon",
+    "position": "DevOps Engineer",
+    "connectedOn": "2021-09-28",
+    "signals": {
+     "messagesSent": 51,
+     "messagesReceived": 33,
+     "lastMessageAt": "2026-09-19",
+     "recommendationReceived": true,
+     "recommendationGiven": true,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "anika-patel",
+    "firstName": "Anika",
+    "lastName": "Patel",
+    "company": "Shopify",
+    "position": "Frontend Developer",
+    "connectedOn": "2021-08-26"
+   },
+   {
+    "slug": "felix-khan",
+    "firstName": "Felix",
+    "lastName": "Khan",
+    "company": "Shopify",
+    "position": "Operations Manager",
+    "connectedOn": "2021-08-24",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 5,
+     "lastMessageAt": "2025-09-05",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "keisha-novak-71ea19ec",
+    "firstName": "Keisha",
+    "lastName": "Novak",
+    "company": "Shopify",
+    "position": "Product Manager",
+    "connectedOn": "2021-08-20"
+   },
+   {
+    "slug": "jasmine-osei-b861fd1c",
+    "firstName": "Jasmine",
+    "lastName": "Osei",
+    "company": "Lightspeed Commerce",
+    "position": "Data Scientist",
+    "connectedOn": "2021-08-16"
+   },
+   {
+    "slug": "javier-singh-52628637",
+    "firstName": "Javier",
+    "lastName": "Singh",
+    "company": "Knix",
+    "position": "Frontend Developer",
+    "connectedOn": "2021-04-20",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 2,
+     "lastMessageAt": "2024-12-15",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "noah-pandey",
+    "firstName": "Noah",
+    "lastName": "Pandey",
+    "company": "Shopify",
+    "position": "Frontend Developer",
+    "connectedOn": "2021-04-02"
+   },
+   {
+    "slug": "ethan-fraser",
+    "firstName": "Ethan",
+    "lastName": "Fraser",
+    "company": "Lightspeed Commerce",
+    "position": "Recruiter",
+    "connectedOn": "2021-02-21"
+   },
+   {
+    "slug": "zara-lavoie",
+    "firstName": "Zara",
+    "lastName": "Lavoie",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2021-02-14"
+   },
+   {
+    "slug": "amir-shah-b12d19e4",
+    "firstName": "Amir",
+    "lastName": "Shah",
+    "company": "Shopify",
+    "position": "Engineering Manager",
+    "connectedOn": "2021-02-05"
+   },
+   {
+    "slug": "samir-malik-19da6629",
+    "firstName": "Samir",
+    "lastName": "Malik",
+    "company": "Shopify",
+    "position": "Frontend Developer",
+    "connectedOn": "2021-01-24"
+   },
+   {
+    "slug": "aditi-tran-to",
+    "firstName": "Aditi",
+    "lastName": "Tran",
+    "company": "Shopify",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2021-01-19"
+   },
+   {
+    "slug": "yara-thompson",
+    "firstName": "Yara",
+    "lastName": "Thompson",
+    "company": "Shopify",
+    "position": "UX Researcher",
+    "connectedOn": "2020-11-22"
+   },
+   {
+    "slug": "aiden-thompson-1898621b",
+    "firstName": "Aiden",
+    "lastName": "Thompson",
+    "company": "Knix",
+    "position": "Software Engineer",
+    "connectedOn": "2020-07-17"
+   },
+   {
+    "slug": "mira-hossain-phd",
+    "firstName": "Mira",
+    "lastName": "Hossain",
+    "company": "RBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2020-07-14"
+   },
+   {
+    "slug": "ben-ramos-dev",
+    "firstName": "Ben",
+    "lastName": "Ramos",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2020-06-30"
+   },
+   {
+    "slug": "ben-lam",
+    "firstName": "Ben",
+    "lastName": "Lam",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2020-05-20"
+   },
+   {
+    "slug": "aisha-wu-cpa",
+    "firstName": "Aisha",
+    "lastName": "Wu",
+    "company": "Shopify",
+    "position": "Senior Product Designer",
+    "connectedOn": "2020-01-27"
+   },
+   {
+    "slug": "ravi-williams-cpa",
+    "firstName": "Ravi",
+    "lastName": "Williams",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2020-01-06"
+   },
+   {
+    "slug": "sara-clarke-9daa5a04",
+    "firstName": "Sara",
+    "lastName": "Clarke",
+    "company": "Faire",
+    "position": "UX Designer",
+    "connectedOn": "2019-12-09"
+   },
+   {
+    "slug": "fatima-tran",
+    "firstName": "Fatima",
+    "lastName": "Tran",
+    "company": "Faire",
+    "position": "Product Manager",
+    "connectedOn": "2019-10-21"
+   },
+   {
+    "slug": "michael-da-silva",
+    "firstName": "Michael",
+    "lastName": "Da-Silva",
+    "company": "Shopify",
+    "position": "Backend Developer",
+    "connectedOn": "2019-10-20"
+   },
+   {
+    "slug": "hannah-adeyemi-dc3ce7f9",
+    "firstName": "Hannah",
+    "lastName": "Adeyemi",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2019-10-17"
+   },
+   {
+    "slug": "mateo-alvarez-ml",
+    "firstName": "Mateo",
+    "lastName": "Alvarez",
+    "company": "Vector Institute",
+    "position": "Machine Learning Researcher",
+    "connectedOn": "2019-10-02",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2024-06-11",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "mateus-nowak-a9c03afe",
+    "firstName": "Mateus",
+    "lastName": "Nowak",
+    "company": "Google",
+    "position": "Data Engineer",
+    "connectedOn": "2019-06-24"
+   },
+   {
+    "slug": "yara-kumar-yyz",
+    "firstName": "Yara",
+    "lastName": "Kumar",
+    "company": "Shopify",
+    "position": "Software Engineer",
+    "connectedOn": "2019-06-02"
+   },
+   {
+    "slug": "chiara-banerjee-5599318b",
+    "firstName": "Chiara",
+    "lastName": "Banerjee",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2019-03-09",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 1,
+     "lastMessageAt": "2026-02-08",
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "noor-mahmoud-4e581a55",
+    "firstName": "Noor",
+    "lastName": "Mahmoud",
+    "company": "Manulife",
+    "position": "Software Engineer",
+    "connectedOn": "2019-03-03"
+   },
+   {
+    "slug": "michael-novak-2",
+    "firstName": "Michael",
+    "lastName": "Novak",
+    "company": "Cohere",
+    "position": "Staff Software Engineer",
+    "connectedOn": "2019-01-23"
+   },
+   {
+    "slug": "imani-singh-b4beb184",
+    "firstName": "Imani",
+    "lastName": "Singh",
+    "company": "Lightspeed Commerce",
+    "position": "Software Engineer",
+    "connectedOn": "2018-12-09"
+   },
+   {
+    "slug": "akira-huang",
+    "firstName": "Akira",
+    "lastName": "Huang",
+    "company": "Shopify",
+    "position": "UX Researcher",
+    "connectedOn": "2018-12-04",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 3,
+     "lastMessageAt": "2025-09-18",
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "amara-cho",
+    "firstName": "Amara",
+    "lastName": "Cho",
+    "company": "ApplyBoard",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2018-08-04"
+   },
+   {
+    "slug": "emeka-lee-16deba3b",
+    "firstName": "Emeka",
+    "lastName": "Lee",
+    "company": "Cohere",
+    "position": "Backend Developer",
+    "connectedOn": "2018-07-28"
+   },
+   {
+    "slug": "ethan-ali-84c6d181",
+    "firstName": "Ethan",
+    "lastName": "Ali",
+    "company": "Questrade",
+    "position": "Financial Analyst",
+    "connectedOn": "2018-07-03"
+   },
+   {
+    "slug": "carlos-ramos-2",
+    "firstName": "Carlos",
+    "lastName": "Ramos",
+    "company": "University of Waterloo",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2018-05-04"
+   },
+   {
+    "slug": "liam-hernandez-60a33a4d",
+    "firstName": "Liam",
+    "lastName": "Hernandez",
+    "company": "Clearco",
+    "position": "Partnerships Manager",
+    "connectedOn": "2018-02-15",
+    "signals": {
+     "messagesSent": 34,
+     "messagesReceived": 32,
+     "lastMessageAt": "2026-08-16",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "diego-yamamoto",
+    "firstName": "Diego",
+    "lastName": "Yamamoto",
+    "company": "D2L",
+    "position": "iOS Developer",
+    "connectedOn": "2018-01-20"
+   },
+   {
+    "slug": "jasmine-lin-e2d3ef44",
+    "firstName": "Jasmine",
+    "lastName": "Lin",
+    "company": "Wealthsimple",
+    "position": "Product Designer",
+    "connectedOn": "2018-01-20"
+   },
+   {
+    "slug": "rosa-cheng-2260134b",
+    "firstName": "Rosa",
+    "lastName": "Cheng",
+    "company": "Shopify",
+    "position": "Partnerships Manager",
+    "connectedOn": "2018-01-15"
+   },
+   {
+    "slug": "wei-goldberg-f7ad52ed",
+    "firstName": "Wei",
+    "lastName": "Goldberg",
+    "company": "Shopify",
+    "position": "Senior Product Designer",
+    "connectedOn": "2017-11-27"
+   },
+   {
+    "slug": "anika-garcia-1",
+    "firstName": "Anika",
+    "lastName": "Garcia",
+    "company": "Shopify",
+    "position": "Staff Developer",
+    "connectedOn": "2017-10-26"
+   },
+   {
+    "slug": "jin-clarke-cd014568",
+    "firstName": "Jin",
+    "lastName": "Clarke",
+    "company": "Ritual",
+    "position": "Operations Manager",
+    "connectedOn": "2017-10-26"
+   },
+   {
+    "slug": "carlos-gupta",
+    "firstName": "Carlos",
+    "lastName": "Gupta",
+    "company": "Lightspeed Commerce",
+    "position": "Software Engineer",
+    "connectedOn": "2017-09-10"
+   },
+   {
+    "slug": "amara-wu-fc25d8e9",
+    "firstName": "Amara",
+    "lastName": "Wu",
+    "company": "Shopify",
+    "position": "Frontend Developer",
+    "connectedOn": "2017-05-20",
+    "signals": {
+     "messagesSent": 36,
+     "messagesReceived": 37,
+     "lastMessageAt": "2026-11-17",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "farah-bouchard",
+    "firstName": "Farah",
+    "lastName": "Bouchard",
+    "company": "Faire",
+    "position": "Site Reliability Engineer",
+    "connectedOn": "2017-02-18",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 2,
+     "lastMessageAt": "2024-11-24",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "laila-ghosh",
+    "firstName": "Laila",
+    "lastName": "Ghosh",
+    "company": "OpenText",
+    "position": "Technical Program Manager",
+    "connectedOn": "2017-02-11"
+   },
+   {
+    "slug": "ahmed-ramos-cpa",
+    "firstName": "Ahmed",
+    "lastName": "Ramos",
+    "company": "Shopify",
+    "position": "Account Executive",
+    "connectedOn": "2016-12-28"
+   },
+   {
+    "slug": "lucas-wong",
+    "firstName": "Lucas",
+    "lastName": "Wong",
+    "company": "D2L",
+    "position": "Data Engineer",
+    "connectedOn": "2016-12-13"
+   },
+   {
+    "slug": "sahar-hakimi",
+    "firstName": "Sahar",
+    "lastName": "Hakimi",
+    "company": "Google",
+    "position": "Engineering Manager",
+    "connectedOn": "2016-12-12"
+   },
+   {
+    "slug": "nikhil-cohen-f66d93c0",
+    "firstName": "Nikhil",
+    "lastName": "Cohen",
+    "company": "Shopify",
+    "position": "Recruiter",
+    "connectedOn": "2016-11-01"
+   },
+   {
+    "slug": "olivia-eze",
+    "firstName": "Olivia",
+    "lastName": "Eze",
+    "company": "Shopify",
+    "position": "Product Designer",
+    "connectedOn": "2016-08-13"
+   },
+   {
+    "slug": "kareem-kaur-phd",
+    "firstName": "Kareem",
+    "lastName": "Kaur",
+    "company": "Shopify",
+    "position": "Product Designer",
+    "connectedOn": "2016-07-20"
+   },
+   {
+    "slug": "hassan-da-silva",
+    "firstName": "Hassan",
+    "lastName": "Da-Silva",
+    "company": "Shopify",
+    "position": "Director of Engineering",
+    "connectedOn": "2016-07-08"
+   },
+   {
+    "slug": "yara-wu-3684a6c1",
+    "firstName": "Yara",
+    "lastName": "Wu",
+    "company": "Shopify",
+    "position": "Data Scientist",
+    "connectedOn": "2016-06-20"
+   },
+   {
+    "slug": "hassan-mehta",
+    "firstName": "Hassan",
+    "lastName": "Mehta",
+    "company": "RBC",
+    "position": "Portfolio Manager",
+    "connectedOn": "2016-06-09"
+   },
+   {
+    "slug": "gabriel-yilmaz-c8e99af6",
+    "firstName": "Gabriel",
+    "lastName": "Yilmaz",
+    "company": "Shopify",
+    "position": "Director of Engineering",
+    "connectedOn": "2016-06-04"
+   },
+   {
+    "slug": "chloe-yamamoto-79f27572",
+    "firstName": "Chloe",
+    "lastName": "Yamamoto",
+    "company": "OpenText",
+    "position": "Software Engineer",
+    "connectedOn": "2016-04-24"
+   },
+   {
+    "slug": "felix-ghosh",
+    "firstName": "Felix",
+    "lastName": "Ghosh",
+    "company": "Corus Entertainment",
+    "position": "Producer",
+    "connectedOn": "2016-04-08"
+   },
+   {
+    "slug": "ivan-mensah-15d8bd0c",
+    "firstName": "Ivan",
+    "lastName": "Mensah",
+    "company": "Lightspeed Commerce",
+    "position": "Director of Engineering",
+    "connectedOn": "2016-03-22"
+   },
+   {
+    "slug": "marco-das",
+    "firstName": "Marco",
+    "lastName": "Das",
+    "company": "Vidyard",
+    "position": "Data Engineer",
+    "connectedOn": "2016-03-16"
+   },
+   {
+    "slug": "alejandro-martin-to",
+    "firstName": "Alejandro",
+    "lastName": "Martin",
+    "company": "Shopify",
+    "position": "Product Designer",
+    "connectedOn": "2016-03-15"
+   },
+   {
+    "slug": "aditi-james-2673ec24",
+    "firstName": "Aditi",
+    "lastName": "James",
+    "company": "University of Waterloo",
+    "position": "Product Manager",
+    "connectedOn": "2016-02-06"
+   },
+   {
+    "slug": "sanjay-novak-8d243ba9",
+    "firstName": "Sanjay",
+    "lastName": "Novak",
+    "company": "Shopify",
+    "position": "Backend Developer",
+    "connectedOn": "2016-01-30"
+   }
+  ],
+  "positions": [
+   {
+    "company": "Shopify",
+    "title": "Senior Software Engineer",
+    "start": "2022-03"
+   },
+   {
+    "company": "Shopify",
+    "title": "Software Engineer",
+    "start": "2019-08",
+    "end": "2022-03"
+   },
+   {
+    "company": "Faire",
+    "title": "Software Engineering Intern",
+    "start": "2018-05",
+    "end": "2018-08"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Waterloo",
+    "degree": "Bachelor of Computer Science",
+    "fieldOfStudy": "Computer Science",
+    "start": "2014",
+    "end": "2019"
+   }
+  ],
+  "skills": [
+   "Ruby on Rails",
+   "TypeScript",
+   "React",
+   "GraphQL",
+   "Distributed Systems",
+   "Kubernetes",
+   "System Design",
+   "Mentoring"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "neha.d",
+    "at": "2026-12-04"
+   },
+   {
+    "username": "rosa.c",
+    "at": "2026-11-24"
+   },
+   {
+    "username": "jia.c",
+    "at": "2026-11-11"
+   },
+   {
+    "username": "gupta.seoyeon",
+    "at": "2026-11-10"
+   },
+   {
+    "username": "jin_1",
+    "at": "2026-10-11"
+   },
+   {
+    "username": "samir_3",
+    "at": "2026-10-03"
+   },
+   {
+    "username": "thandi_63",
+    "at": "2026-09-26"
+   },
+   {
+    "username": "rahulm.to",
+    "at": "2026-09-24"
+   },
+   {
+    "username": "itsinesfraser",
+    "at": "2026-09-20"
+   },
+   {
+    "username": "ben_41",
+    "at": "2026-09-19"
+   },
+   {
+    "username": "aidenp.to",
+    "at": "2026-09-08"
+   },
+   {
+    "username": "aishaw.to",
+    "at": "2026-07-25"
+   },
+   {
+    "username": "dariuswu72",
+    "at": "2026-07-20"
+   },
+   {
+    "username": "lena.films",
+    "at": "2026-07-19"
+   },
+   {
+    "username": "sara_mbeki",
+    "at": "2026-05-14"
+   },
+   {
+    "username": "oliviajackson77",
+    "at": "2026-05-02"
+   },
+   {
+    "username": "the.michael",
+    "at": "2026-03-25"
+   },
+   {
+    "username": "zainab.clarke",
+    "at": "2026-03-06"
+   },
+   {
+    "username": "farah.m",
+    "at": "2026-02-16"
+   },
+   {
+    "username": "vikramfraser25",
+    "at": "2026-01-19"
+   },
+   {
+    "username": "seoyeonbailey14",
+    "at": "2025-12-29"
+   },
+   {
+    "username": "jamal.d",
+    "at": "2025-12-28"
+   },
+   {
+    "username": "olivia_25",
+    "at": "2025-12-23"
+   },
+   {
+    "username": "neha.yilmaz",
+    "at": "2025-12-17"
+   },
+   {
+    "username": "yang.marco",
+    "at": "2025-11-27"
+   },
+   {
+    "username": "zarakhan97",
+    "at": "2025-11-23"
+   },
+   {
+    "username": "javiersingh60",
+    "at": "2025-10-29"
+   },
+   {
+    "username": "akira.r",
+    "at": "2025-10-24"
+   },
+   {
+    "username": "ravi_84",
+    "at": "2025-10-06"
+   },
+   {
+    "username": "nadia.leblanc",
+    "at": "2025-09-05"
+   },
+   {
+    "username": "omarikhan12",
+    "at": "2025-08-08"
+   },
+   {
+    "username": "mensah.ivan",
+    "at": "2025-07-26"
+   },
+   {
+    "username": "ethan.wang",
+    "at": "2025-07-03"
+   },
+   {
+    "username": "the.seoyeon",
+    "at": "2025-06-20"
+   },
+   {
+    "username": "noah.eze",
+    "at": "2025-06-13"
+   },
+   {
+    "username": "smith.nikhil",
+    "at": "2025-05-14"
+   },
+   {
+    "username": "ananyal.to",
+    "at": "2025-04-08"
+   },
+   {
+    "username": "itschiaragagnon",
+    "at": "2025-02-28"
+   },
+   {
+    "username": "lailaghosh",
+    "at": "2025-02-25"
+   },
+   {
+    "username": "ghosh.zainab",
+    "at": "2025-02-20"
+   },
+   {
+    "username": "anika.malik",
+    "at": "2025-01-20"
+   },
+   {
+    "username": "kenji_macdonald",
+    "at": "2025-01-12"
+   },
+   {
+    "username": "andre.m",
+    "at": "2024-12-29"
+   },
+   {
+    "username": "the.darius",
+    "at": "2024-12-21"
+   },
+   {
+    "username": "yamamoto.nadia",
+    "at": "2024-12-16"
+   },
+   {
+    "username": "jamal.p",
+    "at": "2024-12-09"
+   },
+   {
+    "username": "mensah.tariq",
+    "at": "2024-12-02"
+   },
+   {
+    "username": "zara_38",
+    "at": "2024-12-01"
+   },
+   {
+    "username": "rohan_93",
+    "at": "2024-11-22"
+   },
+   {
+    "username": "thandi_okonkwo",
+    "at": "2024-11-03"
+   },
+   {
+    "username": "keisha_66",
+    "at": "2024-10-17"
+   },
+   {
+    "username": "lucas_nguyen",
+    "at": "2024-07-27"
+   },
+   {
+    "username": "garcia.hamza",
+    "at": "2024-07-11"
+   },
+   {
+    "username": "valentina_22",
+    "at": "2024-07-09"
+   },
+   {
+    "username": "sanjayn.to",
+    "at": "2024-07-07"
+   },
+   {
+    "username": "saharhakimi29",
+    "at": "2024-06-30"
+   },
+   {
+    "username": "deepa.wang",
+    "at": "2024-06-02"
+   },
+   {
+    "username": "danielagagnon",
+    "at": "2024-04-23"
+   },
+   {
+    "username": "itsamaraobi",
+    "at": "2024-02-06"
+   },
+   {
+    "username": "laila.mensah",
+    "at": "2024-02-04"
+   },
+   {
+    "username": "antoinemensah63",
+    "at": "2024-01-18"
+   },
+   {
+    "username": "deepasuzuki",
+    "at": "2024-01-02"
+   },
+   {
+    "username": "farah_bouchard",
+    "at": "2023-12-23"
+   },
+   {
+    "username": "aditi_67",
+    "at": "2023-12-22"
+   },
+   {
+    "username": "chidih.to",
+    "at": "2023-12-17"
+   },
+   {
+    "username": "the.kavya",
+    "at": "2023-12-08"
+   },
+   {
+    "username": "the.hiro",
+    "at": "2023-11-21"
+   },
+   {
+    "username": "itslucianguyen",
+    "at": "2023-11-19"
+   },
+   {
+    "username": "chidi.n",
+    "at": "2023-11-16"
+   },
+   {
+    "username": "gagnon.isabel",
+    "at": "2023-11-05"
+   },
+   {
+    "username": "benp.to",
+    "at": "2023-10-01"
+   },
+   {
+    "username": "the.carlos",
+    "at": "2023-09-15"
+   },
+   {
+    "username": "itsamirkhan",
+    "at": "2023-09-10"
+   },
+   {
+    "username": "ivan.d",
+    "at": "2023-09-10"
+   },
+   {
+    "username": "novak.xavier",
+    "at": "2023-09-08"
+   },
+   {
+    "username": "mateo.alvz",
+    "at": "2023-08-09"
+   },
+   {
+    "username": "itskatarinapereira",
+    "at": "2023-07-26"
+   },
+   {
+    "username": "isabelhakimi55",
+    "at": "2023-07-24"
+   },
+   {
+    "username": "hannah.b",
+    "at": "2023-06-19"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2023-05-20"
+   },
+   {
+    "username": "connoribrahim",
+    "at": "2023-04-25"
+   },
+   {
+    "username": "itsgraceli",
+    "at": "2023-03-21"
+   },
+   {
+    "username": "darius_ahmed",
+    "at": "2023-01-20"
+   },
+   {
+    "username": "nadial.to",
+    "at": "2023-01-15"
+   },
+   {
+    "username": "weigoldberg",
+    "at": "2022-11-27"
+   },
+   {
+    "username": "malik.nowak",
+    "at": "2022-11-06"
+   },
+   {
+    "username": "nikhil_macdonald",
+    "at": "2022-11-06"
+   },
+   {
+    "username": "wright.lucas",
+    "at": "2022-10-25"
+   },
+   {
+    "username": "eze.deepa",
+    "at": "2022-09-18"
+   },
+   {
+    "username": "tariqzhang53",
+    "at": "2022-09-09"
+   },
+   {
+    "username": "lucas.c",
+    "at": "2022-09-03"
+   },
+   {
+    "username": "chloem.to",
+    "at": "2022-08-29"
+   },
+   {
+    "username": "mei_75",
+    "at": "2022-08-10"
+   },
+   {
+    "username": "itsseoyeoncampbell",
+    "at": "2022-08-05"
+   },
+   {
+    "username": "oliviasingh61",
+    "at": "2022-06-09"
+   },
+   {
+    "username": "mehta.ananya",
+    "at": "2022-05-15"
+   },
+   {
+    "username": "itsdavidho",
+    "at": "2022-05-02"
+   },
+   {
+    "username": "andre_lin",
+    "at": "2022-04-17"
+   },
+   {
+    "username": "huang.gabriel",
+    "at": "2022-03-21"
+   },
+   {
+    "username": "jia.morin",
+    "at": "2022-02-24"
+   },
+   {
+    "username": "nowak.ivan",
+    "at": "2022-02-14"
+   },
+   {
+    "username": "carlosg.to",
+    "at": "2021-12-21"
+   },
+   {
+    "username": "varga.malik",
+    "at": "2021-11-07"
+   },
+   {
+    "username": "itsgabrielpetrov",
+    "at": "2021-10-29"
+   },
+   {
+    "username": "ethan_19",
+    "at": "2021-09-13"
+   },
+   {
+    "username": "mira_99",
+    "at": "2021-09-12"
+   },
+   {
+    "username": "thandi_roy",
+    "at": "2021-08-14"
+   },
+   {
+    "username": "the.ravi",
+    "at": "2021-08-06"
+   },
+   {
+    "username": "mariam.garcia",
+    "at": "2021-07-27"
+   },
+   {
+    "username": "ahmedc.to",
+    "at": "2021-07-26"
+   },
+   {
+    "username": "connor_50",
+    "at": "2021-07-22"
+   },
+   {
+    "username": "noah.pandey",
+    "at": "2021-07-10"
+   },
+   {
+    "username": "emma_70",
+    "at": "2021-05-11"
+   },
+   {
+    "username": "aiden_51",
+    "at": "2021-04-26"
+   },
+   {
+    "username": "noah_2",
+    "at": "2021-02-19"
+   },
+   {
+    "username": "david.a",
+    "at": "2021-02-05"
+   },
+   {
+    "username": "jamal.t",
+    "at": "2021-01-28"
+   },
+   {
+    "username": "the.marco",
+    "at": "2021-01-05"
+   },
+   {
+    "username": "the.diego",
+    "at": "2020-12-30"
+   },
+   {
+    "username": "jin_adeyemi",
+    "at": "2020-12-19"
+   },
+   {
+    "username": "cho.ivan",
+    "at": "2020-12-13"
+   },
+   {
+    "username": "priya.draws",
+    "at": "2020-12-08"
+   },
+   {
+    "username": "eliffarouk48",
+    "at": "2020-10-27"
+   },
+   {
+    "username": "alicel.to",
+    "at": "2020-10-08"
+   },
+   {
+    "username": "gabriel.b",
+    "at": "2020-10-04"
+   },
+   {
+    "username": "linamacdonald",
+    "at": "2020-09-21"
+   },
+   {
+    "username": "itsnoahcheng",
+    "at": "2020-08-08"
+   },
+   {
+    "username": "jia.hernandez",
+    "at": "2020-08-06"
+   },
+   {
+    "username": "abdi.yara",
+    "at": "2020-06-26"
+   },
+   {
+    "username": "raviwong",
+    "at": "2020-06-23"
+   },
+   {
+    "username": "yilmaz.rohan",
+    "at": "2020-06-20"
+   },
+   {
+    "username": "andre.fraser",
+    "at": "2020-06-12"
+   },
+   {
+    "username": "macdonald.bianca",
+    "at": "2020-06-11"
+   },
+   {
+    "username": "the.olivia",
+    "at": "2020-05-27"
+   },
+   {
+    "username": "wong.malik",
+    "at": "2020-05-22"
+   },
+   {
+    "username": "yusuf_63",
+    "at": "2020-05-16"
+   },
+   {
+    "username": "yarap.to",
+    "at": "2020-05-12"
+   },
+   {
+    "username": "kaur.aditi",
+    "at": "2020-05-05"
+   },
+   {
+    "username": "yilmaz.yara",
+    "at": "2020-04-14"
+   },
+   {
+    "username": "kwamecohen",
+    "at": "2020-03-28"
+   },
+   {
+    "username": "amara.leblanc",
+    "at": "2020-02-05"
+   },
+   {
+    "username": "itsrachelreid",
+    "at": "2020-02-05"
+   },
+   {
+    "username": "keisha.yilmaz",
+    "at": "2020-01-08"
+   },
+   {
+    "username": "the.hannah",
+    "at": "2019-12-12"
+   },
+   {
+    "username": "morales.felix",
+    "at": "2019-11-30"
+   },
+   {
+    "username": "itschidihuang",
+    "at": "2019-11-24"
+   },
+   {
+    "username": "hassanmehta14",
+    "at": "2019-11-06"
+   },
+   {
+    "username": "kofi.fraser",
+    "at": "2019-09-09"
+   },
+   {
+    "username": "antoinejames",
+    "at": "2019-08-04"
+   },
+   {
+    "username": "nikhil.pereira",
+    "at": "2019-07-12"
+   },
+   {
+    "username": "david_roy",
+    "at": "2019-06-22"
+   },
+   {
+    "username": "seoyeon_adeyemi",
+    "at": "2019-06-18"
+   },
+   {
+    "username": "kareem_popov",
+    "at": "2019-06-06"
+   },
+   {
+    "username": "alice.clarke",
+    "at": "2019-05-16"
+   },
+   {
+    "username": "mia_zhang",
+    "at": "2019-03-24"
+   },
+   {
+    "username": "noor_khan",
+    "at": "2019-03-10"
+   },
+   {
+    "username": "the.arjun",
+    "at": "2019-02-12"
+   },
+   {
+    "username": "vikram_92",
+    "at": "2019-01-10"
+   },
+   {
+    "username": "emeka.takahashi",
+    "at": "2019-01-07"
+   },
+   {
+    "username": "mira.m",
+    "at": "2019-01-02"
+   },
+   {
+    "username": "zainaba.to",
+    "at": "2018-12-03"
+   },
+   {
+    "username": "itsemmaagarwal",
+    "at": "2018-11-29"
+   },
+   {
+    "username": "felix.s",
+    "at": "2018-11-11"
+   },
+   {
+    "username": "neha_obi",
+    "at": "2018-11-05"
+   },
+   {
+    "username": "xavierahmed",
+    "at": "2018-09-12"
+   },
+   {
+    "username": "mirah.to",
+    "at": "2018-09-08"
+   },
+   {
+    "username": "olivia_78",
+    "at": "2018-08-19"
+   },
+   {
+    "username": "felix_49",
+    "at": "2018-08-06"
+   },
+   {
+    "username": "amarab.to",
+    "at": "2018-07-15"
+   },
+   {
+    "username": "akiraiyer20",
+    "at": "2018-07-14"
+   },
+   {
+    "username": "itsvalentinadas",
+    "at": "2018-07-04"
+   },
+   {
+    "username": "yang.yara",
+    "at": "2018-06-29"
+   },
+   {
+    "username": "dmitriv.to",
+    "at": "2018-06-19"
+   },
+   {
+    "username": "mateusl.to",
+    "at": "2018-06-06"
+   },
+   {
+    "username": "elena.k",
+    "at": "2018-05-29"
+   },
+   {
+    "username": "itsananyashah",
+    "at": "2018-05-18"
+   },
+   {
+    "username": "itsnoormacdonald",
+    "at": "2018-05-13"
+   },
+   {
+    "username": "martin.sahar",
+    "at": "2018-05-11"
+   },
+   {
+    "username": "zainabkim",
+    "at": "2018-05-08"
+   },
+   {
+    "username": "yarathompson",
+    "at": "2018-03-17"
+   },
+   {
+    "username": "shah.mira",
+    "at": "2018-02-23"
+   },
+   {
+    "username": "keisha_3",
+    "at": "2018-01-27"
+   },
+   {
+    "username": "rosamacdonald65",
+    "at": "2018-01-16"
+   },
+   {
+    "username": "naveenagarwal",
+    "at": "2018-01-10"
+   },
+   {
+    "username": "mariam.m",
+    "at": "2018-01-08"
+   }
+  ],
+  "following": [
+   {
+    "username": "chidi.n",
+    "at": "2026-11-11"
+   },
+   {
+    "username": "grace.hussain",
+    "at": "2026-09-19"
+   },
+   {
+    "username": "hirosharma75",
+    "at": "2026-08-09"
+   },
+   {
+    "username": "camilanowak",
+    "at": "2026-07-30"
+   },
+   {
+    "username": "neha_obi",
+    "at": "2026-07-26"
+   },
+   {
+    "username": "noor_khan",
+    "at": "2026-07-25"
+   },
+   {
+    "username": "the.seoyeon",
+    "at": "2026-07-24"
+   },
+   {
+    "username": "oliviasingh61",
+    "at": "2026-06-07"
+   },
+   {
+    "username": "yarakumar",
+    "at": "2026-06-02"
+   },
+   {
+    "username": "marsdd",
+    "at": "2026-04-28"
+   },
+   {
+    "username": "hamzasilva",
+    "at": "2026-04-20"
+   },
+   {
+    "username": "simone_69",
+    "at": "2026-03-21"
+   },
+   {
+    "username": "the.rachel",
+    "at": "2026-03-16"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2026-03-07"
+   },
+   {
+    "username": "chidih.to",
+    "at": "2026-03-05"
+   },
+   {
+    "username": "tariq.k",
+    "at": "2026-02-26"
+   },
+   {
+    "username": "ben_41",
+    "at": "2026-01-27"
+   },
+   {
+    "username": "itsananyashah",
+    "at": "2026-01-02"
+   },
+   {
+    "username": "ethan.wang",
+    "at": "2025-10-31"
+   },
+   {
+    "username": "pandey.lucia",
+    "at": "2025-10-10"
+   },
+   {
+    "username": "nikhilcohen",
+    "at": "2025-09-23"
+   },
+   {
+    "username": "itsdanielahernandez",
+    "at": "2025-08-26"
+   },
+   {
+    "username": "diego_84",
+    "at": "2025-08-06"
+   },
+   {
+    "username": "wong.malik",
+    "at": "2025-07-21"
+   },
+   {
+    "username": "kareem_lee",
+    "at": "2025-06-29"
+   },
+   {
+    "username": "itsrosakapoor",
+    "at": "2025-06-15"
+   },
+   {
+    "username": "darius_ahmed",
+    "at": "2025-06-04"
+   },
+   {
+    "username": "jinhernandez73",
+    "at": "2025-06-03"
+   },
+   {
+    "username": "marco.das",
+    "at": "2025-05-30"
+   },
+   {
+    "username": "akira_27",
+    "at": "2025-04-29"
+   },
+   {
+    "username": "itsnoormacdonald",
+    "at": "2025-04-22"
+   },
+   {
+    "username": "anikag.to",
+    "at": "2025-01-24"
+   },
+   {
+    "username": "valentina_morin",
+    "at": "2024-09-30"
+   },
+   {
+    "username": "itsjuliatremblay",
+    "at": "2024-09-26"
+   },
+   {
+    "username": "aiden_thompson",
+    "at": "2024-08-08"
+   },
+   {
+    "username": "sanjayn.to",
+    "at": "2024-07-06"
+   },
+   {
+    "username": "yarathompson",
+    "at": "2024-06-28"
+   },
+   {
+    "username": "itshannahfernandez",
+    "at": "2024-05-10"
+   },
+   {
+    "username": "aditij.to",
+    "at": "2024-05-08"
+   },
+   {
+    "username": "torontofc",
+    "at": "2024-05-04"
+   },
+   {
+    "username": "jasmine_ali",
+    "at": "2024-04-19"
+   },
+   {
+    "username": "bluejays",
+    "at": "2024-03-22"
+   },
+   {
+    "username": "stlawrencemarket",
+    "at": "2024-03-21"
+   },
+   {
+    "username": "aidenp.to",
+    "at": "2024-02-20"
+   },
+   {
+    "username": "the.diego",
+    "at": "2024-02-17"
+   },
+   {
+    "username": "noor.kapoor",
+    "at": "2024-02-05"
+   },
+   {
+    "username": "itszainabsiddiqui",
+    "at": "2024-01-13"
+   },
+   {
+    "username": "rachelr.to",
+    "at": "2023-12-31"
+   },
+   {
+    "username": "akira.r",
+    "at": "2023-12-14"
+   },
+   {
+    "username": "racheln.to",
+    "at": "2023-12-04"
+   },
+   {
+    "username": "jamaladeyemi",
+    "at": "2023-12-01"
+   },
+   {
+    "username": "ivan.osei",
+    "at": "2023-11-26"
+   },
+   {
+    "username": "nadia.leblanc",
+    "at": "2023-11-26"
+   },
+   {
+    "username": "aishaw.to",
+    "at": "2023-08-17"
+   },
+   {
+    "username": "shopify",
+    "at": "2023-07-03"
+   },
+   {
+    "username": "uoft",
+    "at": "2023-05-26"
+   },
+   {
+    "username": "zainabmahmoud23",
+    "at": "2023-04-29"
+   },
+   {
+    "username": "fatimatakahashi63",
+    "at": "2023-02-19"
+   },
+   {
+    "username": "rahulm.to",
+    "at": "2023-02-17"
+   },
+   {
+    "username": "liam.h",
+    "at": "2023-02-13"
+   },
+   {
+    "username": "weigoldberg",
+    "at": "2022-11-13"
+   },
+   {
+    "username": "itslucianakamura",
+    "at": "2022-10-23"
+   },
+   {
+    "username": "itskatarinabailey",
+    "at": "2022-10-06"
+   },
+   {
+    "username": "carlosg.to",
+    "at": "2022-10-04"
+   },
+   {
+    "username": "itsmateusnowak",
+    "at": "2022-09-28"
+   },
+   {
+    "username": "javiersingh60",
+    "at": "2022-08-31"
+   },
+   {
+    "username": "vikram_92",
+    "at": "2022-08-27"
+   },
+   {
+    "username": "wu.yara",
+    "at": "2022-08-19"
+   },
+   {
+    "username": "lena.films",
+    "at": "2022-07-20"
+   },
+   {
+    "username": "itsamaraobi",
+    "at": "2022-06-13"
+   },
+   {
+    "username": "aditi_99",
+    "at": "2022-04-24"
+   },
+   {
+    "username": "priya.draws",
+    "at": "2022-01-31"
+   },
+   {
+    "username": "leila_reid",
+    "at": "2022-01-30"
+   },
+   {
+    "username": "olivia.k",
+    "at": "2022-01-20"
+   },
+   {
+    "username": "amara.w",
+    "at": "2022-01-14"
+   },
+   {
+    "username": "itslucianguyen",
+    "at": "2022-01-07"
+   },
+   {
+    "username": "thandi_okonkwo",
+    "at": "2021-12-06"
+   },
+   {
+    "username": "mateusl.to",
+    "at": "2021-11-20"
+   },
+   {
+    "username": "lina.d",
+    "at": "2021-10-25"
+   },
+   {
+    "username": "akirayang36",
+    "at": "2021-05-26"
+   },
+   {
+    "username": "dmitriv.to",
+    "at": "2021-04-25"
+   },
+   {
+    "username": "mirah.to",
+    "at": "2021-04-17"
+   },
+   {
+    "username": "saharhakimi29",
+    "at": "2021-04-07"
+   },
+   {
+    "username": "curiocity.toronto",
+    "at": "2021-02-21"
+   },
+   {
+    "username": "lailas.to",
+    "at": "2021-01-16"
+   },
+   {
+    "username": "ali.ethan",
+    "at": "2020-11-20"
+   },
+   {
+    "username": "the.keisha",
+    "at": "2020-10-31"
+   },
+   {
+    "username": "hernandez.michael",
+    "at": "2020-10-29"
+   },
+   {
+    "username": "itssimoneclarke",
+    "at": "2020-10-28"
+   },
+   {
+    "username": "itslucaswong",
+    "at": "2020-10-20"
+   },
+   {
+    "username": "kofi_lam",
+    "at": "2020-09-07"
+   },
+   {
+    "username": "anika_eze",
+    "at": "2020-08-28"
+   },
+   {
+    "username": "lailavarga56",
+    "at": "2020-08-21"
+   },
+   {
+    "username": "itskatarinapereira",
+    "at": "2020-08-19"
+   },
+   {
+    "username": "raptors",
+    "at": "2020-06-25"
+   },
+   {
+    "username": "itsvalentinadas",
+    "at": "2020-05-13"
+   },
+   {
+    "username": "kofishah",
+    "at": "2020-04-23"
+   },
+   {
+    "username": "camiladasilva",
+    "at": "2020-03-18"
+   },
+   {
+    "username": "aditio.to",
+    "at": "2020-03-15"
+   },
+   {
+    "username": "sharma.sean",
+    "at": "2020-02-17"
+   },
+   {
+    "username": "jamal.d",
+    "at": "2020-02-16"
+   },
+   {
+    "username": "hassanmehta14",
+    "at": "2020-02-09"
+   },
+   {
+    "username": "itsalejandromartin",
+    "at": "2020-01-20"
+   },
+   {
+    "username": "jin_adeyemi",
+    "at": "2020-01-07"
+   },
+   {
+    "username": "andrea.to",
+    "at": "2019-12-21"
+   },
+   {
+    "username": "blogto",
+    "at": "2019-12-10"
+   },
+   {
+    "username": "the.olivia",
+    "at": "2019-11-28"
+   },
+   {
+    "username": "dmitri_18",
+    "at": "2019-11-04"
+   },
+   {
+    "username": "ghosh.zainab",
+    "at": "2019-11-03"
+   },
+   {
+    "username": "emeka.nakamura",
+    "at": "2019-10-13"
+   },
+   {
+    "username": "benlam",
+    "at": "2019-09-09"
+   },
+   {
+    "username": "michael_dasilva",
+    "at": "2019-07-29"
+   },
+   {
+    "username": "agotoronto",
+    "at": "2019-07-27"
+   },
+   {
+    "username": "itsgabrielkowalski",
+    "at": "2019-07-26"
+   },
+   {
+    "username": "itsminhibrahim",
+    "at": "2019-07-21"
+   },
+   {
+    "username": "itssaraclarke",
+    "at": "2019-04-30"
+   },
+   {
+    "username": "uofwaterloo",
+    "at": "2019-03-20"
+   },
+   {
+    "username": "mensah.ivan",
+    "at": "2019-03-19"
+   },
+   {
+    "username": "itschloeiyer",
+    "at": "2019-03-08"
+   },
+   {
+    "username": "jamal_44",
+    "at": "2019-01-31"
+   },
+   {
+    "username": "farah_bouchard",
+    "at": "2019-01-10"
+   },
+   {
+    "username": "lucasn.to",
+    "at": "2019-01-07"
+   },
+   {
+    "username": "kareem_1",
+    "at": "2018-12-29"
+   },
+   {
+    "username": "wright.lucas",
+    "at": "2018-12-04"
+   },
+   {
+    "username": "itsjasminelin",
+    "at": "2018-09-02"
+   },
+   {
+    "username": "anikapopov78",
+    "at": "2018-08-26"
+   },
+   {
+    "username": "thandi_89",
+    "at": "2018-07-30"
+   },
+   {
+    "username": "itsluciasharma",
+    "at": "2018-06-30"
+   },
+   {
+    "username": "yara.b",
+    "at": "2018-06-30"
+   },
+   {
+    "username": "itschidihuang",
+    "at": "2018-06-26"
+   },
+   {
+    "username": "mehta.ananya",
+    "at": "2018-06-24"
+   },
+   {
+    "username": "olivia.y",
+    "at": "2018-06-24"
+   },
+   {
+    "username": "thandi_63",
+    "at": "2018-05-23"
+   },
+   {
+    "username": "the.akira",
+    "at": "2018-05-01"
+   },
+   {
+    "username": "lailaghosh",
+    "at": "2018-03-24"
+   },
+   {
+    "username": "amir.shah",
+    "at": "2018-03-14"
+   },
+   {
+    "username": "narcity",
+    "at": "2018-03-07"
+   },
+   {
+    "username": "torontolife",
+    "at": "2018-03-03"
+   },
+   {
+    "username": "ravileblanc",
+    "at": "2018-03-02"
+   },
+   {
+    "username": "kenji_macdonald",
+    "at": "2018-01-25"
+   }
+  ]
+ },
+ "niches": [
+  "Developer tools",
+  "E-commerce",
+  "Open source",
+  "Climbing"
+ ],
+ "stats": {
+  "rowsSeen": 464,
+  "rowsDropped": 0
+ }
+}

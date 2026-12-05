@@ -1,0 +1,1895 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Omar Haddad",
+  "linkedin": "omar-haddad",
+  "instagram": "omarhaddad",
+  "headline": "Investment Banking Associate at RBC Capital Markets · technology coverage",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-01T15:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "sanjay-williams",
+    "firstName": "Sanjay",
+    "lastName": "Williams",
+    "company": "Wealthsimple",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2026-10-26"
+   },
+   {
+    "slug": "lina-bianchi",
+    "firstName": "Lina",
+    "lastName": "Bianchi",
+    "company": "Scotiabank",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2026-09-02"
+   },
+   {
+    "slug": "noah-banerjee",
+    "firstName": "Noah",
+    "lastName": "Banerjee",
+    "company": "TD",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2026-08-23",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-09-23"
+    }
+   },
+   {
+    "slug": "javier-roy",
+    "firstName": "Javier",
+    "lastName": "Roy",
+    "company": "RBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2026-08-20",
+    "signals": {
+     "messagesSent": 49,
+     "messagesReceived": 17,
+     "lastMessageAt": "2026-09-27",
+     "endorsementsReceived": 3,
+     "endorsementsGiven": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "chidi-lam-to",
+    "firstName": "Chidi",
+    "lastName": "Lam",
+    "company": "Vector Institute",
+    "position": "Registered Nurse",
+    "connectedOn": "2026-07-15",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 4,
+     "lastMessageAt": "2026-08-26",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "deepa-novak-7816eb6c",
+    "firstName": "Deepa",
+    "lastName": "Novak",
+    "company": "University of Toronto",
+    "position": "Lecturer",
+    "connectedOn": "2026-07-01",
+    "signals": {
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "chidi-huang",
+    "firstName": "Chidi",
+    "lastName": "Huang",
+    "company": "Scotiabank",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2026-06-20"
+   },
+   {
+    "slug": "dmitri-varga",
+    "firstName": "Dmitri",
+    "lastName": "Varga",
+    "company": "Wealthsimple",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2026-06-17",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-06-27",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "yara-abdi",
+    "firstName": "Yara",
+    "lastName": "Abdi",
+    "company": "University Health Network",
+    "position": "Research Scientist",
+    "connectedOn": "2026-05-13"
+   },
+   {
+    "slug": "alice-clarke-to",
+    "firstName": "Alice",
+    "lastName": "Clarke",
+    "company": "Wealthsimple",
+    "position": "Senior Accountant",
+    "connectedOn": "2026-05-08"
+   },
+   {
+    "slug": "zainab-ghosh-38345ba2",
+    "firstName": "Zainab",
+    "lastName": "Ghosh",
+    "company": "MaRS Discovery District",
+    "position": "Lecturer",
+    "connectedOn": "2026-04-20",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2026-11-03"
+    }
+   },
+   {
+    "slug": "zainab-varga",
+    "firstName": "Zainab",
+    "lastName": "Varga",
+    "company": "University Health Network",
+    "position": "Program Manager",
+    "connectedOn": "2026-02-23",
+    "signals": {
+     "messagesSent": 3,
+     "lastMessageAt": "2026-05-22",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "darius-costa-9dd363d3",
+    "firstName": "Darius",
+    "lastName": "Costa",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2026-02-20",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "mia-wright",
+    "firstName": "Mia",
+    "lastName": "Wright",
+    "company": "University of Toronto",
+    "position": "Biotech Research Lead",
+    "connectedOn": "2025-11-03",
+    "signals": {
+     "messagesSent": 60,
+     "messagesReceived": 11,
+     "lastMessageAt": "2026-10-09",
+     "endorsementsReceived": 1,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "kwame-lopez-1fe6a9a9",
+    "firstName": "Kwame",
+    "lastName": "Lopez",
+    "company": "CBC",
+    "position": "Photographer",
+    "connectedOn": "2025-09-30",
+    "signals": {
+     "endorsementsGiven": 1
+    }
+   },
+   {
+    "slug": "mia-gagnon-5c77c8fa",
+    "firstName": "Mia",
+    "lastName": "Gagnon",
+    "company": "Bell Media",
+    "position": "Marketing Manager",
+    "connectedOn": "2025-08-06"
+   },
+   {
+    "slug": "nikhil-yang-f9ded141",
+    "firstName": "Nikhil",
+    "lastName": "Yang",
+    "company": "Wealthsimple",
+    "position": "Data Analyst",
+    "connectedOn": "2025-07-23",
+    "signals": {
+     "messagesSent": 59,
+     "messagesReceived": 31,
+     "lastMessageAt": "2026-10-27",
+     "endorsementsReceived": 3,
+     "endorsementsGiven": 2,
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "rosa-petrov",
+    "firstName": "Rosa",
+    "lastName": "Petrov",
+    "company": "MaRS Discovery District",
+    "position": "Research Associate",
+    "connectedOn": "2025-07-20"
+   },
+   {
+    "slug": "zara-ghosh-3c7e62db",
+    "firstName": "Zara",
+    "lastName": "Ghosh",
+    "company": "Wealthsimple",
+    "position": "Compliance Manager",
+    "connectedOn": "2025-07-20"
+   },
+   {
+    "slug": "jamal-wu",
+    "firstName": "Jamal",
+    "lastName": "Wu",
+    "company": "Wealthsimple",
+    "position": "Risk Analyst",
+    "connectedOn": "2025-02-03",
+    "signals": {
+     "messagesSent": 5,
+     "messagesReceived": 5,
+     "lastMessageAt": "2025-05-29",
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "jin-wu-ca",
+    "firstName": "Jin",
+    "lastName": "Wu",
+    "company": "KOHO",
+    "position": "VP Finance",
+    "connectedOn": "2024-10-30"
+   },
+   {
+    "slug": "emeka-lee-16deba3b",
+    "firstName": "Emeka",
+    "lastName": "Lee",
+    "company": "Cohere",
+    "position": "Backend Developer",
+    "connectedOn": "2024-10-24",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 2,
+     "lastMessageAt": "2026-06-04",
+     "endorsementsReceived": 2,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "seo-yeon-yang-2",
+    "firstName": "Seo-yeon",
+    "lastName": "Yang",
+    "company": "Wealthsimple",
+    "position": "Compliance Manager",
+    "connectedOn": "2024-06-23"
+   },
+   {
+    "slug": "xavier-wu-092e739d",
+    "firstName": "Xavier",
+    "lastName": "Wu",
+    "company": "Scotiabank",
+    "position": "Wealth Advisor",
+    "connectedOn": "2024-05-20"
+   },
+   {
+    "slug": "camila-nowak-aed78edd",
+    "firstName": "Camila",
+    "lastName": "Nowak",
+    "company": "Lightspeed Commerce",
+    "position": "Data Scientist",
+    "connectedOn": "2024-05-01",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-06-16",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "zainab-andersson",
+    "firstName": "Zainab",
+    "lastName": "Andersson",
+    "company": "University of Toronto",
+    "position": "PhD Candidate",
+    "connectedOn": "2024-03-06",
+    "signals": {
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "nia-abdi",
+    "firstName": "Nia",
+    "lastName": "Abdi",
+    "company": "Shopify",
+    "position": "SEO Specialist",
+    "connectedOn": "2024-03-05"
+   },
+   {
+    "slug": "amara-wright",
+    "firstName": "Amara",
+    "lastName": "Wright",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-12-30"
+   },
+   {
+    "slug": "laila-varga",
+    "firstName": "Laila",
+    "lastName": "Varga",
+    "company": "RBC",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-12-18"
+   },
+   {
+    "slug": "ethan-ali-84c6d181",
+    "firstName": "Ethan",
+    "lastName": "Ali",
+    "company": "Questrade",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-12-15"
+   },
+   {
+    "slug": "sofia-rossi-mktg",
+    "firstName": "Sofia",
+    "lastName": "Rossi",
+    "company": "Cossette",
+    "position": "Brand Marketing Lead",
+    "connectedOn": "2023-11-05",
+    "signals": {
+     "messagesSent": 31,
+     "messagesReceived": 28,
+     "lastMessageAt": "2026-11-20",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "aiden-pham",
+    "firstName": "Aiden",
+    "lastName": "Pham",
+    "company": "Wealthsimple",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2023-10-27"
+   },
+   {
+    "slug": "felix-ghosh",
+    "firstName": "Felix",
+    "lastName": "Ghosh",
+    "company": "Corus Entertainment",
+    "position": "Producer",
+    "connectedOn": "2023-10-06"
+   },
+   {
+    "slug": "jonah-novak-dev",
+    "firstName": "Jonah",
+    "lastName": "Novak",
+    "company": "Manulife",
+    "position": "Risk Analyst",
+    "connectedOn": "2023-10-04"
+   },
+   {
+    "slug": "hassan-mehta",
+    "firstName": "Hassan",
+    "lastName": "Mehta",
+    "company": "RBC",
+    "position": "Portfolio Manager",
+    "connectedOn": "2023-10-01"
+   },
+   {
+    "slug": "naveen-campbell",
+    "firstName": "Naveen",
+    "lastName": "Campbell",
+    "company": "Borrowell",
+    "position": "Data Analyst",
+    "connectedOn": "2023-07-07"
+   },
+   {
+    "slug": "omari-mensah",
+    "firstName": "Omari",
+    "lastName": "Mensah",
+    "company": "BMO",
+    "position": "Portfolio Manager",
+    "connectedOn": "2023-07-07"
+   },
+   {
+    "slug": "naveen-kapoor",
+    "firstName": "Naveen",
+    "lastName": "Kapoor",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-06-13"
+   },
+   {
+    "slug": "arjun-banerjee",
+    "firstName": "Arjun",
+    "lastName": "Banerjee",
+    "company": "BMO",
+    "position": "Product Manager",
+    "connectedOn": "2023-05-20"
+   },
+   {
+    "slug": "kai-eze-c08a025a",
+    "firstName": "Kai",
+    "lastName": "Eze",
+    "company": "Wealthsimple",
+    "position": "Senior Accountant",
+    "connectedOn": "2023-04-29"
+   },
+   {
+    "slug": "kofi-asante",
+    "firstName": "Kofi",
+    "lastName": "Asante",
+    "company": "Publicis Toronto",
+    "position": "Video Editor",
+    "connectedOn": "2023-03-22"
+   },
+   {
+    "slug": "diego-garcia",
+    "firstName": "Diego",
+    "lastName": "Garcia",
+    "company": "Scotiabank",
+    "position": "Financial Analyst",
+    "connectedOn": "2023-03-12"
+   },
+   {
+    "slug": "laila-smith-8deb27ab",
+    "firstName": "Laila",
+    "lastName": "Smith",
+    "company": "MaRS Discovery District",
+    "position": "Data Scientist",
+    "connectedOn": "2022-12-26",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-09-05"
+    }
+   },
+   {
+    "slug": "gabriel-kowalski",
+    "firstName": "Gabriel",
+    "lastName": "Kowalski",
+    "company": "TD",
+    "position": "Product Designer",
+    "connectedOn": "2022-12-06"
+   },
+   {
+    "slug": "nikhil-macdonald-cpa",
+    "firstName": "Nikhil",
+    "lastName": "MacDonald",
+    "company": "BMO",
+    "position": "Data Analyst",
+    "connectedOn": "2022-12-02"
+   },
+   {
+    "slug": "omari-khan",
+    "firstName": "Omari",
+    "lastName": "Khan",
+    "company": "CIBC",
+    "position": "Wealth Advisor",
+    "connectedOn": "2022-11-05"
+   },
+   {
+    "slug": "noor-kapoor",
+    "firstName": "Noor",
+    "lastName": "Kapoor",
+    "company": "Sunnybrook Health Sciences Centre",
+    "position": "Data Scientist",
+    "connectedOn": "2022-08-30"
+   },
+   {
+    "slug": "dmitri-jackson",
+    "firstName": "Dmitri",
+    "lastName": "Jackson",
+    "company": "Wealthsimple",
+    "position": "Equity Research Associate",
+    "connectedOn": "2022-08-29",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2023-01-04"
+    }
+   },
+   {
+    "slug": "jasmine-ali",
+    "firstName": "Jasmine",
+    "lastName": "Ali",
+    "company": "Zulu Alpha Kilo",
+    "position": "Motion Designer",
+    "connectedOn": "2022-08-05"
+   },
+   {
+    "slug": "valentina-garcia-37c0fb54",
+    "firstName": "Valentina",
+    "lastName": "Garcia",
+    "company": "University of Toronto",
+    "position": "Program Manager",
+    "connectedOn": "2022-08-05"
+   },
+   {
+    "slug": "leila-nowak-542bf4da",
+    "firstName": "Leila",
+    "lastName": "Nowak",
+    "company": "Wealthsimple",
+    "position": "Software Engineer",
+    "connectedOn": "2022-08-02",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-08-22",
+     "endorsementsReceived": 2
+    }
+   },
+   {
+    "slug": "aaliyah-morin-5ade55d6",
+    "firstName": "Aaliyah",
+    "lastName": "Morin",
+    "company": "Corus Entertainment",
+    "position": "Influencer Marketing Lead",
+    "connectedOn": "2022-07-16"
+   },
+   {
+    "slug": "camila-da-silva-yyz",
+    "firstName": "Camila",
+    "lastName": "Da-Silva",
+    "company": "CIBC",
+    "position": "Software Engineer",
+    "connectedOn": "2022-06-26"
+   },
+   {
+    "slug": "jasmine-osei-b861fd1c",
+    "firstName": "Jasmine",
+    "lastName": "Osei",
+    "company": "Lightspeed Commerce",
+    "position": "Data Scientist",
+    "connectedOn": "2022-06-19",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 2,
+     "lastMessageAt": "2024-08-08"
+    }
+   },
+   {
+    "slug": "fatima-takahashi",
+    "firstName": "Fatima",
+    "lastName": "Takahashi",
+    "company": "RBC",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2022-06-03"
+   },
+   {
+    "slug": "katarina-thompson",
+    "firstName": "Katarina",
+    "lastName": "Thompson",
+    "company": "Wealthsimple",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2022-04-27",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 2,
+     "lastMessageAt": "2025-12-21"
+    }
+   },
+   {
+    "slug": "aiden-ghosh-49e5d10d",
+    "firstName": "Aiden",
+    "lastName": "Ghosh",
+    "company": "University of Toronto",
+    "position": "Pharmacist",
+    "connectedOn": "2022-01-30",
+    "signals": {
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "aisha-santos-3009e15b",
+    "firstName": "Aisha",
+    "lastName": "Santos",
+    "company": "Wealthsimple",
+    "position": "Compliance Manager",
+    "connectedOn": "2022-01-24"
+   },
+   {
+    "slug": "kareem-lee-ce43e681",
+    "firstName": "Kareem",
+    "lastName": "Lee",
+    "company": "Borrowell",
+    "position": "Compliance Manager",
+    "connectedOn": "2022-01-22"
+   },
+   {
+    "slug": "connor-wu-6e94fd87",
+    "firstName": "Connor",
+    "lastName": "Wu",
+    "company": "BMO",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2022-01-21",
+    "signals": {
+     "messagesSent": 2,
+     "messagesReceived": 6,
+     "lastMessageAt": "2024-06-26",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jasmine-lin-e2d3ef44",
+    "firstName": "Jasmine",
+    "lastName": "Lin",
+    "company": "Wealthsimple",
+    "position": "Product Designer",
+    "connectedOn": "2022-01-04"
+   },
+   {
+    "slug": "antoine-mensah",
+    "firstName": "Antoine",
+    "lastName": "Mensah",
+    "company": "CIBC",
+    "position": "Wealth Advisor",
+    "connectedOn": "2021-12-12",
+    "signals": {
+     "messagesSent": 1,
+     "messagesReceived": 5,
+     "lastMessageAt": "2025-12-06"
+    }
+   },
+   {
+    "slug": "olivia-banerjee-1a361e48",
+    "firstName": "Olivia",
+    "lastName": "Banerjee",
+    "company": "Blue Ant Media",
+    "position": "Influencer Marketing Lead",
+    "connectedOn": "2021-10-26"
+   },
+   {
+    "slug": "laila-mahmoud",
+    "firstName": "Laila",
+    "lastName": "Mahmoud",
+    "company": "Borrowell",
+    "position": "Equity Research Associate",
+    "connectedOn": "2021-10-18"
+   },
+   {
+    "slug": "leila-reid-0a3e8531",
+    "firstName": "Leila",
+    "lastName": "Reid",
+    "company": "Wealthsimple",
+    "position": "VP Finance",
+    "connectedOn": "2021-07-26",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 3,
+     "lastMessageAt": "2025-03-19",
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "yara-brown-20891256",
+    "firstName": "Yara",
+    "lastName": "Brown",
+    "company": "University Health Network",
+    "position": "Assistant Professor",
+    "connectedOn": "2021-07-23",
+    "signals": {
+     "messagesSent": 1,
+     "lastMessageAt": "2025-08-30"
+    }
+   },
+   {
+    "slug": "amara-obi-64385c7f",
+    "firstName": "Amara",
+    "lastName": "Obi",
+    "company": "Shopify",
+    "position": "Product Designer",
+    "connectedOn": "2021-06-15"
+   },
+   {
+    "slug": "noor-lam",
+    "firstName": "Noor",
+    "lastName": "Lam",
+    "company": "Wealthsimple",
+    "position": "VP Finance",
+    "connectedOn": "2021-06-01"
+   },
+   {
+    "slug": "ananya-shah",
+    "firstName": "Ananya",
+    "lastName": "Shah",
+    "company": "Vector Institute",
+    "position": "Resident Physician",
+    "connectedOn": "2021-05-26",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 6,
+     "lastMessageAt": "2025-09-18"
+    }
+   },
+   {
+    "slug": "ben-lam",
+    "firstName": "Ben",
+    "lastName": "Lam",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2021-05-08"
+   },
+   {
+    "slug": "amara-asante-b105c048",
+    "firstName": "Amara",
+    "lastName": "Asante",
+    "company": "Wealthsimple",
+    "position": "VP Finance",
+    "connectedOn": "2021-04-10"
+   },
+   {
+    "slug": "farah-fraser",
+    "firstName": "Farah",
+    "lastName": "Fraser",
+    "company": "University of Waterloo",
+    "position": "Data Engineer",
+    "connectedOn": "2021-02-17"
+   },
+   {
+    "slug": "rachel-kowalski",
+    "firstName": "Rachel",
+    "lastName": "Kowalski",
+    "company": "RBC",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2021-01-21"
+   },
+   {
+    "slug": "mei-tremblay-b331fa5b",
+    "firstName": "Mei",
+    "lastName": "Tremblay",
+    "company": "Bell Media",
+    "position": "Head of Brand Marketing",
+    "connectedOn": "2020-08-01"
+   },
+   {
+    "slug": "darius-ahmed-24da031f",
+    "firstName": "Darius",
+    "lastName": "Ahmed",
+    "company": "Vector Institute",
+    "position": "Data Scientist",
+    "connectedOn": "2020-06-22"
+   },
+   {
+    "slug": "felix-morales",
+    "firstName": "Felix",
+    "lastName": "Morales",
+    "company": "University of Toronto",
+    "position": "Clinical Research Coordinator",
+    "connectedOn": "2020-06-12"
+   },
+   {
+    "slug": "keisha-yilmaz-ecb82aef",
+    "firstName": "Keisha",
+    "lastName": "Yilmaz",
+    "company": "CIBC",
+    "position": "Equity Research Associate",
+    "connectedOn": "2020-03-08"
+   },
+   {
+    "slug": "laila-costa-ca",
+    "firstName": "Laila",
+    "lastName": "Costa",
+    "company": "TD",
+    "position": "Product Designer",
+    "connectedOn": "2020-03-07"
+   },
+   {
+    "slug": "anika-eze",
+    "firstName": "Anika",
+    "lastName": "Eze",
+    "company": "RBC",
+    "position": "Software Engineer",
+    "connectedOn": "2020-01-31"
+   },
+   {
+    "slug": "mateo-alvarez-ml",
+    "firstName": "Mateo",
+    "lastName": "Alvarez",
+    "company": "Vector Institute",
+    "position": "Machine Learning Researcher",
+    "connectedOn": "2020-01-17",
+    "signals": {
+     "messagesSent": 4,
+     "messagesReceived": 3,
+     "lastMessageAt": "2025-02-08"
+    }
+   },
+   {
+    "slug": "noor-morin-4003b0f4",
+    "firstName": "Noor",
+    "lastName": "Morin",
+    "company": "Borrowell",
+    "position": "Copywriter",
+    "connectedOn": "2019-12-11",
+    "signals": {
+     "messagesSent": 48,
+     "messagesReceived": 38,
+     "lastMessageAt": "2026-08-18",
+     "endorsementsReceived": 1,
+     "endorsementsGiven": 1,
+     "invitedBy": "me"
+    }
+   },
+   {
+    "slug": "kenji-gupta-1686204a",
+    "firstName": "Kenji",
+    "lastName": "Gupta",
+    "company": "Wealthsimple",
+    "position": "Risk Analyst",
+    "connectedOn": "2019-12-01"
+   },
+   {
+    "slug": "mariam-yilmaz",
+    "firstName": "Mariam",
+    "lastName": "Yilmaz",
+    "company": "University of Toronto",
+    "position": "Assistant Professor",
+    "connectedOn": "2019-09-12"
+   },
+   {
+    "slug": "nia-agarwal",
+    "firstName": "Nia",
+    "lastName": "Agarwal",
+    "company": "University of Toronto",
+    "position": "Machine Learning Researcher",
+    "connectedOn": "2019-09-07"
+   },
+   {
+    "slug": "mira-hossain-phd",
+    "firstName": "Mira",
+    "lastName": "Hossain",
+    "company": "RBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2019-09-06",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 1,
+     "lastMessageAt": "2024-07-30",
+     "invitedBy": "them"
+    }
+   },
+   {
+    "slug": "jin-hernandez",
+    "firstName": "Jin",
+    "lastName": "Hernandez",
+    "company": "TD",
+    "position": "Risk Analyst",
+    "connectedOn": "2019-05-11"
+   },
+   {
+    "slug": "seo-yeon-gupta",
+    "firstName": "Seo-yeon",
+    "lastName": "Gupta",
+    "company": "Mount Sinai Hospital",
+    "position": "Teaching Assistant",
+    "connectedOn": "2018-12-30"
+   },
+   {
+    "slug": "jin-roy-c81c39f8",
+    "firstName": "Jin",
+    "lastName": "Roy",
+    "company": "BMO",
+    "position": "Product Designer",
+    "connectedOn": "2018-10-28"
+   },
+   {
+    "slug": "hassan-martin-43809f5d",
+    "firstName": "Hassan",
+    "lastName": "Martin",
+    "company": "University of Toronto",
+    "position": "Biotech Research Lead",
+    "connectedOn": "2018-10-25"
+   },
+   {
+    "slug": "imani-morin-80526f9e",
+    "firstName": "Imani",
+    "lastName": "Morin",
+    "company": "Borrowell",
+    "position": "Data Analyst",
+    "connectedOn": "2018-09-24"
+   },
+   {
+    "slug": "thandi-nakamura",
+    "firstName": "Thandi",
+    "lastName": "Nakamura",
+    "company": "TD",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2018-07-23"
+   },
+   {
+    "slug": "minh-lee",
+    "firstName": "Minh",
+    "lastName": "Lee",
+    "company": "Wealthsimple",
+    "position": "Product Designer",
+    "connectedOn": "2018-06-26"
+   },
+   {
+    "slug": "simone-pereira-dev",
+    "firstName": "Simone",
+    "lastName": "Pereira",
+    "company": "CBC",
+    "position": "Motion Designer",
+    "connectedOn": "2018-05-05"
+   },
+   {
+    "slug": "gabriel-yilmaz-c8e99af6",
+    "firstName": "Gabriel",
+    "lastName": "Yilmaz",
+    "company": "Shopify",
+    "position": "Director of Engineering",
+    "connectedOn": "2018-01-24"
+   },
+   {
+    "slug": "neha-kumar-a9561c91",
+    "firstName": "Neha",
+    "lastName": "Kumar",
+    "company": "SickKids",
+    "position": "Assistant Professor",
+    "connectedOn": "2017-12-15"
+   },
+   {
+    "slug": "chloe-agarwal-704f5aa3",
+    "firstName": "Chloe",
+    "lastName": "Agarwal",
+    "company": "RBC",
+    "position": "Financial Analyst",
+    "connectedOn": "2017-10-29"
+   },
+   {
+    "slug": "arjun-cheng",
+    "firstName": "Arjun",
+    "lastName": "Cheng",
+    "company": "University of Toronto",
+    "position": "Resident Physician",
+    "connectedOn": "2017-10-17"
+   },
+   {
+    "slug": "vikram-petrov-phd",
+    "firstName": "Vikram",
+    "lastName": "Petrov",
+    "company": "University of Toronto",
+    "position": "Research Scientist",
+    "connectedOn": "2017-09-17"
+   },
+   {
+    "slug": "ahmed-wright",
+    "firstName": "Ahmed",
+    "lastName": "Wright",
+    "company": "University of Toronto",
+    "position": "Registered Nurse",
+    "connectedOn": "2017-08-09"
+   },
+   {
+    "slug": "lina-wang-2",
+    "firstName": "Lina",
+    "lastName": "Wang",
+    "company": "Wealthsimple",
+    "position": "Risk Analyst",
+    "connectedOn": "2017-07-30",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 4,
+     "lastMessageAt": "2025-09-25"
+    }
+   },
+   {
+    "slug": "chiara-costa-a49d3981",
+    "firstName": "Chiara",
+    "lastName": "Costa",
+    "company": "Bell Media",
+    "position": "Influencer Marketing Lead",
+    "connectedOn": "2017-06-13"
+   },
+   {
+    "slug": "olivia-gill",
+    "firstName": "Olivia",
+    "lastName": "Gill",
+    "company": "Borrowell",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2017-05-30"
+   },
+   {
+    "slug": "simone-mbeki-098cf84c",
+    "firstName": "Simone",
+    "lastName": "Mbeki",
+    "company": "RBC",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2017-04-09"
+   },
+   {
+    "slug": "yara-ali-d931b799",
+    "firstName": "Yara",
+    "lastName": "Ali",
+    "company": "Wealthsimple",
+    "position": "Financial Analyst",
+    "connectedOn": "2017-03-08",
+    "signals": {
+     "endorsementsReceived": 1
+    }
+   },
+   {
+    "slug": "noor-garcia-31f4de72",
+    "firstName": "Noor",
+    "lastName": "Garcia",
+    "company": "TD",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2017-01-11"
+   },
+   {
+    "slug": "noor-mahmoud-4e581a55",
+    "firstName": "Noor",
+    "lastName": "Mahmoud",
+    "company": "Manulife",
+    "position": "Software Engineer",
+    "connectedOn": "2016-12-08"
+   },
+   {
+    "slug": "nikhil-williams",
+    "firstName": "Nikhil",
+    "lastName": "Williams",
+    "company": "Vector Institute",
+    "position": "Teaching Assistant",
+    "connectedOn": "2016-08-15"
+   },
+   {
+    "slug": "hamza-silva",
+    "firstName": "Hamza",
+    "lastName": "Silva",
+    "company": "RBC",
+    "position": "Quantitative Analyst",
+    "connectedOn": "2016-08-14"
+   },
+   {
+    "slug": "ahmed-cheng",
+    "firstName": "Ahmed",
+    "lastName": "Cheng",
+    "company": "University Health Network",
+    "position": "Teaching Assistant",
+    "connectedOn": "2016-07-02"
+   },
+   {
+    "slug": "nadia-abdi",
+    "firstName": "Nadia",
+    "lastName": "Abdi",
+    "company": "University of Toronto",
+    "position": "Teaching Assistant",
+    "connectedOn": "2016-04-14"
+   },
+   {
+    "slug": "zara-kaur-5bd95d1d",
+    "firstName": "Zara",
+    "lastName": "Kaur",
+    "company": "CIBC",
+    "position": "Financial Analyst",
+    "connectedOn": "2016-04-10"
+   },
+   {
+    "slug": "gabriel-goldberg",
+    "firstName": "Gabriel",
+    "lastName": "Goldberg",
+    "company": "Freelance",
+    "position": "Communications Lead",
+    "connectedOn": "2016-04-09"
+   },
+   {
+    "slug": "imani-singh-b4beb184",
+    "firstName": "Imani",
+    "lastName": "Singh",
+    "company": "Lightspeed Commerce",
+    "position": "Software Engineer",
+    "connectedOn": "2016-04-07"
+   },
+   {
+    "slug": "jia-hernandez-a528d80b",
+    "firstName": "Jia",
+    "lastName": "Hernandez",
+    "company": "Vector Institute",
+    "position": "Research Scientist",
+    "connectedOn": "2016-03-29"
+   },
+   {
+    "slug": "valentina-morin",
+    "firstName": "Valentina",
+    "lastName": "Morin",
+    "company": "Zulu Alpha Kilo",
+    "position": "Video Editor",
+    "connectedOn": "2016-03-02"
+   },
+   {
+    "slug": "mateus-tan-7dcd05a5",
+    "firstName": "Mateus",
+    "lastName": "Tan",
+    "company": "Wealthsimple",
+    "position": "Wealth Advisor",
+    "connectedOn": "2016-02-17"
+   },
+   {
+    "slug": "darius-clarke-ecf2b76a",
+    "firstName": "Darius",
+    "lastName": "Clarke",
+    "company": "Wealthsimple",
+    "position": "Commercial Banking Manager",
+    "connectedOn": "2016-01-31"
+   },
+   {
+    "slug": "gabriel-khan",
+    "firstName": "Gabriel",
+    "lastName": "Khan",
+    "company": "CIBC",
+    "position": "Investment Banking Analyst",
+    "connectedOn": "2016-01-22"
+   }
+  ],
+  "positions": [
+   {
+    "company": "RBC",
+    "title": "Investment Banking Associate",
+    "start": "2022-07"
+   },
+   {
+    "company": "RBC",
+    "title": "Investment Banking Analyst",
+    "start": "2019-07",
+    "end": "2022-07"
+   },
+   {
+    "company": "Scotiabank",
+    "title": "Summer Analyst",
+    "start": "2018-05",
+    "end": "2018-08"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Toronto",
+    "degree": "Bachelor of Commerce",
+    "fieldOfStudy": "Finance and Economics",
+    "start": "2015",
+    "end": "2019"
+   }
+  ],
+  "skills": [
+   "Financial Modeling",
+   "Valuation",
+   "Mergers & Acquisitions",
+   "Capital Markets",
+   "Excel",
+   "Due Diligence",
+   "CFA Level II"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "hamzasilva",
+    "at": "2026-11-12"
+   },
+   {
+    "username": "samirk.to",
+    "at": "2026-09-04"
+   },
+   {
+    "username": "javier.jackson",
+    "at": "2026-08-11"
+   },
+   {
+    "username": "itssaraclarke",
+    "at": "2026-07-25"
+   },
+   {
+    "username": "yarakumar",
+    "at": "2026-07-18"
+   },
+   {
+    "username": "thandi_26",
+    "at": "2026-06-12"
+   },
+   {
+    "username": "itssanjaycheng",
+    "at": "2026-06-03"
+   },
+   {
+    "username": "aditi_singh",
+    "at": "2026-05-04"
+   },
+   {
+    "username": "thandi_roy",
+    "at": "2026-04-07"
+   },
+   {
+    "username": "jonahkowalski",
+    "at": "2026-03-25"
+   },
+   {
+    "username": "kaur.aditi",
+    "at": "2026-02-17"
+   },
+   {
+    "username": "jamal_17",
+    "at": "2026-01-31"
+   },
+   {
+    "username": "the.akira",
+    "at": "2026-01-07"
+   },
+   {
+    "username": "gabrielh.to",
+    "at": "2025-09-16"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2025-08-07"
+   },
+   {
+    "username": "jamal_wong",
+    "at": "2025-06-25"
+   },
+   {
+    "username": "farah_bouchard",
+    "at": "2025-06-19"
+   },
+   {
+    "username": "lina_osei",
+    "at": "2025-06-09"
+   },
+   {
+    "username": "itssamirmalik",
+    "at": "2025-04-30"
+   },
+   {
+    "username": "tariqzhang53",
+    "at": "2025-04-20"
+   },
+   {
+    "username": "the.rachel",
+    "at": "2025-01-02"
+   },
+   {
+    "username": "kenji_macdonald",
+    "at": "2024-12-12"
+   },
+   {
+    "username": "sanjayn.to",
+    "at": "2024-11-08"
+   },
+   {
+    "username": "ben_morales",
+    "at": "2024-08-19"
+   },
+   {
+    "username": "noah.pandey",
+    "at": "2024-07-21"
+   },
+   {
+    "username": "itsmateusnowak",
+    "at": "2024-05-30"
+   },
+   {
+    "username": "keisha.yilmaz",
+    "at": "2024-04-30"
+   },
+   {
+    "username": "jia.hernandez",
+    "at": "2023-12-26"
+   },
+   {
+    "username": "itskatarinapereira",
+    "at": "2023-12-19"
+   },
+   {
+    "username": "yarali56",
+    "at": "2023-12-01"
+   },
+   {
+    "username": "itspaoloiyer",
+    "at": "2023-11-14"
+   },
+   {
+    "username": "luciapopov30",
+    "at": "2023-11-14"
+   },
+   {
+    "username": "the.daniela",
+    "at": "2023-10-05"
+   },
+   {
+    "username": "dmitri_18",
+    "at": "2023-09-29"
+   },
+   {
+    "username": "itssimoneclarke",
+    "at": "2023-09-15"
+   },
+   {
+    "username": "ethan_19",
+    "at": "2023-09-12"
+   },
+   {
+    "username": "itsrahulokonkwo",
+    "at": "2023-07-27"
+   },
+   {
+    "username": "ali.ethan",
+    "at": "2023-07-20"
+   },
+   {
+    "username": "sara_mbeki",
+    "at": "2023-05-28"
+   },
+   {
+    "username": "diegob.to",
+    "at": "2023-05-25"
+   },
+   {
+    "username": "itsalicecheng",
+    "at": "2023-04-13"
+   },
+   {
+    "username": "neha_pandey",
+    "at": "2023-01-03"
+   },
+   {
+    "username": "the.kofi",
+    "at": "2022-09-28"
+   },
+   {
+    "username": "mariam.f",
+    "at": "2022-06-22"
+   },
+   {
+    "username": "darius_ahmed",
+    "at": "2022-06-21"
+   },
+   {
+    "username": "jonah.n",
+    "at": "2022-06-08"
+   },
+   {
+    "username": "yarathompson",
+    "at": "2022-04-29"
+   },
+   {
+    "username": "the.darius",
+    "at": "2022-04-02"
+   },
+   {
+    "username": "aditij.to",
+    "at": "2022-04-01"
+   },
+   {
+    "username": "elena.k",
+    "at": "2022-02-27"
+   },
+   {
+    "username": "itsethansandhu",
+    "at": "2021-12-18"
+   },
+   {
+    "username": "minhwong",
+    "at": "2021-10-20"
+   },
+   {
+    "username": "itsalejandromartin",
+    "at": "2021-10-15"
+   },
+   {
+    "username": "the.deepa",
+    "at": "2021-08-23"
+   },
+   {
+    "username": "connoribrahim",
+    "at": "2021-06-18"
+   },
+   {
+    "username": "felixbailey93",
+    "at": "2021-05-27"
+   },
+   {
+    "username": "eze.deepa",
+    "at": "2021-05-14"
+   },
+   {
+    "username": "yusufpereira81",
+    "at": "2021-04-24"
+   },
+   {
+    "username": "sanjay_fernandez",
+    "at": "2021-04-18"
+   },
+   {
+    "username": "seanpereira",
+    "at": "2021-03-21"
+   },
+   {
+    "username": "imani.g",
+    "at": "2021-01-15"
+   },
+   {
+    "username": "amara.w",
+    "at": "2020-12-12"
+   },
+   {
+    "username": "farah.m",
+    "at": "2020-12-09"
+   },
+   {
+    "username": "yaraali55",
+    "at": "2020-11-30"
+   },
+   {
+    "username": "zainab_andersson",
+    "at": "2020-11-24"
+   },
+   {
+    "username": "jamal.tran",
+    "at": "2020-09-04"
+   },
+   {
+    "username": "vikram_liu",
+    "at": "2020-08-31"
+   },
+   {
+    "username": "omari_mensah",
+    "at": "2020-08-12"
+   },
+   {
+    "username": "katarina_12",
+    "at": "2020-07-31"
+   },
+   {
+    "username": "leilab.to",
+    "at": "2020-05-26"
+   },
+   {
+    "username": "aidenp.to",
+    "at": "2020-05-08"
+   },
+   {
+    "username": "zainaba.to",
+    "at": "2020-03-26"
+   },
+   {
+    "username": "connor.wu",
+    "at": "2020-03-21"
+   },
+   {
+    "username": "diego.williams",
+    "at": "2019-12-01"
+   },
+   {
+    "username": "sofiarossi.co",
+    "at": "2019-11-26"
+   },
+   {
+    "username": "itsamaraobi",
+    "at": "2019-11-24"
+   },
+   {
+    "username": "seoyeon_adeyemi",
+    "at": "2019-09-26"
+   },
+   {
+    "username": "amarab.to",
+    "at": "2019-09-05"
+   },
+   {
+    "username": "kai_6",
+    "at": "2019-09-04"
+   },
+   {
+    "username": "ahmedc.to",
+    "at": "2019-07-23"
+   },
+   {
+    "username": "mateus_76",
+    "at": "2019-07-10"
+   },
+   {
+    "username": "aishaw.to",
+    "at": "2019-06-17"
+   },
+   {
+    "username": "itsjasmineyilmaz",
+    "at": "2019-04-07"
+   },
+   {
+    "username": "olivia.k",
+    "at": "2019-03-28"
+   },
+   {
+    "username": "ghosh.zainab",
+    "at": "2019-02-22"
+   },
+   {
+    "username": "petrov.sara",
+    "at": "2019-02-07"
+   },
+   {
+    "username": "isabeli.to",
+    "at": "2018-11-28"
+   },
+   {
+    "username": "carlos.m",
+    "at": "2018-10-30"
+   },
+   {
+    "username": "zainab.c",
+    "at": "2018-09-06"
+   },
+   {
+    "username": "ethan_varga",
+    "at": "2018-08-06"
+   },
+   {
+    "username": "the.hiro",
+    "at": "2018-07-17"
+   },
+   {
+    "username": "nia.agarwal",
+    "at": "2018-05-28"
+   },
+   {
+    "username": "jasmine_ali",
+    "at": "2018-05-27"
+   },
+   {
+    "username": "kaiali",
+    "at": "2018-04-03"
+   },
+   {
+    "username": "kareemk.to",
+    "at": "2018-03-31"
+   },
+   {
+    "username": "kareem_leblanc",
+    "at": "2018-03-04"
+   }
+  ],
+  "following": [
+   {
+    "username": "jinhernandez73",
+    "at": "2026-11-21"
+   },
+   {
+    "username": "abdi.yara",
+    "at": "2026-03-13"
+   },
+   {
+    "username": "kenji_macdonald",
+    "at": "2026-03-08"
+   },
+   {
+    "username": "mia.wong",
+    "at": "2026-02-20"
+   },
+   {
+    "username": "lam.leila",
+    "at": "2026-01-30"
+   },
+   {
+    "username": "thepowerplantto",
+    "at": "2025-12-01"
+   },
+   {
+    "username": "olivia.y",
+    "at": "2025-11-15"
+   },
+   {
+    "username": "shopify",
+    "at": "2025-07-31"
+   },
+   {
+    "username": "ali.ethan",
+    "at": "2025-06-08"
+   },
+   {
+    "username": "itsdanielahernandez",
+    "at": "2025-04-24"
+   },
+   {
+    "username": "valentina_65",
+    "at": "2025-03-24"
+   },
+   {
+    "username": "roy.javier",
+    "at": "2025-01-19"
+   },
+   {
+    "username": "valentina_morin",
+    "at": "2025-01-18"
+   },
+   {
+    "username": "agotoronto",
+    "at": "2024-12-08"
+   },
+   {
+    "username": "jia.hernandez",
+    "at": "2024-11-30"
+   },
+   {
+    "username": "evergreenbrickworks",
+    "at": "2024-11-03"
+   },
+   {
+    "username": "ghosh.zainab",
+    "at": "2024-10-24"
+   },
+   {
+    "username": "gupta.seoyeon",
+    "at": "2024-09-23"
+   },
+   {
+    "username": "itshannahfernandez",
+    "at": "2024-09-11"
+   },
+   {
+    "username": "lailamahmoud32",
+    "at": "2024-08-31"
+   },
+   {
+    "username": "emeka.takahashi",
+    "at": "2024-07-11"
+   },
+   {
+    "username": "romtoronto",
+    "at": "2024-06-01"
+   },
+   {
+    "username": "kai_45",
+    "at": "2024-05-28"
+   },
+   {
+    "username": "zainab_andersson",
+    "at": "2024-05-12"
+   },
+   {
+    "username": "camilanowak",
+    "at": "2024-05-09"
+   },
+   {
+    "username": "zainaba.to",
+    "at": "2024-05-07"
+   },
+   {
+    "username": "yaranakamura",
+    "at": "2024-04-25"
+   },
+   {
+    "username": "nia.agarwal",
+    "at": "2024-04-12"
+   },
+   {
+    "username": "nikhil_macdonald",
+    "at": "2024-04-09"
+   },
+   {
+    "username": "amir_hernandez",
+    "at": "2024-04-08"
+   },
+   {
+    "username": "itskatarinapereira",
+    "at": "2024-03-21"
+   },
+   {
+    "username": "amara.w",
+    "at": "2023-10-28"
+   },
+   {
+    "username": "naveenkapoor",
+    "at": "2023-07-02"
+   },
+   {
+    "username": "cbc",
+    "at": "2023-06-27"
+   },
+   {
+    "username": "bluejays",
+    "at": "2023-02-01"
+   },
+   {
+    "username": "lailas.to",
+    "at": "2022-12-14"
+   },
+   {
+    "username": "dmitri_18",
+    "at": "2022-12-02"
+   },
+   {
+    "username": "stlawrencemarket",
+    "at": "2022-11-20"
+   },
+   {
+    "username": "yarakumar",
+    "at": "2022-11-17"
+   },
+   {
+    "username": "jonah.n",
+    "at": "2022-10-27"
+   },
+   {
+    "username": "isabelhakimi55",
+    "at": "2022-10-12"
+   },
+   {
+    "username": "sanjay_fernandez",
+    "at": "2022-07-06"
+   },
+   {
+    "username": "omari_mensah",
+    "at": "2022-07-02"
+   },
+   {
+    "username": "leila_reid",
+    "at": "2022-06-14"
+   },
+   {
+    "username": "farah_bouchard",
+    "at": "2022-05-19"
+   },
+   {
+    "username": "camiladasilva",
+    "at": "2022-05-01"
+   },
+   {
+    "username": "the.diego",
+    "at": "2022-04-12"
+   },
+   {
+    "username": "jamal_17",
+    "at": "2022-02-28"
+   },
+   {
+    "username": "itsdanielapatel",
+    "at": "2022-02-18"
+   },
+   {
+    "username": "ahmed.p",
+    "at": "2022-01-19"
+   },
+   {
+    "username": "darius_ahmed",
+    "at": "2021-08-01"
+   },
+   {
+    "username": "itsamaraobi",
+    "at": "2021-03-11"
+   },
+   {
+    "username": "jasmine_ali",
+    "at": "2021-03-11"
+   },
+   {
+    "username": "marsdd",
+    "at": "2021-03-09"
+   },
+   {
+    "username": "aidenp.to",
+    "at": "2020-12-01"
+   },
+   {
+    "username": "sofiarossi.co",
+    "at": "2020-11-11"
+   },
+   {
+    "username": "mirah.to",
+    "at": "2020-10-17"
+   },
+   {
+    "username": "blogto",
+    "at": "2020-09-24"
+   },
+   {
+    "username": "yaraali55",
+    "at": "2020-09-23"
+   },
+   {
+    "username": "the.daniela",
+    "at": "2020-08-07"
+   },
+   {
+    "username": "hotdocs",
+    "at": "2020-07-18"
+   },
+   {
+    "username": "lailacosta25",
+    "at": "2020-06-22"
+   },
+   {
+    "username": "torontomet",
+    "at": "2020-06-03"
+   },
+   {
+    "username": "cho.ivan",
+    "at": "2020-05-19"
+   },
+   {
+    "username": "connor.wu",
+    "at": "2020-03-22"
+   },
+   {
+    "username": "diego_84",
+    "at": "2020-02-20"
+   },
+   {
+    "username": "fatimatakahashi63",
+    "at": "2020-01-16"
+   },
+   {
+    "username": "valentina_22",
+    "at": "2019-12-15"
+   },
+   {
+    "username": "aditi_99",
+    "at": "2019-12-05"
+   },
+   {
+    "username": "dmitriv.to",
+    "at": "2019-08-20"
+   },
+   {
+    "username": "neha.d",
+    "at": "2019-06-26"
+   },
+   {
+    "username": "olivia.k",
+    "at": "2019-03-30"
+   },
+   {
+    "username": "eliffarouk48",
+    "at": "2019-01-10"
+   },
+   {
+    "username": "thandi_26",
+    "at": "2019-01-08"
+   },
+   {
+    "username": "keisha.yilmaz",
+    "at": "2018-12-13"
+   },
+   {
+    "username": "noor.kapoor",
+    "at": "2018-09-27"
+   },
+   {
+    "username": "hamzasilva",
+    "at": "2018-09-10"
+   },
+   {
+    "username": "raptors",
+    "at": "2018-07-18"
+   },
+   {
+    "username": "itsnikhilyang",
+    "at": "2018-07-04"
+   },
+   {
+    "username": "itskaigupta",
+    "at": "2018-05-28"
+   },
+   {
+    "username": "sanjaywilliams",
+    "at": "2018-05-27"
+   },
+   {
+    "username": "itslucianakamura",
+    "at": "2018-04-02"
+   }
+  ]
+ },
+ "niches": [
+  "Fintech",
+  "Venture capital",
+  "Capital markets",
+  "Squash"
+ ],
+ "stats": {
+  "rowsSeen": 307,
+  "rowsDropped": 0
+ }
+}
