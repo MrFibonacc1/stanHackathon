@@ -19,6 +19,7 @@ import {
   age, groupLabel, groupOf, isCategoryId, money, rate, spentShare, type Group, type GroupKey,
 } from './discoverData';
 import { Modal } from './Modal';
+import { TrendingChip } from './trending';
 
 /* ---------- motion ---------- */
 
@@ -255,6 +256,7 @@ export function DiscoverCard({ item, href, now, wide = false }: { item: Campaign
             {typeof c.ratePer1k === 'number' && (
               <span className="inline-flex h-6 items-center rounded-full bg-success/12 px-2 font-mono text-[12px] font-medium text-success">{rate(c.ratePer1k)}</span>
             )}
+            <TrendingChip campaign={c} />
           </div>
           {share !== null && (
             <div className="mt-3 h-1 overflow-hidden rounded-full bg-surface-3" role="meter" aria-label="Budget spent" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>

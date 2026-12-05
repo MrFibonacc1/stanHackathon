@@ -15,6 +15,7 @@ import {
 import { Cover } from './Cover';
 import { groupLabel, groupOf, money } from './discoverData';
 import { Modal } from './Modal';
+import { CampaignTrends } from './trending';
 import { useViewer } from './useViewer';
 
 /* ---------- intro draft ---------- */
@@ -310,6 +311,8 @@ export function CampaignPage() {
                 )}
               </p>
             </header>
+
+            <CampaignTrends campaign={detail.campaign} />
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
               <Brief detail={detail} />
