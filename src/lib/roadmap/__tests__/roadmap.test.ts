@@ -1,6 +1,8 @@
 // Reach roadmap (docs/plan/lenses-and-roadmap.md section 2): skeleton facts, horizons, outside targets, AI validation.
 import { describe, expect, it, vi } from 'vitest';
 import { lensFixture } from '../../graph/__tests__/lens-fixture';
+import { NOW, upload } from '../../graph/__tests__/fixtures';
+import { buildIndex } from '../../graph';
 import { hopMap } from '../../graph/traverse';
 import type { Roadmap } from '../../api-client';
 import {
@@ -200,5 +202,58 @@ describe('roadmap wording', () => {
     const t2 = await buildRoadmap(index, 'li:v', { target: 'li:t', horizonWeeks: 8 }, NICHES, { enabled: false, generate: unused });
     expect(unused).not.toHaveBeenCalled();
     expect(t2.source).toBe('template');
+  });
+});
+
+describe('roadmap: a shared school or a one-way follow is not a relationship', () => {
+  // Vera, Kim and Tom all went to Waterloo but Vera knows neither; Kim is connected to Tom. Vera follows Fay one-way.
+  const idx = buildIndex([
+    upload({ name: 'Vera Viewer', li: 'v', ig: 'vig', education: [{ school: 'Waterloo' }], conns: ['x'], following: ['fay'] }),
+    upload({ name: 'Kim Kay', li: 'k', education: [{ school: 'Waterloo' }], conns: [{ slug: 't', name: 'Tom Tee', on: '2020-01-01' }] }),
+    upload({ name: 'Tom Tee', li: 't', education: [{ school: 'Waterloo' }], conns: [{ slug: 'k', name: 'Kim Kay', on: '2020-01-01' }] }),
+    upload({ name: 'Fay Far', ig: 'fay', followers: ['someone'] }),
+  ], 1, NOW);
+
+  it('never says "already connected" or "in touch" for a shared school', () => {
+    const r = buildRoadmapSkeleton(idx, 'li:v', { target: 'li:t', horizonWeeks: 8 });
+    expect(r.distance.hops).toBe(1);
+    const text = JSON.stringify(r);
+    expect(text).not.toMatch(/already connected|already in touch|Message Tom directly|message them directly/);
+    const steps = allSteps(r);
+    expect(steps.some((s) => s.title === 'Introduce yourself to Kim Kay')).toBe(true);
+    expect(steps.some((s) => s.kind === 'reach_out' && s.title === 'Ask Kim Kay for an intro to Tom')).toBe(true);
+    // Tom has no known field or company: nothing may claim where he works.
+    expect(text).not.toMatch(/Tom Tee works in your field/);
+  });
+
+  it('a shared school with nobody else to ask: reach out directly, saying you are not connected', () => {
+    const solo = buildIndex([
+      upload({ name: 'Vera Viewer', li: 'v', education: [{ school: 'Waterloo' }], conns: ['x'] }),
+      upload({ name: 'Tom Tee', li: 't', education: [{ school: 'Waterloo' }], conns: ['y'] }),
+    ], 1, NOW);
+    const r = buildRoadmapSkeleton(solo, 'li:v', { target: 'li:t', horizonWeeks: 8 });
+    const ask = allSteps(r).filter((s) => s.kind === 'reach_out');
+    expect(ask.map((s) => s.title)).toEqual(['Reach out to Tom directly']);
+    expect(ask[0].detail).toMatch(/not connected yet.*same school: Waterloo/);
+    expect(JSON.stringify(r)).not.toMatch(/already connected|already in touch/);
+  });
+
+  it('a one-way follow is described as such, not as a connection', () => {
+    const r = buildRoadmapSkeleton(idx, 'li:v', { target: 'ig:fay', horizonWeeks: 4 });
+    const ask = allSteps(r).find((s) => s.kind === 'reach_out');
+    expect(ask?.detail).toMatch(/linked on Instagram \(you follow Fay Far\)/);
+    expect(JSON.stringify(r)).not.toMatch(/already connected/);
+  });
+});
+
+describe('roadmap: text targets', () => {
+  it('a name used only as a reference point is not the target', () => {
+    for (const text of ["Tara Target's manager", 'someone who works with Tara Target', 'a designer like Tara Target']) {
+      const r = buildRoadmapSkeleton(index, 'li:v', { targetText: text, horizonWeeks: 8 });
+      expect(r.target.inWeb, text).toBe(false);
+    }
+    for (const text of ['Tara Target', 'Tara Target, head of design', 'the designer Tara Target']) {
+      expect(buildRoadmapSkeleton(index, 'li:v', { targetText: text, horizonWeeks: 8 }).target.person?.id, text).toBe('li:t');
+    }
   });
 });

@@ -12,6 +12,7 @@ import type { LensInfo } from '../api-client';
 import type { FilterState, LensId, LensRank, PersonId, WebId } from '../types';
 import type { GraphIndex, Step } from './types';
 import { findMatches } from './match';
+import { searchFrom, traceSteps, warmestLayer } from './path';
 import { viewerProfile } from './profile';
 import { makeMatcher } from './select';
 import { hopMap, isWebId, resolveId } from './traverse';
@@ -83,12 +84,14 @@ export function tieDetail(index: GraphIndex, viewerId: PersonId, step: Step): st
     const y2 = year(step.since);
     return y2 ? `connected ${y2}` : 'connected on LinkedIn';
   }
-  const sig = index.igSignals.get(`${viewerId}>${other}`) ?? index.igSignals.get(`${other}>${viewerId}`);
+  // Counts are kept from the uploader's own side: "given" means the viewer gave only in the viewer's own view.
+  const own = index.igSignals.get(`${viewerId}>${other}`);
+  const sig = own ?? index.igSignals.get(`${other}>${viewerId}`);
   if (sig) {
     if ((sig.dmSent ?? 0) > 0 && (sig.dmReceived ?? 0) > 0) return 'DMs both ways';
     if ((sig.dmSent ?? 0) > 0 || (sig.dmReceived ?? 0) > 0) return 'DMs';
-    if ((sig.commentsGiven ?? 0) > 0) return 'you comment on their posts';
-    if ((sig.likesGiven ?? 0) > 0 || (sig.storyLikes ?? 0) > 0) return 'you like their posts';
+    if ((sig.commentsGiven ?? 0) > 0) return own ? 'you comment on their posts' : 'comments on your posts';
+    if ((sig.likesGiven ?? 0) > 0 || (sig.storyLikes ?? 0) > 0) return own ? 'you like their posts' : 'likes your posts';
   }
   if (step.via === 'ig_mutual') return 'follow each other';
   if (step.via === 'ig_followed_by') return 'follows you';
@@ -168,10 +171,21 @@ export function rankLens(index: GraphIndex, viewerRaw: PersonId, lens: LensId, f
     }
     case 'one_intro': {
       const profile = viewerProfile(index, viewerId);
+      // On a single-platform web the lens graph draws the warmest path in that web, so the introducer named in
+      // the label must be the one on that path (and it must be one intro long there too).
+      const search = web === 'direct' || web === 'following' || web === 'followers' ? searchFrom(index, viewerId, web) : null;
       for (const sd of profile?.second.values() ?? []) {
         if (!keep(sd.person.id)) continue;
-        const via = index.people.get(sd.via);
-        out.push({ id: sd.person.id, value: sd.score, tiebreak: sd.mutuals, valueLabel: `Ask ${firstName(via?.name ?? sd.via)}` });
+        let viaId = sd.via;
+        let value = sd.score;
+        if (search) {
+          const steps = warmestLayer(search, sd.person.id) === 2 ? traceSteps(search, sd.person.id, 2) : [];
+          if (steps.length !== 2) continue;
+          viaId = steps[0].to;
+          value = steps[0].strength * steps[1].strength;
+        }
+        const via = index.people.get(viaId);
+        out.push({ id: sd.person.id, value, tiebreak: sd.mutuals, valueLabel: `Ask ${firstName(via?.name ?? viaId)}` });
       }
       break;
     }

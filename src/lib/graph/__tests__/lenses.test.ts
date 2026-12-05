@@ -1,10 +1,12 @@
 // Graph lenses (docs/plan/lenses-and-roadmap.md section 1): rankings, the lens slice, filters, followers seen.
 import { describe, expect, it } from 'vitest';
-import { followersSeen, getGraphFor, listLenses, rankLens, LENS_IDS } from '../index';
+import { followersSeen, getGraphFor, getPath, listLenses, rankLens, LENS_IDS } from '../index';
 import { searchFrom, traceSteps, warmestLayer } from '../path';
 import type { GraphIndex } from '../types';
 import type { FilterState, GraphData, LensId, WebId } from '../../types';
 import { lensFixture } from './lens-fixture';
+import { buildIndex } from '../build-index';
+import { NOW, upload } from './fixtures';
 
 const ids = (r: { id: string }[]) => r.map((x) => x.id);
 
@@ -154,5 +156,55 @@ describe('lens graph', () => {
 
   it('without a lens the normal slice is unchanged (no lens field)', () => {
     expect(getGraphFor(index, 'li:v', { web: 'all', maxHops: 2 }).lens).toBeUndefined();
+  });
+});
+
+describe('warmest lens labels', () => {
+  it("reads the other uploader's Instagram counts from their side", () => {
+    // Vera's export has no activity counts; Gwen's says Gwen liked Vera's posts. Vera did not like Gwen's.
+    const idx = buildIndex([
+      upload({ name: 'Vera Viewer', ig: 'vera', following: ['gwen'], followers: ['gwen'] }),
+      upload({ name: 'Gwen Gram', ig: 'gwen', following: ['vera'], followers: ['vera'], igSignals: { vera: { likesGiven: 12, commentsGiven: 3 } } }),
+    ], 1, NOW);
+    const [row] = rankLens(idx, 'ig:vera', 'warmest');
+    expect(row.id).toBe('ig:gwen');
+    expect(row.valueLabel).toMatch(/comments on your posts/);
+    expect(row.valueLabel).not.toMatch(/you comment|you like/);
+    const [back] = rankLens(idx, 'ig:gwen', 'warmest');
+    expect(back.valueLabel).toMatch(/you comment on their posts/);
+  });
+});
+
+describe('one intro away on a single-platform web', () => {
+  // Vera's best social introducer to Tess is Bea (Instagram, DMs both ways); on LinkedIn the only route is Ann.
+  const idx = buildIndex([
+    upload({ name: 'Vera Viewer', li: 'v', ig: 'vig', conns: [{ slug: 'a', name: 'Ann Able', on: '2010-01-01' }], following: ['bea'], followers: ['bea'], igSignals: { bea: { dmSent: 9, dmReceived: 9 } } }),
+    upload({ name: 'Bea Gram', ig: 'bea', following: ['vig', 'tig'], followers: ['vig', 'tig'], igSignals: { tig: { dmSent: 9, dmReceived: 9 } } }),
+    upload({ name: 'Ann Able', li: 'a', conns: [{ slug: 'v', on: '2010-01-01' }, { slug: 't', name: 'Tess Target', on: '2010-01-01' }] }),
+    upload({ name: 'Tess Target', li: 't', ig: 'tig', conns: [{ slug: 'a', on: '2010-01-01' }], following: ['bea'], followers: ['bea'] }),
+  ], 1, NOW);
+
+  it('names the introducer on the path the lens graph draws', () => {
+    expect(rankLens(idx, 'li:v', 'one_intro', { web: 'all' }).find((r) => r.id === 'li:t')?.valueLabel).toBe('Ask Bea');
+    const direct = getGraphFor(idx, 'li:v', { web: 'direct', maxHops: 2, nodeBudget: 100, lens: 'one_intro' });
+    expect(direct.lens?.ranked.find((r) => r.id === 'li:t')?.valueLabel).toBe('Ask Ann');
+    expect(direct.nodes.map((n) => n.id).sort()).toEqual(['li:a', 'li:t', 'li:v']);
+  });
+});
+
+describe('one intro away on the combined web', () => {
+  it('draws the named introducer, even when a small shared employer is a cheaper hop', () => {
+    const idx = buildIndex([
+      upload({ name: 'Vera Viewer', li: 'v', positions: [{ company: 'Tiny Co', title: 'Engineer', start: '2020-01-01' }], conns: [{ slug: 'a', name: 'Ann Able', on: '2010-01-01' }] }),
+      upload({ name: 'Tess Target', li: 't', positions: [{ company: 'Tiny Co', title: 'Engineer', start: '2020-01-01' }], conns: [{ slug: 'a', name: 'Ann Able', on: '2010-01-01' }] }),
+    ], 1, NOW);
+    // The warmest route on this web is the shared employer, so the lens must not just draw the warmest path.
+    expect(getPath(idx, 'li:v', 'li:t', 'all').steps.map((s) => s.via)).toEqual(['attr']);
+    const g = getGraphFor(idx, 'li:v', { web: 'all', maxHops: 2, nodeBudget: 100, lens: 'one_intro' });
+    expect(g.lens?.ranked.map((r) => [r.id, r.valueLabel])).toEqual([['li:t', 'Ask Ann']]);
+    expect(g.nodes.some((n) => n.id === 'li:a')).toBe(true);
+    const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const li = new Set(g.links.filter((l) => l.layer === 'li').map((l) => key(l.source, l.target)));
+    expect(li.has(key('li:v', 'li:a')) && li.has(key('li:a', 'li:t'))).toBe(true);
   });
 });

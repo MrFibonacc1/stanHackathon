@@ -125,8 +125,8 @@ export function analyzeGaps(index: GraphIndex, viewerId: PersonId): GapAnalysis 
   if (top && top.direct > 0) {
     const closest = inField(top.field).slice(0, 3);
     insights.push({
-      kind: 'strength', title: `Strong in ${top.label}`,
-      body: `${plural(top.direct, 'direct contact')} in ${top.label} (${Math.round(top.share * 100)}% of the contacts whose field we know), plus ${top.secondDegree} one introduction away. Closest: ${names(closest)}.`,
+      kind: 'strength', title: top.status === 'strong' ? `Strong in ${top.label}` : `Your biggest field: ${top.label}`,
+      body: `${plural(top.direct, 'direct contact')} in ${top.label} (${Math.round(top.share * 100)}% of the contacts whose field we know)${top.secondDegree > 0 ? `, plus ${top.secondDegree} one introduction away` : ''}. Closest: ${names(closest)}.`,
       personIds: ids(closest),
     });
   }
@@ -151,8 +151,8 @@ export function analyzeGaps(index: GraphIndex, viewerId: PersonId): GapAnalysis 
   }
   if (missing.length > 0 || thin.length > 0) {
     const parts: string[] = [];
-    if (missing.length > 0) parts.push(`no direct contacts in ${missing.slice(0, 4).map((f) => f.label).join(', ')}`);
-    if (thin.length > 0) parts.push(`only a few in ${thin.slice(0, 4).map((f) => `${f.label} (${f.direct})`).join(', ')}`);
+    if (missing.length > 0) parts.push(`no direct contacts in ${missing.slice(0, 4).map((f) => f.label).join(', ')}${missing.length > 4 ? ` and ${missing.length - 4} more` : ''}`);
+    if (thin.length > 0) parts.push(`comparatively few in ${thin.slice(0, 4).map((f) => `${f.label} (${f.direct})`).join(', ')}`);
     const few = thin.flatMap((f) => inField(f.field)).filter((c, i, all) => all.indexOf(c) === i).slice(0, 4);
     insights.push({
       kind: 'gap', title: missing.length > 0 ? `${plural(missing.length, 'field')} with no direct contact` : 'Thin coverage in some fields',
@@ -177,7 +177,7 @@ export function analyzeGaps(index: GraphIndex, viewerId: PersonId): GapAnalysis 
       const detail = openers.map((c) => `${c.person.name} (${c.behindFields.get(gapTarget.field)})`).join(', ');
       insights.push({
         kind: 'action', title: `Ask ${names(openers.slice(0, 2))} for a way into ${gapTarget.label}`,
-        body: `${plural(gapTarget.secondDegree, 'person', 'people')} in ${gapTarget.label} are one introduction away. People they know there: ${detail}.`,
+        body: `${plural(gapTarget.secondDegree, 'person', 'people')} in ${gapTarget.label} ${gapTarget.secondDegree === 1 ? 'is' : 'are'} one introduction away. People they know there: ${detail}.`,
         personIds: ids(openers),
       });
     }

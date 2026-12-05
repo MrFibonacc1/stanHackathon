@@ -391,10 +391,14 @@ export function getGraphFor(index: GraphIndex, viewerRaw: PersonId, filtersRaw: 
     if (l.strength < minStrength && !linkSet.has(l.layer, l.source, l.target)) continue;
     if (!linkSet.add(l)) linksDropped = true;
   }
+  // An optional hub whose spokes all fell to the link cap would float on its own: leave it out.
+  const linked = new Set<string>();
+  for (const l of linkSet.links) linked.add(l.target);
+  const shownNodes = nodes.filter((n) => n.kind !== 'hub' || linked.has(n.id));
 
   return {
-    viewerId, web, version: index.version, nodes, links: linkSet.links,
-    stats: { totalPeople: index.people.size, reachable: reachableCounts(hops), truncated: droppedCount > 0 || linksDropped },
+    viewerId, web, version: index.version, nodes: shownNodes, links: linkSet.links,
+    stats: { totalPeople: index.people.size, reachable: reachableCounts(hops), truncated: droppedCount > 0 || linksDropped || shownNodes.length < nodes.length },
   };
 }
 
@@ -417,9 +421,16 @@ function lensGraph(index: GraphIndex, viewerId: PersonId, web: WebId, filters: P
   const hubIds = new Set<HubId>();
   const steps: Step[] = [];
   const ranked: typeof all = [];
-  const addPath = (id: PersonId): boolean => {
+  // "One intro away" on the combined web names a social introducer ("Ask Priya"): draw that very route
+  // (viewer -> introducer -> person, both real social steps the web contains), not a cheaper hub hop.
+  const introRoute = (id: PersonId): Step[] | null => {
+    if (lens !== 'one_intro' || web !== 'all') return null;
+    const sd = profile?.second.get(id);
+    return sd ? [sd.first, sd.onward] : null;
+  };
+  const addPath = (id: PersonId, ranked = false): boolean => {
     const layer = warmestLayer(search, id);
-    const path = layer > 0 ? traceSteps(search, id, layer) : [];
+    const path = (ranked ? introRoute(id) : null) ?? (layer > 0 ? traceSteps(search, id, layer) : []);
     if (path.length === 0) return false;
     for (const s of path) {
       steps.push(s);
@@ -431,7 +442,7 @@ function lensGraph(index: GraphIndex, viewerId: PersonId, web: WebId, filters: P
   };
   for (const r of all) {
     if (ranked.length >= limit) break;
-    if (addPath(r.id)) ranked.push({ ...r, rank: ranked.length + 1 });
+    if (addPath(r.id, true)) ranked.push({ ...r, rank: ranked.length + 1 });
   }
   const focusId = filters.focusId ? resolveId(index, filters.focusId) : null;
   if (focusId && focusId !== viewerId && !selected.has(focusId) && !addPath(focusId)) selected.add(focusId);

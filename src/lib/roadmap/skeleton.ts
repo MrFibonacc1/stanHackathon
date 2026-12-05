@@ -200,12 +200,32 @@ interface ResolvedTarget {
   words: string[];
 }
 
+/** Words that, right before a name, mean the text describes someone else ("works with Priya Nair", "someone like Ali Abdaal"). */
+const RELATION_BEFORE = new Set(['with', 'like', 'of', 'for', 'knows', 'know', 'than', 'to', 'under', 'besides', 'beside', 'via', 'through', 'by']);
+/** False when the name is only a reference point: "Priya Nair's manager", "someone who works with Priya Nair". */
+function namesThem(text: string, name: string): boolean {
+  const norm = (x: string) => x.toLowerCase().replace(/[’`]/g, "'");
+  const t = norm(text);
+  const n = norm(name).trim();
+  let from = 0;
+  let found = false;
+  for (let at = t.indexOf(n, from); at >= 0; at = t.indexOf(n, from)) {
+    from = at + 1;
+    found = true;
+    const after = t.slice(at + n.length);
+    const before = t.slice(0, at).trim().split(/[^\p{L}\p{N}']+/u).filter(Boolean).pop() ?? '';
+    if (/^'s?\b/.test(after) || RELATION_BEFORE.has(before)) continue;
+    return true;
+  }
+  return !found; // spelled differently (punctuation): keep the plain phrase match
+}
+
 function resolveText(index: GraphIndex, viewerId: PersonId, text: string): ResolvedTarget {
   // A full name of someone in the web ("Minh Lee, designer at Wealthsimple") is that person.
   let named: Person | undefined;
   for (const p of index.people.values()) {
     if (p.id === viewerId || p.name.trim().split(/\s+/).length < 2) continue;
-    if (hasPhrase(text, p.name) && (!named || p.name.length > named.name.length)) named = p;
+    if (hasPhrase(text, p.name) && namesThem(text, p.name) && (!named || p.name.length > named.name.length)) named = p;
   }
   if (named) return fromPerson(index, named);
 
@@ -255,7 +275,8 @@ function directRungs(index: GraphIndex, viewerId: PersonId, target: Person): Run
     if (id === viewerId || id === target.id) continue;
     const person = index.people.get(id);
     const route = routeTo(index, viewerId, id);
-    if (!person || !route) continue;
+    // A route that already runs through the target is no way *to* the target.
+    if (!person || !route || route.steps.some((s) => s.to === target.id)) continue;
     out.push({
       person, route, hop: route.hops, direct: true, linkStep: step,
       why: `${firstName(person.name)} ${linkToTarget(step, target.name)}; ${routePhrase(index, route)}.`,
@@ -301,7 +322,7 @@ function nearbyRungs(index: GraphIndex, viewerId: PersonId, t: ResolvedTarget, e
     const relevance = (atCompany ? 3 : 0) + sharedFields.length + 0.5 * hits;
     if (relevance < 1) continue;
     const route = routeTo(index, viewerId, p.id);
-    if (!route) continue;
+    if (!route || route.steps.some((s) => exclude.has(s.to))) continue;
     const bits: string[] = [];
     if (atCompany && t.company) bits.push(`at ${t.company}`);
     if (sharedFields.length) bits.push(`in ${listWords(sharedFields.map((f) => FIELD_LABELS[f]))}`);
@@ -406,7 +427,10 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
 
   // ---- shared things, introducer, niche ----
   const shared = target ? sharedThings(index, viewerId, target.id) : [];
-  const introducer = target && route && route.hops >= 2 ? rankIntroducers(index, viewerId, target.id, 1)[0] : undefined;
+  // A one-hop route through a shared company or school is a background, not a relationship: the viewer still needs a way in.
+  const connected = !!route && route.hops === 1 && route.steps[0].via !== 'attr';
+  const sharedOnly = !!route && route.hops === 1 && route.steps[0].via === 'attr';
+  const introducer = target && route && !connected ? rankIntroducers(index, viewerId, target.id, 1)[0] : undefined;
   const nichePick = pickNiche(index, viewer, t, niches, input.targetText ?? '');
   const topVideos = nichePick ? nichePick.niche.videos.slice(0, 3).map((v) => v.id) : [];
   const topic = nichePick?.niche.label ?? (t.fields[0] ? FIELD_LABELS[t.fields[0]] : t.company ?? 'your field');
@@ -418,7 +442,10 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
   const contentIdeas: Roadmap['contentIdeas'] = [
     {
       title: `Your point of view on ${targetWorld}`,
-      why: `${cap(tName)} ${target ? 'works' : 'is'} ${where}. A clear, useful take there gives ${target ? tShort : 'them'} and the people around them a reason to notice you.`,
+      // Only say where the target works when the data (or the description) says so; never guess from the viewer's field.
+      why: t.fields.length || t.company
+        ? `${cap(tName)} ${target ? 'works' : 'is'} ${where}. A clear, useful take there gives ${target ? tShort : 'them'} and the people around them a reason to notice you.`
+        : `A clear, useful take on ${targetWorld} gives ${target ? tShort : 'them'} and the people around them a reason to notice you.`,
     },
   ];
   if (nichePick && topVideos.length) {
@@ -445,10 +472,20 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
     const first = r.route?.steps[0];
     const via = first ? index.people.get(first.to) : undefined;
     const linkNote = r.direct && r.linkStep ? `${r.person.name} ${linkToTarget(r.linkStep, tName)}.` : `${r.person.name} is ${roleOf(r.person)}.`;
+    if (first?.via === 'attr' && r.route?.hops === 1) {
+      return {
+        kind: 'get_closer', title: `Introduce yourself to ${r.person.name}`,
+        detail: `${linkNote} You are not connected yet, but you share a background (${stepLabel(index, first, viewerId)}), so mention it and ask what they are working on.`,
+        people: [r.person],
+      };
+    }
     if (r.hop === 1 || !via || via.id === r.person.id) {
       return {
         kind: 'get_closer', title: `Catch up with ${r.person.name}`,
-        detail: `${linkNote} You are already in touch, so ask how things are going and what they are working on.`, people: [r.person],
+        detail: first && first.via !== 'li' && first.via !== 'ig_mutual'
+          ? `${linkNote} You are linked on Instagram (${stepLabel(index, first, viewerId)}), so a short, genuine message about their work is a natural start.`
+          : `${linkNote} You are already in touch, so ask how things are going and what they are working on.`,
+        people: [r.person],
       };
     }
     return {
@@ -497,10 +534,10 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
 
   // Stage 3: the ask.
   const goalNote = input.goal ? ` Say plainly what you are hoping for: ${input.goal.replace(/[.!?]+$/, '')}.` : '';
-  if (target && route?.hops === 1) {
+  if (target && route && connected) {
     s3.push({
       kind: 'reach_out', title: `Message ${tShort} directly`,
-      detail: `You are already connected (${route.steps[0] ? stepLabel(index, route.steps[0], viewerId) : 'direct contact'}). Send a short note linking your best piece from the last weeks.${goalNote}`,
+      detail: `${route.steps[0].via === 'li' || route.steps[0].via === 'ig_mutual' ? 'You are already connected' : 'You are linked on Instagram'} (${stepLabel(index, route.steps[0], viewerId)}). Send a short note linking your best piece from the last weeks.${goalNote}`,
       people: [target],
     });
   } else if (target && introducer) {
@@ -520,6 +557,12 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
       kind: 'reach_out', title: `Ask ${r.person.name} for an intro to ${tShort}`,
       detail: `${r.person.name} ${r.linkStep ? linkToTarget(r.linkStep, tName) : 'is linked to them'}. Once you are in touch, ask for a short intro.${goalNote}`,
       people: target ? [r.person, target] : [r.person],
+    });
+  } else if (target && route && sharedOnly) {
+    s3.push({
+      kind: 'reach_out', title: `Reach out to ${tShort} directly`,
+      detail: `You are not connected yet, but you share a background (${stepLabel(index, route.steps[0], viewerId)}). Mention it in a short, specific note linking the piece that did best.${goalNote}`,
+      people: [target],
     });
   } else {
     const r = rungs[0];
@@ -559,7 +602,7 @@ export function buildRoadmapSkeleton(index: GraphIndex, viewerRaw: PersonId, inp
   const today = route
     ? `${tName} is ${route.hops} step${route.hops === 1 ? '' : 's'} away today.`
     : target ? `You have no route to ${tName} yet.` : `${cap(tName)} is not in the web yet.`;
-  const plan = `Over ${h} weeks: ${ladderNames.length ? `get closer to ${listWords(ladderNames)}, ` : ''}post about ${topic}, then ${introducer ? `ask ${index.people.get(introducer.introducer.id)?.name} for the intro` : route?.hops === 1 ? 'message them directly' : directOnes[0] ? `ask ${directOnes[0].person.name} for the intro` : 'reach out with your work'}.`;
+  const plan = `Over ${h} weeks: ${ladderNames.length ? `get closer to ${listWords(ladderNames)}, ` : ''}post about ${topic}, then ${introducer ? `ask ${index.people.get(introducer.introducer.id)?.name} for the intro` : connected ? 'message them directly' : directOnes[0] ? `ask ${directOnes[0].person.name} for the intro` : sharedOnly ? 'reach out to them directly' : 'reach out with your work'}.`;
 
   return {
     target: { ...(target ? { person: lite(target) } : {}), label: target ? target.name : t.label, fields: t.fields, ...(t.company ? { company: t.company } : {}), inWeb: !!target },

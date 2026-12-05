@@ -28,7 +28,9 @@ function viewerReason(step: Step): string {
 function targetReason(index: GraphIndex, steps: Step[], targetName: string): string {
   if (steps.length > 1) {
     const via = index.people.get(steps[0].to)?.name ?? steps[0].to;
-    return `knows ${targetName} through ${via}`;
+    // "knows" only when every link on the way is a real two-sided tie; a shared employer or a one-way follow is not.
+    const known = steps.every((s) => s.via === 'li' || s.via === 'ig_mutual');
+    return known ? `knows ${targetName} through ${via}` : `is linked to ${targetName} through ${via}`;
   }
   const step = steps[0];
   switch (step.via) {
