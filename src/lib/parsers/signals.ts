@@ -479,12 +479,22 @@ function findOwner(
     for (const [key, p] of t.people) if (p.nameKey === hintName && !(key.startsWith('u:') && slugs.has(key.slice(2)))) me.add(key);
   }
   if (!me.size) {
+    // Group the keys of one person (rows with and without a URL) by name before counting.
+    const groups = new Map<string, { keys: string[]; rows: number; connection: boolean }>();
+    for (const [key, p] of t.people) {
+      const id = p.nameKey || key;
+      let g = groups.get(id);
+      if (!g) groups.set(id, (g = { keys: [], rows: 0, connection: false }));
+      g.keys.push(key);
+      g.rows += p.rows;
+      if (isConnection(key, p)) g.connection = true;
+    }
     const floor = t.rows * 0.9;
-    const frequent = [...t.people].filter(([, p]) => p.rows >= floor);
-    const outsiders = frequent.filter(([key, p]) => !isConnection(key, p));
+    const frequent = [...groups.values()].filter((g) => g.rows >= floor);
+    const outsiders = frequent.filter((g) => !g.connection);
     const pick = outsiders.length === 1 ? outsiders[0] : frequent.length === 1 ? frequent[0] : null;
     if (!pick) return null;
-    me.add(pick[0]);
+    for (const key of pick.keys) me.add(key);
   }
   // The same person also appears under other keys (rows without a URL, or with one).
   const names = new Set<string>();

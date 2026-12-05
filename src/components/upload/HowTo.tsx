@@ -14,6 +14,11 @@ const LINKEDIN: Step[] = [
     detail: "Optional, for a richer web: also tick Profile, Positions, Education and Skills.",
   },
   {
+    title: <>Optional, for more accurate closeness: request the <B>full archive</B> instead.</>,
+    detail:
+      "It adds messages.csv, Endorsement_Received_Info.csv, Endorsement_Given_Info.csv, Recommendations_Received.csv, Recommendations_Given.csv and Invitations.csv. We only count them, in your browser. Message text never leaves your device. The full archive can take up to 24 hours.",
+  },
+  {
     title: <>Press <B>Request archive</B>. Refresh the page after about 10 minutes, then <B>Download archive</B>.</>,
     detail: "LinkedIn also emails a link. It can take up to 24 hours, and the link works for 72 hours.",
   },

@@ -27,9 +27,23 @@ const SOURCE: Record<string, { label: string; color: string }> = {
   unknown: { label: "Not used", color: "var(--faint)" },
 };
 
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/** Plain-word lines for the closeness signals. Only counts exist here; message text was never kept. */
+function signalLines(s: NonNullable<ParseSummary["signals"]>): string[] {
+  const out: string[] = [];
+  if (s.messaged) out.push(`${plural(s.messaged, "person", "people")} you have messaged`);
+  if (s.twoWayMessages) out.push(`${plural(s.twoWayMessages, "conversation goes", "conversations go")} both ways`);
+  if (s.endorsements) out.push(`${plural(s.endorsements, "endorsement", "endorsements")} with ${plural(s.endorsed, "person", "people")}`);
+  if (s.recommendations) out.push(plural(s.recommendations, "recommendation", "recommendations"));
+  if (s.invitations) out.push(`${plural(s.invitations, "invitation", "invitations")} where we know who reached out`);
+  return out;
+}
+
 export function Preview({ summary, extra }: { summary: ParseSummary; extra: PreviewCounts }) {
   const li = summary.linkedin;
   const ig = summary.instagram;
+  const signals = summary.signals ? signalLines(summary.signals) : [];
   return (
     <div className="panel overflow-hidden">
       <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3">
@@ -40,6 +54,28 @@ export function Preview({ summary, extra }: { summary: ParseSummary; extra: Prev
         <Counter label="Companies found" value={li ? extra.companies : null} color="var(--l-company)" />
         <Counter label="Schools found" value={li ? extra.schools : null} color="var(--l-school)" />
       </div>
+
+      {summary.signals && signals.length > 0 && (
+        <div className="border-t border-border p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="label-caps">How close you are</h3>
+            <span className="text-[13px] leading-[18px] text-muted">
+              <span className="num text-text">{summary.signals.connectionsWithSignals.toLocaleString("en-US")}</span>{" "}
+              {summary.signals.connectionsWithSignals === 1 ? "connection has" : "connections have"} closeness signals
+            </span>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {signals.map((line) => (
+              <li key={line} className="rounded-full border border-border px-3 py-1 text-[13px] leading-[18px]">
+                {line}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[13px] leading-[18px] text-muted">
+            Only these counts are used. Message text was read in this browser to count it and never leaves your device.
+          </p>
+        </div>
+      )}
 
       <div className="border-t border-border p-4">
         <h3 className="label-caps">Files we read</h3>

@@ -40,6 +40,11 @@ const SAMPLE_LOOSE = [
   "/samples/linkedin/Education.csv",
   "/samples/linkedin/Skills.csv",
   "/samples/linkedin/Invitations.csv",
+  "/samples/linkedin/messages.csv",
+  "/samples/linkedin/Endorsement_Received_Info.csv",
+  "/samples/linkedin/Endorsement_Given_Info.csv",
+  "/samples/linkedin/Recommendations_Received.csv",
+  "/samples/linkedin/Recommendations_Given.csv",
   "/samples/instagram/connections/followers_and_following/followers_1.json",
   "/samples/instagram/connections/followers_and_following/following.json",
 ];
@@ -427,7 +432,8 @@ export function UploadFlow() {
             <LockIcon className="mt-px shrink-0" />
             <span>
               Files are read in this browser tab. We keep names, companies, job titles and public profile links only.
-              Emails and phone numbers never leave your device.
+              Emails and phone numbers never leave your device. If you add your LinkedIn messages, they are read here
+              only to count how often you talk with each person. The text itself never leaves your device.
             </span>
           </p>
         </section>
