@@ -10,6 +10,7 @@ import { CreditBadge } from '@/components/credit/CreditBadge';
 import { ArchetypePill, FitLine } from '@/components/personality/Personality';
 import { creditHref, useCredit } from '@/components/credit/useCredit';
 import { AfterCampaign } from './AfterCampaign';
+import { CampaignIdeas } from './CampaignIdeas';
 import { Monogram, Pill, SparkIcon, UsersIcon, cardClass, firstName, roleLine } from './bits';
 import { money } from './discoverData';
 import { memberToken, usd } from './teamUtil';
@@ -46,7 +47,9 @@ type Load =
   | { state: 'ready'; team: CampaignTeam; forKey: string };
 
 export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaign; viewerId: PersonId; viewerName: string }) {
-  const key = `${campaign.id}|${viewerId}`;
+  /** What the creator picked before joining (null = the campaign's default, or the saved mode once joined). */
+  const [mode, setMode] = useState<'solo' | 'team' | null>(null);
+  const key = `${campaign.id}|${viewerId}|${mode ?? ''}`;
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [join, setJoin] = useState<{ state: 'idle' | 'busy' } | { state: 'error'; message: string }>({ state: 'idle' });
@@ -54,7 +57,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
 
   useEffect(() => {
     let alive = true;
-    api.campaignTeam(campaign.id, viewerId)
+    api.campaignTeam(campaign.id, viewerId, mode ?? undefined)
       .then((team) => { if (alive) setLoad({ state: 'ready', team, forKey: key }); })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -62,14 +65,29 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
         else setLoad({ state: 'error', message: err instanceof Error ? err.message : 'Could not load the team.' });
       });
     return () => { alive = false; };
-  }, [campaign.id, viewerId, key, attempt]);
+  }, [campaign.id, viewerId, mode, key, attempt]);
 
-  const sizeLabel = campaign.teamSize === 'auto' ? 'Team size set by trends' : typeof campaign.teamSize === 'number' && campaign.teamSize > 1 ? `Team of ${campaign.teamSize}` : null;
+  const sizeLabel = campaign.teamSize === 'auto' ? 'Team size set by trends' : typeof campaign.teamSize === 'number' && campaign.teamSize > 1 ? `Brand suggests a team of ${campaign.teamSize}` : null;
+  const shownMode = load.state === 'ready' ? load.team.mode : mode;
+  const joinedNow = load.state === 'ready' && !!load.team.members.find((m) => m.id === viewerId)?.joined;
 
   const header = (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="team-title" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">Your team</h2>
-      {sizeLabel && <span className="text-[13px] text-muted">{sizeLabel}</span>}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="team-title" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">{shownMode === 'solo' ? 'Making it solo' : 'Your team'}</h2>
+        {sizeLabel && <span className="text-[13px] text-muted">{sizeLabel}</span>}
+      </div>
+      {!joinedNow && campaign.status !== 'completed' && (
+        <div role="radiogroup" aria-label="How do you want to make it?" className="inline-flex w-fit rounded-full bg-surface-2 p-1">
+          {(['solo', 'team'] as const).map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={shownMode === m}
+              onClick={() => { if (shownMode !== m) { setMode(m); setLoad({ state: 'loading' }); setJoin({ state: 'idle' }); } }}
+              className={`h-9 rounded-full px-4 text-[14px] font-medium transition-colors ${shownMode === m ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text'}`}>
+              {m === 'solo' ? 'Solo' : 'With a team'}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 
@@ -116,7 +134,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
   const doJoin = async () => {
     setJoin({ state: 'busy' });
     try {
-      const next = await api.joinCampaignTeam(campaign.id, viewerId, memberToken(viewerId));
+      const next = await api.joinCampaignTeam(campaign.id, viewerId, memberToken(viewerId), team.mode);
       setLoad({ state: 'ready', team: next, forKey: key });
       setJoin({ state: 'idle' });
     } catch (err) {
@@ -197,7 +215,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
       {!completed && (
         <div className="mt-5 border-t border-border pt-4">
           {joined ? (
-            <p className="flex items-center gap-2 text-[14px] font-medium text-success"><CheckIcon /> You joined this team{viewerName ? `, ${firstName(viewerName)}` : ''}.</p>
+            <p className="flex items-center gap-2 text-[14px] font-medium text-success"><CheckIcon /> {team.mode === 'solo' ? 'You joined solo' : 'You joined this team'}{viewerName ? `, ${firstName(viewerName)}` : ''}.</p>
           ) : !me ? (
             <p className="text-[14px] leading-[20px] text-muted">You are not on this suggested team. Switch who you are viewing as to see theirs.</p>
           ) : belowMin ? (
@@ -211,7 +229,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <Button onClick={doJoin} disabled={join.state === 'busy'}>
-                {join.state === 'busy' ? <Spinner size={14} /> : <UsersIcon />} {join.state === 'busy' ? 'Joining' : 'Join this team'}
+                {join.state === 'busy' ? <Spinner size={14} /> : <UsersIcon />} {join.state === 'busy' ? 'Joining' : team.mode === 'solo' ? 'Join solo' : 'Join with this team'}
               </Button>
               {typeof min === 'number' && <span className="text-[12px] text-muted">Needs Stan credit {min}+{typeof myScore === 'number' ? `, you have ${myScore}` : ''}.</span>}
             </div>
@@ -221,6 +239,8 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
           )}
         </div>
       )}
+
+      {joined && !completed && <CampaignIdeas campaignId={campaign.id} viewerId={viewerId} mode={team.mode} />}
 
       {(joined || completed) && me && (
         <AfterCampaign campaign={campaign} team={team} viewerId={viewerId} />
