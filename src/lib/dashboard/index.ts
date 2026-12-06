@@ -143,6 +143,7 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     const c = g ? { title: growthAsCampaign(g).title, joined: t.joined.some((j) => j.person === id) } : campaigns.find((x) => x.campaignId === t.campaignId);
     if (!c) continue;
     if (!c.joined) n.push({ id: `${t.id}:invited`, kind: 'team_invite', at: t.createdAt, actionable: true, href: groupHref(t.campaignId), text: t.inviteOnly ? `${nameOf(t.roster[0])} invited you to their group for "${c.title}". Accept to take your spot.` : `${nameOf(t.roster[0])} picked you for a team on "${c.title}". Join to take your spot.` });
+    if (t.roster[0] === id) for (const r of t.requests ?? []) n.push({ id: `${t.id}:${r.person}:request`, kind: 'team_invite', at: r.at, actionable: true, href: groupHref(t.campaignId), text: `${nameOf(r.person)} asked to join "${c.title}". Accept or decline.` });
     if (t.roster[0] === id) for (const d of t.declined ?? []) n.push({ id: `${t.id}:${d.person}:declined`, kind: 'team_update', at: d.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(d.person)} declined your group invite for "${c.title}".` });
     for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(j.person)} joined your team on "${c.title}".` });
   }

@@ -25,6 +25,8 @@ export interface TeamRecord {
   invited?: { person: PersonId; at: string }[];
   /** People who said no to an invite (shown to the leader as an update). */
   declined?: { person: PersonId; at: string }[];
+  /** People asking to join (growth campaign groups); the leader accepts or declines. */
+  requests?: { person: PersonId; at: string }[];
 }
 
 interface TeamsFile { version: 1; teams: TeamRecord[] }
@@ -65,6 +67,7 @@ function revive(raw: unknown): TeamRecord | null {
     ...(r.inviteOnly === true ? { inviteOnly: true } : {}),
     ...(stamps(r.invited).length ? { invited: stamps(r.invited).filter((x) => roster.includes(x.person)) } : {}),
     ...(stamps(r.declined).length ? { declined: stamps(r.declined).slice(-20) } : {}),
+    ...(stamps(r.requests).length ? { requests: stamps(r.requests).filter((x) => !roster.includes(x.person)).slice(-20) } : {}),
   };
 }
 

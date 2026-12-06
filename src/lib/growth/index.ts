@@ -1,11 +1,13 @@
 // Growth campaigns (docs/plan/growth-campaigns.md): a creator starts one, Weft finds the people they are most
 // compatible with for a collab and gives each pair 2-3 viral video ideas. Server only.
-import type { CampaignCategoryId, CampaignPlatform, GrowthCampaign, GrowthSummary, GrowthCampaignRequest, GrowthMatch } from '../api-client';
+import type { CampaignCategoryId, CampaignPlatform, GrowthCampaign, GrowthMeet, GrowthSummary, GrowthCampaignRequest, GrowthMatch } from '../api-client';
 import { aiEnabled } from '../ai';
 import type { GraphIndex } from '../graph';
 import { resolveId } from '../graph/traverse';
 import { StoreError, checkMember, getStore, type MemberCheck } from '../store';
 import { readTeams } from '../teams/store';
+import { CAMPAIGN_CATEGORIES } from '../api-client';
+import { cityKey } from '../prefs/city';
 import { getViralStore, type ViralStore } from '../viral/store';
 import { GROWTH_PLATFORMS, emptyHistory, generateIdeas, isGrowthPlatform, loadVideoPool, type IdeaContext, type IdeaHistory, type VideoPool } from './ideas';
 import { buildGrowthIntro } from './intro';
@@ -18,7 +20,7 @@ export class GrowthError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); this.name = 'GrowthError'; }
 }
 
-export const GROWTH_LIMITS = { goal: 200, maxBodyBytes: 8_000, maxFollowerGoal: 100_000_000 } as const;
+export const GROWTH_LIMITS = { goal: 200, location: 80, plan: 600, maxBodyBytes: 8_000, maxFollowerGoal: 100_000_000 } as const;
 export const TIMEFRAME_WEEKS = [2, 4, 8, 12] as const;
 const DEFAULT_PLATFORMS: CampaignPlatform[] = ['tiktok', 'instagram', 'youtube'];
 
@@ -31,7 +33,7 @@ export interface GrowthDeps {
 
 export interface ValidGrowthRequest {
   viewer: string; token?: string; category?: CampaignCategoryId; goal?: string; platforms: CampaignPlatform[]; partnerLimit: number;
-  reach: GrowthReach; timeframeWeeks?: number; followerGoal?: number;
+  reach: GrowthReach; timeframeWeeks?: number; followerGoal?: number; meet?: GrowthMeet; location?: string; plan?: string;
 }
 
 /** Checks the body shape and limits; membership is checked separately. Throws GrowthError (400). */
@@ -73,6 +75,20 @@ export function validateGrowthRequest(body: unknown): ValidGrowthRequest {
     if (b.reach !== 'any' && b.reach !== 'new') throw new GrowthError('"reach" must be "any" or "new".');
     reach = b.reach;
   }
+  let meet: GrowthMeet | undefined;
+  if (b.meet !== undefined && b.meet !== null && b.meet !== '') {
+    if (b.meet !== 'online' && b.meet !== 'in_person' && b.meet !== 'either') throw new GrowthError('"meet" must be "online", "in_person" or "either".');
+    meet = b.meet;
+  }
+  const text = (v: unknown, name: string, max: number): string | undefined => {
+    if (v === undefined || v === null) return undefined;
+    if (typeof v !== 'string') throw new GrowthError(`"${name}" must be text.`);
+    const t = v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t.length > max) throw new GrowthError(`The ${name} is too long (at most ${max} characters).`);
+    return t || undefined;
+  };
+  const location = text(b.location, 'location', GROWTH_LIMITS.location);
+  const plan = text(b.plan, 'plan', GROWTH_LIMITS.plan);
   let timeframeWeeks: number | undefined;
   if (b.timeframeWeeks !== undefined && b.timeframeWeeks !== null) {
     if (!(TIMEFRAME_WEEKS as readonly unknown[]).includes(b.timeframeWeeks)) throw new GrowthError(`"timeframeWeeks" must be one of ${TIMEFRAME_WEEKS.join(', ')}.`);
@@ -87,7 +103,7 @@ export function validateGrowthRequest(body: unknown): ValidGrowthRequest {
     followerGoal = n;
   }
   return {
-    viewer, reach, ...(timeframeWeeks ? { timeframeWeeks } : {}), ...(followerGoal ? { followerGoal } : {}),
+    viewer, reach, ...(meet ? { meet } : {}), ...(location ? { location } : {}), ...(plan ? { plan } : {}), ...(timeframeWeeks ? { timeframeWeeks } : {}), ...(followerGoal ? { followerGoal } : {}),
     ...(typeof b.token === 'string' && b.token.trim() ? { token: b.token.trim() } : {}), ...(category ? { category } : {}), ...(goal ? { goal } : {}), platforms, partnerLimit,
   };
 }
@@ -143,6 +159,9 @@ export async function createGrowthCampaign(body: unknown, deps: GrowthDeps = {})
     category,
     ...(req.goal ? { goal: req.goal } : {}),
     reach: req.reach,
+    ...(req.meet ? { meet: req.meet } : {}),
+    ...(req.location ? { location: req.location } : {}),
+    ...(req.plan ? { plan: req.plan } : {}),
     ...(req.timeframeWeeks ? { timeframeWeeks: req.timeframeWeeks } : {}),
     ...(req.followerGoal ? { followerGoal: req.followerGoal } : {}),
     platforms: req.platforms,
@@ -174,25 +193,68 @@ const GROUP_SPOTS = 4;
  * Only the public part: who started it, the niche, goal and platforms, and who is in its group. The owner's
  * matches, paths and message drafts stay private.
  */
-export async function discoverGrowthCampaigns(viewerRaw?: string | null, categoryRaw?: string | null): Promise<GrowthSummary[]> {
+export interface GrowthDiscoverQuery {
+  category?: string | null;
+  platform?: string | null;
+  /** Only campaigns whose owner is in the viewer's city or metro area. */
+  near?: boolean;
+  /** Only campaigns with a free spot. */
+  open?: boolean;
+  /** Only campaigns whose owner shares a school / a current or past company with the viewer. */
+  school?: boolean;
+  company?: boolean;
+  /** Words to find in the goal, the owner's name or the niche. */
+  q?: string | null;
+  /** 'online' or 'in_person': campaigns set to that way of working, or to either. */
+  meet?: string | null;
+}
+
+export async function discoverGrowthCampaigns(viewerRaw?: string | null, query: GrowthDiscoverQuery | string | null = {}): Promise<GrowthSummary[]> {
+  const f: GrowthDiscoverQuery = typeof query === 'string' || query === null ? { category: query } : query;
   const index = await getStore().getIndex();
   const viewerId = viewerRaw ? resolveId(index, viewerRaw.trim().toLowerCase()) : undefined;
-  const category = isCategoryId(categoryRaw) ? categoryRaw : undefined;
+  const category = isCategoryId(f.category) ? f.category : undefined;
+  const platform = isGrowthPlatform(f.platform) ? f.platform : undefined;
+  const words = (f.q ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+  const myCity = viewerId ? cityKey(index.people.get(viewerId)?.location) : null;
+  const hubsOf = (id: string, kind: 'school' | 'company') => new Set((index.personHubs.get(id) ?? []).filter((l) => l.hub.kind === kind).map((l) => l.hub.label));
+  const mySchools = viewerId ? hubsOf(viewerId, 'school') : new Set<string>();
+  const myCompanies = viewerId ? hubsOf(viewerId, 'company') : new Set<string>();
   const teams = readTeams();
   const out: GrowthSummary[] = [];
   for (const g of listAllGrowth()) {
     if (category && g.category !== category) continue;
-    if (!index.people.get(g.owner.id)) continue; // the owner left
+    if (platform && !g.platforms.includes(platform)) continue;
+    const meet = g.meet ?? 'either';
+    if ((f.meet === 'online' || f.meet === 'in_person') && meet !== 'either' && meet !== f.meet) continue;
+    const owner = index.people.get(g.owner.id);
+    if (!owner) continue; // the owner left
+    const label = CAMPAIGN_CATEGORIES.find((c) => c.id === g.category)?.label ?? g.category;
+    if (words.length && !words.every((w) => `${g.goal ?? ''} ${g.plan ?? ''} ${g.location ?? ''} ${g.owner.name} ${label}`.toLowerCase().includes(w))) continue;
+    const nearYou = !!myCity && g.owner.id !== viewerId && cityKey(g.location ?? owner.location) === myCity;
+    const shared: string[] = [];
+    if (viewerId && g.owner.id !== viewerId) {
+      for (const s of hubsOf(g.owner.id, 'school')) if (mySchools.has(s)) shared.push(s);
+      const schools = shared.length;
+      for (const c of hubsOf(g.owner.id, 'company')) if (myCompanies.has(c)) shared.push(c);
+      if (f.school && !schools) continue;
+      if (f.company && shared.length === schools) continue;
+    } else if (f.school || f.company) continue;
+    if (f.near && !nearYou) continue;
     const group = teams.find((t) => t.campaignId === g.id && t.joined.some((j) => j.person === t.roster[0]));
     const joined = group ? group.joined.map((j) => j.person) : [];
+    const openSpots = Math.max(0, GROUP_SPOTS - Math.max(1, group?.roster.length ?? 1));
+    if (f.open && openSpots === 0) continue;
     const members = joined.map((id) => index.people.get(id)).filter((p): p is NonNullable<typeof p> => !!p).map(personLite);
+    const city = (g.location ?? owner.location)?.split(',')[0].trim();
     out.push({
       id: g.id, createdAt: g.createdAt, owner: g.owner, category: g.category, platforms: g.platforms,
       ...(g.goal ? { goal: g.goal } : {}), ...(g.followerGoal ? { followerGoal: g.followerGoal } : {}),
-      members, openSpots: Math.max(0, GROUP_SPOTS - Math.max(1, group?.roster.length ?? 1)),
+      members, openSpots, meet, ...(g.plan ? { plan: g.plan } : {}), ...(city ? { city } : {}), nearYou, shared: shared.slice(0, 3),
       mine: !!viewerId && g.owner.id === viewerId,
       joined: !!viewerId && joined.includes(viewerId),
       invited: !!viewerId && !!group && group.roster.includes(viewerId) && !joined.includes(viewerId),
+      requested: !!viewerId && !!group?.requests?.some((r) => r.person === viewerId),
     });
     if (out.length >= GROWTH_DISCOVER_LIMIT) break;
   }

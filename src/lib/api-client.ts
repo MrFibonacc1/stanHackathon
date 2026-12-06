@@ -922,6 +922,7 @@ export interface NicheCorrection {
 }
 
 // ---------- growth campaigns (creator-to-creator collabs, no brand) ----------
+export type GrowthMeet = 'online' | 'in_person' | 'either';
 export interface GrowthCampaignRequest {
   viewer: PersonId;
   token?: string;                 // member delete token (seed personas may omit it in the demo)
@@ -932,6 +933,12 @@ export interface GrowthCampaignRequest {
   partnerLimit?: number;          // default 6, max 12
   /** 'new' = only people one friend away (not ones you already know). Default 'any'. */
   reach?: 'any' | 'new';
+  /** How people will work together: online, in person, or either (default). */
+  meet?: GrowthMeet;
+  /** Where it happens, e.g. "Toronto". Defaults to the owner's own city. Max 80 chars. */
+  location?: string;
+  /** The plan in the owner's words: what you will make and how often. Max 600 chars. */
+  plan?: string;
   timeframeWeeks?: 2 | 4 | 8 | 12;
   /** Follower goal for the campaign, e.g. 10000. Shapes the ideas' ambition; not a promise. */
   followerGoal?: number;
@@ -972,6 +979,10 @@ export interface GrowthCampaign {
   category: CampaignCategoryId;
   goal?: string;
   reach?: 'any' | 'new';
+  /** Absent means 'either'. */
+  meet?: GrowthMeet;
+  location?: string;
+  plan?: string;
   timeframeWeeks?: number;
   followerGoal?: number;
   platforms: CampaignPlatform[];
@@ -979,6 +990,8 @@ export interface GrowthCampaign {
   source: 'ai' | 'template';
 }
 
+/** Filters for the personal growth campaigns list. All optional; they combine (every chosen filter must hold). */
+export interface GrowthDiscoverFilter { category?: CampaignCategoryId; platform?: CampaignPlatform; near?: boolean; open?: boolean; school?: boolean; company?: boolean; q?: string; /** 'online' or 'in_person': campaigns set to that or to 'either'. */ meet?: 'online' | 'in_person' }
 /** A growth campaign as shown to everyone on Discover (unpaid: people team up to grow each other). No private matches. */
 export interface GrowthSummary {
   id: string; createdAt: string; owner: PersonLite; category: CampaignCategoryId; platforms: CampaignPlatform[];
@@ -986,7 +999,15 @@ export interface GrowthSummary {
   /** People who have joined its group (the owner first once they form one). */
   members: PersonLite[];
   openSpots: number;              // of 4
+  meet: GrowthMeet;
+  plan?: string;
+  /** The campaign's location (set by the owner, else the owner's city), and whether it is the viewer's city or metro area. */
+  city?: string; nearYou: boolean;
+  /** Schools and companies the viewer shares with the owner. */
+  shared: string[];
   mine: boolean; joined: boolean; invited: boolean;
+  /** The viewer asked to join and is waiting for the owner's answer. */
+  requested: boolean;
 }
 
 // ---------- advertisers and teams ----------
@@ -1130,6 +1151,10 @@ export interface CampaignGroup {
   maxSize: number;                // 4: the leader plus 3
   members: GroupMember[];         // leader first, then joined, then invited
   invitesForMe: GroupInvite[];    // invites waiting for the viewer on this campaign
+  /** Leader only: people asking to join (growth campaigns). */
+  joinRequests?: { person: PersonLite; at: string; level: number }[];
+  /** Set when the viewer has asked to join this campaign's group and is waiting for an answer. */
+  myRequestAt?: string;
   /** Over the leader and joined members (pending invites excluded). Absent when there is no group. */
   compatibility?: GroupCompatibility;
 }
@@ -1463,7 +1488,10 @@ export const api = {
     request<GrowthCampaign>('/api/growth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   growthCampaigns: (viewer: PersonId) => request<GrowthCampaign[]>('/api/growth' + qs({ viewer })),
   /** Everyone's growth campaigns for the Discover tab, newest first. */
-  discoverGrowth: (viewer?: PersonId, category?: CampaignCategoryId) => request<GrowthSummary[]>('/api/growth/discover' + qs({ viewer, category })),
+  discoverGrowth: (viewer?: PersonId, filter: GrowthDiscoverFilter = {}) => request<GrowthSummary[]>('/api/growth/discover' + qs({
+    viewer, category: filter.category, platform: filter.platform, q: filter.q, meet: filter.meet,
+    near: filter.near ? 1 : undefined, open: filter.open ? 1 : undefined, school: filter.school ? 1 : undefined, company: filter.company ? 1 : undefined,
+  })),
   growthCampaign: (id: string) => request<GrowthCampaign>(`/api/growth/${encodeURIComponent(id)}`),
   /** New ideas for one partner in a growth campaign (replaces that partner's ideas). */
   growthIdeas: (id: string, viewer: PersonId, partner: PersonId, token?: string) =>
@@ -1500,6 +1528,9 @@ export const api = {
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/invite`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   respondToGroup: (campaignId: string, body: { viewer: PersonId; token?: string; groupId: string; accept: boolean }) =>
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/respond`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** Growth campaigns: 'ask' to join the owner's group or 'cancel'; the leader answers with 'accept' / 'decline' and personId. */
+  groupRequest: (campaignId: string, body: { viewer: PersonId; token?: string; action: 'ask' | 'cancel' | 'accept' | 'decline'; personId?: PersonId }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   /** The leader cancels an invite or removes a member; a member leaves (personId = themselves). */
   removeFromGroup: (campaignId: string, body: { viewer: PersonId; token?: string; personId: PersonId }) =>
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
