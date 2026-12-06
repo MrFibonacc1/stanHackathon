@@ -1,0 +1,75 @@
+/* Shared motion for the landing design previews. */
+
+.pv-root {
+  overflow-x: clip;
+}
+
+@keyframes pv-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.pv-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.pv-track {
+  display: flex;
+  width: max-content;
+  animation: pv-marquee var(--dur, 80s) linear infinite;
+}
+.pv-marquee:hover .pv-track,
+.pv-marquee:focus-within .pv-track,
+.pv-marquee[data-paused] .pv-track {
+  animation-play-state: paused;
+}
+
+@keyframes pv-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.pv-ping {
+  animation: pv-ping 1.8s ease-out infinite;
+}
+
+/* Slow drift for the soft gradient blobs. */
+@keyframes pv-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(3%, -4%) scale(1.06);
+  }
+}
+.pv-drift {
+  animation: pv-drift 18s ease-in-out infinite;
+}
+.pv-drift-2 {
+  animation: pv-drift 22s ease-in-out -8s infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-ping,
+  .pv-track,
+  .pv-drift,
+  .pv-drift-2 {
+    animation: none !important;
+  }
+  .pv-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+    scroll-snap-type: x mandatory;
+  }
+  .pv-track > [data-dup] {
+    display: none;
+  }
+}
