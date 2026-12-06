@@ -111,7 +111,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         {!visitor && (
           <Spot label="You" sub={me?.videoRole?.label}>
-            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" person={{ id: viewerId, name: viewerName, isUploader: true }} /></LevelRing>
+            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" person={{ id: viewerId, name: viewerName, isUploader: true }} plain /></LevelRing>
           </Spot>
         )}
         {Array.from({ length: visitor ? max : max - 1 }, (_, i) => {
@@ -129,9 +129,9 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
           const pending = m.status === 'invited';
           return (
             <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? (typeof m.compatibilityIfAdded === 'number' && group?.compatibility && group.compatibility.label !== 'Early' ? `Pending · ${m.compatibilityIfAdded - group.compatibility.score >= 0 ? '+' : ''}${m.compatibilityIfAdded - group.compatibility.score} fit` : 'Pending') : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
-              <span className="relative block rounded-full">
+              <span className="relative grid rounded-full">
                 <LevelRing level={m.level} pending={pending}>
-                  <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} person={m.person} size={56} /></span>
+                  <span className={cn('grid rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} person={m.person} size={56} /></span>
                 </LevelRing>
                 {!pending && (
                   <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-accent text-white ring-2 ring-bg"><Check size={11} strokeWidth={3} /></span>
@@ -207,10 +207,10 @@ function ScoreRing({ score, muted }: { score: number; muted?: boolean }) {
 
 /** A coloured ring and soft glow for someone's reliability level: 0 is red, 1000 is green. Pending invites breathe. */
 function LevelRing({ level, pending, children }: { level?: number; pending?: boolean; children: React.ReactNode }) {
-  if (typeof level !== 'number') return <span className={cn('block rounded-full', pending && 'glow-pending')}>{children}</span>;
+  if (typeof level !== 'number') return <span className={cn('grid rounded-full', pending && 'glow-pending')}>{children}</span>;
   const color = reliabilityColor(level);
   return (
-    <span className={cn('relative block rounded-full', pending && 'glow-pending')} title={`Reliability level ${Math.round(level)} of 1000`}
+    <span className={cn('relative grid rounded-full', pending && 'glow-pending')} title={`Reliability level ${Math.round(level)} of 1000`}
       style={{ '--glow': color, boxShadow: pending ? undefined : `0 0 0 2px var(--bg), 0 0 0 4px ${color}, 0 0 16px 2px ${color}` } as React.CSSProperties}>
       {children}
       <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-px font-mono text-[10px] font-semibold leading-[14px] text-black" style={{ background: color }}>{Math.round(level)}</span>

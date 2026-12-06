@@ -53,12 +53,14 @@ export const WebIcon = (p: IconProps) => (
 /* ---------- small pieces ---------- */
 
 /** Round initials avatar. `tone` picks the fill: accent for "you", solid for a friend, soft for everyone else. */
-export function Monogram({ name, size = 40, tone = 'soft', className = '', person }: {
+export function Monogram({ name, size = 40, tone = 'soft', className = '', person, plain }: {
   name: string; size?: number; tone?: 'you' | 'solid' | 'soft' | 'square'; className?: string;
   /** When given, shows their monster or personal animal instead of initials. */
   person?: FacePerson;
+  /** No "you" ring (when something else already rings the picture). */
+  plain?: boolean;
 }) {
-  if (person && tone !== 'square') return <PersonFace person={person} size={size} you={tone === 'you'} className={className} />;
+  if (person && tone !== 'square') return <PersonFace person={person} size={size} you={tone === 'you' && !plain} className={className} />;
   const tones = {
     you: 'bg-accent text-primary-ink',
     solid: 'bg-primary text-primary-ink',

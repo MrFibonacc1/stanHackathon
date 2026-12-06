@@ -172,10 +172,10 @@ function draw(s: AnimalSpecies, c: string, a: string): ReactNode {
 }
 
 const BUILD: Record<AnimalBuild, string> = {
-  small: 'translate(32 60) scale(.8) translate(-32 -60)',
-  tall: 'translate(32 62) scale(.88 1.1) translate(-32 -62)',
-  strong: 'translate(32 60) scale(1.12 .98) translate(-32 -60)',
-  round: 'translate(32 60) scale(1.04) translate(-32 -60)',
+  small: 'translate(32 60) scale(.9) translate(-32 -60)',
+  tall: 'translate(32 62) scale(.94 1.12) translate(-32 -62)',
+  strong: 'translate(32 60) scale(1.16 1.04) translate(-32 -60)',
+  round: 'translate(32 60) scale(1.1) translate(-32 -60)',
 };
 
 export function AnimalAvatar({ animal, size = 32, className, ring }: { animal: PersonalAnimal; size?: number; className?: string; ring?: boolean }) {
