@@ -208,7 +208,7 @@ export function HooksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
             {h.examples.slice(0, 4).map((e) => (
               <li key={e.videoId} className="flex flex-col rounded-[12px] bg-surface-2/70 p-4">
                 {(() => {
-                  const onScreen = e.firstWords ? null : quotedText(e.onScreen);
+                  const onScreen = e.firstWords ? null : (e.onScreenText || quotedText(e.onScreen));
                   return (
                     <>
                       <p className="text-[11px] uppercase tracking-[0.06em] text-faint">{e.firstWords ? 'Said' : onScreen ? 'On-screen text' : 'Opening shot'}</p>
@@ -221,7 +221,7 @@ export function HooksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
                 {e.delivery && <p className="mt-2 text-[12.5px] text-muted">{cap(e.delivery)}</p>}
                 {e.why && <p className="mt-2 text-[13px] leading-[19px]">{e.why}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
-                  {(e.firstWords || quotedText(e.onScreen)) && <CopyButton text={e.firstWords || quotedText(e.onScreen) || ''} label="Copy hook" />}
+                  {(e.firstWords || e.onScreenText || quotedText(e.onScreen)) && <CopyButton text={e.firstWords || e.onScreenText || quotedText(e.onScreen) || ''} label="Copy hook" />}
                   <a href={e.url} target="_blank" rel="noreferrer noopener" className="ml-auto inline-flex items-center gap-1 text-[12.5px] text-muted hover:text-text">
                     <span className="font-mono">{short(e.views)}</span> views <ExternalLink size={11} aria-hidden />
                   </a>
@@ -255,7 +255,7 @@ export function TemplatesTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenV
         <p className="mt-1 text-[12.5px] text-muted">Ranked by views and how many videos use it (×). One-video templates are a weaker signal.</p>
         <ol className="mt-3 flex flex-col gap-2">
           {p.templates.map((t, i) => (
-            <li key={t.id} className="grid grid-cols-[minmax(0,200px)_1fr_56px] items-center gap-3 text-[13px]">
+            <li key={t.id} className={cn('grid grid-cols-[minmax(0,200px)_1fr_56px] items-center gap-3 text-[13px]', t.confidence === 'low' && 'text-muted opacity-60')} title={t.confidence === 'low' ? 'Only one video: a weak signal' : undefined}>
               <span className="truncate" title={t.label}>{t.label} <span className="font-mono text-faint">×{t.videos}</span></span>
               <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><span className={cn('block h-full rounded-full', i === 0 ? 'bg-accent' : 'bg-text/40')} style={{ width: `${Math.max(3, (t.avgViews / top) * 100)}%` }} /></span>
               <span className="text-right font-mono tabular-nums">{short(t.avgViews)}</span>
@@ -263,7 +263,7 @@ export function TemplatesTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenV
           ))}
         </ol>
       </div>
-      <EditTemplateList templates={p.templates} limit={p.templates.length} />
+      <EditTemplateList templates={p.templates.filter((t, i) => i < 3 || t.confidence !== 'low')} limit={p.templates.length} />
     </div>
   );
 }
@@ -278,7 +278,7 @@ export function WorksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
     ['Total views', short(s.totalViews)],
     ['Median length', s.medianLengthSec ? duration(s.medianLengthSec) ?? '–' : '–'],
     ['Cuts per minute', s.avgCutsPerMinute ? String(Math.round(s.avgCutsPerMinute)) : '–'],
-    ['Avg people talking', typeof s.avgVoices === 'number' ? s.avgVoices.toFixed(1) : '–'],
+    ['Someone talking', s.talking ? `${s.talking.count} of ${s.talking.of}` : typeof s.avgVoices === 'number' ? s.avgVoices.toFixed(1) : '–'],
   ];
   const nothing = p.common.length === 0 && p.triggers.length === 0 && p.takeaways.length === 0;
   return (

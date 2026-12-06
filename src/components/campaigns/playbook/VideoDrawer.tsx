@@ -78,6 +78,7 @@ export function VideoDrawer({ item, onClose, onAnalysed }: {
           </dl>
         </div>
 
+        {item.match?.reason && <p className="shrink-0 border-b border-border px-5 py-3 text-[13px] text-muted"><span className="font-medium text-success">Verified by watching.</span> {item.match.reason}</p>}
         {!a ? (
           <div className="flex flex-1 flex-col items-start gap-3 overflow-y-auto p-5">
             <p className="text-[15px] font-medium">Not analysed yet</p>
@@ -129,7 +130,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function HookSection({ a }: { a: VideoAnalysis }) {
   const h = a.hook;
-  const onScreenText = h.firstWords ? null : (a.editing?.textOnScreen || quotedText(h.onScreen));
+  const onScreenText = h.firstWords ? null : (h.onScreenText || a.editing?.textOnScreen || quotedText(h.onScreen));
   return (
     <div className="flex flex-col gap-6">
       <div>
