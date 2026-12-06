@@ -67,7 +67,7 @@ export function VideoDrawer({ item, onClose, onAnalysed }: {
             )}
             <div className="min-w-0">
               <h2 id={titleId} className="line-clamp-3 text-[16px] font-semibold leading-[22px]">{v.title ?? 'Untitled video'}</h2>
-              <a href={v.url} target="_blank" rel="noreferrer noopener" className="mt-2 inline-flex items-center gap-1 text-[13px] text-accent hover:underline">Watch on YouTube <ExternalLink size={12} aria-hidden /></a>
+              <a href={v.url} target="_blank" rel="noreferrer noopener" className="mt-2 inline-flex items-center gap-1 text-[13px] text-accent hover:underline">Watch on {v.platform === 'tiktok' ? 'TikTok' : v.platform === 'instagram' ? 'Instagram' : 'YouTube'} <ExternalLink size={12} aria-hidden /></a>
             </div>
           </div>
           <dl className="mt-4 grid grid-cols-4 gap-3">

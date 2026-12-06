@@ -116,13 +116,19 @@ type Sort = 'speed' | 'views';
 export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: (id: string, a: VideoAnalysis) => void }) {
   const [kind, setKind] = useState<VideoKind | 'all'>('all');
   const [sort, setSort] = useState<Sort>('speed');
+  const [platform, setPlatform] = useState<'all' | 'youtube' | 'tiktok'>('all');
+  const platformCounts = { youtube: p.videos.filter((v) => v.video.platform === 'youtube').length, tiktok: p.videos.filter((v) => v.video.platform === 'tiktok').length };
+  const mixedPlatforms = platformCounts.youtube > 0 && platformCounts.tiktok > 0;
+  // Kind chips count only the platform being shown.
+  const inPlatform = p.videos.filter((v) => platform === 'all' || v.video.platform === platform);
+  const kinds = kindsAll.map((k) => ({ ...k, count: platform === 'all' ? k.count : inPlatform.filter((v) => v.match?.kind === k.kind).length })).filter((k) => k.count > 0);
   const [openId, setOpenId] = useState<string | null>(null);
-  const kinds = p.kinds.filter((k) => k.count > 0 && k.kind !== 'other');
+  const kindsAll = p.kinds.filter((k) => k.count > 0 && k.kind !== 'other');
 
   const list = useMemo(() => {
-    const l = p.videos.filter((v) => kind === 'all' || v.match?.kind === kind);
+    const l = p.videos.filter((v) => (kind === 'all' || v.match?.kind === kind) && (platform === 'all' || v.video.platform === platform));
     return [...l].sort((a, b) => (sort === 'speed' ? b.viewsPerDay - a.viewsPerDay : (b.video.latestViews ?? 0) - (a.video.latestViews ?? 0)));
-  }, [p.videos, kind, sort]);
+  }, [p.videos, kind, sort, platform]);
   // "This exact game" only helps when some videos are about similar games.
   const mixed = p.videos.some((v) => v.match?.product) && p.videos.some((v) => !v.match?.product);
   const open = openId ? p.videos.find((v) => v.video.id === openId) ?? null : null;
@@ -131,11 +137,22 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
 
   return (
     <div>
+      {mixedPlatforms && (
+        <div className="mb-4 flex gap-1 border-b border-border" role="group" aria-label="Platform">
+          {([['all', 'All', p.videos.length], ['youtube', 'YouTube', platformCounts.youtube], ['tiktok', 'TikTok', platformCounts.tiktok]] as const).map(([id, label, n]) => (
+            <button key={id} type="button" aria-pressed={platform === id} onClick={() => setPlatform(id)}
+              className={cn('relative -mb-px flex h-10 items-center gap-1.5 px-3 text-[14px] font-medium', platform === id ? 'text-text' : 'text-muted hover:text-text')}>
+              {label} <span className="font-mono text-[12px] text-faint">{n}</span>
+              {platform === id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent" />}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind of video">
           {kinds.length > 0 && (
             <>
-              <Pill on={kind === 'all'} onClick={() => setKind('all')}>All <span className="font-mono text-faint">{p.videos.length}</span></Pill>
+              <Pill on={kind === 'all'} onClick={() => setKind('all')}>All <span className="font-mono text-faint">{inPlatform.length}</span></Pill>
               {kinds.map((k) => (
                 <Pill key={k.kind} on={kind === k.kind} onClick={() => setKind(k.kind)}>{KIND_LABEL[k.kind]} <span className="font-mono text-faint">{k.count}</span></Pill>
               ))}
@@ -151,7 +168,7 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
       </div>
 
       <ul className={cn('mt-5 grid gap-x-4 gap-y-7', portrait ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
-        {list.map((v) => <VideoCard key={v.video.id} item={v} portrait={portrait} showProduct={mixed} onOpen={() => setOpenId(v.video.id)} />)}
+        {list.map((v) => <VideoCard key={v.video.id} item={v} portrait={portrait} showProduct={mixed} showPlatform={mixedPlatforms} onOpen={() => setOpenId(v.video.id)} />)}
       </ul>
       {open && <VideoDrawer item={open} onClose={() => setOpenId(null)} onAnalysed={onAnalysed} />}
     </div>
@@ -168,7 +185,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function VideoCard({ item, portrait, showProduct, onOpen }: { item: PlaybookVideo; portrait: boolean; showProduct: boolean; onOpen: () => void }) {
+function VideoCard({ item, portrait, showProduct, showPlatform, onOpen }: { item: PlaybookVideo; portrait: boolean; showProduct: boolean; showPlatform: boolean; onOpen: () => void }) {
   const v = item.video;
   const len = duration(v.durationSec);
   return (
@@ -179,8 +196,9 @@ function VideoCard({ item, portrait, showProduct, onOpen }: { item: PlaybookVide
             // eslint-disable-next-line @next/next/no-img-element
             <img src={v.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
           )}
+          {showPlatform && <span className="absolute left-2 top-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white">{v.platform === 'tiktok' ? 'TikTok' : v.platform === 'youtube' ? 'YouTube' : v.platform}</span>}
           {len && <span className="absolute bottom-2 right-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">{len}</span>}
-          {showProduct && item.match?.product && <span className="absolute left-2 top-2 rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black">This exact game</span>}
+          {showProduct && item.match?.product && <span className="absolute right-2 top-2 rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black">This exact game</span>}
           {item.analysis && <span className="absolute bottom-2 left-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[11px] text-white">Breakdown</span>}
         </span>
         <span className="mt-3 flex items-baseline gap-2">

@@ -22,18 +22,22 @@ export function CampaignSearchTrends({ campaignId, brand, className }: {
   const [data, setData] = useState<CampaignTrends | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [platform, setPlatform] = useState<'youtube' | 'tiktok' | undefined>(undefined);
+  const [counts, setCounts] = useState<CampaignTrends['platformCounts']>(undefined);
   const [refreshErr, setRefreshErr] = useState<string | null>(null);
   const polls = useRef(0);
   const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try {
-      setData(await api.campaignTrends(campaignId));
+      const d = await api.campaignTrends(campaignId, platform);
+      setData(d);
+      if (d.platformCounts) setCounts(d.platformCounts);
       setFailed(null);
     } catch (err) {
       setFailed(err instanceof ApiError && err.status === 404 ? null : err instanceof Error ? err.message : 'Could not load trends.');
     }
-  }, [campaignId]);
+  }, [campaignId, platform]);
 
   useEffect(() => { polls.current = 0; void Promise.resolve().then(load); }, [load]);
 
@@ -89,6 +93,17 @@ export function CampaignSearchTrends({ campaignId, brand, className }: {
             </div>
           )}
 
+          {counts && counts.youtube > 0 && counts.tiktok > 0 && (
+            <div className="mt-4 flex gap-1 border-b border-border" role="group" aria-label="Platform">
+              {([[undefined, 'All', counts.youtube + counts.tiktok], ['youtube', 'YouTube', counts.youtube], ['tiktok', 'TikTok', counts.tiktok]] as const).map(([id, label, n]) => (
+                <button key={label} type="button" aria-pressed={platform === id} onClick={() => setPlatform(id)}
+                  className={cn('relative -mb-px flex h-9 items-center gap-1.5 px-3 text-[13px] font-medium', platform === id ? 'text-text' : 'text-muted hover:text-text')}>
+                  {label} <span className="font-mono text-[12px] text-faint">{n}</span>
+                  {platform === id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent" />}
+                </button>
+              ))}
+            </div>
+          )}
           <Status data={data} />
           {refreshErr && <p role="alert" className="mt-2 text-[13px] text-danger">{refreshErr}</p>}
 
