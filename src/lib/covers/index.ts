@@ -110,7 +110,7 @@ function serviceError(status: number): CoverError {
 }
 
 /** Google's image model ("Nano Banana") through the Gemini API: one wide 16:9 image as inline data. */
-async function geminiImage(prompt: string, f: typeof fetch): Promise<Uint8Array> {
+async function geminiImage(prompt: string, f: typeof fetch, attempt = 1): Promise<Uint8Array> {
   const key = process.env.GEMINI_API_KEY!.trim();
   const model = process.env.COVER_IMAGE_MODEL?.trim() || 'gemini-3.1-flash-image';
   const res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -123,12 +123,23 @@ async function geminiImage(prompt: string, f: typeof fetch): Promise<Uint8Array>
   });
   if (!res.ok) {
     if (res.status === 404) throw new CoverError(`The image model "${model}" was not found; set COVER_IMAGE_MODEL.`, 502);
+    if (res.status >= 500 && attempt === 1) return geminiImage(prompt, f, 2);
     throw serviceError(res.status);
   }
-  const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string }; inline_data?: { data?: string } }> }; finishReason?: string }> };
-  const part = body.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data || p.inline_data?.data);
+  const body = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string }; inline_data?: { data?: string } }> }; finishReason?: string }>;
+    promptFeedback?: { blockReason?: string };
+  };
+  const cand = body.candidates?.[0];
+  const part = cand?.content?.parts?.find((p) => p.inlineData?.data || p.inline_data?.data);
   const b64 = part?.inlineData?.data ?? part?.inline_data?.data;
-  if (!b64) throw new CoverError('The image service returned no image (it may have refused the prompt). Try again or upload one.', 502);
+  if (!b64) {
+    // Image models sometimes answer without an image; one retry usually works.
+    if (attempt === 1) return geminiImage(prompt, f, 2);
+    const why = body.promptFeedback?.blockReason ?? cand?.finishReason ?? 'no image';
+    console.warn(`[weft covers] Gemini returned no image (${why})`);
+    throw new CoverError(`The image service returned no image (${String(why).toLowerCase()}). Try again or upload one.`, 502);
+  }
   return new Uint8Array(Buffer.from(b64, 'base64'));
 }
 
