@@ -23,6 +23,7 @@ function SearchProof({ p }: { p: CampaignPlaybook }) {
     { n: f.viral, label: `${short(p.search.minViews)}+ views` },
     { n: f.onTopic, label: typeof f.confirmed === 'number' ? 'on-topic by title' : 'on-topic' },
     ...(typeof f.confirmed === 'number' ? [{ n: f.confirmed, label: 'confirmed by watching' }] : []),
+    ...(typeof f.shown === 'number' && f.shown !== (f.confirmed ?? f.onTopic) ? [{ n: f.shown, label: 'top shown' }] : []),
   ] : null;
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-5">
