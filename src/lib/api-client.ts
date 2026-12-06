@@ -660,6 +660,23 @@ export interface CampaignTrends {
 
 // ---------- viral video analysis (why it went viral) ----------
 
+export type EditTemplateId = 'ranking' | 'versus' | 'expectation' | 'pov' | 'challenge' | 'reaction' | 'compilation' | 'story' | 'tutorial' | 'before_after' | 'one_take' | 'other';
+/** One editing template and how the analysed videos that use it performed. */
+export interface EditTemplateStats {
+  id: EditTemplateId;
+  label: string;                  // e.g. "This vs that (normal vs pro, $1 vs $1M)"
+  videos: number;
+  totalViews: number;
+  avgViews: number;
+  medianViews: number;
+  avgViewsPerDay: number;         // how fast they took off
+  /** What these videos have in common (most frequent values). */
+  style: { layout?: string; captions?: string; sound?: string; avgCutsPerMinute?: number; zooms?: number; loops?: number };
+  patterns: string[];             // their own short names, e.g. "Normal players vs the pro"
+  notes: string[];                // what about the edit makes them work
+  examples: { videoId: string; title: string; url: string; views: number }[];
+}
+
 /** Our AI's reading of one public video (Gemini watches and listens from the YouTube link; nothing is downloaded). */
 export interface VideoAnalysis {
   videoId: string;                // ViralVideo id, e.g. "youtube:abc123def45"
@@ -681,6 +698,14 @@ export interface VideoAnalysis {
   structure: { beats: { start: string; label: string }[]; pacing: string; cutsPerMinuteEstimate?: number };
   viralityTriggers: Array<{ trigger: string; evidence: string; at?: string }>;
   scriptTakeaways: string[];      // what a campaign video could reuse
+  /** How it is edited (analyses made after 2026-12-06 have it). */
+  editing?: {
+    template: EditTemplateId;     // the closest common template
+    templateLabel: string;        // this exact pattern, e.g. "Normal players vs the pro"
+    layout: string; captions: string; sound: string;
+    cutsPerMinute?: number; zoomsOrPunchIns?: boolean; textOnScreen?: string; loops?: boolean;
+    editingNotes: string;
+  };
   analyzedAt: string;
   model: string;
   source: 'gemini';
@@ -694,6 +719,8 @@ export interface CampaignViralTips {
   triggers: Array<{ trigger: string; count: number; examples: string[] }>;
   takeaways: string[];
   analyses: VideoAnalysis[];
+  /** Editing templates of the analysed videos, best performing first ("this template got these views"). */
+  templates?: EditTemplateStats[];
   status: 'ready' | 'partial' | 'none' | 'not_set_up';
 }
 
@@ -1037,6 +1064,8 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  /** Which editing templates win in a niche (all analysed videos), best first. */
+  viralTemplates: (niche?: string) => request<{ niche: string | null; analysed: number; templates: EditTemplateStats[] }>(`/api/viral/templates${qs({ niche })}`),
   // campaign video ideas (reads stored trends only; no YouTube quota)
   campaignIdeas: (campaignId: string, viewer: PersonId, mode: 'solo' | 'team', refresh = false) =>
     request<CampaignIdeas>(`/api/campaigns/${encodeURIComponent(campaignId)}/ideas` + qs({ viewer, mode, refresh: refresh ? 1 : undefined })),

@@ -17,7 +17,8 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     if (!campaign) return fail('That campaign does not exist.', 404);
     let videos = await campaignVideos(campaign.id, ANALYSIS_LIMITS.perCampaign * 2);
     if (!videos.length && campaign.category) videos = await topVideosFor(campaign.category as CampaignCategoryId);
-    return json(tipsFrom(campaign.id, videos.filter((v) => !v.sample && !tooLong(v)).map((v) => v.id)));
+    const usable = videos.filter((v) => !v.sample && !tooLong(v));
+    return json(tipsFrom(campaign.id, usable.map((v) => v.id), new Map(usable.map((v) => [v.id, v]))));
   } catch (err) {
     return failFrom(err);
   }

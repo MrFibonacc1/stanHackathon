@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { analyzeVideo, getAnalysis, patternsFrom, tipsFrom } from '../index';
+import { analyzeVideo, getAnalysis, patternsFrom, templateStats, tipsFrom } from '../index';
+import type { VideoAnalysis } from '../../api-client';
 import { templateScript } from '../../campaigns/script';
 import type { Campaign } from '../../api-client';
 
@@ -18,6 +19,7 @@ const reply = {
   structure: { beats: [{ start: '0:00', label: 'Claim' }, { start: '0:10', label: 'Search' }, { start: '0:28', label: 'Reveal' }], pacing: 'fast cuts', cutsPerMinuteEstimate: 24 },
   viralityTriggers: [{ trigger: 'Unexpected twist', evidence: 'The hider is found by a silly detail.', at: '0:28' }],
   scriptTakeaways: ['Open with a confident claim the video then tests.', 'Put the payoff in the last 15 seconds.'],
+  editing: { template: 'versus', templateLabel: 'Hider vs seeker', layout: 'Full-screen gameplay', captions: 'Word-by-word animated', sound: 'Game audio', cutsPerMinute: 24, zoomsOrPunchIns: true, loops: false, editingNotes: 'Zooms on the reveal.' },
 };
 let calls = 0;
 const fake = (async (_u: RequestInfo | URL, init?: RequestInit) => {
@@ -57,6 +59,22 @@ describe('video analysis', () => {
     process.env.VIDEO_ANALYSIS_DAILY_MAX = '1';
     await expect(analyzeVideo({ ...video, id: 'youtube:ZzZzZzZzZzZ' }, { fetch: fake })).rejects.toMatchObject({ status: 429 });
     delete process.env.VIDEO_ANALYSIS_DAILY_MAX;
+  });
+  it('ranks editing templates by how their videos performed', () => {
+    const base = getAnalysis(video.id)!;
+    expect(base.editing).toMatchObject({ template: 'versus', templateLabel: 'Hider vs seeker' });
+    const mk = (id: string, template: string): VideoAnalysis => ({ ...base, videoId: id, editing: { ...base.editing!, template: template as 'versus' } });
+    const now = Date.parse('2026-12-06T00:00:00Z');
+    const vids = new Map([
+      ['a', { title: 'A', url: 'u', latestViews: 9_000_000, publishedAt: '2026-11-26T00:00:00Z', firstSeenAt: '' }],
+      ['b', { title: 'B', url: 'u', latestViews: 1_000_000, publishedAt: '2026-11-26T00:00:00Z', firstSeenAt: '' }],
+      ['c', { title: 'C', url: 'u', latestViews: 400_000, publishedAt: '2026-11-26T00:00:00Z', firstSeenAt: '' }],
+    ]);
+    const stats = templateStats([mk('a', 'ranking'), mk('b', 'ranking'), mk('c', 'versus')], vids, now);
+    expect(stats.map((t) => t.id)).toEqual(['ranking', 'versus']);
+    expect(stats[0]).toMatchObject({ videos: 2, avgViews: 5_000_000, totalViews: 10_000_000, avgViewsPerDay: 500_000 });
+    expect(stats[0].examples[0].views).toBe(9_000_000);
+    expect(stats[0].style.captions).toBe('word-by-word animated');
   });
   it('turns analyses into campaign tips and script hooks', () => {
     const tips = tipsFrom('c1', [video.id]);

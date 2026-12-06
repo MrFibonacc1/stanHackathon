@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import type { Campaign, CampaignCategoryId, CampaignIdea, CampaignIdeas, ViralVideo, VideoRole } from '../api-client';
+import type { Campaign, CampaignCategoryId, CampaignIdea, CampaignIdeas, EditTemplateStats, ViralVideo, VideoRole } from '../api-client';
 import { dataDir, mirrorWrite } from '../data/files';
 import { generateText } from '../ai';
 import { campaignVideos } from '../campaign-trends';
@@ -31,6 +31,8 @@ export interface CastMember { name: string; role?: VideoRole }
 interface Context {
   campaign: Campaign; mode: IdeaMode; cast: CastMember[];
   videos: ViralVideo[]; hookTechnique?: string; hookExample?: string; triggers: string[]; takeaways: string[];
+  /** Best performing editing template from the analysed trend videos. */
+  topTemplate?: EditTemplateStats;
 }
 
 async function context(campaign: Campaign, mode: IdeaMode, cast: CastMember[]): Promise<Context> {
@@ -41,10 +43,11 @@ async function context(campaign: Campaign, mode: IdeaMode, cast: CastMember[]): 
     videos = [...videos, ...more.filter((v) => !seen.has(v.id))].slice(0, 8);
   }
   videos = videos.filter((v) => !v.sample);
-  const tips = tipsFrom(campaign.id, videos.map((v) => v.id));
+  const tips = tipsFrom(campaign.id, videos.map((v) => v.id), new Map(videos.map((v) => [v.id, v])));
   return {
     campaign, mode, cast, videos,
     hookTechnique: tips.hooks[0]?.technique, hookExample: tips.hooks[0]?.example,
+    ...(tips.templates?.[0] ? { topTemplate: tips.templates[0] } : {}),
     triggers: tips.triggers.map((t) => t.trigger), takeaways: tips.takeaways,
   };
 }
@@ -60,9 +63,40 @@ export function templateIdeas(c: Context): CampaignIdea[] {
   const v = (i: number) => basedOn(c.videos.slice(i * 2 % Math.max(1, c.videos.length), i * 2 % Math.max(1, c.videos.length) + 2));
   const trendHook = c.hookTechnique ? ` (the top videos in this trend open with a ${c.hookTechnique.toLowerCase()})` : '';
   const ideas = team ? teamTemplates(c, brand, msg, trendHook) : soloTemplates(brand, msg, trendHook);
+  // The editing template that performed best in this trend goes first, with its real numbers.
+  if (c.topTemplate) ideas.unshift(templateIdea(c.topTemplate, brand, msg, team ? c.cast.map((m) => first(m.name)) : []));
   if (c.hookTechnique && /question|vs|versus|debate/i.test(c.hookTechnique)) ideas.unshift(ideas.splice(1, 1)[0]);
   if (c.hookTechnique && /pov|relatable/i.test(c.hookTechnique)) ideas.unshift(ideas.splice(2, 1)[0]);
   return ideas.map((idea, i) => ({ ...idea, ...(c.videos.length ? { basedOn: v(i) } : {}) }));
+}
+
+const TEMPLATE_BEATS: Partial<Record<EditTemplateStats['id'], (brand: string, msg: string) => string[]>> = {
+  ranking: (b) => ['On-screen title: "Ranking the best moments", number 3 first.', 'Number 3: a good moment with ' + b + ', quick cut.', 'Number 2: a better one, bigger reaction.', 'Number 1: the best moment, held a beat longer.', 'End on the number 1 shot so it loops.'],
+  versus: (b, m) => ['Split or back-to-back: "Normal player vs the pro".', 'Normal side: the obvious, clumsy way.', `Pro side: the clever way with ${b}: ${m}.`, 'Freeze-frame or zoom on the pro move.', 'Caption asks: "which one are you?"'],
+  compilation: (b) => [`Three to five of the funniest ${b} moments, 3-6 seconds each.`, 'Hard cuts on the punchline, no intro.', 'Big captions on each moment.', 'Save the best for last.', 'End on a reaction that loops back.'],
+  reaction: (b, m) => ['Facecam in a corner, the clip full screen.', `Play the moment: ${m}.`, 'Pause right before the payoff; real reaction.', `Replay the payoff with a zoom, then ${b} on screen.`],
+  pov: (b, m) => ['On-screen "POV:" line in the first second.', 'Act out the relatable situation.', `The turn: ${b} changes it (${m}).`, 'Punchline, then a loop back to the start.'],
+  challenge: (b, m) => ['State the challenge and the stakes on screen.', `Attempt with ${b}: ${m}.`, 'Near-fail moment, zoom in.', 'Result and a one-line verdict.'],
+  expectation: (b) => ['"Expectation" card: the dream version.', '"Reality" card: what actually happens.', `The twist: ${b} saves (or ruins) it.`, 'End on the funniest frame.'],
+  story: (b, m) => ['Voiceover opens on the most dramatic line.', `Tell it in three beats with gameplay of ${b} behind.`, `The moment it pays off: ${m}.`, 'One-line lesson to finish.'],
+  one_take: (b, m) => ['One continuous clip, no intro.', `The single best moment with ${b}: ${m}.`, 'Caption that sets up the joke.', 'Let the reaction play out, then cut.'],
+  tutorial: (b, m) => ['On-screen promise: "Do this to win".', `Step 1-3 with ${b}: ${m}.`, 'Show the result.', 'Caption: save this for later.'],
+  before_after: (b, m) => ['"Before" in two seconds.', `The change with ${b}: ${m}.`, '"After" reveal with a zoom.', 'Loop back to "before".'],
+};
+
+/** An idea built on the editing template that got the most views in this trend. */
+function templateIdea(t: EditTemplateStats, brand: string, msg: string, cast: string[]): CampaignIdea {
+  const name = t.patterns[0] ?? t.label;
+  const style = [t.style.layout, t.style.captions && `${t.style.captions} captions`, t.style.sound, t.style.avgCutsPerMinute ? `about ${t.style.avgCutsPerMinute} cuts a minute` : ''].filter(Boolean).join(', ');
+  const beats = (TEMPLATE_BEATS[t.id] ?? TEMPLATE_BEATS.one_take!)(brand, msg);
+  const withCast = cast.length > 1 ? beats.map((b, i) => (i < cast.length ? `${cast[i]}: ${b}` : b)) : beats;
+  return {
+    id: `template-${t.id}`, title: `Top template: ${name}`, format: t.label,
+    hook: beats[0],
+    beats: [...withCast, ...(style ? [`Edit it like the originals: ${style}.`] : [])],
+    why: `This template averaged ${t.avgViews.toLocaleString('en-US')} views across ${t.videos} trending ${t.videos === 1 ? 'video' : 'videos'} in this campaign's niche, the best of the templates we analysed.`,
+    basedOn: t.examples.map((e) => ({ videoId: e.videoId, title: e.title, url: e.url })),
+  };
 }
 
 function soloTemplates(brand: string, msg: string, trendHook: string): CampaignIdea[] {
@@ -170,6 +204,7 @@ const SYSTEM = [
   'You suggest short-form video ideas (TikTok, Reels, Shorts) for a creator joining a brand campaign.',
   'Use only facts from the brief; never invent product features, prices or claims. Borrow structure from the trend notes, never copy their jokes or words.',
   'Solo mode: one person on camera. Team mode: every beat says who is on camera, by name and part (e.g. "Jay (host): ...", "Noah (skeptic) cuts in: ..."), and what they say or do. Use the parts given; nobody edits or plans, they are all on camera.',
+  'If a top editing template is given, make the first idea use it (same structure and edit style, with its real average views in "why").',
   'Reply with JSON only: {"ideas":[{"title":"max 60 chars","format":"e.g. A vs B, POV skit, reaction","hook":"first line or first shot","beats":["4-6 short steps"],"why":"one sentence on why it should spread"}]} with 4 or 5 ideas.',
 ].join(' ');
 
@@ -216,6 +251,7 @@ export async function campaignIdeas(campaign: Campaign, viewer: string, mode: Id
   const prompt = JSON.stringify({
     campaign: { title: c.campaign.title, brand: c.campaign.brand, brief: c.campaign.brief.slice(0, 1200), category: c.campaign.category },
     mode, cast: c.cast.map((m) => ({ name: first(m.name), part: m.role?.label })),
+    topEditingTemplate: c.topTemplate ? { name: c.topTemplate.patterns[0] ?? c.topTemplate.label, avgViews: c.topTemplate.avgViews, videos: c.topTemplate.videos, style: c.topTemplate.style, notes: c.topTemplate.notes } : undefined,
     trend: { hookStyle: c.hookTechnique, hookExample: c.hookExample, triggers: c.triggers.slice(0, 5), takeaways: c.takeaways.slice(0, 5), topVideos: c.videos.slice(0, 5).map((v) => v.title) },
   });
   const ai = parseAiIdeas(await (opts.generate ?? generateText)({ system: SYSTEM, prompt, maxTokens: 1500 }), c);

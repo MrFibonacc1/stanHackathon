@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import type { CampaignViralTips, VideoAnalysis, ViralVideo } from '../api-client';
+import type { CampaignViralTips, EditTemplateStats, VideoAnalysis, ViralVideo } from '../api-client';
 import { dataDir, mirrorWrite } from '../data/files';
 import { StoreError } from '../store';
 
@@ -22,7 +22,24 @@ export class AnalysisError extends StoreError {
 }
 
 /** Only videos up to 5 minutes are analysed for now (longer ones answer "we don't know that right now"). */
-export const ANALYSIS_LIMITS = { maxSeconds: 5 * 60, perCampaign: 3, timeoutMs: 120_000 } as const;
+export const ANALYSIS_LIMITS = { maxSeconds: 5 * 60, perCampaign: 6, timeoutMs: 120_000 } as const;
+
+/** Editing templates the analysis sorts every video into, so views can be compared per template. */
+export const EDIT_TEMPLATES = {
+  ranking: 'Ranking / countdown',
+  versus: 'This vs that (normal vs pro, $1 vs $1M)',
+  expectation: 'Expectation vs reality',
+  pov: 'POV skit',
+  challenge: 'Challenge or trial',
+  reaction: 'Reaction (facecam over clip)',
+  compilation: 'Funny moments compilation',
+  story: 'Story / narrated',
+  tutorial: 'Tips / tutorial',
+  before_after: 'Before and after',
+  one_take: 'Single clip, one moment',
+  other: 'Other',
+} as const;
+export type EditTemplateId = keyof typeof EDIT_TEMPLATES;
 /** Most new analyses per day (cost guard; env VIDEO_ANALYSIS_DAILY_MAX). */
 export function dailyMax(): number {
   const n = Number(process.env.VIDEO_ANALYSIS_DAILY_MAX);
@@ -46,6 +63,7 @@ export const ANALYSIS_PROMPT = [
   'moments: the 3-8 moments that make the video work (funny, reveal, reaction, twist, payoff, hook), each with start/end and why it works.',
   'viralityTriggers: the likely reasons it spread (e.g. relatable situation, unexpected twist, strong reaction, rewatchable loop, trend/sound, satisfying payoff, controversy, utility), each with the evidence you saw or heard and a timestamp.',
   'scriptTakeaways: 3-5 concrete things a brand campaign video could reuse (structure, hook style, pacing), without copying the creator.',
+  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = numbered countdown; versus = two sides compared; compilation = several clips stitched; one_take = one continuous moment). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (e.g. full-screen gameplay, facecam + gameplay, split screen, talking head, acted skit), captions (none, word-by-word animated, full subtitles, big text headline), sound (game audio, voiceover, trending song, original audio, sound effects), cutsPerMinute (estimate), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
   'Describe only what is in the video. No speculation about who the people are, their age, ethnicity or private life.',
 ].join('\n');
 
@@ -104,8 +122,17 @@ export const RESPONSE_SCHEMA = {
       items: { type: 'OBJECT', properties: { trigger: { type: 'STRING' }, evidence: { type: 'STRING' }, at: { type: 'STRING' } }, required: ['trigger', 'evidence'] },
     },
     scriptTakeaways: { type: 'ARRAY', items: { type: 'STRING' } },
+    editing: {
+      type: 'OBJECT',
+      properties: {
+        template: { type: 'STRING', enum: Object.keys(EDIT_TEMPLATES) },
+        templateLabel: { type: 'STRING' }, layout: { type: 'STRING' }, captions: { type: 'STRING' }, sound: { type: 'STRING' },
+        cutsPerMinute: { type: 'NUMBER' }, zoomsOrPunchIns: { type: 'BOOLEAN' }, textOnScreen: { type: 'STRING' }, loops: { type: 'BOOLEAN' }, editingNotes: { type: 'STRING' },
+      },
+      required: ['template', 'templateLabel', 'layout', 'captions', 'sound', 'editingNotes'],
+    },
   },
-  required: ['summary', 'hook', 'speakers', 'moments', 'structure', 'viralityTriggers', 'scriptTakeaways'],
+  required: ['summary', 'hook', 'speakers', 'moments', 'structure', 'viralityTriggers', 'scriptTakeaways', 'editing'],
 } as const;
 
 // ---------------------------------------------------------------- parsing (defensive: never trust model output)
@@ -115,6 +142,19 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u
 const ts = (v: unknown) => { const s = str(v, 8); const m = MMSS.exec(s.replace(/^0(\d:)/, '$1')); return m ? `${Number(m[1])}:${m[2]}` : (MMSS.test(s) ? s : ''); };
 const arr = (v: unknown) => (Array.isArray(v) ? v : []);
 const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
+
+function parseEditing(e: Record<string, unknown>): NonNullable<VideoAnalysis['editing']> {
+  const t = typeof e.template === 'string' && e.template in EDIT_TEMPLATES ? e.template as EditTemplateId : 'other';
+  return {
+    template: t, templateLabel: str(e.templateLabel, 80) || EDIT_TEMPLATES[t],
+    layout: str(e.layout, 120), captions: str(e.captions, 120), sound: str(e.sound, 120),
+    cutsPerMinute: num(e.cutsPerMinute, 0, 600),
+    zoomsOrPunchIns: typeof e.zoomsOrPunchIns === 'boolean' ? e.zoomsOrPunchIns : undefined,
+    textOnScreen: str(e.textOnScreen, 200) || undefined,
+    loops: typeof e.loops === 'boolean' ? e.loops : undefined,
+    editingNotes: str(e.editingNotes, 400),
+  };
+}
 
 export function parseAnalysis(raw: unknown): Omit<VideoAnalysis, 'videoId' | 'url' | 'analyzedAt' | 'model' | 'source'> {
   const d = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -156,6 +196,7 @@ export function parseAnalysis(raw: unknown): Omit<VideoAnalysis, 'videoId' | 'ur
       return { trigger: str(o.trigger, 80), evidence: str(o.evidence, 400), at: ts(o.at) || undefined };
     }).filter((t) => t.trigger),
     scriptTakeaways: arr(d.scriptTakeaways).map((x) => str(x, 300)).filter(Boolean).slice(0, 6),
+    ...(d.editing && typeof d.editing === 'object' ? { editing: parseEditing(d.editing as Record<string, unknown>) } : {}),
   };
   if (!out.summary && !out.hook.whyItHooks && !out.moments.length) throw new AnalysisError('The video analysis came back empty. Try again.', 502);
   return out;
@@ -285,7 +326,7 @@ export function patternsFrom(analyses: VideoAnalysis[]): string[] {
 }
 
 /** Tips for a campaign from the analyses of its own trend videos (or its category's top videos). */
-export function tipsFrom(campaignId: string, topVideoIds: string[]): CampaignViralTips {
+export function tipsFrom(campaignId: string, topVideoIds: string[], videos?: Map<string, ViralVideo>): CampaignViralTips {
   const analyses = analysesFor(topVideoIds);
   const hooks = analyses.filter((a) => a.hook.technique).slice(0, 5).map((a) => ({
     technique: a.hook.technique, example: a.hook.firstWords || a.hook.onScreen,
@@ -306,5 +347,52 @@ export function tipsFrom(campaignId: string, topVideoIds: string[]): CampaignVir
   return {
     campaignId, analysed: analyses.length, pending: Math.max(0, Math.min(ANALYSIS_LIMITS.perCampaign, topVideoIds.length) - analyses.length),
     hooks, triggers: [...triggerMap.values()].sort((a, b) => b.count - a.count).slice(0, 6), takeaways, analyses, status,
+    templates: videos ? templateStats(analyses, videos) : [],
   };
+}
+
+// ---------------------------------------------------------------- editing templates: which edit wins
+
+const mode = (xs: (string | undefined)[]) => {
+  const c = new Map<string, number>();
+  for (const x of xs) if (x) { const k = x.toLowerCase(); c.set(k, (c.get(k) ?? 0) + 1); }
+  return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+};
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
+
+/**
+ * Groups analysed videos by editing template and compares their views: "this template averaged X views".
+ * Only analyses with an `editing` section count (made after 2026-12-06). Best first by average views per day.
+ */
+export function templateStats(analyses: VideoAnalysis[], videos: Map<string, Pick<ViralVideo, 'title' | 'url' | 'latestViews' | 'publishedAt' | 'firstSeenAt'>>, now = Date.now()): EditTemplateStats[] {
+  const groups = new Map<EditTemplateId, Array<{ a: VideoAnalysis; views: number; perDay: number; title: string; url: string }>>();
+  for (const a of analyses) {
+    if (!a.editing) continue;
+    const v = videos.get(a.videoId);
+    const views = v?.latestViews ?? 0;
+    const days = Math.max(1, (now - Date.parse(v?.publishedAt ?? v?.firstSeenAt ?? a.analyzedAt)) / 86_400_000);
+    const list = groups.get(a.editing.template) ?? groups.set(a.editing.template, []).get(a.editing.template)!;
+    list.push({ a, views, perDay: views / days, title: v?.title ?? a.summary.slice(0, 80), url: v?.url ?? a.url });
+  }
+  const out: EditTemplateStats[] = [];
+  for (const [id, list] of groups) {
+    const views = list.map((x) => x.views);
+    const cuts = list.map((x) => x.a.editing!.cutsPerMinute).filter((n): n is number => typeof n === 'number');
+    out.push({
+      id, label: EDIT_TEMPLATES[id], videos: list.length,
+      totalViews: views.reduce((s, n) => s + n, 0),
+      avgViews: Math.round(views.reduce((s, n) => s + n, 0) / list.length),
+      medianViews: Math.round(median(views)),
+      avgViewsPerDay: Math.round(list.reduce((s, x) => s + x.perDay, 0) / list.length),
+      style: {
+        layout: mode(list.map((x) => x.a.editing!.layout)), captions: mode(list.map((x) => x.a.editing!.captions)), sound: mode(list.map((x) => x.a.editing!.sound)),
+        ...(cuts.length ? { avgCutsPerMinute: Math.round(cuts.reduce((s, n) => s + n, 0) / cuts.length) } : {}),
+        zooms: list.filter((x) => x.a.editing!.zoomsOrPunchIns).length, loops: list.filter((x) => x.a.editing!.loops).length,
+      },
+      patterns: [...new Set(list.map((x) => x.a.editing!.templateLabel))].slice(0, 4),
+      notes: [...new Set(list.map((x) => x.a.editing!.editingNotes).filter(Boolean))].slice(0, 3),
+      examples: [...list].sort((x, y) => y.views - x.views).slice(0, 3).map((x) => ({ videoId: x.a.videoId, title: x.title.slice(0, 120), url: x.url, views: x.views })),
+    });
+  }
+  return out.sort((a, b) => b.avgViewsPerDay - a.avgViewsPerDay || b.avgViews - a.avgViews);
 }
