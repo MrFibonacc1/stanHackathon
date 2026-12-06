@@ -53,13 +53,10 @@ function relPath(abs: string): string | null {
 }
 
 function schedule() {
-  try {
-    // Inside a request: push after the response is sent (Vercel keeps the function alive for it).
-    after(() => flushData());
-  } catch {
-    // Scripts and tests: no request scope.
-    void flushData();
-  }
+  // Start pushing right away (so another instance sees the write within milliseconds), and inside a request
+  // also wait for it after the response (Vercel keeps the function alive until it finishes).
+  const push = flushData().catch(() => undefined);
+  try { after(() => push.then(() => flushData())); } catch { /* scripts and tests: no request scope */ }
 }
 
 /** Call right after a store wrote `absFile` (already renamed into place). */
@@ -103,12 +100,24 @@ export async function flushData(): Promise<void> {
   try { await s.flushing; } finally { s.flushing = null; }
 }
 
-function writeLocal(abs: string, content: string) {
-  try { if (fs.readFileSync(abs, 'utf8') === content) return; } catch { /* missing */ }
+/** Bumped whenever a pull changes a local file, so in-memory caches (the graph store) re-read at once. */
+const VERSION_KEY = Symbol.for('weft.data.version');
+function bumpDataVersion() {
+  const g = globalThis as unknown as Record<symbol, number | undefined>;
+  g[VERSION_KEY] = (g[VERSION_KEY] ?? 0) + 1;
+}
+export function dataVersion(): number {
+  return (globalThis as unknown as Record<symbol, number | undefined>)[VERSION_KEY] ?? 0;
+}
+
+/** Writes `content` unless the file already has it; true when it changed. */
+function writeLocal(abs: string, content: string): boolean {
+  try { if (fs.readFileSync(abs, 'utf8') === content) return false; } catch { /* missing */ }
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const tmp = `${abs}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, content);
   fs.renameSync(tmp, abs);
+  return true;
 }
 
 async function pull(db: SupabaseClient, dir: string) {
@@ -126,8 +135,8 @@ async function pull(db: SupabaseClient, dir: string) {
       if (r.path.includes('..') || path.isAbsolute(r.path)) continue;
       if (s.pending.has(r.path)) continue; // our own newer write is on its way up
       const abs = path.join(dir, ...r.path.split('/'));
-      if (r.deleted) fs.rmSync(abs, { force: true });
-      else writeLocal(abs, r.content);
+      if (r.deleted) { if (fs.existsSync(abs)) { fs.rmSync(abs, { force: true }); bumpDataVersion(); } }
+      else if (writeLocal(abs, r.content)) bumpDataVersion();
       if (!newest || r.updated_at > newest) newest = r.updated_at;
     }
     if (rows.length < PAGE) break;
@@ -146,12 +155,12 @@ async function pull(db: SupabaseClient, dir: string) {
  * Brings this instance's data files up to date with Supabase (first call pulls everything).
  * API routes await it before reading. Errors are logged, never thrown: the local cache still serves.
  */
-export async function syncData(): Promise<void> {
+export async function syncData(opts: { force?: boolean } = {}): Promise<void> {
   if (!mirrorEnabled()) return;
   const s = state();
   const dir = dataDir();
-  if (s.syncing) return s.syncing;
-  if (Date.now() - (s.lastSyncAt.get(dir) ?? 0) < MIN_SYNC_GAP_MS) return;
+  if (s.syncing) { await s.syncing; if (!opts.force) return; }
+  if (!opts.force && Date.now() - (s.lastSyncAt.get(dir) ?? 0) < MIN_SYNC_GAP_MS) return;
   s.syncing = (async () => {
     try {
       await pull(adminClient(), dir);

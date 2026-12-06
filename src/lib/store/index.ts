@@ -18,7 +18,7 @@ import { uploaderIdFor } from '../normalize';
 import type {
   FilterState, GraphData, HopSummary, HubId, IntroducerRank, ParsedUpload, PathResult, Person, PersonId, Upload, WebId,
 } from '../types';
-import { mirrorRemove, mirrorWrite } from '../data/files';
+import { dataVersion, mirrorRemove, mirrorWrite } from '../data/files';
 
 export { UploadError, sanitizeUpload, MAX_BODY_BYTES, LIMITS } from './validate';
 
@@ -71,6 +71,8 @@ interface State {
   checkedAt: number;
   loaded: Loaded[] | null;
   index: GraphIndex | null;
+  /** dataVersion() seen last (see data/files). */
+  dataVersion?: number;
 }
 
 const GLOBAL_KEY = Symbol.for('weft.store.state');
@@ -164,6 +166,9 @@ function loadAll(): Loaded[] {
 function fresh(force = false): State & { loaded: Loaded[] } {
   const s = state();
   const now = Date.now();
+  // A Supabase pull that changed files makes the next read look again, even inside the cache window.
+  const dv = dataVersion();
+  if (dv !== s.dataVersion) { s.dataVersion = dv; force = true; }
   if (force || s.loaded === null || now - s.checkedAt > SIGNATURE_TTL_MS) {
     const sig = signatureOf();
     s.checkedAt = now;

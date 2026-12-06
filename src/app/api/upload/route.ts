@@ -3,7 +3,7 @@ import type { UploadResult } from '@/lib/api-client';
 import { completeInviteOnJoin, isExistingMember } from '@/lib/invites';
 import { MAX_BODY_BYTES, getStore, sanitizeUpload } from '@/lib/store';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
-import { syncData } from '@/lib/data/files';
+import { flushData, syncData } from '@/lib/data/files';
 
 export async function POST(request: Request) {
   await syncData();
@@ -18,6 +18,8 @@ export async function POST(request: Request) {
     const result: UploadResult = await getStore().saveUpload(clean, request.headers.get('x-weft-token'));
     // Never fails the upload: a bad or mismatched code simply credits nothing.
     const invite = await completeInviteOnJoin(clean, inviteCode, result.uploaderId, wasMember);
+    // Make the upload visible to every server instance before the browser links it to the account.
+    await flushData();
     return json<UploadResult>(invite ? { ...result, invite } : result, 201);
   } catch (err) {
     return failFrom(err);

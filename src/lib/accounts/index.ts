@@ -5,6 +5,7 @@ import type { Account, AccountRoleChoice, ConnectedChannel, OnboardingData, Stor
 import { adminClient } from '../supabase/admin';
 import { checkMember } from '../store';
 import { createAdvertiser, getAdvertiser, requireAdvertiser } from '../advertisers/store';
+import { syncData } from '../data/files';
 
 export class AccountError extends Error {
   constructor(message: string, public status = 400) { super(message); this.name = 'StoreError'; }
@@ -139,7 +140,12 @@ export async function linkMember(user: User, body: unknown): Promise<Account> {
   const personId = typeof b.personId === 'string' ? b.personId.trim().toLowerCase() : '';
   const token = typeof b.token === 'string' ? b.token : '';
   if (!personId || !token) throw new AccountError('Send personId and token from your upload.');
-  const m = checkMember(personId, token);
+  let m = checkMember(personId, token);
+  if (!m || !m.tokenOk) {
+    // The upload may have just been saved by another server instance: pull the latest data and check again.
+    await syncData({ force: true });
+    m = checkMember(personId, token);
+  }
   if (!m) throw new AccountError('That upload was not found. Upload your data again.', 404);
   if (m.isSeed) throw new AccountError('Demo people cannot be linked to an account.', 403);
   if (!m.tokenOk) throw new AccountError('That token does not match this upload.', 403);
