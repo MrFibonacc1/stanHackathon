@@ -7,6 +7,9 @@ import { requireAdvertiser, getProfile } from '@/lib/advertisers/store';
 import { syncData } from '@/lib/data/files';
 import { fail, failFrom, json, readBodyCapped } from '@/lib/store/http';
 
+// Searching, grading and watching the top results can take a couple of minutes (done after the response).
+export const maxDuration = 300;
+
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
   await connection();
   await syncData();

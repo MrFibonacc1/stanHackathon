@@ -9,7 +9,7 @@ import { syncData } from '@/lib/data/files';
 import { scheduleCampaignTrends } from '@/lib/campaign-trends';
 
 // Room for the automatic AI cover, which is made after the response is sent.
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {
   await syncData();

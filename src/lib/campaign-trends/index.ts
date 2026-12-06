@@ -23,8 +23,8 @@ import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
 import { parseIsoDuration as parseIsoSeconds } from '../viral/collectors/util';
-import { gradeCandidates, matchSpec, MIN_GRADE, titleKey, toCandidate, type Candidate } from './relevance';
-import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong } from '../video-analysis';
+import { gradeCandidates, isEnglish, matchSpec, MIN_GRADE, titleKey, toCandidate, VIDEO_KINDS, WATCH_SCHEMA, watchPrompt, type Candidate, type WatchVerdict } from './relevance';
+import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong, watchVideo } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
@@ -35,6 +35,12 @@ export const TREND_LIMITS = {
   minViews: 100_000,
   /** At most this many videos from one channel, so one creator does not fill the list. */
   perChannel: 3,
+  /** How many of the best candidates are verified by watching. */
+  verifyTop: 16,
+  /** Vague-titled videos from the product's own search that are watched to decide (rescued when on-topic). */
+  rescueTop: 6,
+  /** Fewer true matches than this triggers one broader search for the product type. */
+  broadenBelow: 6,
   /** Shorts only (YouTube counts up to 3 minutes). */
   maxSeconds: 180,
   /** Keep this many of the day's 100 searches free for the scheduled niche discovery. */
@@ -241,7 +247,7 @@ export async function getCampaignTrends(campaign: Campaign): Promise<CampaignTre
 
 // ---------------------------------------------------------------- running the searches
 
-export interface RunOptions { fetch?: typeof fetch; now?: Date; extra?: { keywords?: string[]; subNiche?: string }; force?: boolean }
+export interface RunOptions { fetch?: typeof fetch; now?: Date; extra?: { keywords?: string[]; subNiche?: string }; force?: boolean; /** false skips watching the top results (tests). */ verify?: boolean }
 
 /** Writes the search phrases, then runs them on YouTube (when a key and today's quota allow). Never throws. */
 export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {}): Promise<CampaignTrends> {
@@ -267,24 +273,28 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
   const perQuery: StoredTrends['perQuery'] = queries.map((q) => ({ query: q, videoIds: [] }));
   const found = await searchCandidates(queries, campaign.category as CampaignCategoryId | undefined, { api, quota, region, publishedAfter });
-  const { funnel, pool, searched } = found;
+  const { funnel, pool } = found;
+  let searched = found.searched;
   let reason = found.reason;
 
-  // Grade every candidate against what the campaign is really about; keep true matches only.
+  // Grade every candidate against what the campaign is really about, watch the best ones, keep true matches only.
   const spec = await matchSpec(campaign);
-  const grades = await gradeCandidates(campaign, spec, [...pool.values()].map((x) => x.cand));
-  const views = (v: YtVideo) => Number(v.statistics?.viewCount ?? 0);
-  const ranked = [...pool.values()].filter((x) => (grades.get(x.v.id)?.grade ?? 0) >= MIN_GRADE)
-    .sort((a, b) => (grades.get(b.v.id)!.grade - grades.get(a.v.id)!.grade) || views(b.v) - views(a.v));
-  // One per near-duplicate title, at most a few per channel.
-  const perChannel = new Map<string, number>(), seenTitles = new Set<string>();
-  const kept = ranked.filter((x) => {
-    const ch = x.v.snippet?.channelId ?? '', key = titleKey(x.v.snippet?.title ?? '');
-    if (key && seenTitles.has(key)) return false;
-    if ((perChannel.get(ch) ?? 0) >= TREND_LIMITS.perChannel) return false;
-    seenTitles.add(key); perChannel.set(ch, (perChannel.get(ch) ?? 0) + 1);
-    return true;
-  });
+  let sel = await selectOnTopic(campaign, spec, pool, { verify: opts.verify !== false && geminiConfigured() });
+  // Too few true matches: one broader search for the product type itself (e.g. "dog chew toy"), then select again.
+  if (sel.kept.length < TREND_LIMITS.broadenBelow && !reason && searched > 0) {
+    const broad = clean(spec.productType).split(' ').slice(0, 4).join(' ');
+    if (broad.length >= 4 && !queries.includes(broad)) {
+      const more = await searchCandidates([broad], campaign.category as CampaignCategoryId | undefined, { api, quota, region, publishedAfter });
+      if (more.searched) {
+        queries.push(broad); perQuery.push({ query: broad, videoIds: [] }); searched += more.searched;
+        funnel.found += more.funnel.found; funnel.english += more.funnel.english; funnel.viral += more.funnel.viral;
+        for (const [id, x] of more.pool) if (!pool.has(id)) pool.set(id, x);
+        sel = await selectOnTopic(campaign, spec, pool, { verify: opts.verify !== false && geminiConfigured(), known: sel });
+      }
+      if (more.reason) reason = more.reason;
+    }
+  }
+  const { kept, grades, watchedOk } = sel;
   funnel.onTopic = kept.length;
   const all: string[] = [];
   const matches: Record<string, VideoMatch> = {};
@@ -294,7 +304,7 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     all.push(...videoIds);
     for (const x of kept) {
       const id = `youtube:${x.v.id}`;
-      matches[id] = grades.get(x.v.id)!;
+      matches[id] = { ...grades.get(x.v.id)!, ...(watchedOk.has(x.v.id) ? { watched: true } : {}) };
       perQuery.find((p) => p.query === x.cand.query)?.videoIds.push(id);
     }
     try { await rescore(store, { videoIds: all }, now); } catch { /* scores refresh with the next job */ }
@@ -306,6 +316,90 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     searchesUsed: searched,
   });
   return getCampaignTrends(campaign);
+}
+
+export interface Selection {
+  kept: { v: YtVideo; cand: Candidate }[];
+  grades: Map<string, VideoMatch>;
+  watchedOk: Set<string>;
+  /** Every watch verdict so far (kept across a second pass). */
+  verdicts: Map<string, WatchVerdict>;
+}
+
+/**
+ * From the filtered pool to the final list: grade from the text, rank (the product's own videos first, then views),
+ * one per near-duplicate title and a few per channel, then WATCH the best ones (Gemini, from the link) and drop
+ * anything that is not really on-topic or not in English, whatever its title says. Vague-titled videos found by the
+ * product's own search are watched too and rescued when they turn out to be on-topic.
+ */
+export async function selectOnTopic(
+  campaign: Pick<Campaign, 'title' | 'brief' | 'brand' | 'category'>, spec: NonNullable<CampaignTrends['matchSpec']>,
+  pool: Map<string, { v: YtVideo; cand: Candidate }>,
+  opts: { verify?: boolean; known?: Selection; grade?: typeof gradeCandidates; watch?: typeof watchVideo } = {},
+): Promise<Selection> {
+  const grades = new Map(opts.known?.grades ?? []);
+  const fresh = [...pool.values()].map((x) => x.cand).filter((c) => !grades.has(c.id));
+  for (const [id, g] of await (opts.grade ?? gradeCandidates)(campaign, spec, fresh)) grades.set(id, g);
+  const verdicts = new Map(opts.known?.verdicts ?? []);
+  const views = (v: YtVideo) => Number(v.statistics?.viewCount ?? 0);
+  const rank = () => {
+    const ranked = [...pool.values()].filter((x) => (grades.get(x.v.id)?.grade ?? 0) >= MIN_GRADE)
+      .sort((a, b) => (grades.get(b.v.id)!.grade - grades.get(a.v.id)!.grade) || views(b.v) - views(a.v));
+    const perChannel = new Map<string, number>(), seenTitles = new Set<string>();
+    return ranked.filter((x) => {
+      const ch = x.v.snippet?.channelId ?? '', key = titleKey(x.v.snippet?.title ?? '');
+      if (key && seenTitles.has(key)) return false;
+      if ((perChannel.get(ch) ?? 0) >= TREND_LIMITS.perChannel) return false;
+      seenTitles.add(key); perChannel.set(ch, (perChannel.get(ch) ?? 0) + 1);
+      return true;
+    });
+  };
+  const watchedOk = new Set<string>();
+  if (opts.verify) {
+    // Watch until the top `verifyTop` are all confirmed (a dropped one lets the next candidate in), at most 3 rounds.
+    for (let round = 0; round < 3; round++) {
+      const todo = rank().slice(0, TREND_LIMITS.verifyTop).filter((x) => !verdicts.has(x.v.id));
+      // Rescue: the product's own search often returns on-topic videos with vague titles ("this is the coolest way to hide").
+      const brandWords = clean(campaign.brand ?? '').split(' ').filter((w) => w.length > 2);
+      const productQuery = [...new Set([...pool.values()].map((x) => x.cand.query))].find((q) => brandWords.length > 0 && brandWords.every((w) => q.includes(w)));
+      const rescue = round === 0 ? [...pool.values()].filter((x) => grades.get(x.v.id)?.grade === 1 && x.cand.query === productQuery && !verdicts.has(x.v.id))
+        .sort((a, b) => views(b.v) - views(a.v)).slice(0, TREND_LIMITS.rescueTop) : [];
+      if (!todo.length && !rescue.length) break;
+      const got = await verifyByWatching(campaign, spec, [...todo, ...rescue].map((x) => ({ id: x.v.id, title: x.v.snippet?.title ?? '' })), opts.watch);
+      for (const x of [...todo, ...rescue]) if (!got.has(x.v.id) && !verdicts.has(x.v.id)) verdicts.set(x.v.id, { onTopic: true, shows: '', language: 'unknown', kind: 'unwatched' }); // unwatchable: keep the text grade
+      for (const [id, v] of got) verdicts.set(id, v);
+      for (const [id, v] of got) {
+        const g = grades.get(id); if (!g) continue;
+        const ok = v.onTopic && isEnglish(v.language);
+        if (!ok) g.grade = v.onTopic ? 0 : Math.min(g.grade, 1) as VideoMatch['grade'];   // not English → 0; off-topic → 1
+        else if (g.grade < MIN_GRADE) g.grade = MIN_GRADE as VideoMatch['grade'];           // rescued
+        if (ok && (VIDEO_KINDS as string[]).includes(v.kind)) g.kind = v.kind as VideoMatch['kind'];
+      }
+    }
+    for (const [id, v] of verdicts) if (v.onTopic && isEnglish(v.language)) watchedOk.add(id);
+  }
+  return { kept: rank(), grades, watchedOk, verdicts };
+}
+
+/** Watches each candidate (4 at a time) and returns the verdicts that came back. */
+export async function verifyByWatching(
+  campaign: Pick<Campaign, 'brand' | 'brief'>, spec: NonNullable<CampaignTrends['matchSpec']>, items: { id: string; title: string }[],
+  watch: typeof watchVideo = watchVideo,
+): Promise<Map<string, WatchVerdict>> {
+  const out = new Map<string, WatchVerdict>();
+  let at = 0;
+  const worker = async () => {
+    while (at < items.length) {
+      const it = items[at++];
+      try {
+        const r = await watch(`https://www.youtube.com/watch?v=${it.id}`, watchPrompt(campaign, spec, it.title), WATCH_SCHEMA);
+        const p = r.parsed as Partial<WatchVerdict>;
+        if (typeof p?.onTopic === 'boolean') out.set(it.id, { onTopic: p.onTopic, shows: String(p.shows ?? '').slice(0, 300), language: String(p.language ?? ''), kind: String(p.kind ?? 'other') });
+      } catch { /* unwatchable: left to the title-based grade */ }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+  return out;
 }
 
 export interface RawCandidates {

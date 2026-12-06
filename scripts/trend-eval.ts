@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 for (const f of ['.env.local', '.env']) { try { process.loadEnvFile(f); } catch { /* optional */ } }
 process.env.WEFT_MIRROR = 'off'; // the evaluation never writes to the shared data
 
-import type { Campaign, MatchSpec, VideoMatch } from '../src/lib/api-client';
+import type { Campaign, MatchSpec } from '../src/lib/api-client';
 
 const CACHE = path.join(process.cwd(), '.eval-cache');
 fs.mkdirSync(CACHE, { recursive: true });
@@ -46,8 +46,8 @@ export const CAMPAIGNS: Campaign[] = [
 interface Verdict { onTopic: boolean; shows: string; language: string; kind: string }
 
 (async () => {
-  const { campaignQueries, searchCandidates, filterCandidates, TREND_LIMITS } = await import('../src/lib/campaign-trends');
-  const { matchSpec, gradeCandidates, MIN_GRADE, titleKey } = await import('../src/lib/campaign-trends/relevance');
+  const { campaignQueries, searchCandidates, filterCandidates, selectOnTopic, TREND_LIMITS } = await import('../src/lib/campaign-trends');
+  const { matchSpec, gradeCandidates, isEnglish } = await import('../src/lib/campaign-trends/relevance');
   const { getViralStore } = await import('../src/lib/viral/store');
   const { readViralEnv } = await import('../src/lib/viral/config');
   const { YoutubeApi, YoutubeQuota } = await import('../src/lib/viral/collectors/youtube');
@@ -68,44 +68,28 @@ interface Verdict { onTopic: boolean; shows: string; language: string; kind: str
     });
     const { pool, funnel } = filterCandidates(raw);
     const spec: MatchSpec = await cached(`${c.id}.spec.${args.get('sv') ?? 'v1'}`, () => matchSpec(c), args.has('fresh-grades'));
-    const cands = [...pool.values()].map((x) => x.cand);
-    const gradeList = await cached(`${c.id}.grades.${args.get('gv') ?? 'v1'}.${h(cands.map((x) => x.id).join())}`, async () => [...(await gradeCandidates(c, spec, cands)).entries()], args.has('fresh-grades'));
-    const grades = new Map<string, VideoMatch>(gradeList);
+    // Same selection code as the app; the watcher and grader are wrapped with a disk cache.
+    const watchCached: typeof watchVideo = async (url, prompt, schema) => cached(`watch3.${url.split('v=')[1]}.${h(prompt)}`, () => watchVideo(url, prompt, schema));
+    const gradeCached: typeof gradeCandidates = async (cc, sp, items) => new Map(await cached(`${c.id}.grades.${args.get('gv') ?? 'v1'}.${h(items.map((x) => x.id).join())}`, async () => [...(await gradeCandidates(cc, sp, items)).entries()], args.has('fresh-grades')));
+    const textOnly = await selectOnTopic(c, spec, new Map(pool), { verify: false, grade: gradeCached });
+    const sel = args.has('no-watch') ? textOnly : await selectOnTopic(c, spec, new Map(pool), { verify: true, grade: gradeCached, watch: watchCached });
+    const grades = sel.grades;
     const views = (id: string) => Number(pool.get(id)!.v.statistics?.viewCount ?? 0);
-    const ranked = cands.filter((x) => (grades.get(x.id)?.grade ?? 0) >= MIN_GRADE).sort((a, b) => grades.get(b.id)!.grade - grades.get(a.id)!.grade || views(b.id) - views(a.id));
-    const perCh = new Map<string, number>(), seen = new Set<string>();
-    const kept = ranked.filter((x) => {
-      const ch = pool.get(x.id)!.v.snippet?.channelId ?? '', k = titleKey(x.title);
-      if (k && seen.has(k)) return false;
-      if ((perCh.get(ch) ?? 0) >= TREND_LIMITS.perChannel) return false;
-      seen.add(k); perCh.set(ch, (perCh.get(ch) ?? 0) + 1); return true;
-    });
+    const kept = sel.kept.map((x) => x.cand);
     const top = kept.slice(0, TOP);
-    const rejected = cands.filter((x) => (grades.get(x.id)?.grade ?? 0) < MIN_GRADE).sort((a, b) => views(b.id) - views(a.id)).slice(0, 6);
-
-    const watch = async (id: string): Promise<Verdict | null> => cached(`watch2.${id}.${h(spec.subject)}`, async () => {
-      try {
-        const r = await watchVideo(`https://www.youtube.com/watch?v=${id}`,
-          `A campaign for "${c.brand}" wants example videos. About the product: ${c.brief}\nON-TOPIC means: ${spec.subject} A video that shows ${c.brand} itself (its name is in the title, captions or on screen, and the footage fits) is always on-topic, whatever the art style. NOT on-topic: ${spec.exclude.join('; ')}.\nThe video's title is: "${pool.get(id)?.v.snippet?.title ?? ''}".\nWatch and listen to this video, then answer strictly. onTopic = true only if the video itself clearly shows the on-topic thing. shows = one sentence on what it actually shows. language = the main spoken or written language. kind = gameplay, funny_moments, reaction, challenge, tutorial, review, skit, showcase, story or other.`,
-          { type: 'OBJECT', properties: { onTopic: { type: 'BOOLEAN' }, shows: { type: 'STRING' }, language: { type: 'STRING' }, kind: { type: 'STRING' } }, required: ['onTopic', 'shows', 'language', 'kind'] });
-        return r.parsed as Verdict;
-      } catch (e) { console.log('  watch failed', id, (e as Error).message); return null; }
-    });
-    let ok = 0, watched = 0, english = 0; const misses: string[] = [], falseNeg: string[] = [];
-    if (!args.has('no-watch')) {
-      for (const x of top) {
-        const v = await watch(x.id); if (!v) continue;
-        watched++; if (v.onTopic) ok++; else misses.push(`     ✗ g${grades.get(x.id)!.grade} ${views(x.id).toLocaleString()} "${x.title.slice(0, 60)}" → ${v.shows.slice(0, 110)}`);
-        if (/^en/i.test(v.language)) english++;
-      }
-      for (const x of rejected) {
-        const v = await watch(x.id);
-        if (v?.onTopic) falseNeg.push(`     ? g${grades.get(x.id)!.grade} ${views(x.id).toLocaleString()} "${x.title.slice(0, 60)}" → ${v.shows.slice(0, 110)}`);
-      }
+    // How good was the text-only grade? (its top results vs what watching said)
+    const textTop = textOnly.kept.slice(0, 16);
+    let watched = 0, ok = 0, english = 0; const misses: string[] = [], falseNeg: string[] = [];
+    for (const x of textTop) {
+      const v = sel.verdicts.get(x.v.id); if (!v || v.kind === 'unwatched') continue;
+      watched++; if (v.onTopic) ok++; else misses.push(`     ✗ ${views(x.v.id).toLocaleString()} "${x.cand.title.slice(0, 60)}" → ${v.shows.slice(0, 110)}`);
+      if (isEnglish(v.language)) english++; else if (v.onTopic) misses.push(`     ✗ not English (${v.language}) ${views(x.v.id).toLocaleString()} "${x.cand.title.slice(0, 60)}"`);
     }
+    const rescued = [...sel.verdicts.entries()].filter(([id, v]) => v.onTopic && isEnglish(v.language) && !textOnly.kept.some((x) => x.v.id === id));
+    for (const [id] of rescued) falseNeg.push(`     + rescued ${views(id).toLocaleString()} "${pool.get(id)!.cand.title.slice(0, 70)}"`);
     const minViews = top.length ? Math.min(...top.map((x) => views(x.id))) : 0;
-    rows.push(`\n${c.id}  [${queries.source}] ${JSON.stringify(queries.queries)}\n   spec: ${spec.productType} | ${spec.subject.slice(0, 120)}\n   funnel: found ${funnel.found} → english ${funnel.english} → 100K+ ${funnel.viral} → on-topic ${kept.length} (product ${kept.filter((x) => grades.get(x.id)!.product).length})\n   top ${top.length}: precision ${watched ? Math.round((ok / watched) * 100) : '-'}% (${ok}/${watched} watched), English ${english}/${watched}, min views ${minViews.toLocaleString()}`
-      + (misses.length ? `\n   WRONG in top:\n${misses.join('\n')}` : '') + (falseNeg.length ? `\n   MISSED (rejected but on-topic):\n${falseNeg.join('\n')}` : '')
+    rows.push(`\n${c.id}  [${queries.source}] ${JSON.stringify(queries.queries)}\n   spec: ${spec.productType} | ${spec.subject.slice(0, 120)}\n   funnel: found ${funnel.found} → english ${funnel.english} → 100K+ ${funnel.viral} → text on-topic ${textOnly.kept.length} (product ${kept.filter((x) => grades.get(x.id)?.product).length})\n   top ${top.length}: text-grade precision ${watched ? Math.round((ok / watched) * 100) : '-'}% (${ok}/${watched} watched), English ${english}/${watched}, FINAL list ${kept.length} (watched-confirmed ${sel.watchedOk.size}), min views ${minViews.toLocaleString()}`
+      + (misses.length ? `\n   dropped after watching:\n${misses.join('\n')}` : '') + (falseNeg.length ? `\n   rescued by watching:\n${falseNeg.join('\n')}` : '')
       + `\n   top 5: ${top.slice(0, 5).map((x) => `${(views(x.id) / 1e6).toFixed(1)}M "${x.title.slice(0, 40)}"`).join(' | ')}`);
     report[c.id] = { queries: queries.queries, funnel, kept: kept.length, watched, ok, english, minViews, misses, falseNeg };
   }
