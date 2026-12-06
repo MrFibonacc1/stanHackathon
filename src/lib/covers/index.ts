@@ -138,7 +138,7 @@ async function openRouterImage(prompt: string, f: typeof fetch, attempt = 1): Pr
   const model = process.env.OPENROUTER_IMAGE_MODEL?.trim() || 'google/gemini-3.1-flash-image';
   const res = await f('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Campaigns' },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Match' },
     body: JSON.stringify({ model, modalities: ['image', 'text'], image_config: { aspect_ratio: '16:9' }, messages: [{ role: 'user', content: prompt }] }),
   });
   if (!res.ok) throw serviceError(res.status);

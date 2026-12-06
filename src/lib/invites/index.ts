@@ -177,7 +177,7 @@ export async function createInvite(body: unknown): Promise<{ invite: Invite; cre
   // Inviter: a member proving it with their delete token. Seed personas have no token; for the demo
   // they may invite without one (they are fictional and their data is read-only).
   const inviter = checkMember(inviterRaw, token);
-  if (!inviter) throw new InviteError('Only Stan Campaigns members can send invites.', 403);
+  if (!inviter) throw new InviteError('Only Stan Match members can send invites.', 403);
   if (!inviter.isSeed && !inviter.tokenOk) throw new InviteError('That token does not match the inviter.', 403);
 
   const idx = await getStore().getIndex();
@@ -187,12 +187,12 @@ export async function createInvite(body: unknown): Promise<{ invite: Invite; cre
   const target = getPerson(idx, targetRaw);
   if (!target) throw new InviteError('That person is not in the web.', 404);
   if (target.id === inviter.id) throw new InviteError('You cannot invite yourself.', 400);
-  if (target.isUploader) throw new InviteError(`${target.name} is already on Stan Campaigns.`, 409);
+  if (target.isUploader) throw new InviteError(`${target.name} is already on Stan Match.`, 409);
 
   let requester: Person | null = null;
   if (requesterRaw) {
     const r = checkMember(requesterRaw);
-    if (!r) throw new InviteError('The person asking for the intro must be a Stan Campaigns member.', 400);
+    if (!r) throw new InviteError('The person asking for the intro must be a Stan Match member.', 400);
     if (r.id !== inviter.id) requester = getPerson(idx, r.id);
   }
 

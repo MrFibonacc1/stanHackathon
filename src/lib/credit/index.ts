@@ -269,7 +269,7 @@ function sameTeam(campaignId: string, a: string, b: string): boolean {
 function authenticate(id: string, token: string | undefined): string {
   if (isAdvertiserId(id)) return requireAdvertiser(id, token).id;
   const m = checkMember(id, token);
-  if (!m) throw new CreditError('Only Stan Campaigns members and brands can do this.', 403);
+  if (!m) throw new CreditError('Only Stan Match members and brands can do this.', 403);
   if (!m.isSeed && !m.tokenOk) throw new CreditError('That token does not match.', 403);
   return m.id;
 }
@@ -301,7 +301,7 @@ export async function recordOutcome(campaignIdRaw: string, body: unknown, now: n
   const creatorRaw = idOf(body.creator, 'creator');
   if (isAdvertiserId(creatorRaw)) throw new CreditError('Outcomes are recorded for creators.');
   const creator = checkMember(creatorRaw)?.id;
-  if (!creator) throw new CreditError('That creator is not a Stan Campaigns member.', 404);
+  if (!creator) throw new CreditError('That creator is not a Stan Match member.', 404);
   guardDemoBrand(advertiserId, tokenOf(body), creator);
   if (!campaignParticipants(campaign.id, undefined).has(creator)) {
     throw new CreditError('That creator has not joined this campaign.', 403);

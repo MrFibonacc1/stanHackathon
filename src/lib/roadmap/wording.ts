@@ -15,7 +15,7 @@ export const ROADMAP_SYSTEM = [
   'You rewrite a networking roadmap so it reads warmly and concretely. You receive FACTS as JSON.',
   'Rules: use only the facts. Never invent people, shared history, events, numbers or claims that someone knows someone.',
   'Only mention people listed in FACTS.people, by name, and refer to them by id in "people" arrays.',
-  'Only use video ids listed in FACTS.videos. The user does every outreach themselves; never say Stan Campaigns will contact anyone.',
+  'Only use video ids listed in FACTS.videos. The user does every outreach themselves; never say Stan Match will contact anyone.',
   'Keep each step id, its week and kind unchanged; rewrite only title (max 12 words, imperative) and detail (1-2 sentences).',
   'Reply with strict JSON only, no prose, no code fences:',
   '{"summary": string, "steps": [{"id": string, "title": string, "detail": string, "people"?: string[], "videoIds"?: string[]}],',

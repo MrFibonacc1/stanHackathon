@@ -393,7 +393,7 @@ describe('sending an invite and its status', () => {
     await expect(markInviteSent(invite.code, { inviter: PRIYA, via: 'text' })).rejects.toMatchObject({ status: 403 });
     await expect(markInviteSent('AAAAAAAAAAAAAAAA', { inviter: MAYA, via: 'text' })).rejects.toMatchObject({ status: 404 });
   });
-  it('says member for someone already on Stan Campaigns, and 404 for an unknown person', async () => {
+  it('says member for someone already on Stan Match, and 404 for an unknown person', async () => {
     expect((await inviteStatusFor(MAYA, null, PRIYA)).status).toBe('member');
     await expect(inviteStatusFor(MAYA, null, 'li:nobody-at-all-zz')).rejects.toMatchObject({ status: 404 });
   });

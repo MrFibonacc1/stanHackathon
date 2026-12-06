@@ -70,7 +70,7 @@ const first = (idx: GraphIndex, id: PersonId) => liteOf(idx, id).name.split(/\s+
 function member(idRaw: unknown, token: unknown): PersonId {
   if (typeof idRaw !== 'string' || !idRaw.trim()) throw new CircleError('Missing "viewer".');
   const m = checkMember(idRaw.trim().toLowerCase(), typeof token === 'string' ? token : null);
-  if (!m) throw new CircleError('You must be a Stan Campaigns member (upload your data first).', 403);
+  if (!m) throw new CircleError('You must be a Stan Match member (upload your data first).', 403);
   if (!m.isSeed && !m.tokenOk) throw new CircleError('That token does not match this member.', 403);
   return m.id;
 }

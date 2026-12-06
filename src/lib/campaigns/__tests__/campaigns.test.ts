@@ -347,8 +347,8 @@ describe('campaign store', () => {
       [{ ...valid, ratePer1k: 101 }, /Rate per 1,000 views is too high/],
       [{ ...valid, platforms: ['myspace'] }, /platforms/i],
       [{ ...valid, platforms: 'tiktok' }, /Platforms must be a list/],
-      [{ ...valid, spent: 0 }, /set by Stan Campaigns/],
-      [{ ...valid, creatorsJoined: 10 }, /set by Stan Campaigns/],
+      [{ ...valid, spent: 0 }, /set by Stan Match/],
+      [{ ...valid, creatorsJoined: 10 }, /set by Stan Match/],
     ];
     for (const [input, message] of bad) expect(() => validateNewCampaign(input)).toThrow(message);
     expect(validateNewCampaign({ ...valid, budget: 1_000_000, ratePer1k: 100 })).toMatchObject({ budget: 1_000_000, ratePer1k: 100 });

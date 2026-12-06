@@ -49,7 +49,7 @@ describe('lens rankings', () => {
   it('on_weft: reachable uploaders only, never the viewer', () => {
     const r = rankLens(index, 'li:v', 'on_weft');
     expect(new Set(ids(r))).toEqual(new Set(['li:a', 'li:b', 'ig:gina']));
-    expect(r.every((x) => x.valueLabel === 'On Stan Campaigns')).toBe(true);
+    expect(r.every((x) => x.valueLabel === 'On Stan Match')).toBe(true);
   });
 
   it('compatible: findMatches order, people already known left out', () => {

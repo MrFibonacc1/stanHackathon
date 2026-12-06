@@ -370,7 +370,7 @@ async function viaOpenRouter(url: VideoInput, prompt: string, schema: unknown, f
   const m = process.env.OPENROUTER_VIDEO_MODEL?.trim() || 'google/gemini-3.8-flash';
   const res = await timed(f, 'https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Campaigns' },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Match' },
     body: JSON.stringify({
       model: m, temperature: 0.2,
       messages: [{ role: 'user', content: [{ type: 'video_url', video_url: { url: asOpenRouterUrl(url) } }, { type: 'text', text: prompt }] }],

@@ -90,7 +90,7 @@ function clean(v: unknown, label = 'note'): string | undefined {
 function member(idRaw: unknown, token: unknown, what = 'You'): { id: PersonId; isSeed: boolean } {
   if (typeof idRaw !== 'string' || !idRaw.trim()) throw new IntroError('Missing "viewer".');
   const m = checkMember(idRaw.trim().toLowerCase(), typeof token === 'string' ? token : null);
-  if (!m) throw new IntroError(`${what} must be a Stan Campaigns member (upload your data first).`, 403);
+  if (!m) throw new IntroError(`${what} must be a Stan Match member (upload your data first).`, 403);
   if (!m.isSeed && !m.tokenOk) throw new IntroError('That token does not match this member.', 403);
   return { id: m.id, isSeed: m.isSeed };
 }
@@ -160,11 +160,11 @@ export async function requestIntro(body: unknown, now = new Date()): Promise<Int
     if (!pick) {
       const nonMember = ranked[0]?.introducer.name;
       throw new IntroError(nonMember
-        ? `Your best mutual connection, ${nonMember}, is not on Stan Campaigns yet. Invite them first, then ask again.`
+        ? `Your best mutual connection, ${nonMember}, is not on Stan Match yet. Invite them first, then ask again.`
         : `No warm path to ${target.name} yet. Try someone closer, or invite people you share with them.`, 409);
     }
     introducer = getPerson(idx, pick.introducer.id);
-    if (!introducer?.isUploader) throw new IntroError(`${pick.introducer.name} is not on Stan Campaigns yet. Invite them first.`, 409);
+    if (!introducer?.isUploader) throw new IntroError(`${pick.introducer.name} is not on Stan Match yet. Invite them first.`, 409);
     why = pick.reasons;
     pathPeople = pick.path.people.map((p) => {
       const full = getPerson(idx, p.id);

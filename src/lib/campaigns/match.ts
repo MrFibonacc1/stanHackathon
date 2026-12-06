@@ -164,7 +164,7 @@ function reasonsFor(c: Candidate, campaign: Campaign): string[] {
   }
   reasons.push(linkPhrase(c.first, 'You', c.mutual.name, true));
   reasons.push(linkPhrase(c.second, c.mutual.name, c.partner.name, false));
-  if (c.partner.isUploader) reasons.push(`${firstName(c.partner.name)} has shared their own web on Stan Campaigns`);
+  if (c.partner.isUploader) reasons.push(`${firstName(c.partner.name)} has shared their own web on Stan Match`);
   return reasons;
 }
 

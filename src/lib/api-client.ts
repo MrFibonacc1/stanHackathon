@@ -382,7 +382,7 @@ export type InviteChannel = 'linkedin' | 'text' | 'email' | 'share' | 'copy';
 export const INVITE_CHANNELS: InviteChannel[] = ['linkedin', 'text', 'email', 'share', 'copy'];
 /**
  * GET /api/invites/status: where the viewer stands with inviting one person.
- * member: they are on Stan Campaigns already (nothing to invite). none: not invited by you yet.
+ * member: they are on Stan Match already (nothing to invite). none: not invited by you yet.
  * sent: your invite is open (waiting). joined: they joined with your invite. expired: your last invite ran out.
  */
 export interface InviteTargetStatus {

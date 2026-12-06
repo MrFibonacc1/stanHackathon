@@ -203,7 +203,7 @@ class JsonFileStore implements GraphStore {
     // so nobody can take over another member's LinkedIn / Instagram identity by uploading with their handle.
     const existing = s.loaded.filter((l) => !l.isSeed && (l.upload.uploaderId === uploaderId || claims(l.upload.data.uploader)));
     if (existing.some((l) => !replaceToken || !sameToken(l.upload.deleteToken, replaceToken))) {
-      throw new StoreError('This LinkedIn or Instagram profile is already on Stan Campaigns. Sign in to the account that added it (or use the same browser) to update it.', 409);
+      throw new StoreError('This LinkedIn or Instagram profile is already on Stan Match. Sign in to the account that added it (or use the same browser) to update it.', 409);
     }
     const { uploadsDir } = dirs();
     const target = path.join(uploadsDir, fileNameFor(uploaderId));

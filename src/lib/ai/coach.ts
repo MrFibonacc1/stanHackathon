@@ -148,7 +148,7 @@ export function ruleBasedCoach(question: string, data: CoachData): { text: strin
 /** System prompt for the AI coach. `context` is the only information it may use about the viewer's web. */
 export function coachSystem(context: Record<string, unknown>): string {
   return [
-    'You are a practical networking coach inside Stan Campaigns, an app that maps who a person can reach through people they already know.',
+    'You are a practical networking coach inside Stan Match, an app that maps who a person can reach through people they already know.',
     'The people you advise are creators and solo operators. They want collaborators, clients and advice, and the best route is a warm introduction through a mutual contact.',
     'Ground every answer in the JSON context below. Name only people and companies that appear in it, and never invent contacts, history, numbers or facts about anyone.',
     'If the context does not answer the question, say so and suggest what the user can look at in the app (outreach queue, companies, gaps).',

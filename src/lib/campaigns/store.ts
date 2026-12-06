@@ -164,7 +164,7 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     throw new CampaignError('Pick a niche from the list.');
   }
   if (raw.spent !== undefined || raw.creatorsJoined !== undefined) {
-    throw new CampaignError('Spent and creators joined are set by Stan Campaigns, not in the post.');
+    throw new CampaignError('Spent and creators joined are set by Stan Match, not in the post.');
   }
   const reward = required(raw.reward, 'Reward', 2, CAMPAIGN_LIMITS.reward);
   const introBonus = required(raw.introBonus, 'Intro bonus', 2, CAMPAIGN_LIMITS.introBonus);
