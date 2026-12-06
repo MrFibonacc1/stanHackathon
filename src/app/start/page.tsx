@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function StartPage() {
   return (
-    <div className={`weft-landing ${lpHead.variable} ${lpBody.variable} flex min-h-dvh flex-1 flex-col`}>
+    <div data-theme="light" className={`weft-landing ${lpHead.variable} ${lpBody.variable} flex min-h-dvh flex-1 flex-col`}>
       <SignedInRedirect />
       <LandingNav />
       <main className="mx-auto w-full max-w-[1000px] flex-1 px-4 pb-24 pt-12 md:px-10 md:pt-20">
@@ -20,7 +20,7 @@ export default function StartPage() {
           How do you use Stan Campaigns?
         </h1>
         <p className="animate-rise mx-auto mt-4 max-w-[520px] text-center text-[16px] leading-[25px] text-[var(--lp-body)] [animation-delay:80ms]">
-          Creators build their web and join brand collabs. Brands learn their niche and fund campaigns.
+          Creators pick brand campaigns and get matched with a collaborator one friend away. Brands post campaigns.
         </p>
         <div className="animate-rise mt-10 [animation-delay:160ms] md:mt-14">
           <EntryCards />

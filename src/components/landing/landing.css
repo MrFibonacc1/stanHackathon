@@ -1,49 +1,27 @@
-/* Landing-only tokens and motion. Everything is scoped to .weft-landing so app pages are untouched. */
+/* Landing-only tokens and motion. Scoped to .weft-landing so app pages are untouched.
+   The landing root also sets data-theme="light": the page is always the clean near-white look. */
 
 .weft-landing {
-  --lp-text: #1c1c1c;
-  --lp-muted: rgba(0, 0, 0, 0.4);
-  --lp-body: rgba(0, 0, 0, 0.56);
-  --lp-card: #f6f6f8;
-  --lp-card-border: rgba(0, 0, 0, 0.05);
-  --lp-frame-border: rgba(0, 0, 0, 0.2);
+  --lp-bg: #fbfbfa;
+  --lp-text: #161616;
+  --lp-muted: rgba(0, 0, 0, 0.42);
+  --lp-body: rgba(0, 0, 0, 0.58);
+  --lp-card: #f4f4f3;
+  --lp-card-border: rgba(0, 0, 0, 0.06);
+  --lp-frame-border: rgba(0, 0, 0, 0.16);
   --lp-hair: rgba(0, 0, 0, 0.08);
-  --lp-pill: rgba(0, 0, 0, 0.8);
-  --lp-pill-hover: rgba(0, 0, 0, 0.9);
+  --lp-pill: #161616;
+  --lp-pill-hover: #000000;
   --lp-pill-ink: #ffffff;
   --lp-window: #ffffff;
-  --lp-outline: rgba(0, 0, 0, 0.07);
-  --lp-glow-a: rgba(10, 132, 255, 0.22);
-  --lp-glow-b: rgba(214, 51, 122, 0.16);
-  --lp-sky-1: #cfe3f6;
-  --lp-sky-2: #f3e3d3;
-  --lp-hill-1: #b9cfa6;
-  --lp-hill-2: #8fae86;
+  --lp-good: #15803d;
+  --lp-good-soft: rgba(21, 128, 61, 0.09);
+  --lp-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+  --lp-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.04), 0 40px 80px -24px rgba(20, 30, 60, 0.28);
 
   font-family: var(--font-lp-body), var(--font-sans);
   color: var(--lp-text);
-  background: var(--bg);
-}
-
-[data-theme="dark"] .weft-landing {
-  --lp-text: #f4f4f4;
-  --lp-muted: rgba(255, 255, 255, 0.42);
-  --lp-body: rgba(255, 255, 255, 0.6);
-  --lp-card: var(--surface);
-  --lp-card-border: rgba(255, 255, 255, 0.06);
-  --lp-frame-border: rgba(255, 255, 255, 0.18);
-  --lp-hair: rgba(255, 255, 255, 0.09);
-  --lp-pill: rgba(255, 255, 255, 0.92);
-  --lp-pill-hover: #ffffff;
-  --lp-pill-ink: #141414;
-  --lp-window: var(--panel);
-  --lp-outline: rgba(255, 255, 255, 0.06);
-  --lp-glow-a: rgba(59, 180, 246, 0.2);
-  --lp-glow-b: rgba(167, 139, 250, 0.16);
-  --lp-sky-1: #1d2a3a;
-  --lp-sky-2: #3a2c2a;
-  --lp-hill-1: #223127;
-  --lp-hill-2: #182419;
+  background: var(--lp-bg);
 }
 
 .weft-landing h1,
@@ -53,7 +31,7 @@
   font-family: var(--font-lp-head), var(--font-sans);
 }
 
-/* Solid pill button (light: near-black, dark: near-white). */
+/* Solid dark pill. */
 .lp-pill {
   display: inline-flex;
   align-items: center;
@@ -73,7 +51,7 @@
   transform: translateY(1px);
 }
 
-/* Outline pill: the second choice next to .lp-pill. */
+/* Outline pill. */
 .lp-pill-outline {
   display: inline-flex;
   align-items: center;
@@ -95,120 +73,76 @@
   transform: translateY(1px);
 }
 
-/* Big rounded grey card. */
+/* Soft grey card. */
 .lp-card {
   background: var(--lp-card);
   border: 1px solid var(--lp-card-border);
   border-radius: 16px;
 }
 
-/* Hero frame glow. */
-@keyframes lp-glow {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.015);
-  }
-}
-.lp-glow {
-  animation: lp-glow 7s ease-in-out infinite;
+/* White app surface: 1px border + soft shadow. */
+.lp-surface {
+  background: var(--lp-window);
+  border: 1px solid var(--lp-hair);
+  box-shadow: var(--lp-shadow);
 }
 
-/* The accent path drawing itself. */
-@keyframes lp-draw {
+/* The big rounded backdrop behind the hero screenshot: soft sky over warm hills. */
+.lp-backdrop {
+  background:
+    radial-gradient(70% 55% at 18% 108%, #a9c79a 0%, rgba(169, 199, 154, 0) 70%),
+    radial-gradient(60% 50% at 85% 112%, #c7d9a8 0%, rgba(199, 217, 168, 0) 70%),
+    radial-gradient(90% 60% at 50% 120%, #e8c9a6 0%, rgba(232, 201, 166, 0) 72%),
+    linear-gradient(180deg, #c9def3 0%, #e6e9f2 46%, #f5e4d2 100%);
+}
+
+/* Headline: each word un-blurs in turn. */
+@keyframes lp-word {
   from {
-    stroke-dashoffset: var(--len, 400);
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(8px);
   }
   to {
-    stroke-dashoffset: 0;
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
   }
 }
-.lp-draw {
-  stroke-dasharray: var(--len, 400);
-  animation: lp-draw 1.6s var(--ease) both;
+.lp-word {
+  display: inline-block;
+  animation: lp-word 900ms var(--ease) both;
+  animation-delay: calc(var(--i) * 90ms + 60ms);
 }
 
-/* Particles flowing along a path. */
-@keyframes lp-flow {
+/* Fade-up used for hero lines and the mockup. */
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
   to {
-    stroke-dashoffset: -28;
-  }
-}
-.lp-flow {
-  stroke-dasharray: 2 12;
-  animation: lp-flow 1.2s linear infinite;
-}
-
-/* Soft node pulse. */
-@keyframes lp-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.55;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-.lp-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lp-pulse 2.2s ease-out infinite;
-}
-
-/* File chips drifting into the dropzone. */
-@keyframes lp-drop {
-  0% {
-    transform: translate(var(--dx), -34px) rotate(var(--rot));
-    opacity: 0;
-  }
-  18% {
     opacity: 1;
-  }
-  70% {
-    transform: translate(calc(var(--dx) * 0.2), 34px) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(0, 58px) scale(0.85);
-    opacity: 0;
+    transform: none;
   }
 }
-.lp-chip-drop {
-  animation: lp-drop 3.6s var(--ease) infinite;
+.lp-rise {
+  animation: lp-rise 800ms var(--ease) both;
 }
 
-/* Voice waveform bars. */
-@keyframes lp-wave {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
+/* Scroll reveal (class toggled by <Reveal>). */
+.lp-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms var(--ease), transform 700ms var(--ease);
 }
-.lp-bar {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lp-wave 1.1s ease-in-out infinite;
-}
-.lp-wave > i {
-  display: block;
-  width: 2px;
-  height: 14px;
-  border-radius: 2px;
-  background: currentColor;
-  transform-origin: center;
-  animation: lp-wave 1.1s ease-in-out infinite;
+.lp-reveal[data-in] {
+  opacity: 1;
+  transform: none;
 }
 
-/* Step content swap in "How it works". */
-@keyframes lp-in {
+/* Ask Stan rows: tick in one after another. */
+@keyframes lp-step {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -218,35 +152,36 @@
     transform: none;
   }
 }
-.lp-in {
-  animation: lp-in 420ms var(--ease) both;
+.lp-step {
+  animation: lp-step 500ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 450ms + var(--d, 0ms));
 }
 
-/* Giant outlined wordmark in the footer. */
-.lp-outline-word {
-  color: transparent;
-  -webkit-text-stroke: 1.25px var(--lp-outline);
-  line-height: 0.78;
-  letter-spacing: -0.02em;
-  user-select: none;
+/* Small live dot. */
+@keyframes lp-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.lp-ping {
+  animation: lp-ping 1.8s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-glow,
-  .lp-draw,
-  .lp-flow,
-  .lp-pulse,
-  .lp-chip-drop,
-  .lp-wave > i,
-  .lp-bar,
-  .lp-in {
+  .lp-word,
+  .lp-rise,
+  .lp-step,
+  .lp-ping {
     animation: none !important;
   }
-  .lp-draw {
-    stroke-dashoffset: 0;
-  }
-  .lp-chip-drop {
+  .lp-reveal {
     opacity: 1;
-    transform: translate(calc(var(--dx) * 0.4), 0) rotate(var(--rot));
+    transform: none;
+    transition: none;
   }
 }

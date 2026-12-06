@@ -1,54 +1,62 @@
-import { Face } from "./AppMock";
-import { Container, Heading } from "./parts";
+import { Avatar, Container } from "./parts";
+import { FACES } from "./people";
+import { Reveal } from "./Reveal";
 
 const STORIES = [
   {
-    name: "Amara Osei",
-    role: "Food creator",
-    meta: "38K followers",
+    face: FACES.lena,
+    name: "Lena Park",
+    meta: "Beauty · 24K followers",
+    campaign: "Lumen Skincare",
     quote:
-      "I asked for a coffee roaster who films. Stan Campaigns showed me my old roommate knew one. We shot the collab that weekend and the intro bonus covered the beans.",
+      "I picked the Lumen Skincare campaign and Stan matched me with Zoe through my old flatmate. We filmed it in one afternoon and both earned from the same views.",
   },
   {
-    name: "Theo Lindqvist",
-    role: "Founder",
-    meta: "pre-seed",
-    quote: "I had the investor list. I didn't have the route. Stan Campaigns found two warm paths I had completely forgotten about.",
+    face: FACES.jordan,
+    name: "Jordan Reyes",
+    meta: "Fitness · 51K followers",
+    campaign: "Stride Run Club",
+    quote:
+      "Stride Run Club wanted duo runs. Stan found Kofi, who trains with my cousin. The cousin did the intro, our first video passed 400K.",
   },
   {
-    name: "Rina Patel",
-    role: "Product designer",
-    meta: "12K followers",
-    quote: "It lines up LinkedIn and Instagram in one web. The person I needed was two steps away the whole time, through my gym friend.",
+    face: FACES.sam,
+    name: "Sam Okafor",
+    meta: "Comedy · 18K followers",
+    campaign: "Pantry Club",
+    quote:
+      "I don't cook, but the Pantry Club brief was funny. Stan paired me with Ana via Mateo. She cooks, I narrate, and the trending videos told us how to open.",
   },
 ];
 
 export function Testimonials() {
   return (
-    <Container label="stories-title" className="mt-36 md:mt-44">
-      <div className="max-w-[720px]">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <Heading id="stories-title">
-            Built for <strong className="font-bold">creators</strong> who grow through people.
-          </Heading>
-        </div>
-        <p className="mt-2 text-[13px] text-[var(--lp-muted)]">Sample stories</p>
-        <ul className="mt-10 space-y-8">
+    <Container label="stories-title" className="mt-28 md:mt-40">
+      <div className="mx-auto max-w-[760px]">
+        <Reveal>
+          <h2 id="stories-title" className="text-[30px] font-semibold leading-[36px] tracking-[-0.04em] md:text-[40px] md:leading-[46px]">
+            Loved by <span className="text-[var(--lp-muted)]">creators who post every week.</span>
+          </h2>
+        </Reveal>
+        <ul className="mt-10 flex flex-col divide-y divide-[var(--lp-hair)]">
           {STORIES.map((s, i) => (
-            <li key={s.name} className="flex gap-4">
-              <Face name={s.name} tone={i + 1} size={32} />
-              <figure className="min-w-0">
-                <blockquote className="text-[15px] leading-[24px] text-[var(--lp-text)] md:text-[16px]">
-                  &ldquo;{s.quote}&rdquo;
-                </blockquote>
-                <figcaption className="mt-1.5 text-[13px] leading-5">
-                  <span className="font-semibold">{s.name}</span> <span className="text-[var(--lp-muted)]">{s.role}</span>{" "}
-                  <span className="text-[var(--lp-muted)]">({s.meta})</span>
-                </figcaption>
-              </figure>
+            <li key={s.name}>
+              <Reveal delay={i * 80} className="flex gap-4 py-6">
+                <Avatar face={s.face} size={40} />
+                <div className="min-w-0">
+                  <p className="text-[16px] leading-[26px] md:text-[17px] md:leading-[27px]">&ldquo;{s.quote}&rdquo;</p>
+                  <p className="mt-2 text-[13.5px]">
+                    <span className="font-semibold">{s.name}</span>{" "}
+                    <span className="text-[var(--lp-muted)]">
+                      {s.meta} · {s.campaign} campaign
+                    </span>
+                  </p>
+                </div>
+              </Reveal>
             </li>
           ))}
         </ul>
+        <p className="mt-2 text-[12px] text-[var(--lp-muted)]">Sample personas for illustration. Amounts on this page are estimates.</p>
       </div>
     </Container>
   );
