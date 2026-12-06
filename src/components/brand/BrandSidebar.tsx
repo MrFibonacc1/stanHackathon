@@ -76,7 +76,7 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
         </span>
         {rail && (
           <span className="hidden rail:block">
-            <Link href="/brand/dashboard" aria-label="Stan Campaigns, brand overview" className="grid size-10 place-items-center">
+            <Link href="/brand/dashboard" aria-label="Stan Match, brand overview" className="grid size-10 place-items-center">
               <WeftMark size={26} />
             </Link>
           </span>

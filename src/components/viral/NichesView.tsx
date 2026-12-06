@@ -40,7 +40,7 @@ export function NichesView() {
         <PageHeader
           eyebrow={sample ? <SampleBadge /> : undefined}
           title="By niche"
-          sub="The five strongest videos in each niche this week, and the Stan Campaigns field each niche maps to."
+          sub="The five strongest videos in each niche this week, and the Stan Match field each niche maps to."
         />
         {sample && <SampleBanner className="mt-6" />}
 
@@ -69,7 +69,7 @@ export function NichesView() {
                     <h2 id={`niche-${n.id}`} className="text-[22px] font-semibold leading-[28px] tracking-[-0.02em] text-text">{n.label}</h2>
                     {n.field && (
                       <p className="mt-0.5 text-[13px] text-muted">
-                        Stan Campaigns field: <span className="font-medium text-text">{FIELD_LABELS[n.field] ?? n.field}</span>
+                        Stan Match field: <span className="font-medium text-text">{FIELD_LABELS[n.field] ?? n.field}</span>
                       </p>
                     )}
                   </div>

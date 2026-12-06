@@ -109,7 +109,7 @@ export function QuickConnect({ defaultName, onDone }: {
       );
     } catch (err) {
       setError(err instanceof ApiError && err.status === 409
-        ? 'This profile is already on Stan Campaigns. Sign in to the account that added it to update it.'
+        ? 'This profile is already on Stan Match. Sign in to the account that added it to update it.'
         : err instanceof Error ? err.message : 'We could not build your web. Try again.');
       setBusy(false);
     }

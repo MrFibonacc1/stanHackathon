@@ -4,7 +4,7 @@ import { useId, type CSSProperties } from 'react';
 import type { MonsterLook } from './look';
 
 /**
- * Momo, the Stan Campaigns monster: a soft dome with horns, big sparkly eyes and a wavy hem.
+ * Momo, the Stan Match monster: a soft dome with horns, big sparkly eyes and a wavy hem.
  * Shaded with gradients so it reads as a little 3D toy. `color` is any CSS colour (vars work).
  * `look` moves the pupils (-1..1 on each axis).
  */

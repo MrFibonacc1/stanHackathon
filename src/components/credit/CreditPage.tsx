@@ -220,7 +220,7 @@ export function CreditPage() {
         {viewer.status === 'error' && !person ? (
           <ErrorBox message={viewer.error ?? 'Could not load the web.'} onRetry={viewer.retry} />
         ) : viewer.status === 'empty' && !person ? (
-          <div className="mt-8"><EmptyState title="No one is on Stan Campaigns yet" actions={<ButtonLink href="/upload" size="sm">Add your data</ButtonLink>}>Add your data to get a Stan credit score.</EmptyState></div>
+          <div className="mt-8"><EmptyState title="No one is on Stan Match yet" actions={<ButtonLink href="/upload" size="sm">Add your data</ButtonLink>}>Add your data to get a Stan credit score.</EmptyState></div>
         ) : waiting || load.state === 'loading' ? (
           <div aria-busy aria-label="Loading credit score" className="mt-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
             <Skeleton className="h-72 w-full !rounded-[16px]" />

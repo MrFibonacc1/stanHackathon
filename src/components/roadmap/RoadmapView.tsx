@@ -221,7 +221,7 @@ export function RoadmapView() {
       <div className={pageClass}>
         <PageHeader
           title="Plan a way in"
-          sub="Pick someone out of reach. Stan Campaigns finds the real people between you, and a week-by-week plan of who to meet and what to post so the ask lands warm."
+          sub="Pick someone out of reach. Stan Match finds the real people between you, and a week-by-week plan of who to meet and what to post so the ask lands warm."
         />
 
         {status === 'error' ? (
@@ -273,7 +273,7 @@ export function RoadmapView() {
                 <Button type="submit" size="lg" disabled={!canBuild}>
                   {loading ? <><Spinner size={15} label="Building" /> Building…</> : 'Build my roadmap'}
                 </Button>
-                <span className="text-[13px] leading-[18px] text-faint">Stan Campaigns never contacts anyone. You do every step yourself.</span>
+                <span className="text-[13px] leading-[18px] text-faint">Stan Match never contacts anyone. You do every step yourself.</span>
                 {useMock && <Badge tone="warning">Mock data</Badge>}
               </div>
             </form>
@@ -366,7 +366,7 @@ export function RoadmapFallback() {
   return (
     <AppShell active="roadmap" title="Roadmap">
       <div className={pageClass}>
-        <PageHeader title="Plan a way in" sub="Pick someone out of reach. Stan Campaigns finds the real people between you, and a week-by-week plan of who to meet and what to post so the ask lands warm." />
+        <PageHeader title="Plan a way in" sub="Pick someone out of reach. Stan Match finds the real people between you, and a week-by-week plan of who to meet and what to post so the ask lands warm." />
         <Skeleton className="mt-8 h-[260px] sm:mt-10" />
       </div>
     </AppShell>

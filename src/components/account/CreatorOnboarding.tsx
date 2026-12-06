@@ -262,7 +262,7 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
 
   return (
     <StepCard tone="rose" width="mid">
-      <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Campaigns." />
+      <StepTitle eyebrow="Step 2 of 4" title="Here's what we found" sub="Tap anything to fix it. This is your profile on Stan Match." />
       {/* who you are */}
       <div className="flex items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#FF7AB6,#8B5CF6_55%,#3BA3F5)] text-[22px] font-semibold text-white shadow-[0_8px_20px_-8px_#8B5CF6]">{initial}</span>

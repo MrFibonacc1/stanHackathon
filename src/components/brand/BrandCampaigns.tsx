@@ -73,7 +73,7 @@ function OtherCampaigns({ advertiserId }: { advertiserId: string }) {
   const shown = all ? list : list.slice(0, 6);
   return (
     <section aria-labelledby="others-h" className="mt-12">
-      <SectionHead id="others-h" title="Other campaigns on Stan Campaigns" sub="What other brands are running right now. Creators choose from these too." />
+      <SectionHead id="others-h" title="Other campaigns on Stan Match" sub="What other brands are running right now. Creators choose from these too." />
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map(({ campaign: c }) => (
           <li key={c.id}>

@@ -53,7 +53,7 @@ export function NicheView() {
           title="Add your data first"
           actions={<ButtonLink href="/upload">Add your data</ButtonLink>}
         >
-          Your niche is saved to your own web, so Stan Campaigns needs that first. Add your LinkedIn or Instagram export; it takes about a minute.
+          Your niche is saved to your own web, so Stan Match needs that first. Add your LinkedIn or Instagram export; it takes about a minute.
         </EmptyState>
       ) : (
         <NicheBody key={`${subject.id}|${subject.token}`} subject={subject} />

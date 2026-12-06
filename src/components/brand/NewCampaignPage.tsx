@@ -12,7 +12,7 @@ import { FailureState, areaClass } from './bits';
 import type { Failure } from './session';
 
 /** The prompt a brand pastes into Claude about the product this campaign is for. */
-const PROMPT = `I'm creating a creator campaign on Stan Campaigns for one of my products. Using what you know about this product (and our past chats or files), write a short campaign brief with these sections:
+const PROMPT = `I'm creating a creator campaign on Stan Match for one of my products. Using what you know about this product (and our past chats or files), write a short campaign brief with these sections:
 
 1. Product name and what it is (one line)
 2. Campaign title (under 10 words)

@@ -71,7 +71,7 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
         setState({ s: 'already', message });
         return;
       }
-      const notMember = e instanceof ApiError && e.status === 409 && /not on Stan Campaigns|invite/i.test(message);
+      const notMember = e instanceof ApiError && e.status === 409 && /not on Stan Match|invite/i.test(message);
       setState({ s: 'error', message, notMember });
     }
   };
@@ -102,7 +102,7 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
           ? null
           : viaFirst
             ? <>{viaFirst} knows {targetName}. They approve first, then {targetFirst} decides.</>
-            : <>{targetName} decides. If you share a mutual connection, Stan Campaigns asks them first.</>
+            : <>{targetName} decides. If you share a mutual connection, Stan Match asks them first.</>
       }
       onClose={onClose}
       footer={
@@ -160,7 +160,7 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
         </p>
       ) : offerInvite ? (
         <div className="mt-5 rounded-md bg-surface-2 px-3.5 py-3 text-[14px] leading-[21px] text-muted">
-          {state.s === 'error' ? state.message : <>{displayName(via?.name)} is not on Stan Campaigns yet, so they cannot approve. Invite them first, then ask again.</>}
+          {state.s === 'error' ? state.message : <>{displayName(via?.name)} is not on Stan Match yet, so they cannot approve. Invite them first, then ask again.</>}
         </div>
       ) : (
         <>

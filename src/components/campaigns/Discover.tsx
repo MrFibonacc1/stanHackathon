@@ -438,7 +438,7 @@ function CollabIntro({ collab, viewer, label, onClose }: { collab: Collab; viewe
   return (
     <Modal
       title={<>Ask {mutual} for an intro</>}
-      subtitle={<>To {collab.partner.name}{collab.campaign ? <>, for {collab.campaign.brand}</> : null}. Edit it, copy it, and send it wherever you two already talk. Stan Campaigns never sends messages for you.</>}
+      subtitle={<>To {collab.partner.name}{collab.campaign ? <>, for {collab.campaign.brand}</> : null}. Edit it, copy it, and send it wherever you two already talk. Stan Match never sends messages for you.</>}
       onClose={onClose}
       wide
       footer={text !== null ? <CopyButton text={text} label="Copy message" onFallback={() => area.current?.select()} /> : undefined}

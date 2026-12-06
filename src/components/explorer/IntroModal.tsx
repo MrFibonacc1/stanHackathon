@@ -58,12 +58,12 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
   const [attempt, setAttempt] = useState(0);
   const [res, setRes] = useState<{ key: string; origin: 'ai' | 'template' | 'local'; kept: boolean }>({ key: '', origin: 'local', kept: false });
   const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
-  // Intro requests for someone not on Stan Campaigns can tell the friend they may invite them (and earn the reward).
+  // Intro requests for someone not on Stan Match can tell the friend they may invite them (and earn the reward).
   const rewardTerms = useRewardTerms();
   const [withInvite, setWithInvite] = useState(true);
   const inviteLine =
     kind === 'intro_request' && via && target.isUploader === false
-      ? `P.S. ${firstName(target.name)} is not on Stan Campaigns yet. If you are, you can invite them from their card in your web there and earn a reward when they join${termsOf(rewardTerms) ? `: ${termsLine(termsOf(rewardTerms))}` : ''}.`
+      ? `P.S. ${firstName(target.name)} is not on Stan Match yet. If you are, you can invite them from their card in your web there and earn a reward when they join${termsOf(rewardTerms) ? `: ${termsLine(termsOf(rewardTerms))}` : ''}.`
       : null;
   const fullText = inviteLine && withInvite ? `${text.trimEnd()}\n\n${inviteLine}` : text;
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -210,7 +210,7 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
           <label className="wx-invite-ps">
             <input type="checkbox" checked={withInvite} onChange={(e) => setWithInvite(e.target.checked)} />
             <span>
-              <b>Mention Stan Campaigns invites</b>
+              <b>Mention Stan Match invites</b>
               <span className="wx-note" data-off={!withInvite || undefined}>{inviteLine}</span>
             </span>
           </label>

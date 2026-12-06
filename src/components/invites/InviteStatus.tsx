@@ -42,7 +42,7 @@ export function InviteStatusGate({ target, viewerId, viewerIsSeed, version = 0, 
   const s = st && st.key === key ? st.status : null;
   const first = firstName(target.name);
   if (!s || s.status === "none") return <>{children}</>;
-  if (s.status === "member") return <p className="wx-note">{first} is already on Stan Campaigns.</p>;
+  if (s.status === "member") return <p className="wx-note">{first} is already on Stan Match.</p>;
 
   const lastVia = s.invite?.sends?.length ? s.invite.sends[s.invite.sends.length - 1].via : undefined;
   const others = s.othersInvited > 0 ? <p className="wx-note">{s.othersInvited} {s.othersInvited === 1 ? "other person" : "others"} invited them too.</p> : null;

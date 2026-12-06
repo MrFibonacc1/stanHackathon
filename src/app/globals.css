@@ -13,7 +13,7 @@
 }
 
 /* ------------------------------------------------------------------
-   Stan Campaigns design tokens. Source: docs/plan/design-v2.md.
+   Stan Match design tokens. Source: docs/plan/design-v2.md.
    Light: white, hairlines, black solid actions, one blue accent.
    Dark: charcoal, darker sidebar, lighter inset panel.
    Theme = <html data-theme="light|dark">, set before paint.

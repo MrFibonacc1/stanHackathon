@@ -4,7 +4,7 @@ import { BrandOnboarding } from '@/components/brand/BrandOnboarding';
 
 export const metadata: Metadata = {
   title: 'For brands',
-  description: 'Tell Stan Campaigns about your business, see product features that could go viral, and fund a creator campaign.',
+  description: 'Tell Stan Match about your business, see product features that could go viral, and fund a creator campaign.',
 };
 
 export default function BrandPage() {

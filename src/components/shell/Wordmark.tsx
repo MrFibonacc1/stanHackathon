@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 
-/** Stan Campaigns mark: a rounded tile with a hand-drawn S and a small spark. Original drawing, not a copy of any logo. */
+/** Stan Match mark: a rounded tile with a hand-drawn S and a small spark. Original drawing, not a copy of any logo. */
 export function WeftMark({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className={cn("shrink-0", className)}>
@@ -15,7 +15,7 @@ export function WeftMark({ size = 24, className }: { size?: number; className?: 
   );
 }
 
-/** Mark + "Stan Campaigns". `href` makes it a home link. */
+/** Mark + "Stan Match". `href` makes it a home link. */
 export function Wordmark({
   href = "/",
   size = "md",
@@ -34,12 +34,12 @@ export function Wordmark({
   const inner = (
     <>
       <WeftMark size={mark} />
-      {showText && <span className={cn("whitespace-nowrap font-semibold leading-none tracking-[-0.03em] text-text", text, textClassName)}>Stan <span className="font-normal text-muted">Campaigns</span></span>}
+      {showText && <span className={cn("whitespace-nowrap font-semibold leading-none tracking-[-0.03em] text-text", text, textClassName)}>Stan <span className="font-normal text-muted">Match</span></span>}
     </>
   );
   const cls = cn("inline-flex items-center gap-2", className);
   return href ? (
-    <Link href={href} className={cls} aria-label="Stan Campaigns, home">
+    <Link href={href} className={cls} aria-label="Stan Match, home">
       {inner}
     </Link>
   ) : (

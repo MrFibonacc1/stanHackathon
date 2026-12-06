@@ -14,7 +14,7 @@ const EXAMPLES = [
 ];
 
 /**
- * "Ask your web": describe who you are looking for in plain words; we find people on and off Stan Campaigns
+ * "Ask your web": describe who you are looking for in plain words; we find people on and off Stan Match
  * and draw them as a web. Before a search, it lists your closest matches on the platform.
  */
 export function AskPanel({ viewerId, onResult, onPick }: {

@@ -4,7 +4,7 @@ import { JoinView } from "@/components/invites/JoinView";
 
 export const metadata: Metadata = {
   title: "Invite",
-  description: "Open your invite to Stan Campaigns.",
+  description: "Open your invite to Stan Match.",
   robots: { index: false },
 };
 

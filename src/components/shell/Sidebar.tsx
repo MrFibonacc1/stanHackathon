@@ -240,7 +240,7 @@ export function SidebarContent({
         </span>
         {rail && (
           <span className="hidden rail:block">
-            <Link href="/" aria-label="Stan Campaigns, home" className="grid size-10 place-items-center">
+            <Link href="/" aria-label="Stan Match, home" className="grid size-10 place-items-center">
               <WeftMark size={26} />
             </Link>
           </span>

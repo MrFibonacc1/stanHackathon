@@ -333,7 +333,7 @@ export function UploadFlow({ inviteCode, onUploaded, defaultName }: {
       const msg = err instanceof Error ? err.message : "";
       setSubmitError(
         err instanceof ApiError && err.status === 409
-          ? "This profile is already on Stan Campaigns. Sign in to the account that added it to update it."
+          ? "This profile is already on Stan Match. Sign in to the account that added it to update it."
           : `We could not save your web${msg ? ` (${msg})` : ""}. Nothing was lost: your files are still loaded here. Try again in a moment.`,
       );
     }

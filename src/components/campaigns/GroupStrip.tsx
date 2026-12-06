@@ -275,7 +275,7 @@ function MatchPanel({ campaignId, viewerId, taken, busy, onInvite, onClose }: {
   );
 }
 
-/** Invite anyone on Stan Campaigns by name. */
+/** Invite anyone on Stan Match by name. */
 function InvitePanel({ viewerId, taken, busy, onInvite, onMatch, onClose }: {
   viewerId: PersonId; taken: Set<PersonId>; busy: string | null; onInvite: (id: PersonId) => void; onMatch: () => void; onClose: () => void;
 }) {

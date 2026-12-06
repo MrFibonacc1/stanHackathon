@@ -22,7 +22,7 @@ function fmtDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** Landing page for /join/<code>: who invited you, why, what Stan Campaigns is, and the way in. */
+/** Landing page for /join/<code>: who invited you, why, what Stan Match is, and the way in. */
 export function JoinView() {
   const params = useParams<{ code: string }>();
   const code = decodeURIComponent(params?.code ?? "");
@@ -54,7 +54,7 @@ export function JoinView() {
       : load.s === "unknown" ? "Invite not found" : null;
   useEffect(() => {
     if (!tabTitle) return;
-    document.title = `${tabTitle} · Stan Campaigns`;
+    document.title = `${tabTitle} · Stan Match`;
   }, [tabTitle]);
 
   return (
@@ -93,7 +93,7 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
         title={joined ? "This invite has been used" : "This invite has expired"}
         body={
           joined
-            ? `Someone already joined Stan Campaigns with ${inviter}'s link. If that was you, your web is ready.`
+            ? `Someone already joined Stan Match with ${inviter}'s link. If that was you, your web is ready.`
             : `${inviter}'s invite ran out${invite.expiresAt ? ` on ${fmtDate(invite.expiresAt)}` : ""}. You can still add your data, or ask ${inviter} for a fresh link.`
         }
         primary={joined ? { href: "/explore", label: "Open your web" } : { href: "/upload", label: "Add your data" }}
@@ -105,10 +105,10 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
     <div className="animate-rise">
       <p className="text-[15px] text-muted">Hi {(!general && invite.targetFirstName) || "there"},</p>
       <h1 className="display mt-2 text-[36px] leading-[1.05] md:text-[52px]">
-        {inviter} invited you to Stan Campaigns
+        {inviter} invited you to Stan Match
       </h1>
       <p className="mt-4 text-[17px] leading-[26px] text-text/90">
-        {requester ? `${inviter} thinks you should meet ${requester}.` : general ? `${inviter} uses Stan Campaigns to find warm intros and wants you in their web.` : `${inviter} wants you in their web.`}
+        {requester ? `${inviter} thinks you should meet ${requester}.` : general ? `${inviter} uses Stan Match to find warm intros and wants you in their web.` : `${inviter} wants you in their web.`}
       </p>
 
       {invite.note && (
@@ -132,7 +132,7 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
         <p className="flex items-start gap-3 text-[14px] leading-[21px]">
           <Sparkles size={17} strokeWidth={1.8} className="mt-0.5 shrink-0 text-accent" aria-hidden />
           <span>
-            <b className="font-semibold">What Stan Campaigns is.</b>{" "}
+            <b className="font-semibold">What Stan Match is.</b>{" "}
             <span className="text-muted">
               It maps who you know across LinkedIn and Instagram and finds the warmest way to anyone through friends. Your export files are read in your browser, and you can delete your web any time.
             </span>
@@ -143,7 +143,7 @@ function Invite({ invite, code }: { invite: PublicInvite; code: string }) {
           <span className="text-muted">
             When you join with this link, {inviter} earns a {fmtUsd(t.inviterUsd)} referral reward
             {requester ? ` and ${requester} gets ${t.requesterDiscountPct}% off` : ""}
-            {general ? ", as long as you are new to Stan Campaigns and add at least 10 connections or follows" : ""}
+            {general ? ", as long as you are new to Stan Match and add at least 10 connections or follows" : ""}
             {notFinal}.
           </span>
         </p>
@@ -196,7 +196,7 @@ function Problem({
       <p className="mx-auto mt-3 max-w-[440px] text-[15px] leading-[23px] text-muted">{b}</p>
       <div className="mt-8 flex flex-col justify-center gap-2 sm:flex-row">
         <ButtonLink href={p.href} size="lg">{p.label}</ButtonLink>
-        <ButtonLink href="/" variant="secondary" size="lg">What is Stan Campaigns?</ButtonLink>
+        <ButtonLink href="/" variant="secondary" size="lg">What is Stan Match?</ButtonLink>
       </div>
     </div>
   );

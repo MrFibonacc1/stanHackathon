@@ -159,7 +159,7 @@ function AppWindow() {
         <div className="overflow-hidden rounded-[22px] border border-black/[0.05] bg-white">
           <div className="flex items-center gap-2 border-b border-black/[0.05] px-4 py-3">
             <span className="size-2.5 rounded-full bg-[#ff5f57]" /><span className="size-2.5 rounded-full bg-[#febc2e]" /><span className="size-2.5 rounded-full bg-[#28c840]" />
-            <span className="ml-3 truncate rounded-md bg-[#f4f3f8] px-3 py-1 text-[12px] text-[#5b5870]">Home · Stan Campaigns</span>
+            <span className="ml-3 truncate rounded-md bg-[#f4f3f8] px-3 py-1 text-[12px] text-[#5b5870]">Home · Stan Match</span>
           </div>
           <div className="grid md:grid-cols-[200px_1fr]">
             <aside className="hidden border-r border-black/[0.05] p-3 md:block">

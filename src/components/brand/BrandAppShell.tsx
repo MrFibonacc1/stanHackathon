@@ -87,7 +87,7 @@ export function BrandAppShell({ children, active, title }: { children: ReactNode
         </aside>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col min-[900px]:dark:pt-2">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-bg px-2 min-[900px]:hidden">
           <button
             ref={menuBtn}
@@ -116,7 +116,6 @@ export function BrandAppShell({ children, active, title }: { children: ReactNode
           id="main"
           className={cn(
             'relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-panel',
-            'min-[900px]:dark:rounded-tl-xl min-[900px]:dark:border-l min-[900px]:dark:border-t min-[900px]:dark:border-border',
           )}
         >
           <div className="mx-auto w-full max-w-[1180px] px-4 pb-16 pt-6 md:px-6 md:pt-8 min-[900px]:px-10 min-[900px]:pt-10"><ShellKindProvider kind="brand">{children}</ShellKindProvider></div>

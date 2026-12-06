@@ -99,7 +99,7 @@ export function ConnectCards({
         <div>
           <h2 id="connect-title" className="text-[17px] font-semibold tracking-[-0.01em]">Connect your accounts</h2>
           <p className="mt-1 text-[14px] leading-[21px] text-muted">
-            Official login popups. Stan Campaigns reads your bio and last 30 to 50 posts; it never sees your password.
+            Official login popups. Stan Match reads your bio and last 30 to 50 posts; it never sees your password.
           </p>
         </div>
         {connected.length > 0 && (

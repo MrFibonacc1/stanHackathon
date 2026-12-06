@@ -76,7 +76,7 @@ export function LandingFooter() {
               </span>
             ))}
           </p>
-          <p>© Stan Campaigns 2026</p>
+          <p>© Stan Match 2026</p>
         </div>
       </div>
     </footer>

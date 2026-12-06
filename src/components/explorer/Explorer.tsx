@@ -613,7 +613,7 @@ export function Explorer() {
       <div className="wx">
         <div className="wx-center">
           <div className="wx-card" role="alert">
-            <p className="wx-wordmark">Stan Campaigns</p>
+            <p className="wx-wordmark">Stan Match</p>
             <h1>The web did not load</h1>
             <p>{message}</p>
             <div className="wx-card-actions">
@@ -632,7 +632,7 @@ export function Explorer() {
       <div className="wx">
         <div className="wx-center">
           <div className="wx-card">
-            <p className="wx-wordmark">Stan Campaigns</p>
+            <p className="wx-wordmark">Stan Match</p>
             <h1>No webs here yet</h1>
             <p>Bring your LinkedIn or Instagram export and your people appear here as a 3D web.</p>
             <div className="wx-card-actions">
@@ -998,7 +998,7 @@ export function Explorer() {
 export function ExplorerSkeleton() {
   return (
     <div className="wx-loading" role="status">
-      <p className="wx-wordmark">Stan Campaigns</p>
+      <p className="wx-wordmark">Stan Match</p>
       <p className="wx-mono">Laying out your web…</p>
       <span className="wx-loading-bar" aria-hidden><span /></span>
     </div>

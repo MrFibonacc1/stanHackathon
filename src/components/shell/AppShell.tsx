@@ -115,7 +115,7 @@ export function AppShell({ children, active, fullBleed = false, title }: AppShel
       </div>
 
       {/* main column */}
-      <div className="flex min-w-0 flex-1 flex-col min-[900px]:dark:pt-2">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-bg px-2 min-[900px]:hidden">
           <button
             ref={menuBtn}
@@ -145,7 +145,6 @@ export function AppShell({ children, active, fullBleed = false, title }: AppShel
           id="main"
           className={cn(
             "relative min-h-0 flex-1 bg-panel",
-            "min-[900px]:dark:rounded-tl-xl min-[900px]:dark:border-l min-[900px]:dark:border-t min-[900px]:dark:border-border",
             fullBleed ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
           )}
         >

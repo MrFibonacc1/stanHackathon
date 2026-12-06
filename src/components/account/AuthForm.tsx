@@ -126,7 +126,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <StepTitle
           title={mode === 'signup' ? 'Hey, nice to meet you!' : 'Welcome back!'}
           sub={mode === 'signup'
-            ? `Join Stan Campaigns${role ? ` ${ROLE_COPY[role]}` : ''}. It takes about a minute.`
+            ? `Join Stan Match${role ? ` ${ROLE_COPY[role]}` : ''}. It takes about a minute.`
             : 'Sign in to pick up where you left off.'}
         />
         <button type="button" onClick={google} disabled={busy !== null}

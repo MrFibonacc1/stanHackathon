@@ -27,7 +27,7 @@ export function CampaignMock() {
         <span className="flex items-center gap-2">
           <WeftMark size={20} />
           <span className="text-[13px] font-semibold tracking-[-0.02em]">
-            Stan <span className="font-normal text-[var(--lp-muted)]">Campaigns</span>
+            Stan <span className="font-normal text-[var(--lp-muted)]">Match</span>
           </span>
         </span>
         <span className="mx-auto hidden h-8 w-[300px] items-center gap-2 rounded-full border border-[var(--lp-hair)] bg-[var(--lp-bg)] px-3 text-[12px] text-[var(--lp-muted)] md:flex">

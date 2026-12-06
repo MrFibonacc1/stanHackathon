@@ -210,7 +210,7 @@ function rulesFor(c: Campaign): string[] {
   const out: string[] = [];
   const platforms = (c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[])).map((p) => PLATFORM_LABELS[p]);
   out.push(`Post on ${platforms.join(', ')}.`);
-  if (c.teamSize && c.teamSize !== 1) out.push(c.teamSize === 'auto' ? 'Make it with a team; Stan Campaigns picks the size from what is trending.' : `Make it as a team of ${c.teamSize}.`);
+  if (c.teamSize && c.teamSize !== 1) out.push(c.teamSize === 'auto' ? 'Make it with a team; Stan Match picks the size from what is trending.' : `Make it as a team of ${c.teamSize}.`);
   out.push('Make it with someone a mutual friend introduced to earn the intro bonus.');
   if (c.deadline) out.push(`Post before ${new Date(c.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}.`);
   if (typeof c.minCreditScore === 'number') out.push(`Stan credit of ${c.minCreditScore} or more.`);
@@ -233,7 +233,7 @@ export function CampaignDetails({ campaign: c, onJoin }: { campaign: Campaign; o
                 Reference video ↗
               </a>
             )}
-            <p className="mt-3 text-[12px] text-faint">The brand&apos;s own notes. Stan Campaigns does not watch or analyse videos.</p>
+            <p className="mt-3 text-[12px] text-faint">The brand&apos;s own notes. Stan Match does not watch or analyse videos.</p>
           </>
         )}
       </Panel>

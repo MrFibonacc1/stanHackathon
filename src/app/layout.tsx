@@ -25,12 +25,12 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: {
-    default: "Stan Campaigns — reach people through the people you know",
-    template: "%s · Stan Campaigns",
+    default: "Stan Match — reach people through the people you know",
+    template: "%s · Stan Match",
   },
   description:
     "Upload your LinkedIn and Instagram exports and see everyone you can reach as a living 3D web, with the exact chain of people that links you to anyone.",
-  applicationName: "Stan Campaigns",
+  applicationName: "Stan Match",
 };
 
 export const viewport: Viewport = {

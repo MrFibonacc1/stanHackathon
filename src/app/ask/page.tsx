@@ -4,7 +4,7 @@ import { AgentChat } from "@/components/agent";
 
 export const metadata: Metadata = {
   title: "Ask Stan",
-  description: "Describe who you want to meet. Stan Campaigns searches your web, finds the path and the friend who can introduce you.",
+  description: "Describe who you want to meet. Stan Match searches your web, finds the path and the friend who can introduce you.",
 };
 
 export default function AskPage() {

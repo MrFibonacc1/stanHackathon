@@ -105,7 +105,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
       <section aria-labelledby="team-title" className={`${cardClass} p-5 sm:p-6`}>
         {header}
         <p className="mt-3 text-[14px] leading-[20px] text-muted">
-          Team matching for this campaign is not switched on yet. When it is, Stan Campaigns picks the closest people to fill the team and splits the campaign evenly.
+          Team matching for this campaign is not switched on yet. When it is, Stan Match picks the closest people to fill the team and splits the campaign evenly.
         </p>
       </section>
     );
@@ -207,7 +207,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
           </div>
           <p className="mt-3 text-[12px] leading-[17px] text-muted">
             No money moves yet. The brand&apos;s budget is recorded as a commitment and each share stays pending until payments are switched on.
-            {team.firstTimerBonus.length > 0 && <> First-timers get a {usd(team.bonusTerms.amountUsd)} bonus from Stan Campaigns for taking the risk{team.bonusTerms.final ? '' : ' (amount not final)'}.</>}
+            {team.firstTimerBonus.length > 0 && <> First-timers get a {usd(team.bonusTerms.amountUsd)} bonus from Stan Match for taking the risk{team.bonusTerms.final ? '' : ' (amount not final)'}.</>}
           </p>
         </div>
       )}

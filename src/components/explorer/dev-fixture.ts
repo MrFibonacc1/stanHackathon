@@ -255,7 +255,7 @@ const LENS_META: Omit<LensInfo, 'count'>[] = [
   { id: 'warmest', label: 'Warmest ties', description: 'Your direct contacts, closest first.' },
   { id: 'bridges', label: 'Bridges', description: 'Contacts who open the most people you cannot reach otherwise.' },
   { id: 'one_intro', label: 'One intro away', description: 'Second-degree people with the strongest introducer.' },
-  { id: 'on_weft', label: 'On Stan Campaigns', description: 'People who uploaded their own data.' },
+  { id: 'on_weft', label: 'On Stan Match', description: 'People who uploaded their own data.' },
 ];
 
 /** Fixture rankings: plausible, deterministic, good enough to exercise the UI. */
@@ -288,7 +288,7 @@ function rankFor(lens: LensId): LensRank[] {
       return { id: p.person.id, value: hash(p.person.id), label: `Ask ${via}` };
     });
   } else {
-    scored = people.filter((p) => p.person.isUploader).map((p) => ({ id: p.person.id, value: 1, label: 'On Stan Campaigns' }));
+    scored = people.filter((p) => p.person.isUploader).map((p) => ({ id: p.person.id, value: 1, label: 'On Stan Match' }));
   }
   return scored.sort((a, b) => b.value - a.value).map((s, i) => ({ id: s.id, rank: i + 1, value: s.value, valueLabel: s.label }));
 }

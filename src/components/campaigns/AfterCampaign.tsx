@@ -61,7 +61,7 @@ function CompleteDialog({ campaign, team, onClose, onDone }: {
       setState({
         s: 'error',
         message: denied
-          ? `Only ${campaign.brand} can record the outcome. Open this page in the browser that set up ${campaign.brand} on Stan Campaigns.`
+          ? `Only ${campaign.brand} can record the outcome. Open this page in the browser that set up ${campaign.brand} on Stan Match.`
           : err instanceof Error ? err.message : 'Could not record the outcome.',
       });
     }

@@ -590,7 +590,7 @@
   .wx *, .wx *::before, .wx *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
 
-/* intro modal: optional "invite them to Stan Campaigns" P.S. */
+/* intro modal: optional "invite them to Stan Match" P.S. */
 .wx-invite-ps { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--x-border); background: var(--x-surface-2); cursor: pointer; }
 .wx-invite-ps input { margin-top: 3px; flex: none; accent-color: var(--x-accent); width: 15px; height: 15px; }
 .wx-invite-ps > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 18px; }

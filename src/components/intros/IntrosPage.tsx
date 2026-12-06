@@ -194,7 +194,7 @@ function IntroCard({ intro, viewerId, onChanged }: { intro: IntroRequest; viewer
       {intro.inviteCode && (
         <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted">
           <Mail size={14} aria-hidden className="shrink-0" />
-          {firstName(intro.target.name)} was not on Stan Campaigns, so {intro.introducer ? firstName(intro.introducer.name) : 'the mutual'} sent an invite.
+          {firstName(intro.target.name)} was not on Stan Match, so {intro.introducer ? firstName(intro.introducer.name) : 'the mutual'} sent an invite.
           <Link href={`/join/${encodeURIComponent(intro.inviteCode)}`} className="font-medium text-text underline underline-offset-2 hover:text-accent" prefetch={false}>
             Invite page
           </Link>
