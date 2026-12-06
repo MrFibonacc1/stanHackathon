@@ -13,7 +13,7 @@ import { anthropicKey, OPENROUTER_BASE, openRouterKey, openRouterModel } from '.
 
 export type Emit = (e: AgentEvent) => void;
 
-const DEFAULT_MODEL = 'claude-opus-5-5';
+const DEFAULT_MODEL = 'claude-sonnet-5-5'; // faster than Opus for the chat; override with WEFT_MODEL
 /** Tool rounds per answer. Each round can call several tools in parallel. */
 const MAX_ROUNDS = 8;
 const REQUEST_TIMEOUT_MS = 90_000;

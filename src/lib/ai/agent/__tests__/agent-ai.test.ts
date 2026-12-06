@@ -80,7 +80,7 @@ describe('runAgentAI (mocked SDK)', () => {
     sdk.replies.push({ text: 'Hi', stop: 'end_turn' });
     await runAgentAI(web(), 'li:v', ask, () => {});
     const req = sdk.requests[0];
-    expect(req.model).toBe('claude-opus-5-5');
+    expect(req.model).toBe('claude-sonnet-5-5');
     expect(req.thinking).toBeUndefined(); // disabled / budget_tokens would 400 on Opus 5.5
     expect((req.tool_choice as { type: string }).type).toBe('auto'); // forced any/tool would 400
     expect(req.fallbacks).toBe('default');
