@@ -20,9 +20,11 @@ describe('search phrases', () => {
     const qs = keywordQueries(chameleon);
     console.log('fallback queries:', qs);
     expect(qs.length).toBeGreaterThanOrEqual(2);
-    expect(qs.join(' ')).not.toMatch(/meccha|chameleon/);
+    expect(qs.join(' ')).not.toMatch(/meccha|chameleon/);   // genre phrases never name the product
     expect(qs[0]).toMatch(/funny moments$/);
-    expect((await campaignQueries(chameleon)).source).toBe('keywords');
+    const all = await campaignQueries(chameleon);
+    expect(all.source).toBe('keywords');
+    expect(all.queries[2]).toBe('meccha chameleon gameplay');   // plus one search for the product itself
   });
   it('AI phrases are cleaned: no brand words, links or hashtags', () => {
     expect(validQueries(['hide and seek multiplayer game funny', 'meccha chameleon gameplay', '#prop hunt', 'prop hunt funny moments', 'x'], 'Meccha Chameleon'))
@@ -47,17 +49,29 @@ describe('running the searches', () => {
         return new Response(JSON.stringify({ items: [1, 2].map((i) => ({ id: { videoId: `${q}${i}`.padEnd(11, 'x').slice(0, 11) } })) }));
       }
       const ids = u.searchParams.get('id')!.split(',');
-      return new Response(JSON.stringify({ items: ids.map((id, i) => ({ id, snippet: { title: `T ${id}`, channelId: 'UCx', channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z' }, contentDetails: { duration: 'PT40S' }, statistics: { viewCount: String(1000 * (i + 1)), likeCount: '10', commentCount: '1' } })) }));
+      // the first is viral English, the second Hindi, then a low-view one
+      return new Response(JSON.stringify({ items: ids.map((id, i) => ({
+        id,
+        snippet: i === 1
+          ? { title: 'गाँव में लुका-छिपी', channelId: 'UCx', channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z' }
+          : { title: `Funny round ${id}`, channelId: 'UCx', channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z', defaultAudioLanguage: 'en' },
+        contentDetails: { duration: 'PT40S' },
+        statistics: { viewCount: String(i === 0 ? 2_500_000 : i === 1 ? 900_000 : 3_000), likeCount: '10', commentCount: '1' },
+      })) }));
     }) as typeof fetch;
     const now = new Date('2026-12-05T12:00:00Z');
     const t = await runCampaignTrends({ ...chameleon, id: 'meccha-run-test' }, { fetch: fake, now });
     const searches = calls.filter((u) => u.pathname.endsWith('/search'));
     expect(searches.length).toBe(t.queries.length);
-    expect(Object.fromEntries(searches[0].searchParams)).toMatchObject({ videoDuration: 'short', relevanceLanguage: 'en', order: 'viewCount', type: 'video' });
-    expect(Date.parse(searches[0].searchParams.get('publishedAfter')!)).toBe(now.getTime() - 30 * 86_400_000);
+    expect(Object.fromEntries(searches[0].searchParams)).toMatchObject({ videoDuration: 'short', relevanceLanguage: 'en', order: 'viewCount', type: 'video', videoCategoryId: '20' });
+    expect(Date.parse(searches[0].searchParams.get('publishedAfter')!)).toBe(now.getTime() - 60 * 86_400_000);
+    expect(searches[2].searchParams.get('q')).toBe('meccha chameleon gameplay'); // the product's own videos
     expect(t.status).toBe('done');
     expect(t.searchesUsed).toBe(t.queries.length);
-    expect((await campaignVideos('meccha-run-test')).length).toBeGreaterThan(0);
+    const kept = await campaignVideos('meccha-run-test');
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every((v) => (v.latestViews ?? 0) >= 20_000)).toBe(true);     // low views dropped
+    expect(kept.some((v) => /लुका/.test(v.title ?? ''))).toBe(false);          // other languages dropped
     // runs once: a second call within a day makes no new searches
     const before = calls.length;
     await runCampaignTrends({ ...chameleon, id: 'meccha-run-test' }, { fetch: fake, now });

@@ -22,12 +22,18 @@ import { getViralStore } from '../viral/store';
 import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
+import { parseIsoDuration as parseIsoSeconds } from '../viral/collectors/util';
 import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
-  resultsPerQuery: 25,
-  windowDays: 30,
+  resultsPerQuery: 50,
+  windowDays: 60,
+  /** A trend video needs this many views; relaxed to `minViewsFallback` when a search finds too few. */
+  minViews: 100_000,
+  minViewsFallback: 20_000,
+  /** Shorts only (YouTube counts up to 3 minutes). */
+  maxSeconds: 180,
   /** Keep this many of the day's 100 searches free for the scheduled niche discovery. */
   reserveSearches: 10,
   /** A brand may re-run its campaign's searches at most this often. */
@@ -38,6 +44,22 @@ export const TREND_LIMITS = {
 
 const STOP = new Set(('a an and are as at be but by for from has have in into is it its of on or our so that the their them then this to was we will with you your new get make made one more most very just like can all any also about over out up '
   + 'campaign creator creators video videos content post posts brand brands product products launch game games app store steam online play buy free official trailer review best top').split(' '));
+
+/** YouTube video category per campaign category, so "hide and seek" for a game finds gameplay, not playgrounds. */
+const YT_CATEGORY: Partial<Record<CampaignCategoryId, string>> = {
+  gaming: '20', music: '10', pets: '15', comedy: '23', tech: '28', education: '27', travel: '19',
+  beauty: '26', fashion: '26', food: '26',
+};
+
+/** English by YouTube's own language tag, or (no tag) a title in Latin letters. */
+export function looksEnglish(v: { snippet?: { title?: string; defaultAudioLanguage?: string; defaultLanguage?: string } }): boolean {
+  const lang = (v.snippet?.defaultAudioLanguage ?? v.snippet?.defaultLanguage ?? '').toLowerCase();
+  if (lang) return lang.startsWith('en');
+  const letters = (v.snippet?.title ?? '').replace(/[^\p{L}]/gu, '');
+  if (!letters) return false;
+  const latin = letters.replace(/[^A-Za-z\u00C0-\u024F]/g, '').length;
+  return latin / letters.length > 0.9;
+}
 
 /** Phrases for each category's typical filmable formats (keyword fallback). */
 const FORMATS: Record<CampaignCategoryId, [string, string]> = {
@@ -109,11 +131,19 @@ export function validQueries(raw: unknown, brand: string | undefined): string[] 
     .slice(0, TREND_LIMITS.queries);
 }
 
+/** Third search: the product itself. Its viral videos (if it already has any) are the best examples; few views get filtered out. */
+export function withProductQuery(qs: string[], c: Pick<Campaign, 'brand' | 'category'>): string[] {
+  const name = clean(c.brand ?? '').split(' ').slice(0, 4).join(' ');
+  if (name.length < 3) return qs.slice(0, TREND_LIMITS.queries);
+  const suffix = c.category === 'gaming' ? 'gameplay' : c.category === 'food' ? 'taste test' : 'review';
+  return [...qs.slice(0, 2), `${name} ${suffix}`].slice(0, TREND_LIMITS.queries);
+}
+
 const SYSTEM = [
   'You write YouTube search phrases that find the most viewed recent short videos in the same format and genre as a creator marketing campaign.',
-  'Rules: 2 or 3 phrases, 3 to 7 words each, lowercase, the words real viewers type.',
-  'Never use the brand name or the product name (a new product has no videos yet): describe the genre, the format people film, and the angle (e.g. "with friends", "funny moments", "tutorial").',
-  'Each phrase should find a different kind of popular video. No hashtags, quotes or punctuation.',
+  'Rules: exactly 2 phrases, 3 to 6 words each, lowercase, the words real viewers type.',
+  'Do not use the brand or product name: describe the genre and the format people film (e.g. "prop hunt funny moments", "hide and seek horror game"). Name the kind of game or product so the results stay in this niche (not real-life activities with the same name).',
+  'Each phrase should find a different kind of hugely popular video. No hashtags, quotes or punctuation.',
   'Reply with JSON only: {"queries":["...","..."]}',
 ].join(' ');
 
@@ -127,11 +157,11 @@ export async function campaignQueries(c: Pick<Campaign, 'title' | 'brief' | 'bra
   if (text) {
     try {
       const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { queries?: unknown };
-      const qs = validQueries(json.queries, c.brand);
-      if (qs.length >= 2) return { queries: qs, source: 'ai' };
+      const qs = validQueries(json.queries, c.brand).slice(0, 2);
+      if (qs.length >= 2) return { queries: withProductQuery(qs, c), source: 'ai' };
     } catch { /* fall back */ }
   }
-  return { queries: keywordQueries(c, [extra.subNiche ?? '', ...(extra.keywords ?? [])]), source: 'keywords' };
+  return { queries: withProductQuery(keywordQueries(c, [extra.subNiche ?? '', ...(extra.keywords ?? [])]).slice(0, 2), c), source: 'keywords' };
 }
 
 // ---------------------------------------------------------------- storage
@@ -178,8 +208,10 @@ export async function campaignVideos(campaignId: string, limit = 20): Promise<Vi
   if (!rec?.videoIds.length) return [];
   const ids = new Set(rec.videoIds);
   try {
-    return (await getViralStore().listVideos()).filter((v) => ids.has(v.id))
-      .sort((a, b) => (b.viralScore ?? -1) - (a.viralScore ?? -1) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
+    // Most viral first: views per day since posting (how fast it took off), then total views.
+    const perDay = (v: ViralVideo) => (v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000);
+    return (await getViralStore().listVideos()).filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViewsFallback)
+      .sort((a, b) => perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
       .slice(0, limit);
   } catch { return []; }
 }
@@ -231,11 +263,20 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
       const sr = await api.call<{ items?: Array<{ id?: { videoId?: string } }> }>('search', {
         part: 'snippet', type: 'video', order: 'viewCount', q, publishedAfter, regionCode: region,
         videoDuration: 'short', relevanceLanguage: 'en', maxResults: TREND_LIMITS.resultsPerQuery,
+        videoCategoryId: YT_CATEGORY[(campaign.category ?? 'gaming') as CampaignCategoryId],
       });
       const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
       if (!ids.length) { perQuery.push({ query: q, videoIds: [] }); continue; }
       const vr = await api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(','), maxResults: 50 });
-      const obs = (vr.items ?? []).map((v) => toObservation(v, { source: 'yt_search', country: region, nicheName }));
+      // Viral, English shorts only: drop other languages, long videos and low views (relaxed when too few pass).
+      const items = (vr.items ?? []).filter((v) => looksEnglish(v)).filter((v) => {
+        const sec = parseIsoSeconds(v.contentDetails?.duration);
+        return sec === undefined || sec <= TREND_LIMITS.maxSeconds;
+      });
+      const views = (v: YtVideo) => Number(v.statistics?.viewCount ?? 0);
+      let keep = items.filter((v) => views(v) >= TREND_LIMITS.minViews);
+      if (keep.length < 5) keep = items.filter((v) => views(v) >= TREND_LIMITS.minViewsFallback);
+      const obs = keep.map((v) => toObservation(v, { source: 'yt_search', country: region, nicheName }));
       const { videoIds } = await upsertObservations(store, obs, now);
       perQuery.push({ query: q, videoIds });
       for (const id of videoIds) all.add(id);
