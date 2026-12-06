@@ -4,7 +4,8 @@ import { ArrowLeft, Eye, ImageIcon, Megaphone, Plus, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ApiError, CAMPAIGN_CATEGORIES, api, type AdvertiserSession, type BrandCampaignStats, type CampaignTeam } from '@/lib/api-client';
+import { ApiError, CAMPAIGN_CATEGORIES, api, type AdvertiserSession, type BrandCampaignStats, type CampaignListItem, type CampaignTeam } from '@/lib/api-client';
+import type { PersonId } from '@/lib/types';
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { Cover } from '@/components/campaigns/Cover';
@@ -51,7 +52,50 @@ function CampaignList({ session }: { session: AdvertiserSession }) {
           )}
         </Loaded>
       </div>
+      <OtherCampaigns advertiserId={session.advertiserId} />
     </>
+  );
+}
+
+/** Everyone else's live campaigns, for ideas and to see what creators are choosing from. */
+function OtherCampaigns({ advertiserId }: { advertiserId: string }) {
+  const [list, setList] = useState<CampaignListItem[] | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.campaigns('' as PersonId)
+      .then((l) => { if (alive) setList(l.filter((x) => x.campaign.advertiserId !== advertiserId)); })
+      .catch(() => { if (alive) setList([]); });
+    return () => { alive = false; };
+  }, [advertiserId]);
+  if (!list || list.length === 0) return null;
+  const shown = all ? list : list.slice(0, 6);
+  return (
+    <section aria-labelledby="others-h" className="mt-12">
+      <SectionHead id="others-h" title="Other campaigns on Stan Campaigns" sub="What other brands are running right now. Creators choose from these too." />
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map(({ campaign: c }) => (
+          <li key={c.id}>
+            <Link href={`/campaigns/${encodeURIComponent(c.id)}`} className="group block overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
+              <Cover campaign={c} className="h-[96px]" />
+              <div className="p-3.5">
+                <p className="truncate text-[12px] text-muted">{c.brand}</p>
+                <p className="mt-0.5 line-clamp-2 text-[14px] font-medium leading-[19px] group-hover:underline">{c.title}</p>
+                <p className="mt-2 flex flex-wrap gap-x-3 text-[12px] text-muted">
+                  <span className="num">{c.reward}</span>
+                  {typeof c.creatorsJoined === 'number' && <span>{c.creatorsJoined} joined</span>}
+                </p>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {list.length > 6 && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-4 text-[13px] font-medium text-accent hover:underline">
+          {all ? 'Show fewer' : `Show all ${list.length}`}
+        </button>
+      )}
+    </section>
   );
 }
 
