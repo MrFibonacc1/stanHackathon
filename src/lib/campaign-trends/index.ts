@@ -239,8 +239,9 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   if (prev?.ranAt && !opts.force && now.getTime() - Date.parse(prev.ranAt) < TREND_LIMITS.refreshHours * 3_600_000) {
     return getCampaignTrends(campaign);
   }
-  const { queries, source } = prev?.queries?.length && !opts.extra ? { queries: prev.queries, source: prev.source } : await campaignQueries(campaign, opts.extra);
-  const base: StoredTrends = { campaignId: campaign.id, queries, source, status: 'pending', perQuery: [], videoIds: prev?.videoIds ?? [], updatedAt: now.toISOString() };
+  // A re-run writes fresh phrases and replaces the old results (old searches may have used weaker rules).
+  const { queries, source } = await campaignQueries(campaign, opts.extra);
+  const base: StoredTrends = { campaignId: campaign.id, queries, source, status: 'pending', perQuery: [], videoIds: [], updatedAt: now.toISOString() };
   const env = readViralEnv();
   if (!env.youtubeApiKey) {
     await put(campaign.id, { ...base, status: 'skipped', reason: 'YouTube is not connected on this server yet, so the searches did not run.' });
