@@ -2,7 +2,7 @@
 
 import { Check, Plus, Search, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, type CampaignGroup, type UploaderSummary } from '@/lib/api-client';
+import { api, reliabilityColor, type CampaignGroup, type UploaderSummary } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -87,7 +87,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
 
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         <Spot label="You" sub={me?.videoRole?.label}>
-          <Monogram name={viewerName || 'You'} size={56} tone="you" />
+          <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" /></LevelRing>
         </Spot>
         {Array.from({ length: max - 1 }, (_, i) => {
           const m = others[i];
@@ -105,9 +105,9 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
           return (
             <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? (typeof m.compatibilityIfAdded === 'number' && group?.compatibility && group.compatibility.label !== 'Early' ? `Pending · ${m.compatibilityIfAdded - group.compatibility.score >= 0 ? '+' : ''}${m.compatibilityIfAdded - group.compatibility.score} fit` : 'Pending') : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
               <span className="relative block rounded-full">
-                <span className={cn('block rounded-full', pending ? 'glow-pending' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}>
+                <LevelRing level={m.level} pending={pending}>
                   <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} size={56} /></span>
-                </span>
+                </LevelRing>
                 {!pending && (
                   <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-accent text-white ring-2 ring-bg"><Check size={11} strokeWidth={3} /></span>
                 )}
@@ -161,6 +161,19 @@ function ScoreRing({ score, muted }: { score: number; muted?: boolean }) {
   );
 }
 
+/** A coloured ring and soft glow for someone's reliability level: 0 is red, 1000 is green. Pending invites breathe. */
+function LevelRing({ level, pending, children }: { level?: number; pending?: boolean; children: React.ReactNode }) {
+  if (typeof level !== 'number') return <span className={cn('block rounded-full', pending && 'glow-pending')}>{children}</span>;
+  const color = reliabilityColor(level);
+  return (
+    <span className={cn('relative block rounded-full', pending && 'glow-pending')} title={`Reliability level ${Math.round(level)} of 1000`}
+      style={{ '--glow': color, boxShadow: pending ? undefined : `0 0 0 2px var(--bg), 0 0 0 4px ${color}, 0 0 16px 2px ${color}` } as React.CSSProperties}>
+      {children}
+      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-px font-mono text-[10px] font-semibold leading-[14px] text-black" style={{ background: color }}>{Math.round(level)}</span>
+    </span>
+  );
+}
+
 function Spot({ label, sub, muted, children }: { label: string; sub?: string; muted?: boolean; children: React.ReactNode }) {
   return (
     <li className="flex min-w-0 flex-col items-center gap-1.5 text-center sm:w-[72px]">
@@ -200,6 +213,7 @@ function MatchPanel({ campaignId, viewerId, taken, busy, onInvite, onClose }: {
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="text-[14px] font-semibold">{s.person.name}</span>
                     <span className="font-mono text-[12px] text-accent">{Math.round(s.score)}% fit</span>
+                  {typeof s.level === 'number' && <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-muted" title="Reliability level, 0 to 1000"><span className="size-2 rounded-full" style={{ background: reliabilityColor(s.level), boxShadow: `0 0 6px ${reliabilityColor(s.level)}` }} />{Math.round(s.level)}</span>}
                   </div>
                   <p className="truncate text-[12px] text-muted">{[s.videoRole?.label, s.reach].filter(Boolean).join(' · ')}</p>
                   <PrefHits hits={s.prefHits} className="mt-1" />
