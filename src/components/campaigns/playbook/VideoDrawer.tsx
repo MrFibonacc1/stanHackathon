@@ -101,7 +101,7 @@ export function VideoDrawer({ item, onClose, onAnalysed }: {
               {section === 'hook' && <HookSection a={a} />}
               {section === 'voices' && <VoicesSection a={a} ytId={ytId} />}
               {section === 'moments' && <MomentsSection a={a} ytId={ytId} />}
-              {section === 'editing' && <EditingSection a={a} />}
+              {section === 'editing' && <EditingSection a={a} ytId={ytId} />}
             </div>
           </>
         )}
@@ -217,7 +217,7 @@ function MomentsSection({ a, ytId }: { a: VideoAnalysis; ytId?: string }) {
   );
 }
 
-function EditingSection({ a }: { a: VideoAnalysis }) {
+function EditingSection({ a, ytId }: { a: VideoAnalysis; ytId?: string }) {
   const e = a.editing;
   const rows: [string, string | undefined][] = e ? [
     ['Template', e.templateLabel],
@@ -228,6 +228,8 @@ function EditingSection({ a }: { a: VideoAnalysis }) {
     ['Zooms', typeof e.zoomsOrPunchIns === 'boolean' ? (e.zoomsOrPunchIns ? 'Yes' : 'No') : undefined],
     ['Text on screen', e.textOnScreen],
     ['Loops', typeof e.loops === 'boolean' ? (e.loops ? 'Yes' : 'No') : undefined],
+    ['Talking speed', e.voiceSpeed ? (e.voiceSpeed === 'none' ? 'No talking' : `${e.voiceSpeed}${typeof e.wordsPerMinute === 'number' ? `, ${Math.round(e.wordsPerMinute)} words a minute` : ''}`) : undefined],
+    ['Picture speed', e.speedEffects ? (e.speedEffects.length === 0 ? 'Normal speed throughout' : `${e.speedEffects.length} speed ${e.speedEffects.length === 1 ? 'change' : 'changes'}`) : undefined],
   ] : [
     ['Pacing', a.structure.pacing],
     ['Cuts per minute', typeof a.structure.cutsPerMinuteEstimate === 'number' ? String(Math.round(a.structure.cutsPerMinuteEstimate)) : undefined],
@@ -241,6 +243,16 @@ function EditingSection({ a }: { a: VideoAnalysis }) {
           </div>
         ))}
       </dl>
+      {e?.speedEffects && e.speedEffects.length > 0 && (
+        <div>
+          <Label>Speed changes</Label>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {e.speedEffects.map((x, i) => (
+              <li key={i} className="flex gap-3 text-[14px] leading-[20px]"><Stamp at={x.start} ytId={ytId} /><span><span className="font-medium">{cap(x.kind)}.</span> <span className="text-muted">{x.note}</span></span></li>
+            ))}
+          </ul>
+        </div>
+      )}
       {e?.editingNotes && <p className="text-[14px] leading-[21px]">{e.editingNotes}</p>}
       {a.structure.beats.length > 0 && (
         <div>

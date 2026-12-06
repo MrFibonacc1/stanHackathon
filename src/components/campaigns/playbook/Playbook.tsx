@@ -6,7 +6,7 @@ import type { CampaignPlaybook, EditTemplateStats, PlaybookVideo, VideoAnalysis,
 import { Button } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { CopyButton } from '../bits';
-import { KIND_LABEL, cap, duration, quotedText, short, type PlaybookLoad } from './data';
+import { KIND_LABEL, cap, duration, quotedText, short, ytAt, ytIdOf, type PlaybookLoad } from './data';
 import { VideoDrawer } from './VideoDrawer';
 
 export type ViralTab = 'videos' | 'hooks' | 'templates' | 'works';
@@ -399,6 +399,7 @@ export function WorksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
           </div>
         ))}
       </dl>
+      {p.speed && p.speed.of > 0 && <SpeedCard sp={p.speed} />}
       {nothing ? <NeedsAnalysis p={p} what="patterns" onOpenVideos={onOpenVideos} /> : (
         <div className="grid gap-8 lg:grid-cols-2">
           {p.common.length > 0 && (
@@ -427,6 +428,45 @@ export function WorksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
         </div>
       )}
     </div>
+  );
+}
+
+/** Speed: how fast they talk and where the picture slows down or speeds up. */
+function SpeedCard({ sp }: { sp: NonNullable<CampaignPlaybook['speed']> }) {
+  const talking = sp.voice.filter((v) => v.kind !== 'none');
+  const silent = sp.voice.find((v) => v.kind === 'none')?.count ?? 0;
+  const facts: [string, string][] = [
+    ['Normal picture speed', `${sp.normalSpeed} of ${sp.of}`],
+    ['No talking', `${silent} of ${sp.of}`],
+    ['Talking pace', typeof sp.avgWordsPerMinute === 'number' ? `${Math.round(sp.avgWordsPerMinute)} wpm` : '–'],
+  ];
+  return (
+    <section className="rounded-[14px] border border-border p-5">
+      <h3 className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">Speed</h3>
+      <dl className="mt-3 grid grid-cols-3 gap-4">
+        {facts.map(([k, v]) => (
+          <div key={k} className="min-w-0"><dt className="truncate text-[12px] text-muted">{k}</dt><dd className="mt-0.5 font-mono text-[20px] font-semibold tabular-nums">{v}</dd></div>
+        ))}
+      </dl>
+      {talking.length > 0 && (
+        <p className="mt-3 text-[13px] text-muted">When they talk: {talking.map((v) => `${v.kind} ×${v.count}`).join(', ')}.</p>
+      )}
+      {sp.effects.length > 0 && (
+        <ul className="mt-3 flex flex-col divide-y divide-border border-t border-border">
+          {sp.effects.map((e) => (
+            <li key={e.kind} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-[14px]">
+              <span className="font-medium">{cap(e.kind)}</span>
+              <span className="text-muted">{e.videos} {e.videos === 1 ? 'video' : 'videos'} · avg <span className="font-mono">{short(e.avgViews)}</span> views</span>
+              {e.examples[0] && (() => {
+                const x = e.examples[0];
+                const href = ytAt(ytIdOf(x.videoId), x.at);
+                return <span className="w-full text-[13px] text-muted">{href ? <a href={href} target="_blank" rel="noreferrer noopener" className="font-mono text-accent hover:underline">{x.at}</a> : x.at} {x.note}</span>;
+              })()}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
