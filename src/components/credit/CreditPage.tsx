@@ -130,6 +130,7 @@ const TIPS: Record<CreditFactor['key'], string> = {
   network: 'Invite friends who join and make intros through your web.',
   tenure: 'This adds a little on its own as the months pass.',
   payments: 'For brands: record outcomes and keep commitments on time.',
+  feedback: 'Leave a review after each campaign. Reviews are optional and anonymous, and each one adds a little.',
   vouches: 'Ask people who know you well to vouch for you. A friend who approves an intro for you can vouch at the same time.',
 };
 
