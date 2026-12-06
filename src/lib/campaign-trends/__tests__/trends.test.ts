@@ -12,7 +12,7 @@ const chameleon: Campaign = {
 };
 const saved = { ...process.env };
 let tmp: string;
-beforeAll(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'weft-trends-')); process.env.WEFT_DATA_DIR = tmp; delete process.env.ANTHROPIC_API_KEY; });
+beforeAll(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'weft-trends-')); process.env.WEFT_DATA_DIR = tmp; delete process.env.ANTHROPIC_API_KEY; delete process.env.OPENROUTER_API_KEY; });
 afterAll(() => { process.env = { ...saved }; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 describe('search phrases', () => {
@@ -54,9 +54,10 @@ describe('running the searches', () => {
         id,
         snippet: i === 1
           ? { title: 'गाँव में लुका-छिपी', channelId: 'UCx', channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z' }
-          : { title: `Funny round ${id}`, channelId: 'UCx', channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z', defaultAudioLanguage: 'en' },
+          : { title: i === 0 ? `Funny hide and seek game round ${id}` : `Real life hide and seek at school ${id}`, channelId: `UC${id}`, channelTitle: 'C', publishedAt: '2026-12-01T00:00:00Z', defaultAudioLanguage: 'en' },
         contentDetails: { duration: 'PT40S' },
         statistics: { viewCount: String(i === 0 ? 2_500_000 : i === 1 ? 900_000 : 3_000), likeCount: '10', commentCount: '1' },
+        status: { madeForKids: false },
       })) }));
     }) as typeof fetch;
     const now = new Date('2026-12-05T12:00:00Z');
@@ -70,7 +71,10 @@ describe('running the searches', () => {
     expect(t.searchesUsed).toBe(t.queries.length);
     const kept = await campaignVideos('meccha-run-test');
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.every((v) => (v.latestViews ?? 0) >= 20_000)).toBe(true);     // low views dropped
+    expect(kept.every((v) => (v.latestViews ?? 0) >= 100_000)).toBe(true);    // under 100K dropped, never relaxed
+    expect(t.funnel!.found).toBeGreaterThan(t.funnel!.onTopic);
+    expect(Object.values(t.matches ?? {}).every((m) => m.grade >= 2)).toBe(true);
+    expect(t.matchSpec?.productType).toBeTruthy();
     expect(kept.some((v) => /लुका/.test(v.title ?? ''))).toBe(false);          // other languages dropped
     // runs once: a second call within a day makes no new searches
     const before = calls.length;

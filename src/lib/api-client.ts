@@ -641,6 +641,20 @@ export interface BrandAnalytics {
   final: boolean;
 }
 
+/** What kind of video it is (how creators filmed it). */
+export type VideoKind = 'gameplay' | 'funny_moments' | 'reaction' | 'challenge' | 'tutorial' | 'review' | 'skit' | 'showcase' | 'story' | 'other';
+/** What counts as an on-topic example for a campaign (written once per campaign). */
+export interface MatchSpec {
+  subject: string;                // what an on-topic video shows
+  productType: string;            // e.g. "hide-and-seek video game"
+  include: string[];
+  exclude: string[];              // look-alikes that are NOT on-topic (real-life hide and seek, kids cartoons...)
+  kinds: VideoKind[];
+  source: 'ai' | 'keywords';
+}
+/** How well one video matches the campaign: 3 = the product itself, 2 = the same kind of product, 1 = theme only, 0 = unrelated. Only 2+ are shown. */
+export interface VideoMatch { grade: 0 | 1 | 2 | 3; kind: VideoKind; product: boolean; by: 'ai' | 'keywords'; query: string; watched?: boolean }
+
 // ---------- campaign-specific trends ----------
 
 /** The YouTube searches made for one campaign (its format and genre) and the videos they found. */
@@ -652,7 +666,12 @@ export interface CampaignTrends {
   status: 'not_run' | 'pending' | 'done' | 'skipped' | 'error';
   reason?: string;
   perQuery: { query: string; videoIds: string[] }[];
-  videos: ViralVideo[];           // top 12 found, best first
+  videos: ViralVideo[];           // top 12 on-topic viral videos, best first
+  /** What counts as on-topic for this campaign, and each shown video's match. */
+  matchSpec?: MatchSpec;
+  matches?: Record<string, VideoMatch>;
+  /** How the search narrowed down: found by YouTube → English shorts → 100K+ views → on-topic. */
+  funnel?: { found: number; english: number; viral: number; onTopic: number };
   searchesUsed?: number;
   ranAt?: string;
   updatedAt?: string;

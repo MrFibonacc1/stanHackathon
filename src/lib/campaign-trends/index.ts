@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignTrends, type ViralVideo } from '../api-client';
+import { CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignTrends, type VideoMatch, type ViralVideo } from '../api-client';
 import { after } from 'next/server';
 import { dataDir, mirrorWrite } from '../data/files';
 import { generateText } from '../ai';
@@ -23,15 +23,17 @@ import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
 import { parseIsoDuration as parseIsoSeconds } from '../viral/collectors/util';
+import { gradeCandidates, matchSpec, MIN_GRADE, titleKey, toCandidate, type Candidate } from './relevance';
 import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
   resultsPerQuery: 50,
   windowDays: 60,
-  /** A trend video needs this many views; relaxed to `minViewsFallback` when a search finds too few. */
+  /** A trend video needs at least this many views. Never relaxed: fewer exact results beat padded ones. */
   minViews: 100_000,
-  minViewsFallback: 20_000,
+  /** At most this many videos from one channel, so one creator does not fill the list. */
+  perChannel: 3,
   /** Shorts only (YouTube counts up to 3 minutes). */
   maxSeconds: 180,
   /** Keep this many of the day's 100 searches free for the scheduled niche discovery. */
@@ -167,6 +169,8 @@ export async function campaignQueries(c: Pick<Campaign, 'title' | 'brief' | 'bra
 // ---------------------------------------------------------------- storage
 
 interface StoredTrends extends Omit<CampaignTrends, 'videos'> { videoIds: string[] }
+
+export { matchSpec, gradeCandidates, MIN_GRADE } from './relevance';
 interface TrendsFile { version: 1; campaigns: Record<string, StoredTrends> }
 
 function file(): string { return path.join(dataDir(), 'campaign-trends.json'); }
@@ -202,16 +206,17 @@ export function storedTrends(campaignId: string): StoredTrends | null {
   return load().campaigns[campaignId] ?? null;
 }
 
-/** The campaign's own trend videos, best first (viral score, then views). */
+/** The campaign's own trend videos: on-topic (grade 2+), 100K+ views, the product's own videos first, then by views per day. */
 export async function campaignVideos(campaignId: string, limit = 20): Promise<ViralVideo[]> {
   const rec = storedTrends(campaignId);
   if (!rec?.videoIds.length) return [];
   const ids = new Set(rec.videoIds);
+  const m = rec.matches ?? {};
   try {
-    // Most viral first: views per day since posting (how fast it took off), then total views.
     const perDay = (v: ViralVideo) => (v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000);
-    return (await getViralStore().listVideos()).filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViewsFallback)
-      .sort((a, b) => perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
+    return (await getViralStore().listVideos())
+      .filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViews && (!m[v.id] || m[v.id].grade >= MIN_GRADE))
+      .sort((a, b) => (m[b.id]?.grade ?? 2) - (m[a.id]?.grade ?? 2) || perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
       .slice(0, limit);
   } catch { return []; }
 }
@@ -255,8 +260,10 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   const region = env.youtubeSearchRegions[0] ?? 'US';
   const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
   const perQuery: StoredTrends['perQuery'] = [];
-  const all = new Set<string>(base.videoIds);
+  const funnel = { found: 0, english: 0, viral: 0, onTopic: 0 };
+  const pool = new Map<string, { v: YtVideo; cand: Candidate }>();
   let reason: string | undefined;
+  let searched = 0;
   for (const q of queries) {
     const left = await quota.remaining();
     if (left.searches <= TREND_LIMITS.reserveSearches) { reason = "Today's YouTube searches are used up; the rest run tomorrow."; break; }
@@ -266,31 +273,62 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
         videoDuration: 'short', relevanceLanguage: 'en', maxResults: TREND_LIMITS.resultsPerQuery,
         videoCategoryId: YT_CATEGORY[(campaign.category ?? 'gaming') as CampaignCategoryId],
       });
+      searched++;
       const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
-      if (!ids.length) { perQuery.push({ query: q, videoIds: [] }); continue; }
-      const vr = await api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(','), maxResults: 50 });
-      // Viral, English shorts only: drop other languages, long videos and low views (relaxed when too few pass).
-      const items = (vr.items ?? []).filter((v) => looksEnglish(v)).filter((v) => {
+      perQuery.push({ query: q, videoIds: [] });
+      if (!ids.length) continue;
+      const vr = await api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails,status', id: ids.join(','), maxResults: 50 });
+      const got = vr.items ?? [];
+      funnel.found += got.length;
+      // English shorts, not made for kids, 100K+ views. No relaxing: fewer exact results beat padded ones.
+      const english = got.filter((v) => looksEnglish(v) && v.status?.madeForKids !== true).filter((v) => {
         const sec = parseIsoSeconds(v.contentDetails?.duration);
         return sec === undefined || sec <= TREND_LIMITS.maxSeconds;
       });
-      const views = (v: YtVideo) => Number(v.statistics?.viewCount ?? 0);
-      let keep = items.filter((v) => views(v) >= TREND_LIMITS.minViews);
-      if (keep.length < 5) keep = items.filter((v) => views(v) >= TREND_LIMITS.minViewsFallback);
-      const obs = keep.map((v) => toObservation(v, { source: 'yt_search', country: region, nicheName }));
-      const { videoIds } = await upsertObservations(store, obs, now);
-      perQuery.push({ query: q, videoIds });
-      for (const id of videoIds) all.add(id);
+      funnel.english += english.length;
+      const viral = english.filter((v) => Number(v.statistics?.viewCount ?? 0) >= TREND_LIMITS.minViews);
+      funnel.viral += viral.length;
+      for (const v of viral) if (!pool.has(v.id)) pool.set(v.id, { v, cand: toCandidate(v, q) });
     } catch (err) {
       reason = `YouTube stopped: ${(err as Error).message}`.slice(0, 200);
       break;
     }
   }
-  if (all.size) { try { await rescore(store, { videoIds: [...all] }, now); } catch { /* scores refresh with the next job */ } }
+
+  // Grade every candidate against what the campaign is really about; keep true matches only.
+  const spec = await matchSpec(campaign);
+  const grades = await gradeCandidates(campaign, spec, [...pool.values()].map((x) => x.cand));
+  const views = (v: YtVideo) => Number(v.statistics?.viewCount ?? 0);
+  const ranked = [...pool.values()].filter((x) => (grades.get(x.v.id)?.grade ?? 0) >= MIN_GRADE)
+    .sort((a, b) => (grades.get(b.v.id)!.grade - grades.get(a.v.id)!.grade) || views(b.v) - views(a.v));
+  // One per near-duplicate title, at most a few per channel.
+  const perChannel = new Map<string, number>(), seenTitles = new Set<string>();
+  const kept = ranked.filter((x) => {
+    const ch = x.v.snippet?.channelId ?? '', key = titleKey(x.v.snippet?.title ?? '');
+    if (key && seenTitles.has(key)) return false;
+    if ((perChannel.get(ch) ?? 0) >= TREND_LIMITS.perChannel) return false;
+    seenTitles.add(key); perChannel.set(ch, (perChannel.get(ch) ?? 0) + 1);
+    return true;
+  });
+  funnel.onTopic = kept.length;
+  const all: string[] = [];
+  const matches: Record<string, VideoMatch> = {};
+  if (kept.length) {
+    const obs = kept.map((x) => toObservation(x.v, { source: 'yt_search', country: region, nicheName }));
+    const { videoIds } = await upsertObservations(store, obs, now);
+    all.push(...videoIds);
+    for (const x of kept) {
+      const id = `youtube:${x.v.id}`;
+      matches[id] = grades.get(x.v.id)!;
+      perQuery.find((p) => p.query === x.cand.query)?.videoIds.push(id);
+    }
+    try { await rescore(store, { videoIds: all }, now); } catch { /* scores refresh with the next job */ }
+  }
+  if (!reason && searched > 0 && !kept.length) reason = `No viral videos (100K+ views, in English) truly about ${spec.productType} were found in the last ${TREND_LIMITS.windowDays} days.`;
   await put(campaign.id, {
-    ...base, perQuery, videoIds: [...all], ranAt: now.toISOString(), updatedAt: now.toISOString(),
-    status: perQuery.length ? 'done' : 'error', ...(reason ? { reason } : {}),
-    searchesUsed: perQuery.length,
+    ...base, perQuery, videoIds: all, matches, matchSpec: spec, funnel, ranAt: now.toISOString(), updatedAt: now.toISOString(),
+    status: searched ? 'done' : 'error', ...(reason ? { reason } : {}),
+    searchesUsed: searched,
   });
   return getCampaignTrends(campaign);
 }

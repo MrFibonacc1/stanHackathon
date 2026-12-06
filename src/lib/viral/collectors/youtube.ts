@@ -98,7 +98,8 @@ export class YoutubeApi {
 interface YtThumb { url?: string }
 export interface YtVideo {
   id: string;
-  snippet?: { title?: string; channelId?: string; channelTitle?: string; publishedAt?: string; categoryId?: string; thumbnails?: Record<string, YtThumb>; defaultAudioLanguage?: string; defaultLanguage?: string };
+  snippet?: { title?: string; channelId?: string; channelTitle?: string; publishedAt?: string; categoryId?: string; thumbnails?: Record<string, YtThumb>; defaultAudioLanguage?: string; defaultLanguage?: string; tags?: string[]; description?: string };
+  status?: { madeForKids?: boolean };
   statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
   contentDetails?: { duration?: string };
 }
