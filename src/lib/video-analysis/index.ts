@@ -22,7 +22,7 @@ export class AnalysisError extends StoreError {
 }
 
 /** Only videos up to 5 minutes are analysed for now (longer ones answer "we don't know that right now"). */
-export const ANALYSIS_LIMITS = { maxSeconds: 5 * 60, perCampaign: 6, timeoutMs: 120_000 } as const;
+export const ANALYSIS_LIMITS = { maxSeconds: 5 * 60, perCampaign: 12, timeoutMs: 120_000 } as const;
 
 /** Editing templates the analysis sorts every video into, so views can be compared per template. */
 export const EDIT_TEMPLATES = {
@@ -64,7 +64,7 @@ export const ANALYSIS_PROMPT = [
   'moments: the 3-8 moments that make the video work (funny, reveal, reaction, twist, payoff, hook), each with start/end and why it works.',
   'viralityTriggers: the likely reasons it spread (e.g. relatable situation, unexpected twist, strong reaction, rewatchable loop, trend/sound, satisfying payoff, controversy, utility), each with the evidence you saw or heard and a timestamp.',
   'scriptTakeaways: 3-5 concrete things a brand campaign video could reuse (structure, hook style, pacing), without copying the creator.',
-  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = numbered countdown; versus = two sides compared; compilation = several clips stitched; one_take = one continuous moment). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (e.g. full-screen gameplay, facecam + gameplay, split screen, talking head, acted skit), captions (exactly one of: none, word-by-word, full subtitles, headline text, mixed), sound (game audio, voiceover, trending song, original audio, sound effects), cutsPerMinute (count the hard cuts you see, divide by the length in minutes; a single continuous clip is 0), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
+  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = a numbered list or countdown, e.g. "top 3 funniest"; versus = two things compared side by side or one after the other, e.g. "normal spot vs this spot", "noob vs pro", "$1 vs $1000"; expectation = an explicit expectation-then-reality structure; pov = an acted skit framed as POV; challenge = someone attempts a stated task or dare; reaction = a person on camera reacting to a clip; compilation = several unrelated funny moments stitched together with no comparison or numbering; story = a narrated story with a beginning and end; tutorial = teaches how to do something step by step; before_after = a transformation; one_take = one continuous moment or clip; other = none fit. Pick by STRUCTURE, and use the title's wording as a clue). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (exactly one of: full-screen footage, facecam + footage, split screen, talking head, acted skit, slideshow, other), captions (exactly one of: none, word-by-word, full subtitles, headline text, mixed), sound (exactly one of: original audio, voiceover, music, meme sounds, voice chat, mixed), cutsPerMinute (count the hard cuts you see, divide by the length in minutes; a single continuous clip is 0), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
   'Describe only what is in the video. No speculation about who the people are, their age, ethnicity or private life.',
 ].join('\n');
 
@@ -155,11 +155,29 @@ function captionKind(c: string): string {
   return 'mixed';
 }
 
+function layoutKind(l: string): string {
+  const t = l.toLowerCase();
+  if (/split/.test(t)) return 'split screen';
+  if (/facecam|face cam|avatar|pngtuber|picture.in.picture|webcam|corner/.test(t)) return 'facecam + footage';
+  if (/talking head|to camera|selfie/.test(t)) return 'talking head';
+  if (/skit|acted/.test(t)) return 'acted skit';
+  if (/slideshow|photos|carousel/.test(t)) return 'slideshow';
+  if (/full|gameplay|footage|capture|screen recording|vertical/.test(t)) return 'full-screen footage';
+  return t ? 'other' : '';
+}
+function soundKind(x: string): string {
+  const t = x.toLowerCase();
+  const hits = [/meme|sound bite|sfx|sound effect/.test(t) && 'meme sounds', /voice ?over|narrat|tts/.test(t) && 'voiceover', /voice chat|proximity|discord/.test(t) && 'voice chat',
+    /music|song|beat|track|vocals/.test(t) && 'music', /original|game audio|in-game|raw/.test(t) && 'original audio'].filter(Boolean) as string[];
+  if (!hits.length) return t ? 'mixed' : '';
+  return hits.length > 2 ? 'mixed' : hits[0];
+}
+
 function parseEditing(e: Record<string, unknown>): NonNullable<VideoAnalysis['editing']> {
   const t = typeof e.template === 'string' && e.template in EDIT_TEMPLATES ? e.template as EditTemplateId : 'other';
   return {
     template: t, templateLabel: str(e.templateLabel, 80) || EDIT_TEMPLATES[t],
-    layout: str(e.layout, 120), captions: captionKind(str(e.captions, 120)), sound: str(e.sound, 120),
+    layout: layoutKind(str(e.layout, 120)), captions: captionKind(str(e.captions, 120)), sound: soundKind(str(e.sound, 160)),
     cutsPerMinute: num(e.cutsPerMinute, 0, 600),
     zoomsOrPunchIns: typeof e.zoomsOrPunchIns === 'boolean' ? e.zoomsOrPunchIns : undefined,
     textOnScreen: str(e.textOnScreen, 200) || undefined,
@@ -246,12 +264,18 @@ function inflight(): Map<string, Promise<VideoAnalysis>> {
   return (g[INFLIGHT] ??= new Map());
 }
 
+/** Older analyses stored free-text layout / captions / sound: bring them to the fixed kinds on read. */
+function normalised(a: VideoAnalysis): VideoAnalysis {
+  if (!a.editing) return a;
+  return { ...a, editing: { ...a.editing, layout: layoutKind(a.editing.layout), captions: captionKind(a.editing.captions), sound: soundKind(a.editing.sound) } };
+}
 export function getAnalysis(videoId: string): VideoAnalysis | null {
-  return load().videos[videoId] ?? null;
+  const a = load().videos[videoId];
+  return a ? normalised(a) : null;
 }
 export function analysesFor(videoIds: string[]): VideoAnalysis[] {
   const all = load().videos;
-  return videoIds.map((id) => all[id]).filter((a): a is VideoAnalysis => !!a);
+  return videoIds.map((id) => all[id]).filter((a): a is VideoAnalysis => !!a).map(normalised);
 }
 
 // ---------------------------------------------------------------- running
