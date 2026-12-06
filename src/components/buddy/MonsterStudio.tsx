@@ -24,12 +24,22 @@ export function MonsterStudio() {
   const lv = mine.level;
   const [saved, setSaved] = useState(false);
 
-  const save = () => {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const save = async () => {
     if (!viewerId) return;
-    saveLook(viewerId, look);
-    setDraft(null);
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1800);
+    setBusy(true);
+    setErr(null);
+    try {
+      await saveLook(viewerId, look);
+      setDraft(null);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not save.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -113,15 +123,16 @@ export function MonsterStudio() {
             ))}
 
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-              <button type="button" onClick={save} disabled={!viewerId || (!dirty && mine.saved)}
+              <button type="button" onClick={save} disabled={busy || !viewerId || (!dirty && mine.saved)}
                 className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white disabled:opacity-50">
-                <Check size={15} aria-hidden />{saved ? 'Saved' : 'Save'}
+                <Check size={15} aria-hidden />{busy ? 'Saving…' : saved ? 'Saved' : 'Save'}
               </button>
               <button type="button" onClick={() => setDraft({ id: viewerId, look: mine.suggested })}
                 className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-muted hover:bg-surface-2 hover:text-text">
                 {mine.personality ? <Sparkles size={15} aria-hidden /> : <RotateCcw size={15} aria-hidden />}
                 {mine.personality ? 'Start from my personality' : 'Start over'}
               </button>
+              {err && <p role="alert" className="w-full text-[13px] text-danger">{err}</p>}
               {!mine.personality && <a href="/onboarding/creator" className="text-[13px] text-muted underline-offset-4 hover:underline">Take the personality test to shape it</a>}
             </div>
           </section>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, type BigFive, type CreditScore, type PersonalityProfile } from '@/lib/api-client';
+import { memberToken } from '@/components/campaigns/teamUtil';
 
 /**
  * Your own monster. Its look starts from your personality, its strength (level) comes from your trust
@@ -105,9 +106,16 @@ function read(id: string | null): MonsterLook | null {
   cache.set(id, { raw, value });
   return value;
 }
-export function saveLook(id: string, look: MonsterLook) {
+function keepLocal(id: string, look: MonsterLook) {
   try { window.localStorage.setItem(KEY(id), JSON.stringify(look)); } catch { /* blocked */ }
   window.dispatchEvent(new Event(EVENT));
+}
+/** Saves to the account (and this browser, as a fast copy). Rejects with the server's message, e.g. a locked accessory. */
+export async function saveLook(id: string, look: MonsterLook): Promise<MonsterLook> {
+  const clean: MonsterLook = { ...look, wear: Object.fromEntries(Object.entries(look.wear).filter(([, v]) => !!v)) as MonsterLook['wear'] };
+  const r = await api.saveMonster({ viewer: id, token: memberToken(id), look: clean });
+  keepLocal(id, r.look);
+  return r.look;
 }
 function subscribe(cb: () => void) {
   window.addEventListener(EVENT, cb);
@@ -127,7 +135,13 @@ export interface MyMonster {
 }
 
 const info = new Map<string, Promise<{ credit: CreditScore | null; personality: PersonalityProfile | null }>>();
+const fetched = new Set<string>();
 function loadInfo(id: string) {
+  // The account's saved monster replaces this browser's copy (once per page load).
+  if (!fetched.has(id)) {
+    fetched.add(id);
+    api.monster(id).then((r) => { if (r.look) keepLocal(id, { ...BASE_LOOK, ...r.look }); }, () => undefined);
+  }
   let p = info.get(id);
   if (!p) {
     p = Promise.all([
