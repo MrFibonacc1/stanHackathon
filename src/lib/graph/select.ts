@@ -583,3 +583,41 @@ export function expand(
   graph.stats.truncated = start + size < steps.length;
   return graph;
 }
+
+/**
+ * A small web of chosen people: the viewer, each person, and the friends on the way to them (real ties only:
+ * LinkedIn connections and Instagram follows). People with no route are drawn on their own (hop null).
+ */
+export function graphOfPeople(index: GraphIndex, viewerRaw: PersonId, ids: PersonId[]): GraphData {
+  const viewerId = resolveId(index, viewerRaw);
+  if (!viewerId) return emptyGraph(index, String(viewerRaw ?? ''), 'all');
+  const hops = hopMap(index, viewerId, 'social');
+  const profile = viewerProfile(index, viewerId);
+  const shown = new Map<PersonId, GraphNode>();
+  const links: GraphLink[] = [];
+  const seenLinks = new Set<string>();
+  const add = (id: PersonId, val: number) => {
+    const p = index.people.get(id);
+    if (p && !shown.has(id)) shown.set(id, personNode(p, hops.dist.get(id) ?? null, val, profile));
+  };
+  add(viewerId, 8);
+  for (const raw of ids.slice(0, 200)) {
+    const id = resolveId(index, raw);
+    if (!id || id === viewerId) continue;
+    add(id, 5);
+    let cur: PersonId | undefined = id;
+    for (let guard = 0; cur !== undefined && cur !== viewerId && guard < 6; guard++) {
+      const step = hops.parent.get(cur);
+      if (!step) break;
+      add(step.from, 3);
+      for (const l of stepLinks(index, step)) {
+        const key = `${l.source}|${l.target}|${l.layer}`;
+        if (!seenLinks.has(key)) { seenLinks.add(key); links.push(l); }
+      }
+      cur = step.from;
+    }
+  }
+  const reachable = { 1: 0, 2: 0, 3: 0 };
+  for (const n of shown.values()) if (n.hop === 1 || n.hop === 2 || n.hop === 3) reachable[n.hop]++;
+  return { viewerId, web: 'all', version: index.version, nodes: [...shown.values()], links, stats: { totalPeople: index.people.size, reachable, truncated: ids.length > 200 } };
+}

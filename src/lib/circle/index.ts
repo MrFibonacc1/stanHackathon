@@ -312,7 +312,7 @@ export async function matchesFor(viewerId: PersonId, q: MatchQuery & { limit: nu
   const mine = cityKey((idx.people.get(viewerId) as Person | undefined)?.location);
   const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
   const prefs = prefMatcher(idx, viewerId, undefined, (p, c) => nicheCompat(idx, p, c).fit);
-  const out = base.filter((m) => !prefs?.strict || prefs.hits(m.person.id).length > 0).map((m, i) => {
+  const out = base.filter((m) => (!q.membersOnly || m.person.isUploader) && (!prefs?.strict || prefs.hits(m.person.id).length > 0)).map((m, i) => {
     const prefHits = prefs?.hits(m.person.id) ?? [];
     const location = (idx.people.get(m.person.id) as Person | undefined)?.location;
     const sameCity = !!mine && cityKey(location) === mine;

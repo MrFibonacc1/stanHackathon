@@ -2,7 +2,7 @@
 // Interface: docs/plan/build-contract.md ("Web engine"). Design: docs/plan/graph-model.md sections 3-6.
 export type { GraphIndex } from './types';
 export { buildIndex } from './build-index';
-export { getGraphFor, expand, DEFAULT_NODE_BUDGET } from './select';
+export { getGraphFor, graphOfPeople, expand, DEFAULT_NODE_BUDGET } from './select';
 export { getPath, getShortestPath, getHops } from './path';
 export { rankIntroducers } from './introducers';
 export { listPeople, listUploaders, getPerson } from './people';

@@ -1,4 +1,4 @@
-// GET /api/matches?viewer&kind&reachable&limit&mode=local|online -> PersonMatch[]
+// GET /api/matches?viewer&kind&reachable&limit&mode=local|online&members=1 -> PersonMatch[]
 import { connection, type NextRequest } from 'next/server';
 import type { PersonMatch } from '@/lib/api-client';
 import { DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT, isSharedKind } from '@/lib/graph';
@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
       reachableOnly,
       limit: parseInt10(q.get('limit'), DEFAULT_MATCH_LIMIT, 1, MAX_MATCH_LIMIT),
       ...(mode === 'local' || mode === 'online' ? { mode } : {}),
+      ...(q.get('members') === '1' || q.get('members') === 'true' ? { membersOnly: true } : {}),
     });
     return json(list);
   } catch (err) {

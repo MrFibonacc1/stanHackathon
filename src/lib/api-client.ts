@@ -173,7 +173,7 @@ export interface PersonMatch {
   sameCity?: boolean;             // same city or metro area as the viewer
 }
 /** mode: 'local' = same city or metro area as the viewer, ranked by fit; 'online' (default) = anyone, ranked by fit and reach. */
-export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number; mode?: 'local' | 'online' }
+export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number; mode?: 'local' | 'online'; /** Only people who are members of the platform. */ membersOnly?: boolean }
 
 // ---------- your circle, want-to-meet list, review requests (People to meet page) ----------
 export interface CircleEntry {
@@ -1144,6 +1144,24 @@ export interface GroupCompatibility {
   summary: string;                // one plain sentence
 }
 export interface GroupInvite { groupId: string; from: PersonLite; campaignId: string; invitedAt: string }
+/** What the question asked for, as understood by Claude (or by keywords when AI is off). */
+export interface WebSearchParsed { roles: string[]; companies: string[]; schools: string[]; places: string[]; niches: CampaignCategoryId[]; onPlatform?: boolean }
+export interface WebSearchPerson {
+  person: PersonLite; onPlatform: boolean;
+  score: number;                  // 0..1
+  why: string;                    // only facts from the web: role, company, school, city, niche
+  hop: number | null;             // social distance; null when no friend links you
+  via?: PersonLite;               // the first friend on the way
+  prefHits?: string[];
+}
+export interface WebSearchResult {
+  query: string; parsed: WebSearchParsed; people: WebSearchPerson[];
+  /** The same people as a web: the viewer, each person and the friends on the way. */
+  graph: GraphData;
+  source: 'ai' | 'keywords';
+  /** True when nobody met every part of the question, so people who meet some of it are shown. */
+  partial: boolean;
+}
 export interface GroupJoinRequest { id: string; person: PersonLite; at: string; note?: string; level?: number; fit?: { score: number; reason: string } }
 export interface CampaignGroup {
   campaignId: string;
@@ -1437,6 +1455,11 @@ export const api = {
     request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit, mode: q.mode })),
   // circle, want to meet, review requests
   circle: (viewer: PersonId, token?: string) => request<{ people: CircleEntry[] }>('/api/circle' + qs({ viewer }), tokenHeader(token)),
+  /** Ask in plain words ("designers at Shopify in Toronto"): people in your web who fit, members or not, plus a web of them. */
+  webSearch: (viewer: PersonId, body: { q: string; token?: string; limit?: number }) =>
+    request<WebSearchResult>('/api/web-search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, ...body }) }),
+  /** The members you fit best (personality, niche, shared things, reach, your saved preferences). */
+  closestMatches: (viewer: PersonId, limit = 12) => request<PersonMatch[]>('/api/matches' + qs({ viewer, limit, members: 1 })),
   matchPrefs: (viewer: PersonId, token?: string) => request<MatchPrefsResult>('/api/match-prefs' + qs({ viewer }), tokenHeader(token)),
   saveMatchPrefs: (body: { viewer: PersonId; token?: string; prefs: MatchPrefs }) => request<MatchPrefsResult>('/api/match-prefs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   meetList: (viewer: PersonId, token?: string) => request<MeetList>('/api/circle/meet' + qs({ viewer }), tokenHeader(token)),
