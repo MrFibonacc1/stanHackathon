@@ -195,6 +195,28 @@ function AnalysisBody({ a, ytId }: { a: VideoAnalysis; ytId?: string }) {
         )}
       </div>
 
+      {/* Editing style */}
+      {a.editing && (
+        <div>
+          <SubHead>Editing style</SubHead>
+          <p className="mt-3 text-[15px] font-medium">{a.editing.templateLabel}</p>
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
+            {([
+              ['Layout', a.editing.layout],
+              ['Captions', a.editing.captions],
+              ['Sound', a.editing.sound],
+              ['Cuts per minute', typeof a.editing.cutsPerMinute === 'number' ? String(Math.round(a.editing.cutsPerMinute)) : undefined],
+              ['Zooms / punch-ins', typeof a.editing.zoomsOrPunchIns === 'boolean' ? (a.editing.zoomsOrPunchIns ? 'Yes' : 'No') : undefined],
+              ['Text on screen', a.editing.textOnScreen],
+              ['Loops back to the start', typeof a.editing.loops === 'boolean' ? (a.editing.loops ? 'Yes' : 'No') : undefined],
+            ] as const).filter(([, v]) => v).map(([k, v]) => (
+              <div key={k} className="flex gap-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-text">{v}</dd></div>
+            ))}
+          </dl>
+          {a.editing.editingNotes && <p className="mt-3 text-[14px] leading-[21px] text-text">{a.editing.editingNotes}</p>}
+        </div>
+      )}
+
       {/* Triggers */}
       {a.viralityTriggers.length > 0 && (
         <div>

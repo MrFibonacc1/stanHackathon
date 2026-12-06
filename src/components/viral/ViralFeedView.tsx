@@ -4,7 +4,7 @@ import { ChevronDown, Flame, Grid2x2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, type VideoPlatform, type ViralFeedQuery, type ViralSort, type ViralVideo } from '@/lib/api-client';
+import { api, type EditTemplateStats, type VideoPlatform, type ViralFeedQuery, type ViralSort, type ViralVideo } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
 import { Button, EmptyState, ToggleChip, buttonClass } from '@/components/ui';
 import { AlertIcon } from '@/components/ui/icons';
@@ -13,6 +13,7 @@ import {
   PLATFORMS, PLATFORM_IDS, PageHeader, SampleBadge, SampleBanner, Skeleton, errorText, loadNiches, pageClass, type NicheWithTop,
 } from './bits';
 import { VideoCard, VideoCardSkeleton } from './VideoCard';
+import { EditTemplateList } from './EditTemplates';
 
 const PAGE = 24;
 /** Used until the tracker reports its own countries. */
@@ -226,6 +227,8 @@ export function ViralFeedView() {
           </div>
         </div>
 
+        <TopTemplates niche={query.niche ?? undefined} />
+
         <section aria-label="Trending videos" aria-busy={loading || stale} className="@container mt-6">
           {load.state === 'error' ? (
             <div role="alert">
@@ -287,4 +290,31 @@ export function ViralFallback({ bare = false }: { bare?: boolean }) {
   );
   if (bare) return <div className="min-h-dvh bg-bg px-4 pt-10 md:px-10">{body}</div>;
   return <AppShell active="viral" title="Trending">{body}</AppShell>;
+}
+
+/** "Top edit templates": which edit gets the most views among analysed videos in this niche. */
+function TopTemplates({ niche }: { niche?: string }) {
+  const [data, setData] = useState<{ key: string; analysed: number; templates: EditTemplateStats[] } | null>(null);
+  const [open, setOpen] = useState(true);
+  const key = niche ?? '';
+  useEffect(() => {
+    let alive = true;
+    api.viralTemplates(niche)
+      .then((d) => { if (alive) setData({ key, analysed: d.analysed, templates: d.templates }); })
+      .catch(() => { if (alive) setData({ key, analysed: 0, templates: [] }); });
+    return () => { alive = false; };
+  }, [niche, key]);
+  if (!data || data.key !== key) return null;
+  return (
+    <section aria-labelledby="top-templates" className="mt-6 rounded-lg border border-border bg-surface p-5 shadow-sm">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 text-left">
+        <span>
+          <span id="top-templates" className="block text-[17px] font-semibold tracking-[-0.01em]">Top edit templates{niche ? ` in ${niche}` : ''}</span>
+          <span className="block text-[12.5px] text-muted">{data.analysed > 0 ? `From ${data.analysed} analysed ${data.analysed === 1 ? 'video' : 'videos'}, ranked by average views.` : 'Which edit gets the most views.'}</span>
+        </span>
+        <ChevronDown size={18} aria-hidden className={cn('shrink-0 text-muted transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && <EditTemplateList templates={data.templates} limit={3} className="mt-4" />}
+    </section>
+  );
 }

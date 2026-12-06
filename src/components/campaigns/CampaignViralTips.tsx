@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, api, type CampaignViralTips as Tips } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
+import { EditTemplateList } from '@/components/viral/EditTemplates';
 
 /** "Viral tips for this campaign": hooks, triggers and takeaways distilled from analysed trending videos. */
 export function CampaignViralTips({ campaignId, className }: { campaignId: string; className?: string }) {
@@ -99,6 +100,14 @@ export function CampaignViralTips({ campaignId, className }: { campaignId: strin
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {(data.status === 'ready' || data.status === 'partial') && (
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="text-[14px] font-semibold">Winning edit templates</h3>
+          <p className="mt-0.5 text-[12.5px] text-muted">How the analysed videos are edited, ranked by average views.</p>
+          <EditTemplateList templates={data.templates ?? []} className="mt-3" />
         </div>
       )}
 
