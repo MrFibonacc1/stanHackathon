@@ -68,6 +68,7 @@ function SettingsMenu({ active, rail, href, onNavigate }: { active?: ShellActive
         aria-haspopup="menu"
         aria-expanded={open}
         title={rail ? "Settings" : undefined}
+        data-tour="Settings"
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex h-10 w-full items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-[160ms]",

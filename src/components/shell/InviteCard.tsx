@@ -102,6 +102,7 @@ export function InviteCard({ className }: { className?: string }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
+        data-tour="Invite friends"
         className="flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-[14px] font-medium text-text transition-colors duration-[160ms] hover:bg-surface-2"
       >
         <UserPlus size={17} strokeWidth={1.75} aria-hidden className="text-accent" />

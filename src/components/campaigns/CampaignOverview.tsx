@@ -49,6 +49,7 @@ export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoi
           <button
             type="button"
             onClick={onJoin}
+            data-tour="join-campaign"
             className="h-11 shrink-0 rounded-full bg-accent px-6 text-[15px] font-medium text-white transition-opacity hover:opacity-90"
           >
             Join campaign

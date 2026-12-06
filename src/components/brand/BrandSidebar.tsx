@@ -37,6 +37,7 @@ function NavRow({ href, label, Icon, active, rail, onNavigate }: {
       href={href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
+      data-tour={label}
       title={rail ? label : undefined}
       className={cn(
         'group flex h-11 items-center gap-3 rounded-md border px-3 text-[15px] leading-5 transition-[background-color,border-color,color] duration-[160ms]',
@@ -117,6 +118,7 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
           onClick={onNavigate}
           aria-current={active === 'new' ? 'page' : undefined}
           title={rail ? 'New campaign' : undefined}
+          data-tour="New campaign"
           className={cn(
             'mb-3 flex h-10 items-center justify-center gap-2 rounded-pill bg-primary px-4 text-[14px] font-medium text-primary-ink shadow-sm transition-opacity duration-150 hover:opacity-90',
             rail && 'rail:mx-auto rail:size-10 rail:px-0',
@@ -139,6 +141,7 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
           href="/brand/settings"
           onClick={onNavigate}
           title={rail ? 'Settings' : undefined}
+          data-tour="Settings"
           aria-current={active === 'settings' ? 'page' : undefined}
           className={cn(
             'mt-2 flex h-10 items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-[160ms]',

@@ -1,6 +1,7 @@
 'use client';
 
 import { ShellKindProvider } from '@/components/shell/ShellKind';
+import { Buddy } from '@/components/buddy/Buddy';
 import { Menu, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toggleRail } from '@/components/shell/AppShell';
@@ -121,6 +122,7 @@ export function BrandAppShell({ children, active, title }: { children: ReactNode
           <div className="mx-auto w-full max-w-[1180px] px-4 pb-16 pt-6 md:px-6 md:pt-8 min-[900px]:px-10 min-[900px]:pt-10"><ShellKindProvider kind="brand">{children}</ShellKindProvider></div>
         </main>
       </div>
+      <Buddy />
     </div>
   );
 }

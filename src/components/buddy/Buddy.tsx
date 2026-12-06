@@ -1,10 +1,11 @@
 'use client';
 
-import { Palette, RotateCcw, X } from 'lucide-react';
+import { Palette, RotateCcw, Sparkles, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/components/ui/cn';
 import { MONSTER_COLORS, Monster } from './Monster';
+import { BRAND_APP, CREATOR_APP, pageTourFor, type Tour } from './tours';
 
 /* ---------- saved choices (this browser) ---------- */
 
@@ -52,24 +53,25 @@ function subscribeModal(cb: () => void) {
 
 /* ---------- the tour: Momo points at each part of the sidebar ---------- */
 
-const TOUR: { target: string; title: string; text: string }[] = [
-  { target: 'Your web', title: 'Your web', text: 'Everyone you know, and everyone they know. Tap a person to see the warmest way to reach them.' },
-  { target: 'Ask Stan', title: 'Ask Stan', text: 'Ask anything, like "who can introduce me to a coffee brand?" I search your web for you.' },
-  { target: 'People to meet', title: 'People to meet', text: 'People you would click with, ranked for you, with who can introduce you.' },
-  { target: 'Campaigns', title: 'Campaigns', text: 'Brand campaigns with estimated earnings. We pair you with a collaborator one friend away, and you get an intro bonus.' },
-  { target: 'Trending', title: 'Trending', text: 'Short videos taking off right now in your niche. Great for ideas.' },
-  { target: 'Your niche', title: 'Your niche', text: 'What your content is really about, read from your posts.' },
-  { target: 'Rewards', title: 'Rewards', text: 'Invite friends and earn rewards when they join.' },
-];
-
-/** The visible sidebar link with this label (desktop sidebar or the open phone drawer). */
-function findTarget(label: string): DOMRect | null {
-  const els = document.querySelectorAll<HTMLElement>(`[data-tour="${CSS.escape(label)}"]`);
+/** The first visible element for a selector (sidebar link, page section...). */
+function findTarget(sel: string): DOMRect | null {
+  let els: NodeListOf<HTMLElement>;
+  try { els = document.querySelectorAll<HTMLElement>(sel); } catch { return null; }
   for (const el of els) {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0 && el.offsetParent !== null) return r;
   }
   return null;
+}
+function firstEl(sel: string): HTMLElement | null {
+  try {
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) if (el.offsetParent !== null) return el;
+  } catch { /* bad selector */ }
+  return null;
+}
+/** Keep sidebar steps (on phones they say "open the menu"); drop page steps whose element is not there. */
+function prepare(t: Tour): Tour {
+  return { ...t, steps: t.steps.filter((st) => st.nav || !!firstEl(st.sel)) };
 }
 
 type Phase = 'rest' | 'menu' | 'hello' | 'tour';
@@ -91,6 +93,7 @@ export function Buddy() {
   const prefs = usePrefs();
   const [phase, setPhase] = useState<Phase>('rest');
   const [step, setStep] = useState(0);
+  const [tour, setTour] = useState<Tour | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blink, setBlink] = useState(false);
@@ -99,14 +102,24 @@ export function Buddy() {
   const color = colorValue(prefs.color);
   const pathname = usePathname() ?? '';
   const onExplorer = pathname.startsWith('/explore');
+  const appTour = pathname.startsWith('/brand') ? BRAND_APP : CREATOR_APP;
+  const pageTour = pageTourFor(pathname);
+  const start = useCallback((t: Tour) => {
+    const ready = prepare(t);
+    if (!ready.steps.length) return;
+    setTour(ready); setStep(0); setPhase('tour');
+  }, []);
   const modalOpen = useSyncExternalStore(subscribeModal, readModal, () => false);
 
   // Settings can replay the tour.
   useEffect(() => {
-    const go = () => { setStep(0); setPhase('tour'); };
+    const go = () => start(appTour);
     window.addEventListener('weft:buddy-tour', go);
     return () => window.removeEventListener('weft:buddy-tour', go);
-  }, []);
+  }, [start, appTour]);
+  // A new page ends any tour of the old one.
+  const [tourPath, setTourPath] = useState(pathname);
+  if (tourPath !== pathname) { setTourPath(pathname); setPhase('rest'); setTour(null); setStep(0); }
 
   // First visit: say hi after a moment.
   useEffect(() => {
@@ -148,7 +161,15 @@ export function Buddy() {
   }, []);
 
   // During the tour, follow the current sidebar item (and keep up with resizes and scrolls).
-  const measure = useCallback(() => setRect(phase === 'tour' ? findTarget(TOUR[step].target) : null), [phase, step]);
+  const cur = phase === 'tour' && tour ? tour.steps[step] : null;
+  const measure = useCallback(() => setRect(cur ? findTarget(cur.sel) : null), [cur]);
+  // Page steps scroll their element into view first.
+  useEffect(() => {
+    if (!cur || cur.nav) return;
+    firstEl(cur.sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const t = window.setTimeout(measure, 450);
+    return () => window.clearTimeout(t);
+  }, [cur, measure]);
   useEffect(() => {
     const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
@@ -156,9 +177,9 @@ export function Buddy() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [measure]);
 
-  const endTour = () => { setPhase('rest'); setStep(0); if (!prefs.toured) savePrefs({ toured: true }); };
-  const startTour = () => { setStep(0); setPhase('tour'); };
-  const next = () => (step < TOUR.length - 1 ? setStep(step + 1) : endTour());
+  const endTour = () => { setPhase('rest'); setStep(0); setTour(null); if (!prefs.toured) savePrefs({ toured: true }); };
+  const total = tour?.steps.length ?? 0;
+  const next = () => (step < total - 1 ? setStep(step + 1) : endTour());
 
   // Escape closes whatever is open.
   useEffect(() => {
@@ -184,17 +205,19 @@ export function Buddy() {
     );
   }
 
-  const touring = phase === 'tour';
-  const t = TOUR[step];
-  // Momo stands just right of the highlighted item; without a target (phones) Momo stays in the corner.
-  const at = touring && rect ? { left: rect.right + 14, top: Math.max(8, rect.top + rect.height / 2 - 58) } : null;
+  const touring = phase === 'tour' && !!cur;
+  const t = cur;
+  // Sidebar items: Momo stands just right of them. Page sections: Momo stays in the corner and points from there.
+  const beside = touring && rect && rect.right < 360;
+  const at = beside && rect ? { left: rect.right + 14, top: Math.max(8, Math.min(window.innerHeight - 220, rect.top + rect.height / 2 - 58)) } : null;
+  const hl = rect ? { left: rect.left - 4, top: Math.max(4, rect.top - 4), width: rect.width + 8, height: Math.min(rect.height + 8, window.innerHeight - Math.max(4, rect.top - 4) - 4) } : null;
   const raised = phase !== 'rest' || hover;
 
   return (
     <>
-      {touring && rect && (
-        <div aria-hidden className="pointer-events-none fixed z-[59] rounded-[12px] transition-all duration-500 ease-out"
-          style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: `0 0 0 3px ${color}, 0 0 28px 4px color-mix(in oklab, ${color} 45%, transparent)` }} />
+      {touring && hl && (
+        <div aria-hidden className="pointer-events-none fixed z-[59] rounded-[14px] transition-all duration-500 ease-out"
+          style={{ ...hl, boxShadow: `0 0 0 3px ${color}, 0 0 28px 4px color-mix(in oklab, ${color} 45%, transparent)` }} />
       )}
 
       <div
@@ -208,26 +231,27 @@ export function Buddy() {
               {phase === 'hello' && (
                 <Bubble>
                   <p className="text-[16px] font-bold">Hi! I&apos;m Momo 👋</p>
-                  <p className="mt-1 text-[14px] leading-[1.5] opacity-80">I live here and know where everything is. Want a 30-second tour?</p>
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={startTour} className="h-9 flex-1 rounded-full text-[14px] font-semibold text-white" style={{ background: color }}>Show me around</button>
-                    <button type="button" onClick={endTour} className="h-9 rounded-full px-3 text-[14px] font-medium opacity-70 hover:opacity-100">Later</button>
+                  <p className="mt-1 text-[14px] leading-[1.5] opacity-80">I live here and know where everything is. Want a quick tour?</p>
+                  <div className="mt-3 flex flex-col gap-2">
+                    <button type="button" onClick={() => start(appTour)} className="h-9 rounded-full text-[14px] font-semibold text-white" style={{ background: color }}>Show me around</button>
+                    {pageTour && <button type="button" onClick={() => start(pageTour)} className="h-9 rounded-full bg-black/5 text-[14px] font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">Just explain this page</button>}
+                    <button type="button" onClick={endTour} className="h-8 rounded-full px-3 text-[13px] font-medium opacity-70 hover:opacity-100">Later</button>
                   </div>
                 </Bubble>
               )}
               {touring && (
                 <Bubble>
                   <div className="flex items-center justify-between">
-                    <p className="text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60">{step + 1} of {TOUR.length}</p>
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60">{tour?.name} · {step + 1} of {total}</p>
                     <button type="button" onClick={endTour} aria-label="End the tour" className="grid size-7 place-items-center rounded-full opacity-60 hover:opacity-100"><X size={15} /></button>
                   </div>
-                  <p className="mt-1 text-[16px] font-bold">{t.title}</p>
-                  <p className="mt-1 text-[14px] leading-[1.5] opacity-80">{t.text}</p>
-                  {!rect && <p className="mt-2 text-[12px] opacity-60">Open the menu to find it.</p>}
+                  <p className="mt-1 text-[16px] font-bold">{t?.title}</p>
+                  <p className="mt-1 text-[14px] leading-[1.5] opacity-80">{t?.text}</p>
+                  {!rect && t?.nav && <p className="mt-2 text-[12px] opacity-60">Open the menu to find it.</p>}
                   <div className="mt-3 flex items-center gap-2">
                     {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-9 rounded-full px-3 text-[14px] font-medium opacity-70 hover:opacity-100">Back</button>}
                     <button type="button" onClick={next} className="ml-auto h-9 rounded-full px-5 text-[14px] font-semibold text-white" style={{ background: color }}>
-                      {step < TOUR.length - 1 ? 'Next' : 'Done!'}
+                      {step < total - 1 ? 'Next' : 'Done!'}
                     </button>
                   </div>
                 </Bubble>
@@ -235,8 +259,13 @@ export function Buddy() {
               {phase === 'menu' && (
                 <Bubble>
                   <p className="text-[16px] font-bold">Need a hand?</p>
-                  <button type="button" onClick={startTour} className="mt-3 flex h-10 w-full items-center gap-2 rounded-full bg-black/5 px-4 text-[14px] font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
-                    <RotateCcw size={15} aria-hidden />Show me around again
+                  {pageTour && (
+                    <button type="button" onClick={() => start(pageTour)} className="mt-3 flex h-10 w-full items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-white" style={{ background: color }}>
+                      <Sparkles size={15} aria-hidden />Explain this page
+                    </button>
+                  )}
+                  <button type="button" onClick={() => start(appTour)} className="mt-2 flex h-10 w-full items-center gap-2 rounded-full bg-black/5 px-4 text-[14px] font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
+                    <RotateCcw size={15} aria-hidden />Tour the whole app
                   </button>
                   <p className="mb-2 mt-4 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60"><Palette size={13} aria-hidden />My colour</p>
                   <div className="flex flex-wrap gap-2">
@@ -264,7 +293,7 @@ export function Buddy() {
             onPointerLeave={() => setHover(false)}
             className="block animate-[momo-bob_3.2s_ease-in-out_infinite] cursor-pointer drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none"
           >
-            <Monster color={color} size={96} look={look} blink={blink} wave={phase === 'hello' || (touring && step === TOUR.length - 1)} />
+            <Monster color={color} size={96} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
           </button>
         </div>
       </div>
