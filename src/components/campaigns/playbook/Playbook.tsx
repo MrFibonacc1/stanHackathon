@@ -119,11 +119,11 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
   const [platform, setPlatform] = useState<'all' | 'youtube' | 'tiktok'>('all');
   const platformCounts = { youtube: p.videos.filter((v) => v.video.platform === 'youtube').length, tiktok: p.videos.filter((v) => v.video.platform === 'tiktok').length };
   const mixedPlatforms = platformCounts.youtube > 0 && platformCounts.tiktok > 0;
+  const kindsAll = p.kinds.filter((k) => k.count > 0 && k.kind !== 'other');
   // Kind chips count only the platform being shown.
   const inPlatform = p.videos.filter((v) => platform === 'all' || v.video.platform === platform);
   const kinds = kindsAll.map((k) => ({ ...k, count: platform === 'all' ? k.count : inPlatform.filter((v) => v.match?.kind === k.kind).length })).filter((k) => k.count > 0);
   const [openId, setOpenId] = useState<string | null>(null);
-  const kindsAll = p.kinds.filter((k) => k.count > 0 && k.kind !== 'other');
 
   const list = useMemo(() => {
     const l = p.videos.filter((v) => (kind === 'all' || v.match?.kind === kind) && (platform === 'all' || v.video.platform === platform));
