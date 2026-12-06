@@ -1,9 +1,10 @@
 'use client';
 
 import { ChevronDown, Flame, Grid2x2 } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type EditTemplateStats, type VideoPlatform, type ViralFeedQuery, type ViralSort, type ViralVideo } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
 import { Button, EmptyState, ToggleChip, buttonClass } from '@/components/ui';
@@ -38,26 +39,6 @@ function readQuery(sp: URLSearchParams): ViralFeedQuery {
   const sort = sp.get('sort');
   if (sort === 'velocity' || sort === 'newest') q.sort = sort;
   return q;
-}
-
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className="relative flex min-w-0 flex-col">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'h-9 w-full min-w-0 appearance-none truncate rounded-pill border border-border bg-surface pl-3.5 pr-8 text-[13px] text-text shadow-sm',
-          'outline-none transition-[border-color] hover:border-border-strong focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_30%,transparent)]',
-          value ? 'font-medium' : 'text-muted',
-        )}
-      >
-        {children}
-      </select>
-      <ChevronDown size={14} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
-    </label>
-  );
 }
 
 function Segmented<T extends string>({ label, value, options, onChange }: {
@@ -180,28 +161,20 @@ export function ViralFeedView() {
         <div data-tour="trending-filters" className="mt-6 flex flex-col gap-3 border-b border-border pb-5 sm:mt-8">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <div className="sm:w-[150px]">
-              <Select label="Platform" value={query.platform ?? ''} onChange={(v) => setParam({ platform: v || null })}>
-                <option value="">All platforms</option>
-                {PLATFORM_IDS.map((p) => <option key={p} value={p}>{PLATFORMS[p].label}</option>)}
-              </Select>
+              <Select size="sm" className="w-full" label="Platform" value={query.platform ?? ''} active={!!query.platform} onChange={(v) => setParam({ platform: v || null })}
+                options={[{ value: '', label: 'All platforms' }, ...PLATFORM_IDS.map((p) => ({ value: p as string, label: PLATFORMS[p].label }))]} />
             </div>
             <div className="sm:w-[150px]">
-              <Select label="Niche" value={query.niche ?? ''} onChange={(v) => setParam({ niche: v || null })}>
-                <option value="">All niches</option>
-                {niches.map((n) => <option key={n.id} value={n.name}>{n.label}</option>)}
-                {query.niche && !niches.some((n) => n.name === query.niche) && <option value={query.niche}>{query.niche}</option>}
-              </Select>
+              <Select size="sm" className="w-full" label="Niche" value={query.niche ?? ''} active={!!query.niche} onChange={(v) => setParam({ niche: v || null })}
+                options={[{ value: '', label: 'All niches' }, ...niches.map((n) => ({ value: n.name, label: n.label })), ...(query.niche && !niches.some((n) => n.name === query.niche) ? [{ value: query.niche, label: query.niche }] : [])]} />
             </div>
             <div className="sm:w-[160px]">
-              <Select label="Country" value={query.country ?? ''} onChange={(v) => setParam({ country: v || null })}>
-                <option value="">All countries</option>
-                {countries.map((c) => <option key={c} value={c}>{countryLabel(c)}</option>)}
-              </Select>
+              <Select size="sm" className="w-full" label="Country" value={query.country ?? ''} active={!!query.country} onChange={(v) => setParam({ country: v || null })}
+                options={[{ value: '', label: 'All countries' }, ...countries.map((c) => ({ value: c, label: countryLabel(c) }))]} />
             </div>
             <div className="sm:w-[160px]">
-              <Select label="Sort by" value={query.sort ?? 'score'} onChange={(v) => setParam({ sort: v === 'score' ? null : v })}>
-                {SORTS.map((s) => <option key={s.id} value={s.id}>Sort: {s.label}</option>)}
-              </Select>
+              <Select size="sm" className="w-full" align="right" label="Sort by" value={(query.sort ?? 'score') as string} onChange={(v) => setParam({ sort: v === 'score' ? null : v })}
+                options={SORTS.map((s) => ({ value: s.id as string, label: `Sort: ${s.label}` }))} />
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">

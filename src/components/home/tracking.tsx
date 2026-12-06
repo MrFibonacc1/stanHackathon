@@ -2,6 +2,7 @@
 
 import { BadgeCheck, Link2, Plus, Radio, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ApiError, api, type TrackedPlatform, type TrackedVideo, type TrackingPlatformInfo } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { Badge, Button, IconButton, Spinner, cn } from '@/components/ui';
@@ -199,15 +200,8 @@ export function AddVideoForm({
           />
         </div>
         {showPicker && (
-          <select
-            value={pick}
-            onChange={(e) => setPick(e.target.value)}
-            aria-label="Campaign (optional)"
-            className="h-10 min-w-0 rounded-md border border-border bg-surface px-2.5 text-[14px] text-text outline-none hover:border-border-strong focus-visible:border-accent md:w-[200px]"
-          >
-            <option value="">No campaign</option>
-            {campaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
+          <Select className="min-w-0 md:w-[200px]" label="Campaign (optional)" value={pick} onChange={setPick}
+            options={[{ value: '', label: 'No campaign' }, ...campaigns.map((c) => ({ value: c.id, label: c.title }))]} />
         )}
         <Button type="submit" size="md" variant="primary" disabled={!url.trim() || busy} className="h-10">
           {busy ? <Spinner size={14} /> : <Plus size={15} aria-hidden />}

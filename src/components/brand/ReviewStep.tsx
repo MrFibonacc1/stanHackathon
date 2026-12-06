@@ -2,9 +2,10 @@
 
 import { ArrowRight, ExternalLink, Info, Pencil, RefreshCw } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Select } from '@/components/ui/Select';
 import { CAMPAIGN_CATEGORIES, api, type AdvertiserSession, type BusinessProfile, type CampaignCategoryId } from '@/lib/api-client';
 import { Badge, Button, Card, Input } from '@/components/ui';
-import { Field, InlineError, Notice, areaClass, selectClass } from './bits';
+import { Field, InlineError, Notice, areaClass } from './bits';
 import { classify, tok, type Failure } from './session';
 
 export const categoryLabel = (id: string | undefined) => CAMPAIGN_CATEGORIES.find((c) => c.id === id)?.label ?? id ?? 'Uncategorised';
@@ -186,9 +187,8 @@ function EditForm({ session, profile, onCancel, onSaved, onFailure }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category">
           {(id) => (
-            <select id={id} value={category} onChange={(e) => setCategory(e.target.value as CampaignCategoryId)} className={selectClass}>
-              {CAMPAIGN_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
+            <Select id={id} className="w-full" label="Niche" value={category} onChange={setCategory}
+              options={CAMPAIGN_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))} />
           )}
         </Field>
         <Input label="Sub-niche" value={subNiche} onChange={(e) => setSubNiche(e.target.value)} maxLength={80} />

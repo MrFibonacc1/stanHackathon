@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, HeartHandshake, MapPin, Plus, Search, Wifi } from 'lucide-react';
+import { Check, HeartHandshake, MapPin, Plus, Search, SlidersHorizontal, Users, Wifi, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CAMPAIGN_CATEGORIES, api, type CampaignCategoryId, type GrowthDiscoverFilter, type GrowthSummary, type ViralVideo } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { Button, Spinner } from '@/components/ui';
@@ -61,29 +61,15 @@ export function GrowthDiscover({ viewerId, onStart }: { viewerId: PersonId | nul
         {viewerId && <Button size="sm" onClick={onStart}><Plus size={15} aria-hidden />Start one</Button>}
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full bg-surface-2 p-1" role="radiogroup" aria-label="Where">
-            {([['any', 'Anywhere'], ['near', 'My area'], ['online', 'Online'], ['in_person', 'In person']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={where === id} onClick={() => setWhere(id)}
-                className={cn('h-8 rounded-full px-3 text-[13px] font-medium', where === id ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}>{label}</button>
-            ))}
-          </div>
-          <label className="flex h-10 min-w-[180px] flex-1 items-center gap-2 rounded-full border border-border px-3.5 focus-within:border-accent sm:max-w-[280px]">
-            <Search size={15} aria-hidden className="text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search goals and plans" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" aria-label="Search growth campaigns" />
-          </label>
-        </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filters">
-          <Chip on={open} onClick={() => setOpen((o) => !o)}>Has open spots</Chip>
-          <Chip on={sameSchool} onClick={() => setSameSchool((o) => !o)}>Same school</Chip>
-          <Chip on={sameCompany} onClick={() => setSameCompany((o) => !o)}>Same company</Chip>
-          <select aria-label="Niche" value={niche} onChange={(e) => setNiche(e.target.value as CampaignCategoryId | 'all')}
-            className={cn('h-9 shrink-0 rounded-full border bg-transparent px-3 text-[13px] font-medium outline-none', niche !== 'all' ? 'border-text' : 'border-border')}>
-            <option value="all">All niches</option>
-            {CAMPAIGN_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </select>
-        </div>
+      <div className="flex items-center gap-2">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-border px-3.5 focus-within:border-accent sm:max-w-[360px]">
+          <Search size={15} aria-hidden className="text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search goals and plans" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" aria-label="Search growth campaigns" />
+        </label>
+        <GrowthFilters
+          value={{ where, open, sameSchool, sameCompany, niche }}
+          onChange={(v) => { setWhere(v.where); setOpen(v.open); setSameSchool(v.sameSchool); setSameCompany(v.sameCompany); setNiche(v.niche); }}
+        />
       </div>
 
       {failed ? (
@@ -111,14 +97,6 @@ export function GrowthDiscover({ viewerId, onStart }: { viewerId: PersonId | nul
   );
 }
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick}
-      className={cn('h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium', on ? 'border-text bg-text text-bg' : 'border-border text-text hover:bg-surface-2')}>
-      {children}
-    </button>
-  );
-}
 
 function GrowthCard({ g, viewerId, onChanged }: { g: GrowthSummary; viewerId: PersonId | null; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -241,5 +219,92 @@ function ModelVideos({ niche }: { niche?: CampaignCategoryId }) {
         {videos.map((v) => <VideoCard key={v.id} video={v} now={now} compactCard />)}
       </ul>
     </section>
+  );
+}
+
+/* ---------- one Filters button, everything inside ---------- */
+
+type Where = 'any' | 'near' | 'online' | 'in_person';
+interface Filters { where: Where; open: boolean; sameSchool: boolean; sameCompany: boolean; niche: CampaignCategoryId | 'all' }
+const WHERE: { id: Where; label: string; Icon: typeof MapPin | null }[] = [
+  { id: 'any', label: 'Anywhere', Icon: null }, { id: 'near', label: 'My area', Icon: MapPin }, { id: 'online', label: 'Online', Icon: Wifi }, { id: 'in_person', label: 'In person', Icon: Users },
+];
+const NONE: Filters = { where: 'any', open: false, sameSchool: false, sameCompany: false, niche: 'all' };
+
+function GrowthFilters({ value, onChange }: { value: Filters; onChange: (v: Filters) => void }) {
+  const [show, setShow] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const count = (value.where !== 'any' ? 1 : 0) + (value.open ? 1 : 0) + (value.sameSchool ? 1 : 0) + (value.sameCompany ? 1 : 0) + (value.niche !== 'all' ? 1 : 0);
+  const set = (p: Partial<Filters>) => onChange({ ...value, ...p });
+
+  useEffect(() => {
+    if (!show) return;
+    const down = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setShow(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+  }, [show]);
+
+  return (
+    <div ref={box} className="relative shrink-0">
+      <button type="button" onClick={() => setShow((o) => !o)} aria-expanded={show} aria-haspopup="dialog"
+        className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors',
+          count ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border hover:bg-surface-2')}>
+        <SlidersHorizontal size={15} aria-hidden />Filters
+        {count > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{count}</span>}
+      </button>
+      {show && (
+        <div role="dialog" aria-label="Filters"
+          className="absolute right-0 top-12 z-50 w-[min(380px,calc(100vw-32px))] rounded-[18px] border border-border bg-surface p-4 shadow-md animate-[fade_140ms_ease-out_both] max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:top-auto max-sm:w-auto max-sm:max-h-[80vh] max-sm:overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <p className="text-[15px] font-semibold">Filters</p>
+            <button type="button" onClick={() => setShow(false)} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"><X size={16} /></button>
+          </div>
+
+          <p className="mb-2 mt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Where</p>
+          <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Where">
+            {WHERE.map(({ id, label, Icon }) => (
+              <button key={id} type="button" role="radio" aria-checked={value.where === id} onClick={() => set({ where: id })}
+                className={cn('flex h-10 items-center gap-2 rounded-[12px] border px-3 text-[13.5px] font-medium', value.where === id ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted hover:text-text')}>
+                {Icon && <Icon size={14} aria-hidden />}{label}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-1 mt-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Show only</p>
+          <Switch on={value.open} onChange={(v) => set({ open: v })} label="Has open spots" />
+          <Switch on={value.sameSchool} onChange={(v) => set({ sameSchool: v })} label="Same school as me" />
+          <Switch on={value.sameCompany} onChange={(v) => set({ sameCompany: v })} label="Same company as me" />
+
+          <p className="mb-2 mt-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Niche</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[{ id: 'all' as const, label: 'All niches' }, ...CAMPAIGN_CATEGORIES].map((c) => (
+              <button key={c.id} type="button" aria-pressed={value.niche === c.id} onClick={() => set({ niche: c.id })}
+                className={cn('h-8 rounded-full border px-3 text-[12.5px] font-medium', value.niche === c.id ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted hover:text-text')}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-5 flex items-center justify-between border-t border-border pt-3">
+            <button type="button" onClick={() => onChange(NONE)} disabled={!count} className="text-[13px] font-medium text-muted hover:text-text disabled:opacity-40">Clear all</button>
+            <Button size="sm" onClick={() => setShow(false)}>Done</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 py-2">
+      <span className="text-[14px]">{label}</span>
+      <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden className="relative h-[22px] w-[38px] shrink-0 rounded-full bg-surface-3 transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+        <span className={cn('absolute left-[3px] top-[3px] size-4 rounded-full bg-white shadow transition-transform', on && 'translate-x-4')} />
+      </span>
+    </label>
   );
 }

@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { api, type CreditFactor, type CreditScore } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
 import { Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
-import { Monogram, PageHeader, Skeleton, cardClass, fieldClass, pageClass } from '@/components/campaigns/bits';
+import { Monogram, PageHeader, Skeleton, cardClass, pageClass } from '@/components/campaigns/bits';
 import { useViewer } from '@/components/campaigns/useViewer';
 import { FeedbackCard } from './FeedbackCard';
 import { BAND_STYLE, CREDIT_MAX, CREDIT_MIN, CREDIT_START, signed, useCredit } from './useCredit';
@@ -207,13 +208,11 @@ export function CreditPage() {
             title="Stan credit"
             sub="A score from 300 to 850 built from campaigns you finish, how they perform, how reliable you are and how teammates rate you. Everyone starts at 600, and every factor is shown."
             action={viewer.uploaders.length > 1 ? (
-              <label className="flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted">
+              <div className="flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted">
                 See a member
-                <select className={`${fieldClass} h-10 w-[220px] max-w-full py-0 text-[14px]`} value={subject ?? ''} onChange={(e) => pick(e.target.value)}>
-                  {subject && !viewer.uploaders.some((u) => u.id === subject) && <option value={subject}>{name}</option>}
-                  {viewer.uploaders.map((u) => <option key={u.id} value={u.id}>{u.name}{u.id === viewer.viewerId ? ' (you)' : ''}</option>)}
-                </select>
-              </label>
+                <Select className="w-[220px] max-w-full" align="right" label="See a member" value={subject ?? ''} onChange={pick}
+                  options={[...(subject && !viewer.uploaders.some((u) => u.id === subject) ? [{ value: subject, label: name }] : []), ...viewer.uploaders.map((u) => ({ value: u.id as string, label: `${u.name}${u.id === viewer.viewerId ? ' (you)' : ''}` }))]} />
+              </div>
             ) : undefined}
           />
         </div>

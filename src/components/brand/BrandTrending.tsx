@@ -2,6 +2,7 @@
 
 import { Flame, Store } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { api, type AdvertiserSession, type ViralSort, type ViralVideo } from '@/lib/api-client';
 import { Button, ButtonLink, Card, EmptyState, ToggleChip } from '@/components/ui';
 import { AlertIcon } from '@/components/ui/icons';
@@ -112,16 +113,8 @@ function Feed({ category, subNiche }: { category?: string; subNiche?: string }) 
           </>
         )}
         <ToggleChip selected={day} onClick={() => setDay((d) => !d)}>Last 24 hours</ToggleChip>
-        <label className="ml-auto">
-          <span className="sr-only">Sort by</span>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as ViralSort)}
-            className="h-9 rounded-pill border border-border bg-surface px-3.5 text-[13px] text-text shadow-sm outline-none hover:border-border-strong focus-visible:border-accent"
-          >
-            {SORTS.map((s) => <option key={s.id} value={s.id}>Sort: {s.label}</option>)}
-          </select>
-        </label>
+        <Select className="ml-auto" size="sm" align="right" label="Sort by" value={sort} onChange={(v) => setSort(v)}
+          options={SORTS.map((s) => ({ value: s.id, label: `Sort: ${s.label}` }))} />
       </div>
 
       <section aria-label="Trending videos" aria-busy={current.state === 'loading'} className="@container mt-6">

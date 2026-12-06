@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import type { DraftKind } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import type { ExplorerSource } from './dev-fixture';
@@ -170,24 +171,16 @@ export function IntroModal({ source, viewerId, viewerName, spec, aiEnabled, onCl
           ))}
         </div>
         {kind === 'intro_request' && candidates.length > 1 && (
-          <label className="wx-field">
+          <div className="wx-field">
             <span className="wx-label">Send to</span>
-            <select
-              value={via?.id ?? ''}
-              onChange={(e) => {
-                const next = candidates.find((c) => c.id === e.target.value) ?? null;
+            <Select className="w-full" label="Send to" value={(via?.id ?? '') as string}
+              onChange={(v) => {
+                const next = candidates.find((c) => c.id === v) ?? null;
                 setViaId(next?.id ?? null);
                 restart(kind, next);
               }}
-            >
-              {candidates.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {displayName(c.name)}
-                  {c.reason ? ` (${c.reason})` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={candidates.map((c) => ({ value: c.id as string, label: displayName(c.name), hint: c.reason || undefined }))} />
+          </div>
         )}
         <label className="wx-field">
           <span className="wx-label">What you are hoping for · optional</span>
