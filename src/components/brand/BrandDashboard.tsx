@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Megaphone, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Megaphone, Plus } from 'lucide-react';
 import Link from 'next/link';
 import type { AdvertiserSession, BrandAnalytics, CreditScore } from '@/lib/api-client';
 import { Badge, ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui';
@@ -27,7 +27,6 @@ function Overview({ session }: { session: AdvertiserSession }) {
         action={
           <>
             <ButtonLink href="/brand/campaigns/new"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>
-            <ButtonLink href="/brand?step=features" variant="secondary"><Sparkles size={16} strokeWidth={1.75} aria-hidden />Viral features</ButtonLink>
           </>
         }
       />

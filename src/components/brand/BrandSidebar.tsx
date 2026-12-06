@@ -7,8 +7,6 @@ import {
   PanelLeft,
   Plus,
   Settings,
-  Sparkles,
-  Store,
   TrendingUp,
   Users,
   type LucideIcon,
@@ -29,11 +27,6 @@ const NAV: { id: BrandActive; href: string; label: string; Icon: LucideIcon }[] 
   { id: 'creators', href: '/brand/creators', label: 'Creators', Icon: Users },
   { id: 'videos', href: '/brand/videos', label: 'Videos', Icon: Clapperboard },
   { id: 'trending', href: '/brand/trending', label: 'Trending', Icon: TrendingUp },
-];
-
-const GROW: { id: BrandActive; href: string; label: string; Icon: LucideIcon }[] = [
-  { id: 'features', href: '/brand?step=features', label: 'Viral features', Icon: Sparkles },
-  { id: 'profile', href: '/brand?step=review', label: 'Business profile', Icon: Store },
 ];
 
 function NavRow({ href, label, Icon, active, rail, onNavigate }: {
@@ -138,15 +131,6 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
             <NavRow key={n.id} href={n.href} label={n.label} Icon={n.Icon} active={active === n.id} rail={rail} onNavigate={onNavigate} />
           ))}
         </nav>
-        <div className="mt-6">
-          <p className={cn('label-caps mb-1.5 px-3', rail && 'rail:hidden')}>Grow</p>
-          <div aria-hidden className={cn('mx-3 mb-2 hidden h-px bg-border', rail && 'rail:block')} />
-          <nav aria-label="Grow" className="flex flex-col gap-1">
-            {GROW.map((n) => (
-              <NavRow key={n.id} href={n.href} label={n.label} Icon={n.Icon} active={active === n.id} rail={rail} onNavigate={onNavigate} />
-            ))}
-          </nav>
-        </div>
       </div>
 
       {/* footer: settings, brand, theme */}
