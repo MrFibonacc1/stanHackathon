@@ -87,3 +87,36 @@ describe('video analysis', () => {
     expect(s.hook).toMatch(/bold claim/);
   });
 });
+
+describe('TikTok analysis', () => {
+  it('downloads the TikTok through Apify and sends the file itself to the model', async () => {
+    process.env.GEMINI_API_KEY = 'test';
+    const tt = { platform: 'tiktok' as const, id: 'tiktok:7300000000000000009', url: 'https://www.tiktok.com/@maker/video/7300000000000000009', durationSec: 20 };
+    await expect(analyzeVideo(tt, { fetch: fake })).rejects.toMatchObject({ status: 503 }); // no APIFY_TOKEN
+    process.env.APIFY_TOKEN = 'apify_test';
+    process.env.TIKTOK_PRICE_PER_RESULT_USD = '0.001';
+    const { setApifyClientFactory } = await import('../../viral/collectors/tiktok');
+    setApifyClientFactory(() => ({
+      actor: () => ({ call: async () => ({ status: 'SUCCEEDED', defaultDatasetId: 'd', usageTotalUsd: 0.004 }) }),
+      dataset: () => ({ listItems: async () => ({ items: [{ id: '7300000000000000009', mediaUrls: ['https://api.apify.com/v2/key-value-stores/s/records/v.mp4'] }] }) }),
+    }));
+    const seen: string[] = [];
+    const f = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(u);
+      seen.push(url);
+      if (url.startsWith('https://api.apify.com/')) return new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), { status: 200, headers: { 'content-type': 'video/mp4' } });
+      const body = JSON.parse(String(init?.body));
+      expect(body.contents[0].parts[0].inline_data).toEqual({ mime_type: 'video/mp4', data: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112]).toString('base64') });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const a = await analyzeVideo(tt, { fetch: f });
+      expect(a.url).toBe(tt.url);
+      expect(a.hook.firstWords).toContain('no way you find me');
+      expect(seen[0]).toBe('https://api.apify.com/v2/key-value-stores/s/records/v.mp4');
+    } finally {
+      setApifyClientFactory();
+      delete process.env.APIFY_TOKEN; delete process.env.TIKTOK_PRICE_PER_RESULT_USD;
+    }
+  });
+});

@@ -3,14 +3,20 @@
 // maxTotalChargeUsd so a single run cannot overshoot; the run's actual usageTotalUsd is reported.
 import { ApifyClient } from 'apify-client';
 import type { ViralVideo } from '../../api-client';
-import { VIRAL_CONFIG, type ViralEnv } from '../config';
-import { upsertObservations, type Observation } from '../ingest';
+import { readViralEnv, VIRAL_CONFIG, type ViralEnv } from '../config';
+import { rescore, upsertObservations, type Observation } from '../ingest';
+import { getViralStore } from '../store';
 import { registerJob, registerRecheck, type JobContext, type JobResult } from '../jobs';
 import { NICHES } from '../niches';
 import { mapTikTokItem, type MappedTikTok } from './tiktok-map';
 import { redact } from './util';
 
-export const DEFAULT_PRICE_PER_RESULT_USD = 0.001;
+/** Apify free-plan price per TikTok result ($0.0037), plus the country add-on ($0.0013), rounded up. */
+export const DEFAULT_PRICE_PER_RESULT_USD = 0.005;
+/** Apify refuses runs capped under this (the actors' minimal max total charge). */
+const MIN_RUN_CAP_USD = 0.5;
+/** Keyword search (searchQueries) and video download for analysis. */
+export const TIKTOK_SEARCH_ACTOR = 'clockworks/tiktok-scraper';
 export const TRENDS_PER_COUNTRY = 50;
 const WAIT_SECS = 300;
 
@@ -69,7 +75,8 @@ class TikTokRunner {
         );
       }
       try {
-        const run = await this.client.actor(actorId).call(input, { maxItems, maxTotalChargeUsd: estimate, waitSecs: WAIT_SECS, log: null });
+        // maxItems bounds the real charge; the cap only has to meet Apify's minimum.
+        const run = await this.client.actor(actorId).call(input, { maxItems, maxTotalChargeUsd: Math.max(estimate, MIN_RUN_CAP_USD), waitSecs: WAIT_SECS, log: null });
         const usage = typeof run.usageTotalUsd === 'number' && Number.isFinite(run.usageTotalUsd) ? run.usageTotalUsd : undefined;
         // A run still going after waitSecs keeps charging (up to maxTotalChargeUsd): count the cap, not the usage so far.
         const unfinished = run.status === 'READY' || run.status === 'RUNNING';
@@ -236,6 +243,118 @@ export async function ttRecheck(ctx: JobContext, due: ViralVideo[]): Promise<Job
     return failed(r, touched, err);
   }
   return finish(r, touched);
+}
+
+// ---------------------------------------------------------------- keyword search (campaigns)
+
+export interface TikTokSearchResult {
+  /** Video ids ("tiktok:<id>") found per query, best first, deduplicated across countries. */
+  perQuery: { query: string; videoIds: string[] }[];
+  costUsd: number;
+  status: 'ok' | 'skipped' | 'error';
+  reason?: string;
+}
+
+const ENGLISH = (raw: unknown) => {
+  const lang = (raw as Record<string, unknown>)?.textLanguage;
+  return typeof lang !== 'string' || !lang || lang === 'un' || lang.startsWith('en');
+};
+
+/**
+ * Searches TikTok for each phrase in each country (most relevant first), saves the videos to the tracker and
+ * records the spend as a 'tt:search' run, so the monthly budget counts it. Never throws.
+ */
+export async function searchTikTok(
+  queries: string[],
+  opts: { countries?: string[]; perQuery?: number; nicheName?: string; store?: JobContext['store']; env?: ViralEnv; now?: Date; log?: (m: string) => void } = {},
+): Promise<TikTokSearchResult> {
+  const store = opts.store ?? getViralStore();
+  const env = opts.env ?? readViralEnv();
+  const now = opts.now ?? new Date();
+  const log = opts.log ?? ((m: string) => console.log(`[viral tt:search] ${m}`));
+  const qs = [...new Set(queries.map((q) => q.trim()).filter(Boolean))].slice(0, 5);
+  const empty = qs.map((query) => ({ query, videoIds: [] as string[] }));
+  if (!env.apifyToken) return { perQuery: empty, costUsd: 0, status: 'skipped', reason: 'TikTok is not connected on this server yet (APIFY_TOKEN is missing).' };
+  if (!qs.length) return { perQuery: empty, costUsd: 0, status: 'skipped', reason: 'No search phrases.' };
+  const countries = opts.countries?.length ? opts.countries : env.tiktokSearchCountries;
+  const per = Math.max(1, Math.min(30, opts.perQuery ?? VIRAL_CONFIG.tiktok.searchPerQuery));
+  const run = await store.startRun('tiktok', 'tt:search', now);
+  const ctx: JobContext = { store, now, env, log, fetch };
+  const r = new TikTokRunner(ctx, await store.getTiktokSpendThisMonth(now));
+  const byQuery = new Map<string, { id: string; views: number }[]>(qs.map((q) => [q, []]));
+  let status: TikTokSearchResult['status'] = 'ok';
+  let reason: string | undefined;
+  const touched = new Set<string>();
+  for (const country of countries) {
+    try {
+      const items = await r.run(TIKTOK_SEARCH_ACTOR, {
+        searchQueries: qs, searchSection: '/video', resultsPerPage: per, proxyCountryCode: country,
+        shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSlideshowImages: false,
+        shouldDownloadAvatars: false, shouldDownloadMusicCovers: false,
+      }, per * qs.length);
+      const obs: Observation[] = [];
+      for (const raw of items) {
+        const m = mapTikTokItem(raw);
+        if (!m || !ENGLISH(raw)) continue;
+        obs.push(toObs(m, 'tt_search', { country, nicheName: opts.nicheName ?? inferNiche(raw, m.title) }));
+        const q = String((raw as Record<string, unknown>).searchQuery ?? '');
+        const list = byQuery.get(q) ?? byQuery.get(qs.find((x) => x.toLowerCase() === q.toLowerCase()) ?? '');
+        if (list && !list.some((x) => x.id === `tiktok:${m.platformId}`)) list.push({ id: `tiktok:${m.platformId}`, views: m.views ?? 0 });
+      }
+      const { videoIds } = await upsertObservations(store, obs, now);
+      videoIds.forEach((id) => touched.add(id));
+      log(`${country}: ${items.length} items, ${videoIds.length} videos`);
+    } catch (err) {
+      reason = (err as Error).message;
+      status = err instanceof BudgetSkip && r.costUsd === 0 ? 'skipped' : touched.size ? 'ok' : 'error';
+      log(reason);
+      break;
+    }
+  }
+  run.items = touched.size;
+  run.costUsd = round(r.costUsd);
+  if (run.costUsd) run.costByPlatform = { tiktok: run.costUsd };
+  run.status = status;
+  if (reason) run.error = reason;
+  run.finishedAt = new Date(Math.max(Date.now(), now.getTime())).toISOString();
+  await store.finishRun(run);
+  if (touched.size) {
+    try { await rescore(store, { videoIds: [...touched] }, now); } catch { /* next job rescoring */ }
+  }
+  return {
+    perQuery: qs.map((query) => ({ query, videoIds: (byQuery.get(query) ?? []).sort((a, b) => b.views - a.views).map((x) => x.id) })),
+    costUsd: round(r.costUsd), status, ...(reason ? { reason } : {}),
+  };
+}
+
+/**
+ * A public MP4 link for one TikTok video, for the analyzer: the Apify actor downloads it to its own storage
+ * (about $0.004 a video, counted in the monthly budget as a 'tt:download' run). Null when it fails.
+ */
+export async function tiktokVideoFile(url: string, opts: { store?: JobContext['store']; env?: ViralEnv; now?: Date } = {}): Promise<string | null> {
+  const store = opts.store ?? getViralStore();
+  const env = opts.env ?? readViralEnv();
+  const now = opts.now ?? new Date();
+  if (!env.apifyToken) return null;
+  const run = await store.startRun('tiktok', 'tt:download', now);
+  const ctx: JobContext = { store, now, env, log: (m) => console.log(`[viral tt:download] ${m}`), fetch };
+  const r = new TikTokRunner(ctx, await store.getTiktokSpendThisMonth(now));
+  let out: string | null = null;
+  try {
+    const items = await r.run(TIKTOK_SEARCH_ACTOR, { postURLs: [url], resultsPerPage: 1, shouldDownloadVideos: true, shouldDownloadCovers: false }, 1);
+    const media = (items[0] as Record<string, unknown> | undefined)?.mediaUrls;
+    out = Array.isArray(media) ? (media.find((x) => typeof x === 'string' && /^https:\/\//.test(x)) as string | undefined) ?? null : null;
+    run.status = out ? 'ok' : 'error';
+    if (!out) run.error = 'No video file came back.';
+  } catch (err) {
+    run.status = 'error'; run.error = (err as Error).message;
+  }
+  run.items = out ? 1 : 0;
+  run.costUsd = round(r.costUsd);
+  if (run.costUsd) run.costByPlatform = { tiktok: run.costUsd };
+  run.finishedAt = new Date(Math.max(Date.now(), now.getTime())).toISOString();
+  await store.finishRun(run);
+  return out;
 }
 
 registerJob('tt:trends', 'tiktok', ttTrends);

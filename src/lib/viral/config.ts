@@ -12,6 +12,8 @@ export interface ViralEnv {
   tiktokHashtagActor: string;
   tiktokUrlActor: string;
   tiktokTrendsCountries: string[];
+  /** Countries the campaign TikTok search runs in (TIKTOK_SEARCH_COUNTRIES, default US,CA). */
+  tiktokSearchCountries: string[];
   tiktokMonthlyBudgetUsd: number;
   /** Estimated Apify price per TikTok result, used by the budget guard before a run. */
   tiktokPricePerResultUsd: number;
@@ -48,8 +50,9 @@ export function readViralEnv(source: Record<string, string | undefined> = proces
     tiktokHashtagActor: str(source.APIFY_TIKTOK_HASHTAG_ACTOR) ?? 'clockworks/tiktok-hashtag-scraper',
     tiktokUrlActor: str(source.APIFY_TIKTOK_URL_ACTOR) ?? 'clockworks/tiktok-video-scraper',
     tiktokTrendsCountries: list(source.TIKTOK_TRENDS_COUNTRIES, ['US', 'JP', 'VN', 'TH', 'ID']),
+    tiktokSearchCountries: list(source.TIKTOK_SEARCH_COUNTRIES, ['US', 'CA']),
     tiktokMonthlyBudgetUsd: num(source.TIKTOK_MONTHLY_BUDGET_USD, 5),
-    tiktokPricePerResultUsd: num(source.TIKTOK_PRICE_PER_RESULT_USD, 0.001),
+    tiktokPricePerResultUsd: num(source.TIKTOK_PRICE_PER_RESULT_USD, 0.005),
     igUserId: str(source.IG_USER_ID),
     igAccessToken: str(source.IG_ACCESS_TOKEN),
     enableInstagram: str(source.ENABLE_INSTAGRAM)?.toLowerCase() === 'true',
@@ -124,7 +127,8 @@ export const VIRAL_CONFIG = {
     /** Category charts fetched by yt:charts (1 unit each): YouTube's mostPopular chart only covers Music and Gaming (and Movies) since July 2025. */
     chartCategories: { '10': 'music', '20': 'gaming' } as Record<string, string>,
   },
-  tiktok: { hashtagVideosPerNiche: 15 },
+  /** searchPerQuery: TikTok videos per campaign phrase per country (3 phrases x 2 countries x 10 = 60 results, about $0.30). */
+  tiktok: { hashtagVideosPerNiche: 15, searchPerQuery: 10 },
   instagram: { uniqueHashtagsPer7Days: 30, mediaLimit: 50, graphVersion: process.env.IG_GRAPH_VERSION?.trim() || 'v23.0' },
   feed: { defaultLimit: 30, maxLimit: 100, nicheTop: 5 },
   /** Kept in the JSON store; older runs are pruned (month-to-date spend needs ~31 days). */

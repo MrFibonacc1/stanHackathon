@@ -28,3 +28,17 @@ Checks: `npx tsx scripts/trend-eval.ts` runs this on ten test campaigns in diffe
 Research behind this is in `reports/Viral video discovery methods.md` (kept out of git).
 
 Live results on ten test niches (2026-12-06, all 100K+ views, English, confirmed by watching): hide and seek game 24, co-op horror game 16, air fryer 26, vitamin C serum 18, language app 20, budgeting app 9, resistance bands 16, mechanical keyboard 17, farming game 23, dog toy 5.
+
+## TikTok (added Dec 6)
+
+- Every new campaign runs the same 2-3 phrases on TikTok too, right after the YouTube search (also when YouTube
+  is not connected). Apify `clockworks/tiktok-scraper` with `searchQueries`, video tab, 10 results per phrase per
+  country, in `TIKTOK_SEARCH_COUNTRIES` (default US, CA): about 60 results, ~$0.30 on the Apify free plan.
+  English captions only. Each search is a `tt:search` run, so the $5 monthly TikTok budget counts it.
+- TikTok ids are merged into the campaign's phrases (`perQuery`, `videoIds`); the record's `tiktok` field says
+  how the TikTok search went.
+- The campaign's videos are one list across platforms: on-topic (YouTube grade 2+), 100K+ views, at most 3 per
+  creator, best first by views per day. `GET /api/campaigns/[id]/trends?platform=youtube|tiktok` filters it;
+  `platformCounts` gives each platform's total.
+- The analyzer watches TikToks too: Apify downloads the MP4 (~$0.004, a `tt:download` run) and the file is sent
+  to Gemini inline (YouTube links are still watched directly).

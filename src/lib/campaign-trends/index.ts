@@ -22,6 +22,7 @@ import { getViralStore } from '../viral/store';
 import { readViralEnv } from '../viral/config';
 import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
+import { searchTikTok } from '../viral/collectors/tiktok';
 import { parseIsoDuration as parseIsoSeconds } from '../viral/collectors/util';
 import { gradeCandidates, isEnglish, matchSpec, MIN_GRADE, titleKey, toCandidate, VIDEO_KINDS, WATCH_SCHEMA, watchPrompt, type Candidate, type WatchVerdict } from './relevance';
 import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, getAnalysis, tooLong, watchVideo } from '../video-analysis';
@@ -218,33 +219,107 @@ export function storedTrends(campaignId: string): StoredTrends | null {
   return load().campaigns[campaignId] ?? null;
 }
 
-/** The campaign's own trend videos: on-topic (grade 2+), 100K+ views, the product's own videos first, then by views per day. */
-export async function campaignVideos(campaignId: string, limit = 20): Promise<ViralVideo[]> {
+export type TrendPlatform = 'youtube' | 'tiktok';
+export const TREND_PLATFORMS: TrendPlatform[] = ['youtube', 'tiktok'];
+export const isTrendPlatform = (v: unknown): v is TrendPlatform => TREND_PLATFORMS.includes(v as TrendPlatform);
+
+const perDay = (v: ViralVideo) => (v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000);
+
+/** Every on-topic trend video of the campaign (all platforms), best first, before the limit. */
+async function rankedCampaignVideos(campaignId: string): Promise<ViralVideo[]> {
   const rec = storedTrends(campaignId);
   if (!rec?.videoIds.length) return [];
   const ids = new Set(rec.videoIds);
   const m = rec.matches ?? {};
   try {
-    const perDay = (v: ViralVideo) => (v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000);
-    // Once the top results have been watched, only watched-and-confirmed videos are shown (titles can mislead).
-    const anyWatched = Object.values(m).some((x) => x.watched);
-    return (await getViralStore().listVideos())
-      .filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViews && (!m[v.id] || m[v.id].grade >= MIN_GRADE) && (!anyWatched || m[v.id]?.watched))
-      .sort((a, b) => (m[b.id]?.grade ?? 2) - (m[a.id]?.grade ?? 2) || perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
-      .slice(0, limit);
+    // Once YouTube's top results have been watched, only watched-and-confirmed YouTube videos are shown (titles
+    // can mislead). TikTok results come from TikTok's own relevance search and are not watched first.
+    const anyWatched = Object.entries(m).some(([id, x]) => id.startsWith('youtube:') && x.watched);
+    const sorted = (await getViralStore().listVideos())
+      .filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViews && (!m[v.id] || m[v.id].grade >= MIN_GRADE)
+        && (v.platform !== 'youtube' || !anyWatched || m[v.id]?.watched))
+      // Best in general: views per day across platforms. (TikTok results carry no product grade, so a grade
+      // sort would always put YouTube first; the grade still decides what is on-topic enough to show.)
+      .sort((a, b) => perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0));
+    // At most a few videos per creator, so one account does not fill the list.
+    const perCreator = new Map<string, number>();
+    return sorted.filter((v) => {
+      const k = v.creatorId ?? v.id;
+      const n = (perCreator.get(k) ?? 0) + 1;
+      perCreator.set(k, n);
+      return n <= TREND_LIMITS.perChannel;
+    });
   } catch { return []; }
 }
 
-export async function getCampaignTrends(campaign: Campaign): Promise<CampaignTrends> {
+/**
+ * The campaign's own trend videos across YouTube and TikTok: on-topic (grade 2+), 100K+ views, best (views per
+ * day) first. Pass a platform to get only that platform's best.
+ */
+export async function campaignVideos(campaignId: string, limit = 20, platform?: TrendPlatform): Promise<ViralVideo[]> {
+  const all = await rankedCampaignVideos(campaignId);
+  return (platform ? all.filter((v) => v.platform === platform) : all).slice(0, limit);
+}
+
+export async function getCampaignTrends(campaign: Campaign, opts: { platform?: TrendPlatform } = {}): Promise<CampaignTrends> {
   const rec = storedTrends(campaign.id);
   if (!rec) {
     // Never searched (demo campaigns, or created before this existed): show what we would search.
     const { queries, source } = { queries: keywordQueries(campaign), source: 'keywords' as const };
-    return { campaignId: campaign.id, queries, source, status: 'not_run', perQuery: [], videos: [] };
+    return { campaignId: campaign.id, queries, source, status: 'not_run', perQuery: [], videos: [], platformCounts: { youtube: 0, tiktok: 0 } };
   }
   const { videoIds: _ids, ...rest } = rec;
   void _ids;
-  return { ...rest, videos: await campaignVideos(campaign.id, 12) };
+  const all = await rankedCampaignVideos(campaign.id);
+  const platformCounts = { youtube: all.filter((v) => v.platform === 'youtube').length, tiktok: all.filter((v) => v.platform === 'tiktok').length };
+  const videos = (opts.platform ? all.filter((v) => v.platform === opts.platform) : all).slice(0, 12);
+  return { ...rest, videos, platformCounts, ...(opts.platform ? { platform: opts.platform } : {}) };
+}
+
+/** Adds TikTok results to a campaign's stored trends (merged into each phrase, replacing older TikTok ids). */
+export async function attachTikTok(campaignId: string, result: { perQuery: { query: string; videoIds: string[] }[]; status: 'ok' | 'skipped' | 'error'; reason?: string; costUsd: number }, now = new Date()): Promise<void> {
+  await locked(() => {
+    const d = load();
+    const rec = d.campaigns[campaignId];
+    if (!rec) return;
+    const notTikTok = (id: string) => !id.startsWith('tiktok:');
+    const found = result.perQuery.flatMap((p) => p.videoIds);
+    const perQuery = rec.perQuery.map((p) => ({ ...p, videoIds: p.videoIds.filter(notTikTok) }));
+    for (const p of result.perQuery) {
+      const hit = perQuery.find((x) => x.query.toLowerCase() === p.query.toLowerCase());
+      if (hit) hit.videoIds.push(...p.videoIds); else perQuery.push({ query: p.query, videoIds: [...p.videoIds] });
+    }
+    d.campaigns[campaignId] = {
+      ...rec, perQuery,
+      videoIds: [...new Set([...rec.videoIds.filter(notTikTok), ...found])],
+      tiktok: { status: result.status, found: new Set(found).size, costUsd: result.costUsd, ranAt: now.toISOString(), ...(result.reason ? { reason: result.reason } : {}) },
+      // A campaign whose YouTube search could not run is still "done" once TikTok found something.
+      ...(rec.status !== 'done' && found.length ? { status: 'done' as const } : {}),
+      updatedAt: now.toISOString(),
+    };
+    save(d);
+  });
+}
+
+/** Runs the campaign's phrases on TikTok (US and CA by default) and links what it finds. Never throws. */
+export async function runCampaignTikTok(campaign: Pick<Campaign, 'id' | 'category'>, queries: string[], opts: { now?: Date } = {}): Promise<void> {
+  const now = opts.now ?? new Date();
+  try {
+    const nicheName = viralNicheFor((campaign.category ?? 'gaming') as CampaignCategoryId) ?? undefined;
+    const result = await searchTikTok(queries, { nicheName, now });
+    if (result.status === 'skipped' && !result.costUsd) {
+      // Not connected or over budget: note it, keep whatever TikTok videos were linked before.
+      await locked(() => {
+        const d = load();
+        const rec = d.campaigns[campaign.id];
+        if (rec) { d.campaigns[campaign.id] = { ...rec, tiktok: { status: 'skipped', found: 0, costUsd: 0, ranAt: now.toISOString(), reason: result.reason } }; save(d); }
+      });
+      return;
+    }
+    await attachTikTok(campaign.id, result, now);
+  } catch (err) {
+    console.warn(`[weft trends] TikTok search failed: ${(err as Error).message}`);
+  }
 }
 
 // ---------------------------------------------------------------- running the searches
@@ -263,7 +338,8 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   const base: StoredTrends = { campaignId: campaign.id, queries, source, status: 'pending', perQuery: [], videoIds: [], updatedAt: now.toISOString() };
   const env = readViralEnv();
   if (!env.youtubeApiKey) {
-    await put(campaign.id, { ...base, status: 'skipped', reason: 'YouTube is not connected on this server yet, so the searches did not run.' });
+    await put(campaign.id, { ...base, perQuery: queries.map((query) => ({ query, videoIds: [] })), status: 'skipped', reason: 'YouTube is not connected on this server yet, so the YouTube searches did not run.' });
+    await runCampaignTikTok(campaign, queries, { now });
     return getCampaignTrends(campaign);
   }
   const store = getViralStore();
@@ -300,6 +376,8 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     status: searched ? 'done' : 'error', ...(reason ? { reason } : {}),
     searchesUsed: searched,
   });
+  // The same phrases on TikTok (Apify; budget-guarded, skipped without APIFY_TOKEN).
+  await runCampaignTikTok(campaign, queries, { now });
   return getCampaignTrends(campaign);
 }
 
@@ -525,7 +603,7 @@ export function scheduleCampaignTrends(campaign: Campaign, extra?: RunOptions['e
 export async function analyzeTopVideos(campaignId: string, limit: number = ANALYSIS_LIMITS.perCampaign): Promise<number> {
   if (!geminiConfigured()) return 0;
   let done = 0;
-  for (const v of (await campaignVideos(campaignId, limit * 2)).filter((x) => x.platform === 'youtube' && !x.sample && !tooLong(x)).slice(0, limit)) {
+  for (const v of (await campaignVideos(campaignId, limit * 2)).filter((x) => (x.platform === 'youtube' || (x.platform === 'tiktok' && !!process.env.APIFY_TOKEN?.trim())) && !x.sample && !tooLong(x)).slice(0, limit)) {
     // Analyses made before speed detection are redone once.
     try { await analyzeVideo(v, { force: !!getAnalysis(v.id) && !getAnalysis(v.id)!.editing?.speedEffects }); done++; } catch (err) { console.warn(`[weft analysis] ${v.id}: ${(err as Error).message}`); }
   }

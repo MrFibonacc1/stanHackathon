@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { CollectorRun } from '../../../api-client';
 import { runJob } from '../../jobs';
 import { MemoryViralStore } from '../../store';
-import { setApifyClientFactory, ttHashtags, ttRecheck, ttTrends, type ApifyLike } from '../tiktok';
+import { searchTikTok, setApifyClientFactory, tiktokVideoFile, ttHashtags, ttRecheck, ttTrends, type ApifyLike } from '../tiktok';
+import { readViralEnv } from '../../config';
 import { mapTikTokItem } from '../tiktok-map';
 import { makeCtx, NOW } from './helpers';
 
 const TOKEN = 'apify_api_SECRETTOKEN123';
-const ENV = { APIFY_TOKEN: TOKEN };
+// The tests' arithmetic uses $0.001 a result (the real default is higher).
+const ENV = { APIFY_TOKEN: TOKEN, TIKTOK_PRICE_PER_RESULT_USD: '0.001' };
 
 interface Call { actorId: string; input: Record<string, unknown>; options: Record<string, unknown> }
 function fakeApify(items: (input: Record<string, unknown>) => unknown[], usd: number | undefined = 0.01, fail = 0) {
@@ -94,7 +96,7 @@ describe('tt jobs', () => {
     expect(f.calls.map((c) => c.input.country)).toEqual(['US', 'JP', 'VN', 'TH', 'ID']);
     expect(f.calls[0].input).toMatchObject({ period: '7' });
     expect(f.calls[0].input.contentTags).toContain('Fitness');
-    expect(f.calls[0].options).toMatchObject({ maxItems: 50, maxTotalChargeUsd: 0.05 });
+    expect(f.calls[0].options).toMatchObject({ maxItems: 50, maxTotalChargeUsd: 0.5 }); // Apify's minimum cap; maxItems bounds the charge
     expect(r.costUsd).toBeCloseTo(0.1);
     expect(r.items).toBe(2);
     const v = await store.getVideo('tiktok:7300000000000000001');
@@ -182,8 +184,51 @@ describe('TikTok cost of an unfinished run', () => {
       dataset: () => ({ listItems: async () => ({ items: [] }) }),
     };
     setApifyClientFactory(() => client);
-    const { ctx } = makeCtx({ APIFY_TOKEN: TOKEN, TIKTOK_TRENDS_COUNTRIES: 'US' });
+    const { ctx } = makeCtx({ ...ENV, TIKTOK_TRENDS_COUNTRIES: 'US' });
     const r = await ttTrends(ctx);
     expect(r.costUsd).toBeCloseTo(50 * 0.001, 6); // TRENDS_PER_COUNTRY x default price, the maxTotalChargeUsd cap
+  });
+});
+
+describe('TikTok keyword search (campaigns)', () => {
+  const item = (id: string, query: string, views: number, lang = 'en') => ({
+    id, text: `clip ${id}`, textLanguage: lang, createTimeISO: '2026-12-01T00:00:00.000Z', playCount: views,
+    webVideoUrl: `https://www.tiktok.com/@maker${id}/video/${id}`, authorMeta: { id: `a${id}`, name: `maker${id}` }, searchQuery: query,
+  });
+  it('skips without APIFY_TOKEN', async () => {
+    const r = await searchTikTok(['prop hunt funny moments'], { env: readViralEnv({}), store: new MemoryViralStore(), now: NOW });
+    expect(r.status).toBe('skipped');
+    expect(r.reason).toMatch(/APIFY_TOKEN/);
+  });
+  it('runs each country, keeps English videos, groups them by phrase (best first) and records the spend', async () => {
+    const f = fakeApify((input) => input.proxyCountryCode === 'US'
+      ? [item('111', 'prop hunt', 500_000), item('112', 'prop hunt', 900_000), item('113', 'hide and seek', 200_000, 'ja')]
+      : [item('112', 'prop hunt', 900_000), item('114', 'hide and seek', 300_000)], 0.02);
+    const store = new MemoryViralStore();
+    const r = await searchTikTok(['prop hunt', 'hide and seek'], { env: readViralEnv({ ...ENV, TIKTOK_SEARCH_COUNTRIES: 'US,CA' }), store, now: NOW, perQuery: 5 });
+    expect(f.calls.map((c) => c.input.proxyCountryCode)).toEqual(['US', 'CA']);
+    expect(f.calls[0]).toMatchObject({ actorId: 'clockworks/tiktok-scraper', input: { searchQueries: ['prop hunt', 'hide and seek'], resultsPerPage: 5, searchSection: '/video' }, options: { maxItems: 10 } });
+    expect(r.perQuery).toEqual([
+      { query: 'prop hunt', videoIds: ['tiktok:112', 'tiktok:111'] },
+      { query: 'hide and seek', videoIds: ['tiktok:114'] },
+    ]);
+    expect(r.costUsd).toBeCloseTo(0.04);
+    expect(await store.getVideo('tiktok:113')).toBeNull();
+    expect(await store.getVideo('tiktok:112')).toMatchObject({ source: 'tt_search', latestViews: 900_000 });
+    expect(await store.getTiktokSpendThisMonth(NOW)).toBeCloseTo(0.04);
+    expect((await store.listRuns()).some((x) => x.job === 'tt:search')).toBe(true);
+  });
+  it('stops before passing the monthly budget', async () => {
+    const f = fakeApify(() => [item('1', 'q', 1)]);
+    const r = await searchTikTok(['q'], { env: readViralEnv({ ...ENV, TIKTOK_MONTHLY_BUDGET_USD: '0.001' }), store: new MemoryViralStore(), now: NOW, perQuery: 10 });
+    expect(f.calls).toHaveLength(0);
+    expect(r.status).toBe('skipped');
+    expect(r.reason).toMatch(/budget/);
+  });
+  it('downloads one video for the analyzer and returns its file link', async () => {
+    const f = fakeApify(() => [{ id: '9', mediaUrls: ['https://api.apify.com/v2/key-value-stores/s/records/9.mp4'] }], 0.004);
+    const link = await tiktokVideoFile('https://www.tiktok.com/@a/video/9', { env: readViralEnv(ENV), store: new MemoryViralStore(), now: NOW });
+    expect(link).toBe('https://api.apify.com/v2/key-value-stores/s/records/9.mp4');
+    expect(f.calls[0].input).toMatchObject({ postURLs: ['https://www.tiktok.com/@a/video/9'], shouldDownloadVideos: true });
   });
 });

@@ -16,6 +16,7 @@ import { randomBytes } from 'node:crypto';
 import type { CampaignViralTips, EditTemplateStats, VideoAnalysis, ViralVideo } from '../api-client';
 import { dataDir, mirrorWrite } from '../data/files';
 import { StoreError } from '../store';
+import { tiktokVideoFile } from '../viral/collectors/tiktok';
 
 export class AnalysisError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); }
@@ -359,15 +360,20 @@ function httpError(status: number, m: string): AnalysisError {
   return new AnalysisError(msg, status === 429 ? 429 : 502);
 }
 
-/** Gemini through OpenRouter (OpenAI-style chat; the YouTube link goes in as a video_url part). */
-async function viaOpenRouter(url: string, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
+/** What the model watches: a public YouTube link, or the video file itself (TikTok). */
+export type VideoInput = string | { base64: string; mime: string };
+const asOpenRouterUrl = (v: VideoInput) => (typeof v === 'string' ? v : `data:${v.mime};base64,${v.base64}`);
+const asGeminiPart = (v: VideoInput) => (typeof v === 'string' ? { file_data: { file_uri: v } } : { inline_data: { mime_type: v.mime, data: v.base64 } });
+
+/** Gemini through OpenRouter (OpenAI-style chat; the video goes in as a video_url part). */
+async function viaOpenRouter(url: VideoInput, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
   const m = process.env.OPENROUTER_VIDEO_MODEL?.trim() || 'google/gemini-3.8-flash';
   const res = await timed(f, 'https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Campaigns' },
     body: JSON.stringify({
       model: m, temperature: 0.2,
-      messages: [{ role: 'user', content: [{ type: 'video_url', video_url: { url } }, { type: 'text', text: prompt }] }],
+      messages: [{ role: 'user', content: [{ type: 'video_url', video_url: { url: asOpenRouterUrl(url) } }, { type: 'text', text: prompt }] }],
       response_format: { type: 'json_schema', json_schema: { name: 'video_analysis', strict: false, schema: jsonSchema(schema) } },
     }),
   });
@@ -380,13 +386,13 @@ async function viaOpenRouter(url: string, prompt: string, schema: unknown, f: ty
 }
 
 /** Gemini directly (Google AI Studio key). */
-async function viaGemini(url: string, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
+async function viaGemini(url: VideoInput, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
   const m = model();
   const res = await timed(f, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim() },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ file_data: { file_uri: url } }, { text: prompt }] }],
+      contents: [{ role: 'user', parts: [asGeminiPart(url), { text: prompt }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 },
     }),
   });
@@ -397,10 +403,10 @@ async function viaGemini(url: string, prompt: string, schema: unknown, f: typeof
 }
 
 /**
- * Has a Gemini model watch a public YouTube video and answer `prompt` as JSON in `schema`.
+ * Has a Gemini model watch a public YouTube video (or a video file) and answer `prompt` as JSON in `schema`.
  * OpenRouter first when its key is set; the direct Gemini key is the fallback (and the only route without it).
  */
-export async function watchVideo(url: string, prompt: string, schema: unknown, f: typeof fetch = fetch): Promise<{ parsed: unknown; model: string }> {
+export async function watchVideo(url: VideoInput, prompt: string, schema: unknown, f: typeof fetch = fetch): Promise<{ parsed: unknown; model: string }> {
   const direct = !!process.env.GEMINI_API_KEY?.trim();
   if (process.env.OPENROUTER_API_KEY?.trim()) {
     try { return await viaOpenRouter(url, prompt, schema, f); }
@@ -413,11 +419,33 @@ export async function watchVideo(url: string, prompt: string, schema: unknown, f
   return viaGemini(url, prompt, schema, f);
 }
 
+/** Largest TikTok file sent to the model inline (Gemini's inline request limit is 20 MB). */
+export const MAX_INLINE_VIDEO_BYTES = 18 * 1024 * 1024;
+
+/** Downloads one TikTok through Apify (budget-guarded) and returns it inline for the model. */
+async function tiktokFile(url: string, f: typeof fetch, now?: Date): Promise<{ base64: string; mime: string }> {
+  const link = await tiktokVideoFile(url, { now });
+  if (!link) throw new AnalysisError('Could not get this TikTok video (it may be private or removed, or the TikTok budget is used up).', 502);
+  const token = process.env.APIFY_TOKEN?.trim();
+  const res = await timed(f, link, { headers: token && new URL(link).hostname === 'api.apify.com' ? { authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new AnalysisError(`Could not download this TikTok video (${res.status}).`, 502);
+  const declared = Number(res.headers.get('content-length') ?? 0);
+  if (declared > MAX_INLINE_VIDEO_BYTES) throw new AnalysisError('This TikTok video file is too large to analyse.', 422);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > MAX_INLINE_VIDEO_BYTES) throw new AnalysisError('This TikTok video file is too large to analyse.', 422);
+  if (!buf.length) throw new AnalysisError('The TikTok video file was empty.', 502);
+  const mime = (res.headers.get('content-type') ?? '').startsWith('video/') ? res.headers.get('content-type')!.split(';')[0] : 'video/mp4';
+  return { base64: buf.toString('base64'), mime };
+}
+
 /** Analyses one video (cached; pass force to redo). Throws AnalysisError with a plain message. */
 export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | 'url' | 'durationSec' | 'sample'>, opts: { force?: boolean; fetch?: typeof fetch; now?: Date } = {}): Promise<VideoAnalysis> {
   if (video.sample) throw new AnalysisError('Sample videos are fictional and cannot be analysed.', 400);
-  const url = youtubeUrlOf(video);
-  if (!url) throw new AnalysisError('Only YouTube videos can be analysed for now.', 501);
+  const yt = youtubeUrlOf(video);
+  const tiktok = video.platform === 'tiktok' && /^https:\/\/(www\.)?tiktok\.com\/@[^/]+\/video\/\d+/.test(video.url) ? video.url : null;
+  if (!yt && !tiktok) throw new AnalysisError('Only YouTube and TikTok videos can be analysed for now.', 501);
+  if (tiktok && !process.env.APIFY_TOKEN?.trim()) throw new AnalysisError('TikTok analysis is not set up on this server yet (APIFY_TOKEN is missing).', 503);
+  const url = (yt ?? tiktok)!;
   if (tooLong(video)) throw new AnalysisError(TOO_LONG_MESSAGE, 422);
   if (!opts.force) { const cached = getAnalysis(video.id); if (cached) return cached; }
   if (!geminiConfigured()) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);
@@ -427,7 +455,9 @@ export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | '
   const used = load().daily;
   if ((used?.date === today ? used.count : 0) >= dailyMax()) throw new AnalysisError("Today's video analysis limit is reached. Try again tomorrow.", 429);
   const job = (async () => {
-    const { parsed, model: m } = await watchVideo(url, ANALYSIS_PROMPT, RESPONSE_SCHEMA, opts.fetch ?? fetch);
+    // YouTube links are watched directly; a TikTok is downloaded first (Gemini cannot open TikTok links).
+    const input: VideoInput = yt ?? await tiktokFile(tiktok!, opts.fetch ?? fetch, opts.now);
+    const { parsed, model: m } = await watchVideo(input, ANALYSIS_PROMPT, RESPONSE_SCHEMA, opts.fetch ?? fetch);
     const analysis: VideoAnalysis = {
       videoId: video.id, url, ...parseAnalysis(parsed), analyzedAt: (opts.now ?? new Date()).toISOString(), model: m, source: 'gemini',
     };

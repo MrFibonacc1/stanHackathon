@@ -189,7 +189,7 @@ export const AGENT_MAX_CHARS = 1000;
 
 // ---------- viral video tracker ----------
 export type VideoPlatform = 'youtube' | 'tiktok' | 'instagram';
-export type VideoSource = 'yt_search' | 'yt_chart' | 'tt_trends' | 'tt_hashtag' | 'ig_top' | 'ig_recent' | 'sample';
+export type VideoSource = 'yt_search' | 'yt_chart' | 'tt_trends' | 'tt_hashtag' | 'tt_search' | 'ig_top' | 'ig_recent' | 'sample';
 export interface ViralNiche {
   id: number;
   name: string;                   // "comedy", "fitness"
@@ -675,6 +675,12 @@ export interface CampaignTrends {
   searchesUsed?: number;
   ranAt?: string;
   updatedAt?: string;
+  /** How many of the campaign's trend videos each platform has (for the platform filter). */
+  platformCounts?: { youtube: number; tiktok: number };
+  /** Set when the response was filtered with ?platform=. */
+  platform?: 'youtube' | 'tiktok';
+  /** The TikTok search for the same phrases (US and CA). */
+  tiktok?: { status: 'ok' | 'skipped' | 'error'; found: number; costUsd: number; ranAt?: string; reason?: string };
 }
 
 // ---------- viral video analysis (why it went viral) ----------
@@ -1154,7 +1160,8 @@ export const api = {
   analyzeVideo: (videoId: string) => request<VideoAnalysis>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`, { method: 'POST' }),
   campaignViralTips: (campaignId: string) => request<CampaignViralTips>(`/api/campaigns/${encodeURIComponent(campaignId)}/viral-tips`),
   // campaign-specific trends
-  campaignTrends: (campaignId: string) => request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends`),
+  /** platform: only that platform's best videos (videos stays the best 12 across both without it). */
+  campaignTrends: (campaignId: string, platform?: 'youtube' | 'tiktok') => request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends${platform ? `?platform=${platform}` : ''}`),
   /** Brand: re-run the campaign's searches (at most once a day; uses 2-3 of the daily YouTube searches). */
   refreshCampaignTrends: (campaignId: string, advertiserId: string, token: string) =>
     request<CampaignTrends>(`/api/campaigns/${encodeURIComponent(campaignId)}/trends`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify({ advertiserId }) }),
