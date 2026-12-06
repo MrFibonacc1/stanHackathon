@@ -89,6 +89,15 @@ function Bubble({ children, className }: { children: React.ReactNode; className?
  * Momo lives in the bottom-right corner, peeking over the edge. On a first visit Momo says hi and
  * offers a tour of the sidebar. Click Momo any time for the tour again, a new colour, or to hide.
  */
+const SIZE = 64;
+type Spot = { side: 'left' | 'right' | 'top' | 'bottom'; along: number };
+/** The nearest screen edge to a spot (distance from the bottom-right), and how far along it. */
+function toSpot(right: number, bottom: number): Spot {
+  const d = { left: window.innerWidth - right - SIZE, right, top: window.innerHeight - bottom - SIZE, bottom };
+  const side = (Object.keys(d) as Spot['side'][]).reduce((m, k) => (d[k] < d[m] ? k : m), 'right');
+  return { side, along: side === 'left' || side === 'right' ? bottom : right };
+}
+
 export function Buddy() {
   const prefs = usePrefs();
   const [phase, setPhase] = useState<Phase>('rest');
@@ -181,16 +190,17 @@ export function Buddy() {
   const total = tour?.steps.length ?? 0;
   const next = () => (step < total - 1 ? setStep(step + 1) : endTour());
 
-  // Momo can be dragged anywhere; the spot (distance from the bottom-right corner) is remembered.
-  const SIZE = 64;
-  const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null);
+  // Momo can be dragged anywhere. On release it tucks into the nearest screen edge, half hidden,
+  // and slides out on hover or when talking. The edge and the spot along it are remembered.
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [free, setFree] = useState<{ right: number; bottom: number } | null>(null);
   useEffect(() => {
-    let saved: { right: number; bottom: number } | null = null;
+    let saved: (Partial<Spot> & { right?: number; bottom?: number }) | null = null;
     try { const raw = localStorage.getItem('weft.buddy.pos'); saved = raw ? JSON.parse(raw) : null; } catch { /* blocked */ }
-    if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
-      const s0 = saved;
-      void Promise.resolve().then(() => setPos(s0));
-    }
+    let next: Spot | null = null;
+    if (saved && saved.side && typeof saved.along === 'number') next = { side: saved.side, along: saved.along };
+    else if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') next = toSpot(saved.right, saved.bottom);
+    if (next) { const n = next; void Promise.resolve().then(() => setSpot(n)); }
   }, []);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const onDown = (e: React.PointerEvent) => {
@@ -205,12 +215,17 @@ export function Buddy() {
     d.moved = true;
     const right = Math.min(Math.max(4, window.innerWidth - e.clientX - SIZE / 2), window.innerWidth - SIZE - 4);
     const bottom = Math.min(Math.max(4, window.innerHeight - e.clientY - SIZE / 2), window.innerHeight - SIZE - 4);
-    setPos({ right, bottom });
+    setFree({ right, bottom });
   };
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved && pos) { try { localStorage.setItem('weft.buddy.pos', JSON.stringify(pos)); } catch { /* blocked */ } }
+    if (d?.moved && free) {
+      const s2 = toSpot(free.right, free.bottom);
+      setSpot(s2);
+      setFree(null);
+      try { localStorage.setItem('weft.buddy.pos', JSON.stringify(s2)); } catch { /* blocked */ }
+    }
   };
   const justDragged = useRef(false);
 
@@ -257,7 +272,24 @@ export function Buddy() {
   const beside = touring && rect && rect.right < 360;
   const at = beside && rect ? { left: rect.right + 14, top: Math.max(8, Math.min(window.innerHeight - 220, rect.top + rect.height / 2 - 58)) } : null;
   const hl = rect ? { left: rect.left - 4, top: Math.max(4, rect.top - 4), width: rect.width + 8, height: Math.min(rect.height + 8, window.innerHeight - Math.max(4, rect.top - 4) - 4) } : null;
-  const raised = phase !== 'rest' || hover;
+  const out = phase !== 'rest' || hover || !!free;
+  const sp: Spot = spot ?? { side: 'bottom', along: 18 };
+  const vw = typeof window === 'undefined' ? 1200 : window.innerWidth;
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight;
+  const along = Math.max(4, Math.min(sp.along, (sp.side === 'left' || sp.side === 'right' ? vh : vw) - SIZE - 4));
+  const edge = out ? 8 : -SIZE / 2;
+  const place: React.CSSProperties = free ? { right: free.right, bottom: free.bottom }
+    : sp.side === 'left' ? { left: edge, bottom: along }
+    : sp.side === 'right' ? { right: edge, bottom: along }
+    : sp.side === 'top' ? { top: edge, right: along }
+    : { bottom: edge, right: along };
+  // Where Momo sits, as distance from the bottom-right, to open the bubble on the side with room.
+  const box = free ?? {
+    right: sp.side === 'left' ? vw - SIZE : sp.side === 'right' ? 0 : along,
+    bottom: sp.side === 'top' ? vh - SIZE : sp.side === 'bottom' ? 0 : along,
+  };
+  // Tucked away, Momo leans in from its edge so the face peeks out.
+  const tilt = out ? 0 : sp.side === 'left' ? 90 : sp.side === 'right' ? -90 : sp.side === 'top' ? 180 : 0;
 
   return (
     <>
@@ -268,15 +300,15 @@ export function Buddy() {
 
       <div
         ref={wrap}
-        className={cn('fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]', onExplorer && phase !== 'tour' && 'max-[899px]:hidden')}
-        style={at ? { left: at.left, top: at.top } : pos ? { right: pos.right, bottom: pos.bottom } : { right: 18, bottom: raised ? 10 : -26 }}
+        className={cn('fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]', free && 'transition-none', onExplorer && phase !== 'tour' && 'max-[899px]:hidden')}
+        style={at ? { left: at.left, top: at.top } : place}
       >
         <div className="relative">
           {/* speech */}
           {phase !== 'rest' && (
             <div className={cn('absolute', at ? 'left-[76px] top-0'
-              : pos && pos.bottom > window.innerHeight / 2 ? 'top-[72px]' : 'bottom-[72px]',
-              !at && (pos && pos.right > window.innerWidth / 2 ? 'left-0' : 'right-0'), 'animate-rise')}>
+              : box.bottom > vh / 2 ? 'top-[72px]' : 'bottom-[72px]',
+              !at && (box.right > vw / 2 ? 'left-0' : 'right-0'), 'animate-rise')}>
               {phase === 'hello' && (
                 <Bubble>
                   <p className="text-[16px] font-bold">Hi! I&apos;m Momo 👋</p>
@@ -344,13 +376,15 @@ export function Buddy() {
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={() => { if (drag.current?.moved) justDragged.current = true; onUp(); }}
-            title="Drag me anywhere"
+            title="Drag me to any edge"
             style={{ touchAction: 'none' }}
             onPointerEnter={() => setHover(true)}
             onPointerLeave={() => setHover(false)}
             className="block animate-[momo-bob_3.2s_ease-in-out_infinite] cursor-pointer drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none"
           >
-            <Monster color={color} size={SIZE} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
+            <span className="block transition-transform duration-500" style={{ transform: `rotate(${tilt}deg)` }}>
+              <Monster color={color} size={SIZE} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
+            </span>
           </button>
         </div>
       </div>
