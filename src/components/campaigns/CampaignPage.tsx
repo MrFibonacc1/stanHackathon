@@ -14,9 +14,9 @@ import {
 } from './bits';
 import { BudgetBar, CampaignDetails, CampaignTop, PlatformRates, TopMatches } from './CampaignOverview';
 import { Modal } from './Modal';
-import { CampaignTrends } from './trending';
-import { CampaignSearchTrends } from './CampaignSearchTrends';
-import { CampaignViralTips } from './CampaignViralTips';
+import { usePlaybook } from './playbook/data';
+import { HooksTab, PlaybookFrame, TemplatesTab, VideosTab, WorksTab } from './playbook/Playbook';
+import { cn } from '@/components/ui/cn';
 import { useViewer } from './useViewer';
 import { TeamCard } from './TeamCard';
 import { CampaignVideo } from './CampaignVideo';
@@ -238,6 +238,69 @@ function Brief({ detail }: { detail: CampaignDetail }) {
   );
 }
 
+/* ---------- tabs ---------- */
+
+type Tab = 'campaign' | 'videos' | 'hooks' | 'templates' | 'works';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'campaign', label: 'Campaign' },
+  { id: 'videos', label: 'Viral videos' },
+  { id: 'hooks', label: 'Viral hooks' },
+  { id: 'templates', label: 'Viral templates' },
+  { id: 'works', label: 'What works' },
+];
+const isTab = (v: string | null): v is Tab => TABS.some((t) => t.id === v);
+
+/** The open tab, kept in the URL (?tab=hooks) so it survives a reload and can be shared. */
+function useTab(): [Tab, (t: Tab) => void] {
+  const [tab, setTabState] = useState<Tab>('campaign');
+  useEffect(() => {
+    const read = () => { const t = new URLSearchParams(window.location.search).get('tab'); setTabState(isTab(t) ? t : 'campaign'); };
+    read();
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  }, []);
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    // Keep the tab bar in view when switching from far down the page.
+    const bar = document.querySelector('[role="tablist"][aria-label="Campaign sections"]');
+    if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' });
+    const url = new URL(window.location.href);
+    if (t === 'campaign') url.searchParams.delete('tab'); else url.searchParams.set('tab', t);
+    window.history.replaceState(window.history.state, '', url.toString());
+  };
+  return [tab, setTab];
+}
+
+function TabBar({ tab, onTab, counts }: { tab: Tab; onTab: (t: Tab) => void; counts: Partial<Record<Tab, number>> }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const move = (dir: number) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = TABS[(i + dir + TABS.length) % TABS.length].id;
+    onTab(next);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="sticky top-0 z-20 -mx-4 mt-6 border-b border-border bg-bg/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-bg/80 sm:-mx-6 sm:px-6">
+      <div role="tablist" aria-label="Campaign sections" className="-mb-px flex gap-1 overflow-x-auto"
+        onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } }}>
+        {TABS.map((t) => {
+          const on = t.id === tab;
+          const n = counts[t.id];
+          return (
+            <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={on} aria-controls={`panel-${t.id}`}
+              tabIndex={on ? 0 : -1} onClick={() => onTab(t.id)}
+              className={cn('relative flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] font-medium transition-colors', on ? 'text-text' : 'text-muted hover:text-text')}>
+              {t.label}
+              {typeof n === 'number' && n > 0 && <span className={cn('font-mono text-[12px] tabular-nums', on ? 'text-muted' : 'text-faint')}>{n}</span>}
+              {on && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-text" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- page ---------- */
 
 type Load =
@@ -252,6 +315,11 @@ export function CampaignPage() {
   const { viewerId, viewerName, status, withViewer } = viewer;
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useTab();
+  const playbook = usePlaybook(id);
+  const pb = playbook.load.state === 'ready' ? playbook.load.data : null;
+  const counts: Partial<Record<Tab, number>> = pb ? { videos: pb.videos.length, hooks: pb.hooks.length, templates: pb.templates.length } : {};
+  const toVideos = () => { setTab('videos'); window.scrollTo({ top: 0 }); };
 
   const who = status === 'ready' ? viewerId : status === 'empty' ? '' : null;
   const key = who === null ? null : `${id}|${who}`;
@@ -328,15 +396,19 @@ export function CampaignPage() {
           </div>
         ) : (
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
-            <CampaignTop campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+            <CampaignTop campaign={detail.campaign} onJoin={() => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }} />
+            <TabBar tab={tab} onTab={setTab} counts={counts} />
+
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
+            {tab === 'videos' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <VideosTab p={p} onAnalysed={playbook.setAnalysis} />}</PlaybookFrame>}
+            {tab === 'hooks' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <HooksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
+            {tab === 'templates' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <TemplatesTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
+            {tab === 'works' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <WorksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
+            {tab === 'campaign' && (<>
             <PlatformRates campaign={detail.campaign} />
             <BudgetBar campaign={detail.campaign} />
             <CampaignDetails campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
             {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} />}
-
-            <CampaignSearchTrends campaignId={detail.campaign.id} className="mt-10" />
-            <CampaignViralTips campaignId={detail.campaign.id} className="mt-6" />
-            <CampaignTrends campaign={detail.campaign} />
 
             <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
               <Brief detail={detail} />
@@ -383,6 +455,8 @@ export function CampaignPage() {
                 )}
               </section>
               </div>
+            </div>
+            </>)}
             </div>
           </div>
         )}
