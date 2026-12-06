@@ -10,7 +10,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { ButtonLink } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
-import { announceAccount, restartOnboarding, useAccount } from '@/components/account/useAccount';
+import { announceAccount, useAccount } from '@/components/account/useAccount';
 import { MONSTER_COLORS, Monster } from '@/components/buddy/Monster';
 import { colorValue, savePrefs, usePrefs } from '@/components/buddy/Buddy';
 import { ConnectYoutube } from '@/components/home/VideosCard';
@@ -82,12 +82,6 @@ export function SettingsPage() {
     announceAccount();
     router.push('/');
   };
-  const doRestart = async () => {
-    setBusy('restart');
-    try { if (await restartOnboarding()) router.push('/onboarding'); }
-    catch (err) { setNote(err instanceof Error ? err.message : 'Could not restart.'); }
-    finally { setBusy(null); }
-  };
   const doDelete = async () => {
     if (!identity) return;
     if (!window.confirm(`Delete ${identity.name}'s web for good? Your uploaded people and connections are removed and this cannot be undone.`)) return;
@@ -119,9 +113,6 @@ export function SettingsPage() {
               <>
                 <Row label={a.name || 'Your account'} hint={a.email ?? undefined}>
                   {a.role && <span className="rounded-full bg-accent/10 px-3 py-1 text-[12px] font-semibold text-accent">{ROLE[a.role] ?? a.role}</span>}
-                </Row>
-                <Row label="Try another setup" hint="Clears your role and answers so you can pick creator or business again. Your data is kept.">
-                  <button type="button" className={quiet} onClick={doRestart} disabled={!!busy}><RotateCcw size={15} aria-hidden />Restart onboarding</button>
                 </Row>
                 <Row label="Sign out" hint="You can sign back in any time.">
                   <button type="button" className={danger} onClick={doSignOut} disabled={!!busy}><LogOut size={15} aria-hidden />{busy === 'signout' ? 'Signing out…' : 'Sign out'}</button>

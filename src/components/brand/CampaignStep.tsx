@@ -80,13 +80,15 @@ export interface CampaignPrefill {
   deadline?: string | null;
 }
 
-export function CampaignStep({ session, profile, features, onFailure, prefill }: {
+export function CampaignStep({ session, profile, features, onFailure, prefill, onCreated }: {
   session: AdvertiserSession;
   profile: BusinessProfile | null;
   features: ViralFeature[];
   onFailure: (f: Failure) => void;
   /** Answers filled in from a pasted Claude brief (remount with a new key to apply). */
   prefill?: CampaignPrefill;
+  /** Called after the campaign is published (onboarding moves on instead of showing the success card). */
+  onCreated?: (campaign: Campaign) => void;
 }) {
   const [brandName, setBrandName] = useState(prefill?.brand ?? '');
   const [title, setTitle] = useState(prefill?.title ?? '');
@@ -185,7 +187,9 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
     setBusy(true);
     setError(null);
     try {
-      setDone(await api.createAdvertiserCampaign(session.advertiserId, tok(session), body));
+      const r = await api.createAdvertiserCampaign(session.advertiserId, tok(session), body);
+      if (onCreated) { onCreated(r.campaign); return; }
+      setDone(r);
     } catch (err) {
       const f = await classify(err, 'Could not create the campaign.');
       if (f.kind === 'error') setError(f.message);

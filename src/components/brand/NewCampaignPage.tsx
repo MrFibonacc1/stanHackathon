@@ -2,7 +2,7 @@
 
 import { ChevronDown, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { CAMPAIGN_CATEGORIES, ApiError, api, type AdvertiserSession, type CampaignCategoryId, type CampaignPlatform } from '@/lib/api-client';
+import { CAMPAIGN_CATEGORIES, ApiError, api, type AdvertiserSession, type BusinessProfile, type Campaign, type CampaignCategoryId, type CampaignPlatform } from '@/lib/api-client';
 import { Button, Card, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { CopyButton } from '@/components/campaigns/bits';
@@ -51,6 +51,21 @@ export function NewCampaignPage() {
 
 function NewCampaign({ session }: { session: AdvertiserSession }) {
   const dash = useBrandResource('dashboard', session.advertiserId, session.token);
+  const profile = dash.res.state === 'ready' ? dash.res.data.profile : null;
+  return (
+    <>
+      <BrandTitle title="New campaign" sub="Each campaign stands on its own. It can be for any brand or product, and you can make as many as you like." />
+      <CampaignComposer session={session} profile={profile} />
+    </>
+  );
+}
+
+/** "Fill it in from Claude" plus the campaign form. Used on New campaign and in brand onboarding. */
+export function CampaignComposer({ session, profile = null, onCreated }: {
+  session: AdvertiserSession;
+  profile?: BusinessProfile | null;
+  onCreated?: (campaign: Campaign) => void;
+}) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [open, setOpen] = useState(true);
   const [text, setText] = useState('');
@@ -58,7 +73,6 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
   const [note, setNote] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [version, setVersion] = useState(0);
-  const profile = dash.res.state === 'ready' ? dash.res.data.profile : null;
 
   const fill = async () => {
     const t = text.trim();
@@ -90,8 +104,6 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
 
   return (
     <>
-      <BrandTitle title="New campaign" sub="Each campaign stands on its own. It can be for any brand or product, and you can make as many as you like." />
-
       <Card className="mt-8 overflow-hidden p-0">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
           className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-7">
@@ -126,7 +138,7 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
       </Card>
       {note && <p className="mt-3 text-[13px] text-muted">{note}</p>}
 
-      <CampaignStep key={version} session={session} profile={profile} features={[]} onFailure={setFailure} prefill={draft ?? undefined} />
+      <CampaignStep key={version} session={session} profile={profile} features={[]} onFailure={setFailure} prefill={draft ?? undefined} onCreated={onCreated} />
     </>
   );
 }

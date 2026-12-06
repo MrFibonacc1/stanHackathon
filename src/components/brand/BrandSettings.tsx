@@ -1,11 +1,11 @@
 'use client';
 
-import { Building2, LogOut, Palette, RotateCcw, Trash2, UserRound } from 'lucide-react';
+import { Building2, LogOut, Palette, Trash2, UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, api, type AdvertiserDashboard, type AdvertiserSession } from '@/lib/api-client';
 import { signOut } from '@/lib/supabase/browser';
-import { announceAccount, restartOnboarding, useAccount } from '@/components/account/useAccount';
+import { announceAccount, useAccount } from '@/components/account/useAccount';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Button, ButtonLink, Input } from '@/components/ui';
 import { BrandFrame, BrandTitle, Loaded, clearBrandCache, useBrandResource } from './analytics';
@@ -50,7 +50,6 @@ function SettingsBody({ session }: { session: AdvertiserSession }) {
   const acc = useAccount();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const demo = !session.token;
 
@@ -60,17 +59,10 @@ function SettingsBody({ session }: { session: AdvertiserSession }) {
     announceAccount();
     router.push('/');
   };
-  const doRestart = async () => {
-    setBusy('restart');
-    try { if (await restartOnboarding()) router.push('/onboarding'); }
-    catch (err) { setNote(errorText(err, 'Could not restart.')); }
-    finally { setBusy(null); }
-  };
 
   return (
     <div className="mx-auto w-full max-w-[760px]">
       <BrandTitle title="Settings" sub="Your brand's details, how the app looks, and your account." />
-      {note && <p role="status" className="mt-4 rounded-full bg-surface-2 px-4 py-2 text-[13px]">{note}</p>}
 
       <div className="mt-8 flex flex-col gap-4">
         <Section icon={<Building2 size={18} aria-hidden />} title="Brand" sub={demo ? `${DEMO_TEXT}. Set up your own brand to edit these.` : undefined}>
@@ -89,9 +81,6 @@ function SettingsBody({ session }: { session: AdvertiserSession }) {
           ) : acc.state === 'ready' ? (
             <>
               <Row label={acc.account.name || 'Your account'} hint={acc.account.email ?? undefined}><span /></Row>
-              <Row label="Try another setup" hint="Clears your role and answers so you can pick creator or business again. Your brand is kept.">
-                <Button variant="secondary" size="sm" onClick={doRestart} disabled={!!busy}><RotateCcw size={15} aria-hidden />Restart onboarding</Button>
-              </Row>
               <Row label="Sign out" hint="You can sign back in any time.">
                 <Button variant="secondary" size="sm" onClick={doSignOut} disabled={!!busy}><LogOut size={15} aria-hidden />{busy === 'signout' ? 'Signing out…' : 'Sign out'}</Button>
               </Row>
