@@ -30,7 +30,7 @@ function rowSub(count: number, left: number | null, people: number): string {
   return [
     plural(count, 'live campaign'),
     left !== null ? `${money(left)} left` : null,
-    people > 0 ? `${plural(people, 'person', 'people')} one friend away` : null,
+    people > 0 ? (people >= 30 ? '30 top matches' : plural(people, 'good match', 'good matches')) : null,
   ].filter(Boolean).join(' · ');
 }
 
