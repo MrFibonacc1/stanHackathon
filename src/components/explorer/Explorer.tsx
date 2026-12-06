@@ -403,6 +403,7 @@ export function Explorer() {
   };
   /** Open it for the person in the right panel, offering every introducer we know of. */
   const [inviteFor, setInviteFor] = useState<{ id: PersonId; name: string } | null>(null);
+  const [inviteVersion, setInviteVersion] = useState(0);
   const rewardTerms = useRewardTerms();
   const draftForSelected = () => {
     if (!detailFresh || !path?.found) return;
@@ -857,6 +858,8 @@ export function Explorer() {
           planHref={viewerId ? `/roadmap?target=${encodeURIComponent(selectedPersonId)}&viewer=${encodeURIComponent(viewerId)}` : undefined}
           signals={selectedNode?.kind === 'person' && selectedNode.hop === 1 ? selectedNode : undefined}
           onInvite={detailShown?.person ? () => setInviteFor({ id: detailShown.person.id, name: detailShown.person.name }) : undefined}
+          viewerIsSeed={uploaders.find((u) => u.id === viewerId)?.isSeed}
+          inviteVersion={inviteVersion}
           rewardLine={rewardTerms.status === 'off' ? undefined : termsLine(termsOf(rewardTerms), { you: true })}
           viewerId={viewerId}
           askVia={askVia?.name}
@@ -948,7 +951,7 @@ export function Explorer() {
       )}
 
       {inviteFor && (
-        <InviteDialog key={`invite|${inviteFor.id}`} target={inviteFor} viewerId={viewerId} viewerName={viewerName} viewerIsSeed={uploaders.find((u) => u.id === viewerId)?.isSeed} onClose={() => setInviteFor(null)} />
+        <InviteDialog key={`invite|${inviteFor.id}`} target={inviteFor} viewerId={viewerId} viewerName={viewerName} viewerIsSeed={uploaders.find((u) => u.id === viewerId)?.isSeed} onSent={() => setInviteVersion((n) => n + 1)} onClose={() => { setInviteFor(null); setInviteVersion((n) => n + 1); }} />
       )}
 
       <p className="wx-sr" aria-live="polite">{announce}</p>

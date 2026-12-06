@@ -6,6 +6,7 @@ import { VouchedBy } from '@/components/intros/Vouches';
 import { displayName, firstName as introFirst, introsHref } from '@/components/intros/shared';
 import { INTRO_WITH_LABEL, useIntroWith } from '@/components/intros/useOutgoingIntros';
 import Link from 'next/link';
+import { InviteStatusGate } from '@/components/invites/InviteStatus';
 import type { PersonDetail } from '@/lib/api-client';
 import type { Confidence, GraphNode, NetworkRole, PathResult, PersonId, TieCategory, WebId } from '@/lib/types';
 import { HOP_CSS, LAYER_VARS, hubLayer } from '@/components/web3d/palette';
@@ -40,9 +41,13 @@ interface PersonProps {
   askVia?: string;
   /** Whose web this is, for "Vouched for by" and the vouch button. */
   viewerId?: PersonId | null;
+  /** The person on screen is a demo persona (they may invite without a token). */
+  viewerIsSeed?: boolean;
+  /** Bumps after an invite is sent, so the invite status re-checks. */
+  inviteVersion?: number;
 }
 
-export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals, onInvite, rewardLine, onAskIntro, askVia, viewerId }: PersonProps) {
+export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, mode, onMode, path, onPick, onClose, onDraft, planHref, signals, onInvite, rewardLine, onAskIntro, askVia, viewerId, viewerIsSeed, inviteVersion }: PersonProps) {
   const person = detail?.person;
   const name = person?.name ?? fallbackName;
   const hops = path?.found ? path.hops : null;
@@ -146,9 +151,11 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
               <p className="wx-note">
                 You know {inviteFirst} directly, so you are the one who can bring them in.{rewardLine ? ` ${rewardLine}.` : ''}
               </p>
-              <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onInvite}>
-                <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
-              </button>
+              <InviteStatusGate target={{ id: person!.id, name }} viewerId={viewerId} viewerIsSeed={viewerIsSeed} version={inviteVersion} onInvite={onInvite!}>
+                <button type="button" className="wx-btn wx-btn-primary wx-draft" onClick={onInvite}>
+                  <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
+                </button>
+              </InviteStatusGate>
             </section>
           )}
 
@@ -284,9 +291,11 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
             </Link>
           )}
           {canInvite && !inviteProminent && (
-            <button type="button" className="wx-btn wx-draft" onClick={onInvite} title={`${inviteFirst} is not on Stan Campaigns yet${rewardLine ? `. ${rewardLine}` : ''}`}>
-              <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
-            </button>
+            <InviteStatusGate target={{ id: person!.id, name }} viewerId={viewerId} viewerIsSeed={viewerIsSeed} version={inviteVersion} onInvite={onInvite!}>
+              <button type="button" className="wx-btn wx-draft" onClick={onInvite} title={`${inviteFirst} is not on Stan Campaigns yet${rewardLine ? `. ${rewardLine}` : ''}`}>
+                <IconUserPlus /> Invite {inviteFirst} to Stan Campaigns
+              </button>
+            </InviteStatusGate>
           )}
         </div>
       )}

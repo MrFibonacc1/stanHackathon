@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Copy, Link2, UserPlus, X } from "lucide-react";
+import { Check, Copy, Link2, Mail, MessageSquare, UserPlus, X } from "lucide-react";
+import { LinkedInIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { api, type Invite } from "@/lib/api-client";
+import { api, type Invite, type InviteChannel, type InviteTargetStatus } from "@/lib/api-client";
 import type { PersonId } from "@/lib/types";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -21,6 +22,8 @@ export interface InviteDialogProps {
   /** Demo personas may invite without a token, so "view as" a seed persona can invite as them. */
   viewerIsSeed?: boolean;
   onClose: () => void;
+  /** Called after a send button is pressed (the invite now has a new send). */
+  onSent?: (invite: Invite) => void;
 }
 
 const NOTE_MAX = 280;
@@ -33,7 +36,7 @@ function defaultNote(target: string, requester?: string): string {
 }
 
 /** "Invite to Stan Campaigns": write a short note, create the invite, then copy the /join link. */
-export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewerIsSeed, onClose }: InviteDialogProps) {
+export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewerIsSeed, onClose, onSent }: InviteDialogProps) {
   const titleId = useId();
   const identity = useStoredIdentity();
   const terms = useRewardTerms();
@@ -78,6 +81,22 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
   const asSeed = !asMe && !!viewerIsSeed && !!viewerId;
   const sender = asMe && identity ? { id: identity.uploaderId, token: identity.deleteToken } : asSeed && viewerId ? { id: viewerId, token: "" } : null;
   const viewingAs = !sender && !!identity;
+  const [contact, setContact] = useState<InviteTargetStatus["contact"]>({});
+  const [toast, setToast] = useState<string | null>(null);
+  const senderId = sender?.id, senderToken = sender?.token;
+  useEffect(() => {
+    if (!senderId) return;
+    let alive = true;
+    api.inviteStatus(senderId, senderToken ?? "", target.id).then((st) => { if (alive) setContact(st.contact ?? {}); }, () => {});
+    return () => { alive = false; };
+  }, [senderId, senderToken, target.id]);
+
+  /** Records the send (fire and forget) so the person panel can show "Invited · via LinkedIn". */
+  const markSent = (via: InviteChannel) => {
+    if (state.s !== "ready" || !sender) return;
+    api.markInviteSent(state.invite.code, { inviter: sender.id, inviterToken: sender.token, via }).then((inv) => onSent?.(inv), () => {});
+  };
+  const flash = (msg: string) => { setToast(msg); window.setTimeout(() => setToast(null), 2600); };
 
   const create = async () => {
     if (!sender) return;
@@ -189,7 +208,7 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
                   <span className="num min-w-0 flex-1 truncate text-[13px]">{link.replace(/^https?:\/\//, "")}</span>
                   <button
                     type="button"
-                    onClick={() => copy("link", link)}
+                    onClick={() => { void copy("link", link); markSent("copy"); }}
                     className="flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] font-medium text-muted hover:bg-surface hover:text-text"
                   >
                     {copied === "link" ? <Check size={14} className="text-success" aria-hidden /> : <Copy size={14} aria-hidden />}
@@ -208,13 +227,46 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
 
             <div className="flex flex-wrap justify-end gap-2">
               {state.s === "ready" ? (
-                <>
-                  <Button variant="secondary" onClick={onClose}>Done</Button>
-                  <Button onClick={() => copy("msg", message)}>
-                    {copied === "msg" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-                    {copied === "msg" ? "Copied" : "Copy note and link"}
-                  </Button>
-                </>
+                <div className="flex w-full flex-col gap-2">
+                  <span className="text-[13px] font-medium text-muted">Send it to {first}</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {contact.linkedinUrl && (
+                      <Button className="col-span-2" onClick={async () => {
+                        // Start the copy and open the tab in the same click, so the browser allows the new tab.
+                        const copying = copy("msg", message);
+                        window.open(contact.linkedinUrl, "_blank", "noopener,noreferrer");
+                        await copying;
+                        flash("Message copied, paste it in LinkedIn");
+                        markSent("linkedin");
+                      }}>
+                        <LinkedInIcon size={16} />Send on LinkedIn
+                      </Button>
+                    )}
+                    <Button variant="secondary" onClick={async () => {
+                      const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> };
+                      if (nav.share) {
+                        try { await nav.share({ text: message }); markSent("share"); } catch { /* cancelled */ }
+                      } else {
+                        window.location.href = `sms:?&body=${encodeURIComponent(message)}`;
+                        markSent("text");
+                      }
+                    }}>
+                      <MessageSquare size={16} aria-hidden />Text / share
+                    </Button>
+                    <Button variant="secondary" onClick={() => {
+                      window.location.href = `mailto:?subject=${encodeURIComponent("Join me on Stan Campaigns")}&body=${encodeURIComponent(message)}`;
+                      markSent("email");
+                    }}>
+                      <Mail size={16} aria-hidden />Email
+                    </Button>
+                    <Button variant="ghost" className="col-span-2" onClick={() => { void copy("msg", message); markSent("copy"); }}>
+                      {copied === "msg" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                      {copied === "msg" ? "Copied" : "Copy note and link"}
+                    </Button>
+                  </div>
+                  {toast && <p role="status" className="text-center text-[12.5px] text-success">{toast}</p>}
+                  <div className="flex justify-end"><Button variant="secondary" size="sm" onClick={onClose}>Done</Button></div>
+                </div>
               ) : (
                 <>
                   <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -225,7 +277,7 @@ export function InviteDialog({ target, requestedBy, viewerId, viewerName, viewer
                 </>
               )}
             </div>
-            <p className={cn("-mt-2 text-right text-[12px] text-faint", state.s !== "ready" && "hidden")}>Nothing is sent from here. Paste it wherever you two talk.</p>
+            <p className={cn("-mt-2 text-right text-[12px] text-faint", state.s !== "ready" && "hidden")}>Each button opens the app for you to send it; we note how you sent it.</p>
           </>
         )}
       </div>
