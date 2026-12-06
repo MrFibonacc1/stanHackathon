@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, writeIdentity, type Account, type AccountRoleChoice, type OnboardingData, type StoredIdentity } from '@/lib/api-client';
+import { ApiError, api, readIdentity, writeIdentity, type Account, type AccountRoleChoice, type OnboardingData, type StoredIdentity } from '@/lib/api-client';
 import { writeAdvertiser } from '@/components/brand/session';
 
 export type AccountState =
@@ -54,8 +54,19 @@ function previewSet(p: Partial<Account>): Account {
 }
 
 /** Account calls that work for real, or against a local copy in preview mode. */
+/** One /api/account request at a time, shared by every component that asks within a second. */
+let inflight: { at: number; p: Promise<Account> } | null = null;
+function sharedAccount(): Promise<Account> {
+  const now = Date.now();
+  if (inflight && now - inflight.at < 1000) return inflight.p;
+  const p = api.account();
+  inflight = { at: now, p };
+  p.catch(() => undefined).finally(() => { if (inflight?.p === p) window.setTimeout(() => { if (inflight?.p === p) inflight = null; }, 1000); });
+  return p;
+}
+
 export const accountApi = {
-  account: (): Promise<Account> => (isPreview() ? Promise.resolve(previewGet()) : api.account()),
+  account: (): Promise<Account> => (isPreview() ? Promise.resolve(previewGet()) : sharedAccount()),
   setAccountRole: (role: AccountRoleChoice): Promise<Account> => (isPreview() ? Promise.resolve(previewSet({ role })) : api.setAccountRole(role)),
   saveOnboarding: (body: { data?: OnboardingData; done?: boolean }): Promise<Account> => {
     if (!isPreview()) return api.saveOnboarding(body);
@@ -71,7 +82,14 @@ export const accountApi = {
 
 /** Copies the account's member / brand tokens into localStorage so every existing page keeps working. */
 export function syncAccount(a: Account): void {
-  if (isPreview() && a.advertiser?.advertiserId === 'adv:preview') return;
+  if (isPreview()) {
+    if (a.advertiser?.advertiserId === 'adv:preview') return;
+  } else if (a.onboarded || !a.role) {
+    // A finished account (or a brand-new one) owns what this browser shows: drop identities left over
+    // from another account or from data that was deleted, so nobody sees someone else's web or brand.
+    if (!a.member && readIdentity()) { writeIdentity(null); window.dispatchEvent(new Event('weft:viewer')); }
+    if (!a.advertiser && hasStoredAdvertiser()) writeAdvertiser(null);
+  }
   if (a.member) {
     writeIdentity(a.member);
     window.dispatchEvent(new Event('weft:viewer'));
@@ -84,6 +102,10 @@ export function accountError(err: unknown): AccountState {
   if (err instanceof ApiError && err.status === 503) return { state: 'unavailable' };
   if (err instanceof Error && /not configured/i.test(err.message)) return { state: 'unavailable' };
   return { state: 'error', message: err instanceof Error ? err.message : 'Could not load your account.' };
+}
+
+function hasStoredAdvertiser(): boolean {
+  try { return !!window.localStorage.getItem('weft.advertiser'); } catch { return false; }
 }
 
 const EVENT = 'weft:account';
