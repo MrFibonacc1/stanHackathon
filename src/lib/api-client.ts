@@ -1038,6 +1038,26 @@ export interface CampaignTeam {
   mode: 'solo' | 'team';
 }
 
+// ---------- campaign groups (invite up to 3 people; a group is the campaign team once people accept) ----------
+export interface GroupMember {
+  person: PersonLite;
+  status: 'leader' | 'joined' | 'invited';
+  invitedAt?: string;
+  videoRole?: VideoRole;
+  /** Personality fit with the viewer, 0-100, and one line on why. */
+  fit?: { score: number; reason: string };
+}
+export interface GroupInvite { groupId: string; from: PersonLite; campaignId: string; invitedAt: string }
+export interface CampaignGroup {
+  campaignId: string;
+  groupId: string | null;         // null: the viewer has no group for this campaign yet
+  leaderId: PersonId | null;
+  maxSize: number;                // 4: the leader plus 3
+  members: GroupMember[];         // leader first, then joined, then invited
+  invitesForMe: GroupInvite[];    // invites waiting for the viewer on this campaign
+}
+export interface GroupSuggestion { person: PersonLite; score: number; reason: string; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
+
 export type VideoRoleId = 'host' | 'hype' | 'skeptic' | 'reactor' | 'storyteller' | 'wildcard';
 export interface VideoRole { id: VideoRoleId; label: string; why: string }
 
@@ -1351,6 +1371,20 @@ export const api = {
   /** `mode`: 'solo' = just you; 'team' = matched teammates (at least 2). Omit for the campaign's own team size. */
   joinCampaignTeam: (campaignId: string, viewer: PersonId, token?: string, mode?: 'solo' | 'team') =>
     request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, ...(token ? { token } : {}), ...(mode ? { mode } : {}) }) }),
+  // groups
+  campaignGroup: (campaignId: string, viewer: PersonId) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group` + qs({ viewer })),
+  /** Forms the group with the viewer as leader when there is none. 409 when full, already in a group, or inviting yourself. */
+  inviteToGroup: (campaignId: string, body: { viewer: PersonId; token?: string; invitee: PersonId }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/invite`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  respondToGroup: (campaignId: string, body: { viewer: PersonId; token?: string; groupId: string; accept: boolean }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/respond`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** The leader cancels an invite or removes a member; a member leaves (personId = themselves). */
+  removeFromGroup: (campaignId: string, body: { viewer: PersonId; token?: string; personId: PersonId }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** "Find match": best people to invite, by personality fit, on-camera parts and reach. */
+  groupSuggestions: (campaignId: string, viewer: PersonId, limit = 6) =>
+    request<{ suggestions: GroupSuggestion[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/suggest` + qs({ viewer, limit })),
   // credit
   credit: (subject: string) => request<CreditScore>('/api/credit' + qs({ subject })),
   completeCampaign: (campaignId: string, advertiserId: string, token: string | undefined, outcome: Omit<CampaignOutcome, 'id' | 'campaignId' | 'recordedAt'>) =>

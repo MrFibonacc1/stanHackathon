@@ -19,6 +19,12 @@ export interface TeamRecord {
   trendReason?: string;
   /** What the person who formed it chose: just them, or a matched team. */
   mode?: 'solo' | 'team';
+  /** A group formed by inviting people: only invited people can join, and a person may hold several invites. */
+  inviteOnly?: boolean;
+  /** When each pending person was invited (groups). */
+  invited?: { person: PersonId; at: string }[];
+  /** People who said no to an invite (shown to the leader as an update). */
+  declined?: { person: PersonId; at: string }[];
 }
 
 interface TeamsFile { version: 1; teams: TeamRecord[] }
@@ -32,6 +38,12 @@ export function teamsFile(): string {
 }
 
 const ID_RE = /^(li|ig):\S{1,300}$/;
+
+function stamps(v: unknown): { person: PersonId; at: string }[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is { person: string; at: string } => !!x && typeof x === 'object' && typeof (x as { person?: unknown }).person === 'string' && ID_RE.test((x as { person: string }).person) && typeof (x as { at?: unknown }).at === 'string')
+    .map((x) => ({ person: x.person, at: x.at }));
+}
 
 function revive(raw: unknown): TeamRecord | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -50,6 +62,9 @@ function revive(raw: unknown): TeamRecord | null {
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date(0).toISOString(),
     ...(typeof r.trendReason === 'string' ? { trendReason: r.trendReason } : {}),
     ...(r.mode === 'solo' || r.mode === 'team' ? { mode: r.mode } : {}),
+    ...(r.inviteOnly === true ? { inviteOnly: true } : {}),
+    ...(stamps(r.invited).length ? { invited: stamps(r.invited).filter((x) => roster.includes(x.person)) } : {}),
+    ...(stamps(r.declined).length ? { declined: stamps(r.declined).slice(-20) } : {}),
   };
 }
 
@@ -62,13 +77,17 @@ export function oneTeamPerPerson(teams: TeamRecord[]): TeamRecord[] {
   const claimed = new Map<string, Set<PersonId>>();
   const claim = (campaignId: string) => claimed.get(campaignId) ?? claimed.set(campaignId, new Set()).get(campaignId)!;
   for (const t of teams) for (const j of t.joined) claim(t.campaignId).add(j.person);
+  const joinedBy = new Map<string, Set<PersonId>>();
+  for (const t of teams) for (const j of t.joined) (joinedBy.get(t.campaignId) ?? joinedBy.set(t.campaignId, new Set()).get(t.campaignId)!).add(j.person);
   const order = [...teams].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   const keep = new Map<TeamRecord, PersonId[]>();
   for (const t of order) {
     const taken = claim(t.campaignId);
+    const everJoined = joinedBy.get(t.campaignId) ?? new Set<PersonId>();
     const joined = new Set(t.joined.map((j) => j.person));
-    const roster = t.roster.filter((id) => joined.has(id) || !taken.has(id));
-    for (const id of roster) taken.add(id);
+    // Invite-only groups: an invite stands until the person joins a team (they may hold several invites).
+    const roster = t.inviteOnly ? t.roster.filter((id) => joined.has(id) || !everJoined.has(id)) : t.roster.filter((id) => joined.has(id) || !taken.has(id));
+    if (!t.inviteOnly) for (const id of roster) taken.add(id);
     keep.set(t, roster);
   }
   return teams

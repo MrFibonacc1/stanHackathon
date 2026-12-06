@@ -162,7 +162,7 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   // An open spot on a team formed by someone the viewer knows or reaches through one friend (warm by construction).
   const reach = new Map(teamCandidates(index, vid, category).map((p) => [p.person.id, p]));
   const gaps = mine
-    .filter((t) => t.roster.length < t.size && t.joined.length < t.size)
+    .filter((t) => !t.inviteOnly && t.roster.length < t.size && t.joined.length < t.size)
     .map((t) => ({ t, known: t.joined.map((j) => j.person).filter((id) => reach.has(id)) }))
     .filter((g) => g.known.length > 0)
     .sort((a, b) => b.known.length - a.known.length || a.t.createdAt.localeCompare(b.t.createdAt));
@@ -349,9 +349,11 @@ export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: un
       const t = mine.find((x) => x.id === wantedId);
       if (!t) throw new TeamError('That team does not exist for this campaign.', 404);
       const inRoster = t.roster.includes(vid);
+      if (t.inviteOnly && !inRoster) throw new TeamError('This group is invite-only. Ask its leader to invite you.', 403);
       if (t.joined.length >= t.size || (!inRoster && t.roster.length >= t.size)) throw new TeamError('That team is already full.', 409);
       if (!inRoster) t.roster.push(vid);
       t.joined.push({ person: vid, at: now });
+      if (t.invited) t.invited = t.invited.filter((x) => x.person !== vid);
     } else {
       if (overBudget(campaign, teams, p!.size)) throw new TeamError('This campaign\'s budget is fully promised to other creators.', 409);
       if (teams.length >= MAX_TEAMS) throw new TeamError('Too many teams for now. Try again later.', 429);
