@@ -287,7 +287,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill, o
         </Card>
 
         <Card className="flex flex-col gap-5 sm:p-7">
-          <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Budget and payout</h2>
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Budget and rates</h2>
           <Input label="Total budget" prefix="$" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} hint="A fixed amount for the whole campaign." />
 
           <fieldset>

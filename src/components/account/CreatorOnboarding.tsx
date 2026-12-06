@@ -27,7 +27,7 @@ const brand = { instagram: '#E1306C', linkedin: '#0A66C2', tiktok: '#111', youtu
 const STEP_IDS = ['connect', 'review', 'goals', 'personality'] as const;
 
 const GOALS: { label: string; Icon: typeof Rocket }[] = [
-  { label: 'Paid brand campaigns', Icon: BadgeDollarSign },
+  { label: 'Brand campaigns', Icon: BadgeDollarSign },
   { label: 'Collaborators to film with', Icon: Clapperboard },
   { label: 'Grow my followers', Icon: TrendingUp },
   { label: 'Friends in my niche', Icon: Users },

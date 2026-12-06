@@ -112,8 +112,8 @@ export function CampaignBoard() {
         <PageHeader
           title="Discover campaigns"
           sub={load.state === 'ready' && items.length > 0
-            ? <>Paid work, made better with a friend. {rowSub(items.length, totalLeft, 0)}, each with people one friend away who fit it.</>
-            : 'Paid work, made better with a friend. Every campaign shows who fits it and is one friend away.'}
+            ? <>Brand work, made better with a friend. {rowSub(items.length, totalLeft, 0)}, each with people one friend away who fit it.</>
+            : 'Brand work, made better with a friend. Every campaign shows who fits it and is one friend away.'}
           action={
             <div className="flex flex-wrap gap-2">
               {status === 'ready' && viewerId && (

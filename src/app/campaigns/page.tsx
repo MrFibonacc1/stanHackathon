@@ -4,7 +4,7 @@ import { CampaignBoard, CampaignsFallback } from '@/components/campaigns/Campaig
 
 export const metadata: Metadata = {
   title: 'Campaigns',
-  description: 'Paid content campaigns, matched with a collaborator who is one friend away.',
+  description: 'Brand content campaigns, matched with a collaborator who is one friend away.',
 };
 
 export default function CampaignsPage() {

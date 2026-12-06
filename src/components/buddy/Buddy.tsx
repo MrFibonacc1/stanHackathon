@@ -56,7 +56,7 @@ const TOUR: { target: string; title: string; text: string }[] = [
   { target: 'Your web', title: 'Your web', text: 'Everyone you know, and everyone they know. Tap a person to see the warmest way to reach them.' },
   { target: 'Ask Stan', title: 'Ask Stan', text: 'Ask anything, like "who can introduce me to a coffee brand?" I search your web for you.' },
   { target: 'People to meet', title: 'People to meet', text: 'People you would click with, ranked for you, with who can introduce you.' },
-  { target: 'Campaigns', title: 'Campaigns', text: 'Paid brand campaigns. We pair you with a collaborator one friend away, and you get an intro bonus.' },
+  { target: 'Campaigns', title: 'Campaigns', text: 'Brand campaigns with estimated earnings. We pair you with a collaborator one friend away, and you get an intro bonus.' },
   { target: 'Trending', title: 'Trending', text: 'Short videos taking off right now in your niche. Great for ideas.' },
   { target: 'Your niche', title: 'Your niche', text: 'What your content is really about, read from your posts.' },
   { target: 'Rewards', title: 'Rewards', text: 'Invite friends and earn rewards when they join.' },

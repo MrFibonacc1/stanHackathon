@@ -164,7 +164,7 @@ export function NewCampaignForm({ createdBy, onCreated, onCancel, initialCategor
           <Field label="Reward" id={id('reward')}>
             <input id={id('reward')} className={`${fieldClass} font-mono text-[14px]`} value={reward} onChange={(e) => setReward(e.target.value)} placeholder="$1.50 per 1,000 views" maxLength={80} required />
           </Field>
-          <Field label="Intro bonus" id={id('bonus')} hint="Paid when the two people were introduced by a mutual friend.">
+          <Field label="Intro bonus" id={id('bonus')} hint="An estimated bonus when the two people were introduced by a mutual friend.">
             <input id={id('bonus')} className={`${fieldClass} font-mono text-[14px]`} value={introBonus} onChange={(e) => setIntroBonus(e.target.value)} placeholder="+$50 with a friend's intro" maxLength={120} required />
           </Field>
         </div>

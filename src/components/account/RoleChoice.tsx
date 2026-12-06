@@ -16,7 +16,7 @@ type Choice = { id: AccountRoleChoice | 'explore'; tag: string; title: string; b
 const img = (id: string) => `https://images.unsplash.com/${id}?w=560&h=1120&fit=crop&auto=format&q=80`;
 
 const CHOICES: Choice[] = [
-  { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join paid brand campaigns.', cta: 'Start creating', photo: { src: img('photo-1780415472356-798e9f585fe9'), alt: 'A bright street-art mural of a woman’s face', by: 'Rafael Garcin', page: 'https://unsplash.com/photos/v06fHkkM-9o' }, tone: 'rose' },
+  { id: 'creator', tag: 'Make stuff', title: "I'm a creator", body: 'Meet collaborators one friend away and join brand campaigns.', cta: 'Start creating', photo: { src: img('photo-1780415472356-798e9f585fe9'), alt: 'A bright street-art mural of a woman’s face', by: 'Rafael Garcin', page: 'https://unsplash.com/photos/v06fHkkM-9o' }, tone: 'rose' },
   { id: 'explore', tag: 'Look around', title: 'Just exploring', body: 'Look around a demo first. No account needed.', cta: 'Take a look', photo: { src: img('photo-1521505693070-d2b9c69132ad'), alt: 'A doorway covered in pink and blue graffiti', by: 'Janelle Hewines', page: 'https://unsplash.com/photos/ta5jUQYLLNY' }, tone: 'sky' },
   { id: 'advertiser', tag: 'Grow a brand', title: "I'm a business", body: 'Tell us about your business and fund campaigns creators love.', cta: 'Find creators', photo: { src: img('photo-1588534876452-40665fb90ad5'), alt: 'A shop wall painted with a big “Welcome to the world” graffiti tag', by: 'Marco Saponaro', page: 'https://unsplash.com/photos/HknUjV73gPQ' }, tone: 'peach' },
 ];

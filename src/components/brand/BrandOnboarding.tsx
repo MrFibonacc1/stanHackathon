@@ -21,7 +21,7 @@ const TITLES: Record<StepIndex, { title: string; sub: string }> = {
   1: { title: 'Your business', sub: 'We learn what you do and research your niche. Nothing is published.' },
   2: { title: 'Here is what we learned', sub: 'Check it and fix anything that looks off. Your edits are kept if you run the learner again.' },
   3: { title: 'Viral features', sub: 'Product features that tend to spread in your niche, based on what is trending now.' },
-  4: { title: 'Create a campaign', sub: 'Set a fixed budget and how creators are paid. Creators see it on their Campaigns board.' },
+  4: { title: 'Create a campaign', sub: 'Set a fixed budget and how creator earnings are worked out. Creators see it on their Campaigns board.' },
 };
 
 type Boot =
