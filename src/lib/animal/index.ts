@@ -24,14 +24,14 @@ export interface AnimalInput { id: string; name?: string; position?: string; com
 const FAMILIES: { species: AnimalSpecies; label: string; trait: string; words: RegExp }[] = [
   { species: 'lion', label: 'Lion', trait: 'Leads the pack', words: /\b(founder|co-?founder|ceo|cto|coo|cfo|chief|president|owner|partner|vp|vice president|head of|director|executive)\b/ },
   { species: 'fox', label: 'Fox', trait: 'Builds things', words: /\b(engineer|developer|programmer|software|devops|sre|architect|full ?stack|backend|frontend|firmware|hardware|robotics)\b/ },
-  { species: 'cat', label: 'Cat', trait: 'Curious about data', words: /\b(data|analyst|analytics|scientist|machine learning|ml|ai|research|researcher|statistic|quant)\b/ },
-  { species: 'octopus', label: 'Octopus', trait: 'Makes things look right', words: /\b(design|designer|ux|ui|artist|illustrat|animator|creative|architect(ure)?|photograph)\b/ },
+  { species: 'cat', label: 'Cat', trait: 'Curious about data', words: /\b(data|analyst\w*|analytics|scientist|machine learning|ml|ai|research|researcher|statistic\w*|quant)\b/ },
+  { species: 'octopus', label: 'Octopus', trait: 'Makes things look right', words: /\b(design|designer|ux|ui|artist|illustrat\w*|animator\w*|creative|architect\w*|photograph\w*)\b/ },
   { species: 'parrot', label: 'Parrot', trait: 'Makes content people watch', words: /\b(creator|content|youtuber|streamer|influencer|video|film|editor|producer|journalist|writer|podcast|host|media)\b/ },
-  { species: 'peacock', label: 'Peacock', trait: 'Gets things noticed', words: /\b(marketing|marketer|brand|growth|social media|communications|pr|public relations|advertis|seo|campaign)\b/ },
-  { species: 'dolphin', label: 'Dolphin', trait: 'Brings people together', words: /\b(sales|account|business development|bd|recruit|talent|partnership|customer|success|community|hr|human resources|people)\b/ },
-  { species: 'owl', label: 'Owl', trait: 'Thinks before acting', words: /\b(finance|financial|accountant|accounting|audit|bank|invest|consult|strategy|legal|lawyer|counsel|professor|teacher|lecturer|educat)\b/ },
+  { species: 'peacock', label: 'Peacock', trait: 'Gets things noticed', words: /\b(marketing|marketer|brand|growth|social media|communications|pr|public relations|advertis\w*|seo|campaign)\b/ },
+  { species: 'dolphin', label: 'Dolphin', trait: 'Brings people together', words: /\b(sales|account|business development|bd|recruit\w*|talent|partnership\w*|customer|success|community|hr|human resources|people)\b/ },
+  { species: 'owl', label: 'Owl', trait: 'Thinks before acting', words: /\b(finance|financial|accountant|accounting|audit\w*|bank\w*|invest\w*|consult\w*|strategy|legal|lawyer|counsel|professor|teacher|lecturer|educat\w*)\b/ },
   { species: 'beaver', label: 'Beaver', trait: 'Keeps things running', words: /\b(operations|ops|project manager|program manager|product manager|product owner|logistics|supply|manager|coordinator|administrator|admin)\b/ },
-  { species: 'bear', label: 'Bear', trait: 'Looks after people', words: /\b(nurse|doctor|physician|medical|health|care|therap|pharmac|clinic|support|social work)\b/ },
+  { species: 'bear', label: 'Bear', trait: 'Looks after people', words: /\b(nurse|doctor|physician|medical|health|care|therap\w*|pharmac\w*|clinic\w*|support|social work)\b/ },
   { species: 'rabbit', label: 'Rabbit', trait: 'Just getting started', words: /\b(student|intern|trainee|apprentice|graduate|undergrad|co-?op|junior)\b/ },
 ];
 const ANY: { species: AnimalSpecies; label: string; trait: string }[] = [
