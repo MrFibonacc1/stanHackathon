@@ -1,8 +1,14 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CalendarDays, Check, FileText, ThumbsUp, Users } from 'lucide-react';
-import type { Campaign, CampaignMatch, CampaignPlatform } from '@/lib/api-client';
+import { api, type Campaign, type CampaignGroup, type CampaignMatch, type CampaignPlatform } from '@/lib/api-client';
+import type { PersonId } from '@/lib/types';
+import { Button, ButtonLink } from '@/components/ui';
+import { announceGroup, onGroup } from './groupEvents';
+import { memberToken } from './teamUtil';
+import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
+import { firstName } from './bits';
 import { cn } from '@/components/ui/cn';
 import { Monogram, cardClass, pct } from './bits';
 import { Cover } from './Cover';
@@ -255,7 +261,30 @@ export function CampaignDetails({ campaign: c, onJoin }: { campaign: Campaign; o
   );
 }
 
-export function TopMatches({ matches, joined, className }: { matches: CampaignMatch[]; joined?: number; className?: string }) {
+export function TopMatches({ matches, joined, className, campaignId, viewerId }: {
+  matches: CampaignMatch[]; joined?: number; className?: string; campaignId?: string; viewerId?: PersonId;
+}) {
+  const [group, setGroup] = useState<CampaignGroup | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  // People who can't be added straight away (not on Stan Match, or not in this campaign yet): ask the friend between you instead.
+  const [introOnly, setIntroOnly] = useState<Set<string>>(new Set());
+  const [asking, setAsking] = useState<CampaignMatch | null>(null);
+  useEffect(() => onGroup((g) => { if (g.campaignId === campaignId) setGroup(g); }), [campaignId]);
+
+  const invite = async (id: PersonId) => {
+    if (!campaignId || !viewerId) return;
+    setBusy(id); setError(null);
+    try { announceGroup(await api.inviteToGroup(campaignId, { viewer: viewerId, token: memberToken(viewerId), invitee: id })); }
+    catch (e) {
+      const text = e instanceof Error ? e.message : 'That did not work.';
+      if (/not joined|not in the web|not a member/i.test(text)) setIntroOnly((cur) => new Set(cur).add(id));
+      else setError({ id, text });
+    }
+    finally { setBusy(null); }
+  };
+  const statusOf = (id: PersonId) => group?.members.find((m) => m.person.id === id)?.status;
+
   if (matches.length === 0) return null;
   return (
     <section className={className ?? 'mt-12'}>
@@ -267,7 +296,7 @@ export function TopMatches({ matches, joined, className }: { matches: CampaignMa
       </div>
       <ol className="mt-5 grid gap-3 sm:grid-cols-3">
         {matches.slice(0, 3).map((m, i) => (
-          <li key={m.partner.id} className={cn(cardClass, 'p-4')}>
+          <li key={m.partner.id} className={cn(cardClass, 'flex flex-col p-4')}>
             <div className="flex items-center justify-between text-[14px] text-muted"><span>Rank</span><span className="font-mono text-text">{i + 1}</span></div>
             <div className="mt-6 flex flex-col items-center text-center">
               <Monogram name={m.partner.name} person={m.partner} size={56} />
@@ -275,9 +304,38 @@ export function TopMatches({ matches, joined, className }: { matches: CampaignMa
               <div className="mt-0.5 truncate text-[13px] text-muted">via {m.mutual.name}</div>
               <div className="mt-3 font-mono text-[13px] text-accent">{pct(m.score)}% match</div>
             </div>
+            {campaignId && viewerId && (() => {
+              const st = statusOf(m.partner.id);
+              return (
+                <div className="mt-4 flex flex-col gap-1.5">
+                  {st ? (
+                    <span className="flex h-8 items-center justify-center gap-1.5 rounded-full bg-surface-2 text-[13px] font-medium text-muted">
+                      <Check size={14} aria-hidden />{st === 'invited' ? 'Invited' : 'In your group'}
+                    </span>
+                  ) : m.partner.isUploader && !introOnly.has(m.partner.id) ? (
+                    <Button size="sm" className="w-full" disabled={!!busy} onClick={() => invite(m.partner.id)}>
+                      {busy === m.partner.id ? 'Inviting…' : 'Invite to your group'}
+                    </Button>
+                  ) : (
+                    <Button size="sm" className="w-full" onClick={() => setAsking(m)}>Ask {firstName(m.mutual.name)} for an intro</Button>
+                  )}
+                  <ButtonLink size="sm" variant="ghost" className="w-full"
+                    href={`/explore?viewer=${encodeURIComponent(viewerId)}&focus=${encodeURIComponent(m.partner.id)}`}>
+                    How you&apos;re connected
+                  </ButtonLink>
+                  {m.partner.isUploader && introOnly.has(m.partner.id) && !st && (
+                    <p className="text-center text-[12px] leading-[16px] text-muted">{firstName(m.partner.name)} hasn&apos;t joined this campaign yet.</p>
+                  )}
+                  {error?.id === m.partner.id && <p role="alert" className="text-center text-[12px] text-danger">{error.text}</p>}
+                </div>
+              );
+            })()}
           </li>
         ))}
       </ol>
+      {asking && viewerId && (
+        <AskIntroDialog key={asking.partner.id} viewerId={viewerId} target={asking.partner} via={asking.mutual} onClose={() => setAsking(null)} />
+      )}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { Monogram, firstName } from './bits';
 import { memberToken } from './teamUtil';
+import { announceGroup, onGroup } from './groupEvents';
 import { sharedUploaders } from '@/components/shell/uploaders';
 import { MatchPrefsButton, PrefHits } from '@/components/matches/MatchPrefsButton';
 
@@ -35,6 +36,9 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
     api.campaignGroup(campaignId, viewerId).then(setGroup, () => setFailed(true));
   }, [campaignId, viewerId]);
   useEffect(() => { load(); }, [load]);
+  // Tell other parts of the page (Top matches) who is in the group, and take their invites.
+  useEffect(() => { if (group) announceGroup(group); }, [group]);
+  useEffect(() => onGroup((g) => setGroup((cur) => (cur === g || g.campaignId !== campaignId ? cur : g))), [campaignId]);
 
   const act = async (key: string, run: () => Promise<CampaignGroup>) => {
     setBusy(key);

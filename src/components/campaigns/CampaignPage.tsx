@@ -430,7 +430,7 @@ export function CampaignPage({ brand = false }: { brand?: boolean } = {}) {
                 </div>
               </aside>
               <div id="join" className="flex min-w-0 scroll-mt-6 flex-col gap-10 xl:order-1">
-              {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} className="" />}
+              {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} className="" campaignId={detail.campaign.id} viewerId={viewerId} />}
               {viewerId && <TeamCard key={`${detail.campaign.id}|${viewerId}`} campaign={detail.campaign} viewerId={viewerId} viewerName={viewerName} />}
               {viewerId && (
                 <CampaignVideo key={`video|${detail.campaign.id}|${viewerId}`} campaignId={detail.campaign.id} viewerId={viewerId} homeHref={`${withViewer('/home')}#videos`} />
