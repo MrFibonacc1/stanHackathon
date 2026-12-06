@@ -142,7 +142,8 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   }
 
   const invited = mine.find((t) => t.roster.includes(vid) && t.joined.length < t.size);
-  if (invited) {
+  // Picked for someone's team but not joined: choosing solo is still allowed (joining solo frees the spot).
+  if (invited && deps.mode !== 'solo') {
     const lead = invited.roster[0];
     return {
       kind: 'invited', record: invited, size: invited.size, trendReason: invited.trendReason,

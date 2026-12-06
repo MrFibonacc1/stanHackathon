@@ -51,6 +51,19 @@ describe('solo or team', () => {
     expect(s.size).toBe(1);
     expect(s.mode).toBe('solo');
   });
+  it('someone picked for a team (not joined) can still go solo, which frees their spot', async () => {
+    const c = { ...campaign, id: 'seed-mode-invited', teamSize: 2 } as Campaign;
+    const formed = await joinTeam(c, 'li:noah-brooks-plans', null, { mode: 'team' });
+    const picked = formed.members.find((m) => m.id !== 'li:noah-brooks-plans')!.id;
+    expect((await teamView(c, picked)).members.some((m) => m.id === 'li:noah-brooks-plans')).toBe(true); // invited view
+    const preview = await teamView(c, picked, { mode: 'solo' });
+    expect(preview).toMatchObject({ size: 1, mode: 'solo' });
+    const solo = await joinTeam(c, picked, null, { mode: 'solo' });
+    expect(solo).toMatchObject({ size: 1, mode: 'solo' });
+    const noah = await teamView(c, 'li:noah-brooks-plans');
+    expect(noah.members.some((m) => m.id === picked)).toBe(false);
+  });
+
   it('joining saves the mode', async () => {
     const j = await joinTeam({ ...campaign, id: 'seed-mode-join' }, 'li:ava-martin-makes', null, { mode: 'solo' });
     expect(j.mode).toBe('solo');
