@@ -26,7 +26,7 @@ const PROMPT = `I'm creating a creator campaign on Stan Campaigns for one of my 
 
 Only include the sections above. Leave out anything private. Write it as plain text I can copy and paste.`;
 
-type Draft = CampaignPrefill & { source?: 'ai' | 'keywords' | 'local' };
+type Draft = CampaignPrefill & { source?: 'ai' | 'keywords' | 'local'; numbered?: boolean };
 
 /** Without the server draft endpoint: a simple read of the pasted text. */
 function localDraft(text: string): Draft {
@@ -42,7 +42,7 @@ function localDraft(text: string): Draft {
   const deadline = t.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1] ?? null;
   const rate = Number(t.match(/\$\s?(\d+(?:\.\d+)?)\s*(?:per|\/)\s*(?:1,?000|1k)/i)?.[1]);
   const brand = line(1)?.split(/\s[-–—:(]|,/)[0]?.replace(/\*/g, '').trim().slice(0, 80) || undefined;
-  return { brand, title, brief: t.slice(0, 1500), category, platforms: platforms.length ? platforms : undefined, deadline, ratePer1k: rate > 0 ? rate : undefined, source: 'local' };
+  return { numbered: !!line(2), brand, title, brief: t.slice(0, 1500), category, platforms: platforms.length ? platforms : undefined, deadline, ratePer1k: rate > 0 ? rate : undefined, source: 'local' };
 }
 
 export function NewCampaignPage() {
@@ -88,6 +88,11 @@ export function CampaignComposer({ session, profile = null, onCreated }: {
         title: r.title, brief: r.brief, category: r.category, platforms: r.platforms, deadline: r.deadline ?? null,
         ratePer1k: r.suggestedRatePer1k ?? undefined, source: r.source,
       };
+      // The quick keyword read misses the numbered answer our prompt asks for; read those lines here.
+      if (r.source === 'keywords') {
+        const l = localDraft(t);
+        d = { ...d, title: l.numbered ? l.title : d.title, ratePer1k: l.ratePer1k ?? d.ratePer1k, platforms: l.platforms ?? d.platforms, deadline: l.deadline ?? d.deadline };
+      }
     } catch (err) {
       d = localDraft(t);
       if (!(err instanceof ApiError && err.status === 404)) msg = 'We filled in what we could. Check the form below.';
