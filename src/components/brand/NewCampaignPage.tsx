@@ -41,7 +41,8 @@ function localDraft(text: string): Draft {
   const platforms = (['tiktok', 'instagram', 'youtube', 'x'] as CampaignPlatform[]).filter((p) => p === 'x' ? /\bx\b|twitter/.test(lower) : lower.includes(p));
   const deadline = t.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1] ?? null;
   const rate = Number(t.match(/\$\s?(\d+(?:\.\d+)?)\s*(?:per|\/)\s*(?:1,?000|1k)/i)?.[1]);
-  return { title, brief: t.slice(0, 1500), category, platforms: platforms.length ? platforms : undefined, deadline, ratePer1k: rate > 0 ? rate : undefined, source: 'local' };
+  const brand = line(1)?.split(/\s[-–—:(]|,/)[0]?.replace(/\*/g, '').trim().slice(0, 80) || undefined;
+  return { brand, title, brief: t.slice(0, 1500), category, platforms: platforms.length ? platforms : undefined, deadline, ratePer1k: rate > 0 ? rate : undefined, source: 'local' };
 }
 
 export function NewCampaignPage() {
@@ -68,7 +69,9 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
     let msg = 'Filled in from your brief. Check and change anything below.';
     try {
       const r = await api.draftCampaign(session.advertiserId, session.token, { text: t.slice(0, 12000) });
+      const rb = (r as { brand?: string; productName?: string });
       d = {
+        brand: rb.brand ?? rb.productName ?? localDraft(t).brand,
         title: r.title, brief: r.brief, category: r.category, platforms: r.platforms, deadline: r.deadline ?? null,
         ratePer1k: r.suggestedRatePer1k ?? undefined, source: r.source,
       };
@@ -88,7 +91,7 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
 
   return (
     <>
-      <BrandTitle title="New campaign" sub="Each campaign is separate. Make as many as you like, one per product or launch." />
+      <BrandTitle title="New campaign" sub="Each campaign stands on its own. It can be for any brand or product, and you can make as many as you like." />
 
       <Card className="mt-8 overflow-hidden p-0">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}

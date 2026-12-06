@@ -17,7 +17,7 @@ import { classify, tok, useAdvertiser, writeAdvertiser, type Failure } from './s
 const STEP_PARAM: Record<string, StepIndex> = { account: 0, business: 1, review: 2, features: 3, campaign: 4 };
 
 const TITLES: Record<StepIndex, { title: string; sub: string }> = {
-  0: { title: 'Bring your brand to creators', sub: 'Set up in a few minutes: tell us about the business, see product features that could go viral, then fund a campaign.' },
+  0: { title: 'Run creator campaigns', sub: 'Make an account, then add campaigns for any brand or product. Each campaign is separate.' },
   1: { title: 'Your business', sub: 'We learn what you do and research your niche. Nothing is published.' },
   2: { title: 'Here is what we learned', sub: 'Check it and fix anything that looks off. Your edits are kept if you run the learner again.' },
   3: { title: 'Viral features', sub: 'Product features that tend to spread in your niche, based on what is trending now.' },
@@ -54,7 +54,6 @@ function NewBrand() {
   return (
     <>
       <PageTitle title={TITLES[0].title} sub={TITLES[0].sub} />
-      <StepIndicator current={0} reached={0} onPick={() => {}} />
       {failure ? <FailureState failure={failure} onRetry={() => setFailure(null)} /> : <AccountStep onFailure={setFailure} />}
     </>
   );

@@ -47,10 +47,10 @@ function Overview({ session }: { session: AdvertiserSession }) {
                   <Stat label="Remaining" value={money(totals.remaining)} sub="Not promised yet" />
                   <CreditTile credit={d.credit} />
                 </div>
-                {!d.profile && (
+                {d.campaigns.length === 0 && (
                   <Card className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-[14px] text-muted">Tell us about the business to unlock viral features and a trending feed for your niche.</p>
-                    <ButtonLink href="/brand?step=business" variant="secondary" size="sm">Describe your business</ButtonLink>
+                    <p className="text-[14px] text-muted">No campaigns yet. Add one for any brand or product.</p>
+                    <ButtonLink href="/brand/campaigns/new" size="sm">New campaign</ButtonLink>
                   </Card>
                 )}
                 <Loaded res={stats.res} retry={stats.retry} skeleton={<div aria-hidden className="h-[320px] animate-pulse rounded-lg bg-surface-2" />}>

@@ -70,6 +70,8 @@ export function planSummary(budget: number, model: PayoutModel, per: number, tea
 
 /** Step 5: a campaign with a fixed budget. Nothing is charged: the budget is a recorded commitment. */
 export interface CampaignPrefill {
+  /** The brand or product this campaign is for (each campaign can be a different one). */
+  brand?: string;
   title?: string;
   brief?: string;
   category?: CampaignCategoryId;
@@ -86,6 +88,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
   /** Answers filled in from a pasted Claude brief (remount with a new key to apply). */
   prefill?: CampaignPrefill;
 }) {
+  const [brandName, setBrandName] = useState(prefill?.brand ?? '');
   const [title, setTitle] = useState(prefill?.title ?? '');
   const [brief, setBrief] = useState(() => prefill?.brief ?? (features[0] ? `${features[0].campaignHook}` : ''));
   const [category, setCategory] = useState<CampaignCategoryId>(prefill?.category ?? profile?.category ?? 'food');
@@ -162,7 +165,9 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
       ...(rates[p].min ? { minUsd: Math.round(num(rates[p].min) * 100) / 100 } : {}),
       ...(rates[p].max ? { maxUsd: Math.round(num(rates[p].max) * 100) / 100 } : {}),
     }));
-    const body: NewAdvertiserCampaign = {
+    const brandTrim = brandName.trim().slice(0, 80);
+    const body: NewAdvertiserCampaign & { brand?: string } = {
+      ...(brandTrim.length >= 2 ? { brand: brandTrim } : {}),
       platformRates,
       title: title.trim().slice(0, 120),
       brief: brief.trim().slice(0, 1500),
@@ -232,6 +237,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
       <div className="flex min-w-0 flex-col gap-5">
         <Card className="flex flex-col gap-4 sm:p-7">
           <h2 className="text-[18px] font-semibold tracking-[-0.02em]">The campaign</h2>
+          <Input label="Brand or product" value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="Northline Coffee" maxLength={80} hint="Who this campaign is for. Each campaign can be a different brand." />
           <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Your morning cup, filmed" maxLength={120} />
           <Field label="Brief for creators" hint="What to make, the hook, anything to avoid.">
             {(id) => (
@@ -270,7 +276,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
             onChange={setCover}
             onBusyChange={setCoverBusy}
             identity={identity}
-            brand={session.name}
+            brand={brandName.trim() || session.name}
             category={category}
             niche={CAMPAIGN_CATEGORIES.find((c) => c.id === category)?.field ?? 'creator_media'}
           />
