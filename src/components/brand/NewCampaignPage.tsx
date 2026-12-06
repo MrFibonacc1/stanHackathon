@@ -80,6 +80,7 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
     setVersion((v) => v + 1);
     setOpen(false);
     setBusy(false);
+    if (d.source === 'keywords' || d.source === 'local') msg = 'Filled from your text with a quick read (AI isn’t switched on yet). Check the title and brief below.';
     setNote(msg);
   };
 
