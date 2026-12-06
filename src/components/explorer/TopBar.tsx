@@ -17,6 +17,8 @@ const VIEWS: { id: CanvasView; label: string; title: string; icon?: React.ReactN
 
 interface Props {
   web: WebId;
+  /** Webs not to offer (Followers / Following before Instagram data is added). */
+  hidden?: WebId[];
   onWeb: (web: WebId) => void;
   view: ExplorerView;
   /** The canvas view the list button returns to. */
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** Floating bar over the canvas: the web switcher (a segmented control) and the view tools. */
-export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecenter, busy, lens }: Props) {
+export function TopBar({ web, onWeb, hidden, view, canvasView, onView, canUse3d, onRecenter, busy, lens }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   // Keep the chosen web visible when the switcher scrolls (narrow screens, deep links).
   useEffect(() => {
@@ -47,7 +49,7 @@ export function TopBar({ web, onWeb, view, canvasView, onView, canUse3d, onRecen
       {lens}
       <div className="wx-webs-wrap wx-glass">
         <div ref={rowRef} className="wx-webs" role="radiogroup" aria-label="Web type">
-          {WEB_OPTIONS.map((w) => (
+          {WEB_OPTIONS.filter((w) => !hidden?.includes(w.id)).map((w) => (
             <button
               key={w.id}
               type="button"

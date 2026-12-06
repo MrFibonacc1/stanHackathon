@@ -284,6 +284,21 @@ export function Explorer() {
   }, [source, viewerId, boot.status, reloadKey]);
   const niches = nicheState.viewer === viewerId ? nicheState.data : null;
 
+  // ---- Instagram: Followers / Following only make sense once this person has added their Instagram data.
+  const [igState, setIgState] = useState<{ viewer: string; has: boolean } | null>(null);
+  useEffect(() => {
+    if (!viewerId || !canLoad) return;
+    let off = false;
+    const has = (g: GraphData) => g.links.some((l) => l.layer === 'ig') || g.stats.reachable[1] > 0;
+    Promise.all((['followers', 'following'] as WebId[]).map((w) => source.graph(viewerId, { web: w, maxHops: 1, nodeBudget: 5 }).then(has, () => true)))
+      .then((r) => !off && setIgState({ viewer: viewerId, has: r.some(Boolean) }));
+    return () => { off = true; };
+  }, [source, viewerId, canLoad]);
+  const noIg = igState?.viewer === viewerId && !igState.has;
+  // Hide them, and leave them if the link opened on one.
+  const [igLeft, setIgLeft] = useState<string | null>(null);
+  if (noIg && viewerId && igLeft !== viewerId && (web === 'followers' || web === 'following')) { setIgLeft(viewerId); setWeb('all'); }
+
   // ---- view state
   const view: ExplorerView | null = showList ? 'list' : canvasView;
   const [canUse3d, setCanUse3d] = useState(true);
@@ -745,6 +760,7 @@ export function Explorer() {
       <TopBar
         web={web}
         onWeb={changeWeb}
+        hidden={noIg ? ['followers', 'following'] : undefined}
         view={view ?? '3d'}
         canvasView={canvasView ?? '3d'}
         onView={chooseView}
