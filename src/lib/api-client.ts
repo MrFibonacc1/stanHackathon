@@ -166,8 +166,27 @@ export interface PersonMatch {
   via?: PersonLite;               // best introducer when hop >= 2
   platforms: ('linkedin' | 'instagram')[];   // where this person appears in the data
   reason: string;                 // one plain sentence
+  location?: string;              // their city when they shared one (members only)
+  sameCity?: boolean;             // same city or metro area as the viewer
 }
-export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number }
+/** mode: 'local' = same city or metro area as the viewer, ranked by fit; 'online' (default) = anyone, ranked by fit and reach. */
+export interface MatchQuery { kind?: SharedKind; reachableOnly?: boolean; limit?: number; mode?: 'local' | 'online' }
+
+// ---------- your circle, want-to-meet list, review requests (People to meet page) ----------
+export interface CircleEntry {
+  person: PersonLite;
+  verified: true;                 // only real ties: campaigns together or accepted friends on Stan
+  reasons: string[];              // "2 campaigns together", "Friends on Stan since Dec 5", "Connected outside Stan too"
+  campaignsTogether: number;
+  since?: string;
+  avgRating?: number;             // their average rating from teammates, 1-5
+  vouches: Vouch[];               // reviews about this person
+}
+export interface MeetList {
+  wanted: Array<{ person: PersonLite; status: 'pending' | 'accepted' | 'declined'; at: string; via?: PersonLite }>;
+  incoming: Array<{ id: string; from: PersonLite; at: string; note?: string; via?: PersonLite }>;
+}
+export interface ReviewRequest { id: string; from: PersonLite; about: PersonLite; at: string }
 
 // ---------- network agent (chat with tools over the web of people) ----------
 export interface AgentChatMessage { role: 'user' | 'assistant'; content: string }
@@ -1304,7 +1323,17 @@ export const api = {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, partner }),
     }),
   matches: (viewer: PersonId, q: MatchQuery = {}) =>
-    request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit })),
+    request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit, mode: q.mode })),
+  // circle, want to meet, review requests
+  circle: (viewer: PersonId, token?: string) => request<{ people: CircleEntry[] }>('/api/circle' + qs({ viewer }), tokenHeader(token)),
+  meetList: (viewer: PersonId, token?: string) => request<MeetList>('/api/circle/meet' + qs({ viewer }), tokenHeader(token)),
+  /** Adds someone to your want-to-meet list and asks them. They become a friend only once they accept. */
+  wantToMeet: (body: { viewer: PersonId; token?: string; target: PersonId; note?: string }) => request<MeetList>('/api/circle/meet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  respondMeet: (body: { viewer: PersonId; token?: string; id: string; accept: boolean }) => request<MeetList>('/api/circle/meet/respond', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  removeMeet: (body: { viewer: PersonId; token?: string; target: PersonId }) => request<MeetList>('/api/circle/meet', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** Asks the mutual friend what they think of someone; they answer with api.vouch (with a note). */
+  requestReview: (body: { viewer: PersonId; token?: string; introducer: PersonId; about: PersonId }) => request<ReviewRequest>('/api/vouches/requests', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  reviewRequests: (viewer: PersonId, token?: string) => request<{ incoming: ReviewRequest[] }>('/api/vouches/requests' + qs({ viewer }), tokenHeader(token)),
   /** Streams the network agent's answer. Resolves after the 'done' or 'error' event; rejects only on network/abort. */
   agentStream: (body: AgentRequest, onEvent: (e: AgentEvent) => void, signal?: AbortSignal) => agentStream(body, onEvent, signal),
   viralFeed: (q: ViralFeedQuery = {}) =>

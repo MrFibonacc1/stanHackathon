@@ -1,10 +1,11 @@
-// GET /api/matches?viewer&kind&reachable&limit -> PersonMatch[]
+// GET /api/matches?viewer&kind&reachable&limit&mode=local|online -> PersonMatch[]
 import { connection, type NextRequest } from 'next/server';
 import type { PersonMatch } from '@/lib/api-client';
 import { DEFAULT_MATCH_LIMIT, MAX_MATCH_LIMIT, isSharedKind } from '@/lib/graph';
 import { getStore } from '@/lib/store';
 import { fail, failFrom, json, parseId, parseInt10 } from '@/lib/store/http';
 import { syncData } from '@/lib/data/files';
+import { matchesFor } from '@/lib/circle';
 
 export async function GET(request: NextRequest) {
   await syncData();
@@ -18,10 +19,13 @@ export async function GET(request: NextRequest) {
     const store = getStore();
     const viewerId = await store.resolveViewer(parseId(q.get('viewer')));
     if (!viewerId) return fail('No webs have been uploaded yet.', 404);
-    const list: PersonMatch[] = await store.matches(viewerId, {
+    const mode = q.get('mode');
+    if (mode !== null && mode !== '' && mode !== 'local' && mode !== 'online') return fail('"mode" must be "local" or "online".', 400);
+    const list: PersonMatch[] = await matchesFor(viewerId, {
       kind: isSharedKind(rawKind) ? rawKind : undefined,
       reachableOnly,
       limit: parseInt10(q.get('limit'), DEFAULT_MATCH_LIMIT, 1, MAX_MATCH_LIMIT),
+      ...(mode === 'local' || mode === 'online' ? { mode } : {}),
     });
     return json(list);
   } catch (err) {

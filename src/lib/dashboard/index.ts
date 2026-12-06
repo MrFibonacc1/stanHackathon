@@ -10,6 +10,7 @@ import { allRecords, getCreditScore } from '../credit';
 import { introInbox, loadIntros } from '../intros';
 import { rewardsSummary } from '../invites';
 import { readTeams } from '../teams/store';
+import { circleNotices } from '../circle';
 import { teamsForCampaign } from '../teams';
 import { getCampaign } from '../campaigns/store';
 import { listGrowthByOwner } from '../growth/store';
@@ -143,6 +144,7 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: `/campaigns/${t.campaignId}`, text: `${nameOf(j.person)} joined your team on "${c.title}".` });
   }
   for (const o of mine.filter((x) => !x.seed)) n.push({ id: `${o.id}:outcome`, kind: 'campaign_result', at: o.recordedAt, actionable: false, href: '/credit', text: `Results recorded for a campaign${o.views ? `: ${o.views.toLocaleString('en-US')} views` : ''}.` });
+  try { n.push(...circleNotices(await getStore().getIndex(), id)); } catch { /* none */ }
   n.sort((a, b) => b.at.localeCompare(a.at));
 
   return {
