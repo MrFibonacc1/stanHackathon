@@ -64,7 +64,7 @@ export const ANALYSIS_PROMPT = [
   'moments: the 3-8 moments that make the video work (funny, reveal, reaction, twist, payoff, hook), each with start/end and why it works.',
   'viralityTriggers: the likely reasons it spread (e.g. relatable situation, unexpected twist, strong reaction, rewatchable loop, trend/sound, satisfying payoff, controversy, utility), each with the evidence you saw or heard and a timestamp.',
   'scriptTakeaways: 3-5 concrete things a brand campaign video could reuse (structure, hook style, pacing), without copying the creator.',
-  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = a numbered list or countdown, e.g. "top 3 funniest"; versus = two things compared side by side or one after the other, e.g. "normal spot vs this spot", "noob vs pro", "$1 vs $1000"; expectation = an explicit expectation-then-reality structure; pov = an acted skit framed as POV; challenge = someone attempts a stated task or dare; reaction = a person on camera reacting to a clip; compilation = several unrelated funny moments stitched together with no comparison or numbering; story = a narrated story with a beginning and end; tutorial = teaches how to do something step by step; before_after = a transformation; one_take = one continuous moment or clip; other = none fit. Pick by STRUCTURE, and use the title's wording as a clue). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (exactly one of: full-screen footage, facecam + footage, split screen, talking head, acted skit, slideshow, other), captions (exactly one of: none, word-by-word, full subtitles, headline text, mixed), sound (exactly one of: original audio, voiceover, music, meme sounds, voice chat, mixed), cutsPerMinute (count the hard cuts you see, divide by the length in minutes; a single continuous clip is 0), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
+  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = a numbered list or countdown, e.g. "top 3 funniest"; versus = two things compared side by side or one after the other, e.g. "normal spot vs this spot", "noob vs pro", "$1 vs $1000"; expectation = an explicit expectation-then-reality structure; pov = an acted skit framed as POV; challenge = someone attempts a stated task or dare; reaction = a person on camera reacting to a clip; compilation = several unrelated funny moments stitched together with no comparison or numbering; story = a narrated story with a beginning and end; tutorial = teaches how to do something step by step; before_after = a transformation; one_take = one continuous moment or clip; other = none fit. Pick by STRUCTURE, and use the title's wording as a clue). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (exactly one of: full-screen footage, facecam + footage, split screen, talking head, acted skit, slideshow, other), captions (exactly one of: none, word-by-word, full subtitles, headline text, mixed), sound (exactly one of: original audio, voiceover, music, meme sounds, voice chat, mixed), cutsPerMinute (count the hard cuts you see, divide by the length in minutes; a single continuous clip is 0), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work). SPEED: voiceSpeed = how fast the talking is, exactly one of: none (nobody talks), slow, normal, fast, sped up (the voice was clearly sped up in the edit, chipmunk-like or unnaturally quick), slowed (the voice or audio was slowed down in the edit), mixed. wordsPerMinute = spoken words divided by the minutes of talking (0 when nobody talks). speedEffects = every part where the PICTURE speed was changed in the edit: kind is exactly one of slow motion, fast forward, speed ramp (speed changes smoothly within one shot), freeze frame; with its start time and one short note on what it shows and why it is used there. Empty list when the whole video plays at normal speed. Only list a speed effect you actually see; do not guess.`,
   'Describe only what is in the video. No speculation about who the people are, their age, ethnicity or private life.',
 ].join('\n');
 
@@ -130,8 +130,10 @@ export const RESPONSE_SCHEMA = {
         template: { type: 'STRING', enum: Object.keys(EDIT_TEMPLATES) },
         templateLabel: { type: 'STRING' }, layout: { type: 'STRING' }, captions: { type: 'STRING' }, sound: { type: 'STRING' },
         cutsPerMinute: { type: 'NUMBER' }, zoomsOrPunchIns: { type: 'BOOLEAN' }, textOnScreen: { type: 'STRING' }, loops: { type: 'BOOLEAN' }, editingNotes: { type: 'STRING' },
+        voiceSpeed: { type: 'STRING' }, wordsPerMinute: { type: 'NUMBER' },
+        speedEffects: { type: 'ARRAY', items: { type: 'OBJECT', properties: { start: { type: 'STRING' }, kind: { type: 'STRING' }, note: { type: 'STRING' } }, required: ['start', 'kind', 'note'] } },
       },
-      required: ['template', 'templateLabel', 'layout', 'captions', 'sound', 'editingNotes'],
+      required: ['template', 'templateLabel', 'layout', 'captions', 'sound', 'editingNotes', 'voiceSpeed', 'speedEffects'],
     },
   },
   required: ['summary', 'hook', 'speakers', 'moments', 'structure', 'viralityTriggers', 'scriptTakeaways', 'editing'],
@@ -184,7 +186,30 @@ function parseEditing(e: Record<string, unknown>): NonNullable<VideoAnalysis['ed
     textOnScreen: str(e.textOnScreen, 200) || undefined,
     loops: typeof e.loops === 'boolean' ? e.loops : undefined,
     editingNotes: str(e.editingNotes, 400),
+    ...(voiceSpeedKind(e.voiceSpeed) ? { voiceSpeed: voiceSpeedKind(e.voiceSpeed) } : {}),
+    ...(typeof e.wordsPerMinute === 'number' && e.wordsPerMinute > 0 ? { wordsPerMinute: Math.round(num(e.wordsPerMinute, 0, 600) ?? 0) } : {}),
+    ...(Array.isArray(e.speedEffects) ? {
+      speedEffects: arr(e.speedEffects).slice(0, 12).map((x) => {
+        const o = (x ?? {}) as Record<string, unknown>;
+        return { start: ts(o.start), kind: speedEffectKind(o.kind), note: str(o.note, 200) };
+      }).filter((x): x is { start: string; kind: SpeedEffectKind; note: string } => !!x.kind),
+    } : {}),
   };
+}
+
+export const VOICE_SPEEDS = ['none', 'slow', 'normal', 'fast', 'sped up', 'slowed', 'mixed'] as const;
+export const SPEED_EFFECTS = ['slow motion', 'fast forward', 'speed ramp', 'freeze frame'] as const;
+type SpeedEffectKind = (typeof SPEED_EFFECTS)[number];
+export function voiceSpeedKind(v: unknown): (typeof VOICE_SPEEDS)[number] | undefined {
+  const t = String(v ?? '').toLowerCase().replace(/[_-]/g, ' ').trim();
+  if (!t) return undefined;
+  if (/sped|chipmunk|accelerat/.test(t)) return 'sped up';
+  if (/slowed|slowed down/.test(t)) return 'slowed';
+  return (VOICE_SPEEDS as readonly string[]).includes(t) ? t as (typeof VOICE_SPEEDS)[number] : /fast|rapid|quick/.test(t) ? 'fast' : /slow/.test(t) ? 'slow' : /no (one|body)|silent|none/.test(t) ? 'none' : /mix|var/.test(t) ? 'mixed' : 'normal';
+}
+export function speedEffectKind(v: unknown): SpeedEffectKind | undefined {
+  const t = String(v ?? '').toLowerCase().replace(/[_-]/g, ' ');
+  return /slow/.test(t) ? 'slow motion' : /ramp/.test(t) ? 'speed ramp' : /freeze|still/.test(t) ? 'freeze frame' : /fast|speed|time ?lapse|hyper/.test(t) ? 'fast forward' : undefined;
 }
 
 /** The exact overlay words: the model's own field, else the longest quoted part of its description (older analyses). */

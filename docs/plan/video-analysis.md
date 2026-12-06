@@ -12,3 +12,7 @@ User request (2026-12-05): analyze the viral videos we collect: the first 10 sec
 
 ## Editing templates (2026-12-06)
 User: understand trends in editing style: "this template got these views". Each analysis now has `editing` { template (ranking, versus, expectation, pov, challenge, reaction, compilation, story, tutorial, before_after, one_take, other), templateLabel, layout, captions, sound, cutsPerMinute, zoomsOrPunchIns, textOnScreen, loops, editingNotes } from the same Gemini call. `templateStats` groups analysed videos by template: videos, total / average / median views, average views per day, common style, examples; best first. In `CampaignViralTips.templates` and `GET /api/viral/templates?niche=`. Campaign ideas put the best template first with its real average views. A campaign's top 6 trend videos are analysed (was 3). Analyses made before this have no `editing` and are skipped in template stats until re-analysed.
+
+## Speed (2026-12-06)
+
+Each analysis now records `editing.voiceSpeed` (none, slow, normal, fast, sped up, slowed, mixed), `editing.wordsPerMinute`, and `editing.speedEffects` (slow motion, fast forward, speed ramp, freeze frame, each with a time and a note). The playbook adds `speed`: how many videos use each, their average views, and examples. Analyses made before this are redone once on the campaign's next refresh.

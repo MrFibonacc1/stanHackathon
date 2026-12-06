@@ -34,11 +34,21 @@ function commonalities(analyses: VideoAnalysis[]): string[] {
   if (cuts.length >= 2) out.push(`They cut about ${Math.round(avg(cuts))} times a minute on average.`);
   const lens = analyses.map((a) => a.durationSeconds).filter((x): x is number => typeof x === 'number' && x > 0);
   if (lens.length >= 2) out.push(`Typical length: ${Math.round(median(lens))} seconds.`);
+  const timed = analyses.filter((a) => a.editing?.speedEffects);
+  if (timed.length >= 2) {
+    const slow = timed.filter((a) => a.editing!.speedEffects!.some((e) => e.kind === 'slow motion')).length;
+    const fast = timed.filter((a) => a.editing!.speedEffects!.some((e) => e.kind === 'fast forward' || e.kind === 'speed ramp')).length;
+    const spedVoice = timed.filter((a) => a.editing!.voiceSpeed === 'sped up' || a.editing!.voiceSpeed === 'fast').length;
+    if (slow >= 2) out.push(`${slow} of ${timed.length} use slow motion on the key moment.`);
+    if (fast >= 2) out.push(`${fast} of ${timed.length} speed up part of the footage.`);
+    if (spedVoice >= 2) out.push(`${spedVoice} of ${timed.length} have fast or sped-up talking.`);
+    if (!slow && !fast) out.push(`None of the ${timed.length} change the playback speed: they play at normal speed.`);
+  }
   const loops = analyses.filter((a) => a.editing?.loops).length;
   if (loops >= 2) out.push(`${loops} of ${withEdit} loop back to the start.`);
   const solo = analyses.filter((a) => a.speakerCount <= 1).length;
   out.push(solo > n / 2 ? `${solo} of ${n} have one voice or none.` : `${n - solo} of ${n} have two or more voices.`);
-  return out.slice(0, 8);
+  return out.slice(0, 10);
 }
 
 export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlaybook> {
@@ -89,6 +99,28 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
     const cur = trig.get(k) ?? trig.set(k, { trigger: cap(k), count: 0, examples: [] }).get(k)!;
     cur.count++; if (cur.examples.length < 3) cur.examples.push(t.evidence);
   }
+  // Speed trends: how fast the talking is, and where slow motion / fast forward is used.
+  const timed = analysed.filter((a) => a.editing?.speedEffects);
+  const titleOf = new Map(vids.map((v) => [v.id, v.title ?? '']));
+  const voiceMap = new Map<string, number[]>(), fxMap = new Map<string, { views: number[]; examples: Array<{ videoId: string; title: string; at: string; note: string }> }>();
+  for (const a of timed) {
+    const k = a.editing!.voiceSpeed ?? 'normal';
+    voiceMap.set(k, [...(voiceMap.get(k) ?? []), viewsOf.get(a.videoId) ?? 0]);
+    for (const kind of new Set(a.editing!.speedEffects!.map((e) => e.kind))) {
+      const g = fxMap.get(kind) ?? fxMap.set(kind, { views: [], examples: [] }).get(kind)!;
+      const first = a.editing!.speedEffects!.find((e) => e.kind === kind)!;
+      g.views.push(viewsOf.get(a.videoId) ?? 0);
+      if (g.examples.length < 3) g.examples.push({ videoId: a.videoId, title: titleOf.get(a.videoId) ?? '', at: first.start, note: first.note });
+    }
+  }
+  const wpm = timed.map((a) => a.editing!.wordsPerMinute).filter((x): x is number => typeof x === 'number' && x > 0);
+  const speed: CampaignPlaybook['speed'] = timed.length ? {
+    of: timed.length,
+    voice: [...voiceMap.entries()].map(([kind, vs]) => ({ kind, count: vs.length, avgViews: Math.round(avg(vs)) })).sort((a, b) => b.count - a.count),
+    avgWordsPerMinute: wpm.length ? Math.round(avg(wpm)) : null,
+    effects: [...fxMap.entries()].map(([kind, g]) => ({ kind, videos: g.views.length, avgViews: Math.round(avg(g.views)), examples: g.examples })).sort((a, b) => b.videos - a.videos),
+    normalSpeed: timed.filter((a) => !a.editing!.speedEffects!.length).length,
+  } : undefined;
   const lens = analysed.map((a) => a.durationSeconds ?? 0).filter((x) => x > 0);
   const cuts = analysed.map((a) => a.editing?.cutsPerMinute ?? a.structure.cutsPerMinuteEstimate).filter((x): x is number => typeof x === 'number');
   const allViews = videos.map((x) => x.video.latestViews ?? 0);
@@ -98,6 +130,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
     triggers: [...trig.values()].sort((a, b) => b.count - a.count).slice(0, 8),
     takeaways: [...new Set(analysed.sort((a, b) => (viewsOf.get(b.videoId) ?? 0) - (viewsOf.get(a.videoId) ?? 0)).flatMap((a) => a.scriptTakeaways.slice(0, 2)))].slice(0, 8),
     common: commonalities(analysed),
+    ...(speed ? { speed } : {}),
     stats: {
       videos: videos.length, analysed: analysed.length, medianViews: Math.round(median(allViews)), totalViews: allViews.reduce((a, b) => a + b, 0),
       medianLengthSec: lens.length ? Math.round(median(lens)) : null, avgCutsPerMinute: cuts.length ? Math.round(avg(cuts)) : null,

@@ -24,7 +24,7 @@ import { rescore, upsertObservations } from '../viral/ingest';
 import { toObservation, YoutubeApi, YoutubeQuota, type YtVideo } from '../viral/collectors/youtube';
 import { parseIsoDuration as parseIsoSeconds } from '../viral/collectors/util';
 import { gradeCandidates, isEnglish, matchSpec, MIN_GRADE, titleKey, toCandidate, VIDEO_KINDS, WATCH_SCHEMA, watchPrompt, type Candidate, type WatchVerdict } from './relevance';
-import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong, watchVideo } from '../video-analysis';
+import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, getAnalysis, tooLong, watchVideo } from '../video-analysis';
 
 export const TREND_LIMITS = {
   queries: 3,
@@ -526,7 +526,8 @@ export async function analyzeTopVideos(campaignId: string, limit: number = ANALY
   if (!geminiConfigured()) return 0;
   let done = 0;
   for (const v of (await campaignVideos(campaignId, limit * 2)).filter((x) => x.platform === 'youtube' && !x.sample && !tooLong(x)).slice(0, limit)) {
-    try { await analyzeVideo(v); done++; } catch (err) { console.warn(`[weft analysis] ${v.id}: ${(err as Error).message}`); }
+    // Analyses made before speed detection are redone once.
+    try { await analyzeVideo(v, { force: !!getAnalysis(v.id) && !getAnalysis(v.id)!.editing?.speedEffects }); done++; } catch (err) { console.warn(`[weft analysis] ${v.id}: ${(err as Error).message}`); }
   }
   return done;
 }

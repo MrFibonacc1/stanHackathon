@@ -728,6 +728,11 @@ export interface VideoAnalysis {
     layout: string; captions: string; sound: string;
     cutsPerMinute?: number; zoomsOrPunchIns?: boolean; textOnScreen?: string; loops?: boolean;
     editingNotes: string;
+    /** How fast the talking is: none, slow, normal, fast, sped up (in the edit), slowed (in the edit), mixed. */
+    voiceSpeed?: 'none' | 'slow' | 'normal' | 'fast' | 'sped up' | 'slowed' | 'mixed';
+    wordsPerMinute?: number;
+    /** Parts where the picture speed was changed in the edit. Empty = normal speed throughout. */
+    speedEffects?: Array<{ start: string; kind: 'slow motion' | 'fast forward' | 'speed ramp' | 'freeze frame'; note: string }>;
   };
   analyzedAt: string;
   model: string;
@@ -798,6 +803,14 @@ export interface CampaignPlaybook {
   takeaways: string[];
   /** What the analysed videos have in common, in plain sentences with numbers ("5 of 6 open with a question"). */
   common: string[];
+  /** Speed trends across the analysed videos (only those analysed with speed detection, `of`). */
+  speed?: {
+    of: number;
+    voice: Array<{ kind: string; count: number; avgViews: number }>;
+    avgWordsPerMinute: number | null;
+    effects: Array<{ kind: string; videos: number; avgViews: number; examples: Array<{ videoId: string; title: string; at: string; note: string }> }>;
+    normalSpeed: number;          // videos with no speed effect at all
+  };
   stats: { videos: number; analysed: number; medianViews: number; totalViews: number; medianLengthSec: number | null; avgCutsPerMinute: number | null; avgVoices: number | null; /** e.g. 4 of 12 analysed videos have someone talking. */ talking?: { count: number; of: number } };
 }
 

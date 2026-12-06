@@ -15,3 +15,18 @@ describe('overlayText', () => {
     expect(overlayText('none', 'A player carefully poses under a sink')).toBe('');
   });
 });
+
+import { speedEffectKind, voiceSpeedKind } from '../index';
+describe('speed kinds', () => {
+  it('normalises voice speed', () => {
+    expect(voiceSpeedKind('Sped-up (chipmunk)')).toBe('sped up');
+    expect(voiceSpeedKind('slowed down')).toBe('slowed');
+    expect(voiceSpeedKind('rapid')).toBe('fast');
+    expect(voiceSpeedKind('')).toBeUndefined();
+  });
+  it('normalises picture speed effects and drops unknown ones', () => {
+    expect(speedEffectKind('slow_motion')).toBe('slow motion');
+    expect(speedEffectKind('timelapse')).toBe('fast forward');
+    expect(speedEffectKind('zoom')).toBeUndefined();
+  });
+});
