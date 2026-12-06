@@ -66,8 +66,14 @@ const STYLE_TEXT: Record<CoverStyle, string> = {
   bold: 'a bold, high-contrast graphic poster style with vivid colours',
 };
 
+/** Gemini (GEMINI_API_KEY, the same key as video analysis) first, OpenAI (OPENAI_API_KEY) as a fallback. */
+export function imageProvider(): 'gemini' | 'openai' | null {
+  if (process.env.GEMINI_API_KEY?.trim()) return 'gemini';
+  if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
+  return null;
+}
 export function imageProviderConfigured(): boolean {
-  return !!process.env.OPENAI_API_KEY?.trim();
+  return imageProvider() !== null;
 }
 
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -87,23 +93,55 @@ export function coverPrompt(input: { title?: unknown; brief?: unknown; category?
 }
 
 /** Generates a cover with OpenAI's image API (OPENAI_API_KEY) and stores it. 503 when no image key is set. */
+/** Generates a cover (Gemini image model, or OpenAI) and stores it. 503 when no image key is set. */
 export async function generateCover(input: Record<string, unknown>, f: typeof fetch = fetch): Promise<{ url: string; prompt: string }> {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) throw new CoverError('AI images are not set up on this server yet (an image API key is missing). Upload an image instead.', 503);
+  const provider = imageProvider();
+  if (!provider) throw new CoverError('AI images are not set up on this server yet (an image API key is missing). Upload an image instead.', 503);
   const prompt = coverPrompt(input);
+  const bytes = provider === 'gemini' ? await geminiImage(prompt, f) : await openaiImage(prompt, f);
+  const stored = await storeCover(bytes, 'ai');
+  return { url: stored.url, prompt };
+}
+
+function serviceError(status: number): CoverError {
+  if (status === 400) return new CoverError('The image service refused this prompt. Try a different title, brief or style.', 422);
+  if (status === 429) return new CoverError('The image service is busy. Try again in a minute.', 429);
+  return new CoverError(`The image service answered ${status}. Try again later.`, 502);
+}
+
+/** Google's image model ("Nano Banana") through the Gemini API: one wide 16:9 image as inline data. */
+async function geminiImage(prompt: string, f: typeof fetch): Promise<Uint8Array> {
+  const key = process.env.GEMINI_API_KEY!.trim();
+  const model = process.env.COVER_IMAGE_MODEL?.trim() || 'gemini-3.1-flash-image';
+  const res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '16:9' } },
+    }),
+  });
+  if (!res.ok) {
+    if (res.status === 404) throw new CoverError(`The image model "${model}" was not found; set COVER_IMAGE_MODEL.`, 502);
+    throw serviceError(res.status);
+  }
+  const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { data?: string }; inline_data?: { data?: string } }> }; finishReason?: string }> };
+  const part = body.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data || p.inline_data?.data);
+  const b64 = part?.inlineData?.data ?? part?.inline_data?.data;
+  if (!b64) throw new CoverError('The image service returned no image (it may have refused the prompt). Try again or upload one.', 502);
+  return new Uint8Array(Buffer.from(b64, 'base64'));
+}
+
+async function openaiImage(prompt: string, f: typeof fetch): Promise<Uint8Array> {
+  const key = process.env.OPENAI_API_KEY!.trim();
   const res = await f('https://api.openai.com/v1/images/generations', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: process.env.COVER_IMAGE_MODEL?.trim() || 'gpt-image-1', prompt, size: '1536x1024', n: 1 }),
+    body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-1', prompt, size: '1536x1024', n: 1 }),
   });
-  if (!res.ok) {
-    if (res.status === 400) throw new CoverError('The image service refused this prompt. Try a different title, brief or style.', 422);
-    if (res.status === 429) throw new CoverError('The image service is busy. Try again in a minute.', 429);
-    throw new CoverError(`The image service answered ${res.status}. Try again later.`, 502);
-  }
+  if (!res.ok) throw serviceError(res.status);
   const body = (await res.json()) as { data?: Array<{ b64_json?: string }> };
   const b64 = body.data?.[0]?.b64_json;
   if (!b64) throw new CoverError('The image service returned no image. Try again.', 502);
-  const stored = await storeCover(Buffer.from(b64, 'base64'), 'ai');
-  return { url: stored.url, prompt };
+  return new Uint8Array(Buffer.from(b64, 'base64'));
 }

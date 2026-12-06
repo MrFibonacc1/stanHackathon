@@ -15,6 +15,7 @@ beforeAll(() => {
   process.env.WEFT_DATA_DIR = tmp;
   delete process.env.SUPABASE_SECRET_KEY;
   delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
 });
 afterAll(() => { process.env = { ...saved }; fs.rmSync(tmp, { recursive: true, force: true }); });
 
@@ -54,6 +55,19 @@ describe('cover images', () => {
     expect(r.url).toMatch(/\/api\/covers\/ai-.*\.jpg$/);
     delete process.env.OPENAI_API_KEY;
     expect(() => coverPrompt({ title: '', brief: '' })).toThrow();
+  });
+  it('uses Gemini when its key is set (16:9 image from inline data)', async () => {
+    process.env.GEMINI_API_KEY = 'g-test';
+    const fake = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(u)).toContain('generativelanguage.googleapis.com');
+      const body = JSON.parse(String(init?.body));
+      expect(body.generationConfig.responseModalities).toEqual(['IMAGE']);
+      expect(body.generationConfig.imageConfig.aspectRatio).toBe('16:9');
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: Buffer.from(PNG).toString('base64') } }] } }] }), { status: 200 });
+    }) as typeof fetch;
+    const r = await generateCover({ title: 'Hide in plain sight', category: 'gaming' }, fake);
+    expect(r.url).toMatch(/\/api\/covers\/ai-.*\.png$/);
+    delete process.env.GEMINI_API_KEY;
   });
   it('a campaign cover must be one of our stored images', () => {
     const base = { title: 'Cover test', brand: 'X Co', brief: 'A test brief for covers', category: 'gaming', reward: '$5 per video', introBonus: 'bonus line here' };
