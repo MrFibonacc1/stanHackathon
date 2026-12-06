@@ -1,0 +1,219 @@
+'use client';
+
+import { Check, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api, type CampaignGroup, type UploaderSummary } from '@/lib/api-client';
+import type { PersonId } from '@/lib/types';
+import { Button, Spinner } from '@/components/ui';
+import { cn } from '@/components/ui/cn';
+import { Monogram, firstName } from './bits';
+import { memberToken } from './teamUtil';
+
+type Suggestion = Awaited<ReturnType<typeof api.groupSuggestions>>['suggestions'][number];
+
+/**
+ * "Your group": four spots, you first. Invite people (they join only when they accept),
+ * or press Find match for the best fits for this campaign by personality and on-camera role.
+ */
+export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: string; viewerId: PersonId; viewerName: string }) {
+  const [group, setGroup] = useState<CampaignGroup | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [panel, setPanel] = useState<'match' | 'invite' | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const token = memberToken(viewerId);
+
+  const load = useCallback(() => {
+    api.campaignGroup(campaignId, viewerId).then(setGroup, () => setFailed(true));
+  }, [campaignId, viewerId]);
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (key: string, run: () => Promise<CampaignGroup>) => {
+    setBusy(key);
+    setError(null);
+    try { setGroup(await run()); }
+    catch (e) { setError(e instanceof Error ? e.message : 'That did not work.'); }
+    finally { setBusy(null); }
+  };
+  const invite = (invitee: PersonId) => act(`inv:${invitee}`, () => api.inviteToGroup(campaignId, { viewer: viewerId, token, invitee }));
+  const remove = (personId: PersonId) => act(`rm:${personId}`, () => api.removeFromGroup(campaignId, { viewer: viewerId, token, personId }));
+  const respond = (groupId: string, accept: boolean) => act(`re:${groupId}`, () => api.respondToGroup(campaignId, { viewer: viewerId, token, groupId, accept }));
+
+  if (failed) return null;
+  const max = group?.maxSize ?? 4;
+  const others = (group?.members ?? []).filter((m) => m.person.id !== viewerId);
+  const me = group?.members.find((m) => m.person.id === viewerId);
+  const iLead = !group?.leaderId || group.leaderId === viewerId;
+  const full = others.length >= max - 1;
+  const taken = new Set((group?.members ?? []).map((m) => m.person.id));
+
+  return (
+    <section aria-labelledby="group-title" className="mt-5 rounded-[16px] border border-border p-4 sm:p-5">
+      {group?.invitesForMe.map((inv) => (
+        <div key={inv.groupId} className="mb-4 flex flex-wrap items-center gap-3 rounded-[12px] bg-accent/8 px-4 py-3">
+          <Monogram name={inv.from.name} size={32} />
+          <p className="min-w-0 flex-1 text-[14px]"><span className="font-medium">{inv.from.name}</span> invited you to their group for this campaign.</p>
+          <Button size="sm" onClick={() => respond(inv.groupId, true)} disabled={!!busy}>{busy === `re:${inv.groupId}` ? <Spinner size={13} /> : <Check size={14} aria-hidden />}Accept</Button>
+          <Button size="sm" variant="ghost" onClick={() => respond(inv.groupId, false)} disabled={!!busy}>Decline</Button>
+        </div>
+      ))}
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id="group-title" className="text-[15px] font-semibold">Your group</h2>
+          <p className="text-[13px] text-muted">{others.filter((m) => m.status !== 'invited').length + 1} of {max}. {iLead ? 'People join when they accept your invite.' : `${firstName(group?.members.find((m) => m.status === 'leader')?.person.name ?? 'The leader')} leads this group and sends the invites.`}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setPanel(panel === 'match' ? null : 'match')} disabled={full || !iLead} aria-expanded={panel === 'match'}>
+            <Sparkles size={14} aria-hidden />Find match
+          </Button>
+        </div>
+      </div>
+
+      <ol className="mt-4 flex flex-wrap gap-4 sm:gap-6">
+        <Spot label="You" sub={me?.videoRole?.label}>
+          <Monogram name={viewerName || 'You'} size={56} tone="you" />
+        </Spot>
+        {Array.from({ length: max - 1 }, (_, i) => {
+          const m = others[i];
+          if (!m) {
+            return (
+              <Spot key={`empty-${i}`} label="Open" muted>
+                <button type="button" onClick={() => setPanel(panel === 'invite' ? null : 'invite')} disabled={!iLead}
+                  aria-label="Invite someone" className="grid size-14 place-items-center rounded-full border-2 border-dashed border-border text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
+                  <Plus size={20} aria-hidden />
+                </button>
+              </Spot>
+            );
+          }
+          const pending = m.status === 'invited';
+          return (
+            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Invited' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'Joined')} muted={pending}>
+              <span className={cn('relative block rounded-full', pending && 'opacity-60')}>
+                <span className={cn('block rounded-full', pending ? 'ring-2 ring-dashed ring-border ring-offset-2 ring-offset-bg' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}>
+                  <Monogram name={m.person.name} size={56} />
+                </span>
+                {iLead && m.status !== 'leader' && (
+                  <button type="button" onClick={() => remove(m.person.id)} disabled={!!busy} aria-label={pending ? `Cancel invite to ${m.person.name}` : `Remove ${m.person.name}`}
+                    className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-muted hover:text-text">
+                    <X size={11} aria-hidden />
+                  </button>
+                )}
+              </span>
+            </Spot>
+          );
+        })}
+      </ol>
+
+      {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
+
+      {panel === 'match' && <MatchPanel campaignId={campaignId} viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onClose={() => setPanel(null)} />}
+      {panel === 'invite' && <InvitePanel viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onMatch={() => setPanel('match')} onClose={() => setPanel(null)} />}
+    </section>
+  );
+}
+
+function Spot({ label, sub, muted, children }: { label: string; sub?: string; muted?: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex w-[72px] flex-col items-center gap-1.5 text-center">
+      {children}
+      <span className={cn('w-full truncate text-[13px] font-medium', muted && 'text-muted')}>{label}</span>
+      {sub && <span className="-mt-1 w-full truncate text-[11px] text-muted">{sub}</span>}
+    </li>
+  );
+}
+
+/** Best matches for this campaign: personality fit and parts that play off each other on camera. */
+function MatchPanel({ campaignId, viewerId, taken, busy, onInvite, onClose }: {
+  campaignId: string; viewerId: PersonId; taken: Set<PersonId>; busy: string | null; onInvite: (id: PersonId) => void; onClose: () => void;
+}) {
+  const [list, setList] = useState<Suggestion[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api.groupSuggestions(campaignId, viewerId, 6)
+      .then((r) => { if (alive) setList(r.suggestions); })
+      .catch((e: unknown) => { if (alive) setErr(e instanceof Error ? e.message : 'Could not find matches.'); });
+    return () => { alive = false; };
+  }, [campaignId, viewerId]);
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <PanelHead title="Best matches for this campaign" sub="Picked for personality fit and parts that play off each other on camera." onClose={onClose} />
+      {err ? <p className="mt-3 text-[14px] text-muted">{err}</p> : !list ? (
+        <div className="mt-3 flex items-center gap-2 text-[14px] text-muted"><Spinner size={14} />Finding your best matches…</div>
+      ) : list.length === 0 ? <p className="mt-3 text-[14px] text-muted">No new matches right now. Grow your web to see more people.</p> : (
+        <ul className="mt-3 grid gap-2 md:grid-cols-2">
+          {list.map((s) => {
+            const invited = taken.has(s.person.id);
+            return (
+              <li key={s.person.id} className="flex items-start gap-3 rounded-[12px] border border-border p-3">
+                <Monogram name={s.person.name} size={40} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[14px] font-semibold">{s.person.name}</span>
+                    <span className="font-mono text-[12px] text-accent">{Math.round(s.score)}% fit</span>
+                  </div>
+                  <p className="truncate text-[12px] text-muted">{[s.videoRole?.label, s.reach].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-1 line-clamp-2 text-[13px] leading-[18px]">{s.reason}</p>
+                </div>
+                <Button size="sm" variant={invited ? 'ghost' : 'secondary'} disabled={invited || !!busy} onClick={() => onInvite(s.person.id)}>
+                  {busy === `inv:${s.person.id}` ? <Spinner size={13} /> : invited ? <Check size={14} aria-hidden /> : null}{invited ? 'Invited' : 'Invite'}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Invite anyone on Stan Campaigns by name. */
+function InvitePanel({ viewerId, taken, busy, onInvite, onMatch, onClose }: {
+  viewerId: PersonId; taken: Set<PersonId>; busy: string | null; onInvite: (id: PersonId) => void; onMatch: () => void; onClose: () => void;
+}) {
+  const [people, setPeople] = useState<UploaderSummary[]>([]);
+  const [q, setQ] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { api.uploaders().then(setPeople, () => setPeople([])); input.current?.focus(); }, []);
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return people.filter((p) => p.id !== viewerId && (!t || p.name.toLowerCase().includes(t) || p.headline?.toLowerCase().includes(t))).slice(0, 6);
+  }, [people, q, viewerId]);
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <PanelHead title="Invite someone" sub="They join your group when they accept." onClose={onClose} />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-border px-3.5 focus-within:border-accent">
+          <Search size={15} aria-hidden className="text-muted" />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
+        </label>
+        <Button size="sm" variant="secondary" onClick={onMatch}><Sparkles size={14} aria-hidden />Find match instead</Button>
+      </div>
+      <ul className="mt-3 flex flex-col divide-y divide-border">
+        {shown.map((p) => {
+          const invited = taken.has(p.id);
+          return (
+            <li key={p.id} className="flex items-center gap-3 py-2.5">
+              <Monogram name={p.name} size={32} />
+              <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.name}</p>{p.headline && <p className="truncate text-[12px] text-muted">{p.headline}</p>}</div>
+              <Button size="sm" variant={invited ? 'ghost' : 'secondary'} disabled={invited || !!busy} onClick={() => onInvite(p.id)}>
+                {busy === `inv:${p.id}` ? <Spinner size={13} /> : invited ? <Check size={14} aria-hidden /> : null}{invited ? 'Invited' : 'Invite'}
+              </Button>
+            </li>
+          );
+        })}
+        {shown.length === 0 && <li className="py-3 text-[14px] text-muted">No one by that name yet.</li>}
+      </ul>
+    </div>
+  );
+}
+
+function PanelHead({ title, sub, onClose }: { title: string; sub: string; onClose: () => void }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div><p className="text-[14px] font-semibold">{title}</p><p className="text-[12.5px] text-muted">{sub}</p></div>
+      <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"><X size={16} /></button>
+    </div>
+  );
+}

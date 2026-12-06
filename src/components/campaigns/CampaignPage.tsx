@@ -19,6 +19,7 @@ import { HooksTab, PlaybookFrame, TemplatesTab, VideosTab, WorksTab } from './pl
 import { cn } from '@/components/ui/cn';
 import { useViewer } from './useViewer';
 import { TeamCard } from './TeamCard';
+import { GroupStrip } from './GroupStrip';
 import { CampaignVideo } from './CampaignVideo';
 import { CreditBadge } from '@/components/credit/CreditBadge';
 
@@ -400,6 +401,7 @@ export function CampaignPage() {
         ) : (
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
             <CampaignTop campaign={detail.campaign} onJoin={() => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }} />
+            {viewerId && <GroupStrip key={`${detail.campaign.id}|${viewerId}`} campaignId={detail.campaign.id} viewerId={viewerId} viewerName={viewerName} />}
             <TabBar tab={tab} onTab={setTab} counts={counts} />
 
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-mt-12 pt-6">
