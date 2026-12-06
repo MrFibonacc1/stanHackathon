@@ -13,8 +13,6 @@ import { PLATFORM_LABELS, PlatformIcon, errorMessage, isNotLive, tokenFor } from
 
 const PLATFORM_IDS: CampaignPlatform[] = ['tiktok', 'instagram', 'youtube', 'x'];
 const GOALS = ['Grow on TikTok', 'Grow on Instagram', 'Reach a new audience', 'Go viral once'];
-const TIMEFRAMES = [2, 4, 8, 12] as const;
-type Weeks = (typeof TIMEFRAMES)[number];
 const PARTNER_LIMITS = [3, 6, 12] as const;
 
 const chipClass = (on: boolean) =>
