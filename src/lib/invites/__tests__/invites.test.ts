@@ -12,7 +12,7 @@ import type { Person } from '../../types';
 import { GET as termsRoute } from '@/app/api/invites/terms/route';
 import { GET as rewardsRoute } from '@/app/api/rewards/route';
 import { NextRequest } from 'next/server';
-import { INVITE_LIMITS, createInvite, publicInvite, rewardTerms, rewardsSummary } from '../index';
+import { INVITE_LIMITS, createInvite, inviteStatusFor, markInviteSent, publicInvite, rewardTerms, rewardsSummary } from '../index';
 
 const MAYA = 'li:maya-chen-to';
 const PRIYA = 'li:priya-nair-design';
@@ -364,5 +364,44 @@ describe('general invite link', () => {
   it('GET /api/invites/terms exposes the new fields', async () => {
     const res = await termsRoute();
     expect(await res.json()).toMatchObject({ joinerDiscountPct: 20, generalMonthlyCap: 10 });
+  });
+});
+
+describe('sending an invite and its status', () => {
+  it('shows none, then sent with how it was sent, and where to reach the person', async () => {
+    const target = stranger();
+    const before = await inviteStatusFor(MAYA, null, target.id);
+    expect(before.status).toBe('none');
+    expect(before.invite).toBeUndefined();
+    expect(before.contact.linkedinUrl).toMatch(/^https:\/\/(www\.)?linkedin\.com\//);
+    const { invite } = await createInvite({ inviter: MAYA, target: target.id, note: 'Join us' });
+    const sent = await markInviteSent(invite.code, { inviter: MAYA, via: 'linkedin' });
+    expect(sent.sends).toEqual([{ via: 'linkedin', at: expect.any(String) }]);
+    expect(sent.lastSentAt).toBeTruthy();
+    const after = await inviteStatusFor(MAYA, null, target.id);
+    expect(after).toMatchObject({ status: 'sent', invite: { code: invite.code, sends: [{ via: 'linkedin' }] }, othersInvited: 0 });
+  });
+  it('counts other members who invited the same person', async () => {
+    const target = stranger();
+    await createInvite({ inviter: PRIYA, target: target.id });
+    expect((await inviteStatusFor(MAYA, null, target.id)).othersInvited).toBe(1);
+  });
+  it('rejects a bad channel, someone else marking it sent, and unknown codes', async () => {
+    const target = stranger();
+    const { invite } = await createInvite({ inviter: MAYA, target: target.id });
+    await expect(markInviteSent(invite.code, { inviter: MAYA, via: 'pigeon' })).rejects.toMatchObject({ status: 400 });
+    await expect(markInviteSent(invite.code, { inviter: PRIYA, via: 'text' })).rejects.toMatchObject({ status: 403 });
+    await expect(markInviteSent('AAAAAAAAAAAAAAAA', { inviter: MAYA, via: 'text' })).rejects.toMatchObject({ status: 404 });
+  });
+  it('says member for someone already on Stan Campaigns, and 404 for an unknown person', async () => {
+    expect((await inviteStatusFor(MAYA, null, PRIYA)).status).toBe('member');
+    await expect(inviteStatusFor(MAYA, null, 'li:nobody-at-all-zz')).rejects.toMatchObject({ status: 404 });
+  });
+  it('says joined once they join with your invite', async () => {
+    const target = stranger();
+    const { invite } = await createInvite({ inviter: MAYA, target: target.id });
+    const r = await upload(payload({ name: target.name, linkedin: `https://www.linkedin.com/in/${slugOf(target)}` }, invite.code));
+    expect(r.status).toBe(201);
+    expect((await inviteStatusFor(MAYA, null, target.id)).status).toBe('joined');
   });
 });

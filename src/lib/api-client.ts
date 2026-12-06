@@ -370,6 +370,27 @@ export interface Invite {
   requestedBy?: PersonLite;       // the member who wanted to meet the target, if not the inviter
   note?: string;                  // short personal note from the inviter, max 280 chars
   reward: RewardTerms;
+  /** How the inviter sent the link (recorded by the app when they press a send button), newest last. */
+  sends?: { via: InviteChannel; at: string }[];
+  lastSentAt?: string;
+}
+/** Where an invite link was sent: LinkedIn message, text/share sheet, email, or just copied. */
+export type InviteChannel = 'linkedin' | 'text' | 'email' | 'share' | 'copy';
+export const INVITE_CHANNELS: InviteChannel[] = ['linkedin', 'text', 'email', 'share', 'copy'];
+/**
+ * GET /api/invites/status: where the viewer stands with inviting one person.
+ * member: they are on Stan Campaigns already (nothing to invite). none: not invited by you yet.
+ * sent: your invite is open (waiting). joined: they joined with your invite. expired: your last invite ran out.
+ */
+export interface InviteTargetStatus {
+  target: PersonLite;
+  status: 'member' | 'none' | 'sent' | 'joined' | 'expired';
+  /** Your newest invite for them, if any. */
+  invite?: Invite;
+  /** Other members with an open invite for the same person. */
+  othersInvited: number;
+  /** Where to reach them: their LinkedIn profile (to paste the message) and Instagram, when known. */
+  contact: { linkedinUrl?: string; instagramUrl?: string };
 }
 /** What anyone holding the link may see: no ids, tokens or other people's data. */
 export interface PublicInvite {
@@ -1374,6 +1395,12 @@ export const api = {
   createInvite: (body: NewInvite) =>
     request<Invite>('/api/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   invite: (code: string) => request<PublicInvite>(`/api/invites/${encodeURIComponent(code)}`),
+  /** Where the viewer stands with inviting `target` (member already, not invited, waiting, joined, expired). */
+  inviteStatus: (inviter: PersonId, token: string, target: PersonId) =>
+    request<InviteTargetStatus>('/api/invites/status' + qs({ inviter, target }), tokenHeader(token)),
+  /** Records that the inviter sent the link (call when a send button is pressed). Returns the updated invite. */
+  markInviteSent: (code: string, body: { inviter: PersonId; inviterToken: string; via: InviteChannel }) =>
+    request<Invite>(`/api/invites/${encodeURIComponent(code)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   rewards: (uploader: PersonId, token: string) => request<RewardsSummary>('/api/rewards' + qs({ uploader }), tokenHeader(token)),
   creatorConnections: (uploader: PersonId, token: string) =>
     request<CreatorConnections>('/api/creator/connections' + qs({ uploader, token })),

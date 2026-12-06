@@ -4,8 +4,9 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { INVITE_CHANNELS } from '../api-client';
 import type {
-  Invite, InviteStatus, PersonLite, PublicInvite, RewardEntry, RewardTerms, RewardsSummary,
+  Invite, InviteChannel, InviteStatus, InviteTargetStatus, PersonLite, PublicInvite, RewardEntry, RewardTerms, RewardsSummary,
 } from '../api-client';
 import { getPerson, type GraphIndex } from '../graph';
 import { igKey, igUsername, liKey, liSlugFromUrl } from '../normalize';
@@ -253,6 +254,59 @@ function createGeneral(idx: GraphIndex, inviterPerson: Person, note: string): Pr
     save(data);
     return { invite: toInvite(inv, now), created: true };
   });
+}
+
+// ---------- sending ----------
+
+const MAX_SENDS = 20;
+
+/** POST /api/invites/[code]: the inviter pressed a send button (LinkedIn, text, email, share, copy). */
+export async function markInviteSent(code: string, body: unknown): Promise<Invite> {
+  if (typeof code !== 'string' || !INVITE_CODE.test(code)) throw new InviteError('That invite link is not valid.', 404);
+  const b = (body && typeof body === 'object' && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
+  const via = b.via as InviteChannel;
+  if (!INVITE_CHANNELS.includes(via)) throw new InviteError(`"via" must be one of: ${INVITE_CHANNELS.join(', ')}.`);
+  const inviterRaw = idField(b.inviter, 'inviter', true)!;
+  const token = typeof b.inviterToken === 'string' ? b.inviterToken.trim() : '';
+  const m = checkMember(inviterRaw, token);
+  if (!m || (!m.isSeed && !m.tokenOk)) throw new InviteError('Only the person who made this invite can mark it sent.', 403);
+  const idx = await getStore().getIndex();
+  return locked(() => {
+    const data = load();
+    const inv = data.invites.find((i) => i.code === code);
+    if (!inv) throw new InviteError('That invite link is not valid.', 404);
+    if (!samePerson(idx, inv.inviter.id, m.id)) throw new InviteError('Only the person who made this invite can mark it sent.', 403);
+    const now = new Date().toISOString();
+    inv.sends = [...(inv.sends ?? []), { via, at: now }].slice(-MAX_SENDS);
+    inv.lastSentAt = now;
+    save(data);
+    return toInvite(inv, Date.now());
+  });
+}
+
+/** GET /api/invites/status: the viewer's invite state for one person, and where to reach them. */
+export async function inviteStatusFor(inviter: PersonId, token: string | null | undefined, targetId: PersonId): Promise<InviteTargetStatus> {
+  const m = checkMember(inviter, token);
+  if (!m || (!m.isSeed && !m.tokenOk)) throw new InviteError('Unknown member or wrong token.', 403);
+  const idx = await getStore().getIndex();
+  const target = getPerson(idx, targetId);
+  if (!target) throw new InviteError('That person is not in the web.', 404);
+  const keys = target.keys ?? [];
+  const contact: InviteTargetStatus['contact'] = {};
+  const li = keys.find((k) => k.startsWith('li:'));
+  if (target.profileUrl && /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(target.profileUrl)) contact.linkedinUrl = target.profileUrl;
+  else if (li) contact.linkedinUrl = `https://www.linkedin.com/in/${encodeURIComponent(li.slice(3))}`;
+  const ig = keys.find((k) => k.startsWith('ig:'));
+  if (ig) contact.instagramUrl = `https://www.instagram.com/${encodeURIComponent(ig.slice(3))}/`;
+  const now = Date.now();
+  const forTarget = load().invites.filter((i) => !isGeneral(i) && !!i.target && samePerson(idx, i.target.id, target.id));
+  const mine = forTarget.filter((i) => samePerson(idx, i.inviter.id, m.id)).sort(byCreated);
+  const newest = mine[mine.length - 1];
+  const othersInvited = new Set(forTarget.filter((i) => !samePerson(idx, i.inviter.id, m.id) && isOpen(i, now)).map((i) => i.inviter.id)).size;
+  const joined = mine.find((i) => i.status === 'joined');
+  const status: InviteTargetStatus['status'] = joined ? 'joined' : target.isUploader ? 'member' : !newest ? 'none' : statusAt(newest, now) === 'sent' ? 'sent' : 'expired';
+  const shown = joined ?? newest;
+  return { target: lite(target), status, ...(shown ? { invite: toInvite(shown, now) } : {}), othersInvited, contact };
 }
 
 // ---------- read ----------
