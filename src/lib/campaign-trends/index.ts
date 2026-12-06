@@ -38,9 +38,9 @@ export const TREND_LIMITS = {
   /** How many of the best candidates are verified by watching. */
   verifyTop: 24,
   /** Vague-titled videos from the product's own search that are watched to decide (rescued when on-topic). */
-  rescueTop: 6,
+  rescueTop: 6, rescueWide: 16,
   /** Fewer true matches than this triggers one broader search for the product type. */
-  broadenBelow: 6,
+  broadenBelow: 6, broadenDays: 730,
   /** Shorts only (YouTube counts up to 3 minutes). */
   maxSeconds: 180,
   /** Keep this many of the day's 100 searches free for the scheduled niche discovery. */
@@ -294,7 +294,7 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     }
     try { await rescore(store, { videoIds: all }, now); } catch { /* scores refresh with the next job */ }
   }
-  if (!reason && searched > 0 && !kept.length) reason = `No viral videos (100K+ views, in English) truly about ${spec.productType} were found in the last ${TREND_LIMITS.windowDays} days.`;
+  if (!reason && searched > 0 && !kept.length) reason = `No viral videos (100K+ views, in English) truly about ${spec.productType} were found in the last two years.`;
   await put(campaign.id, {
     ...base, perQuery, videoIds: all, matches, matchSpec: spec, funnel: { ...funnel, confirmed: kept.filter((x) => watchedOk.has(x.v.id)).length }, ranAt: now.toISOString(), updatedAt: now.toISOString(),
     status: searched ? 'done' : 'error', ...(reason ? { reason } : {}),
@@ -327,17 +327,24 @@ export async function discover(
   const spec = await matchSpec(campaign);
   let sel = await selectOnTopic(campaign, spec, pool, { verify });
   if (sel.kept.length < TREND_LIMITS.broadenBelow && !reason && searched > 0) {
+    // Thin niche: look further back (two years) for the product type and for the brand itself.
     const broad = clean(spec.productType).split(' ').slice(0, 4).join(' ');
-    if (broad.length >= 4 && !queries.includes(broad)) {
-      const more = await searchCandidates([broad], category, { api, quota, region, publishedAfter });
+    const brand = clean(campaign.brand ?? '').split(' ').slice(0, 4).join(' ');
+    const wider = [broad, brand].filter((q, i, a) => q.length >= 4 && a.indexOf(q) === i);
+    if (wider.length) {
+      const longAgo = new Date(now.getTime() - TREND_LIMITS.broadenDays * 86_400_000).toISOString();
+      const more = await searchCandidates(wider, category, { api, quota, region, publishedAfter: longAgo });
       if (more.searched) {
-        queries.push(broad); searched += more.searched;
+        for (const q of wider.slice(0, more.searched)) if (!queries.includes(q)) queries.push(q);
+        searched += more.searched;
         funnel.found += more.funnel.found; funnel.english += more.funnel.english; funnel.viral += more.funnel.viral;
         for (const [id, x] of more.pool) if (!pool.has(id)) pool.set(id, x);
         sel = await selectOnTopic(campaign, spec, pool, { verify, known: sel });
       }
       if (more.reason) reason = more.reason;
     }
+    // Still thin: titles in this niche say little ("he loves it"), so watch the most viewed uncertain ones.
+    if (verify && sel.kept.length < TREND_LIMITS.broadenBelow) sel = await selectOnTopic(campaign, spec, pool, { verify, known: sel, rescueWide: true });
   }
   funnel.onTopic = sel.kept.length;
   return { spec, sel, funnel, pool, searched, ...(reason ? { reason } : {}) };
@@ -380,7 +387,7 @@ export interface Selection {
 export async function selectOnTopic(
   campaign: Pick<Campaign, 'title' | 'brief' | 'brand' | 'category'>, spec: NonNullable<CampaignTrends['matchSpec']>,
   pool: Map<string, { v: YtVideo; cand: Candidate }>,
-  opts: { verify?: boolean; known?: Selection; grade?: typeof gradeCandidates; watch?: typeof watchVideo } = {},
+  opts: { verify?: boolean; known?: Selection; grade?: typeof gradeCandidates; watch?: typeof watchVideo; /** Thin niche: also watch the most viewed vague-titled videos from every search. */ rescueWide?: boolean } = {},
 ): Promise<Selection> {
   const grades = new Map(opts.known?.grades ?? []);
   const fresh = [...pool.values()].map((x) => x.cand).filter((c) => !grades.has(c.id));
@@ -407,8 +414,8 @@ export async function selectOnTopic(
       // Rescue: the product's own search often returns on-topic videos with vague titles ("this is the coolest way to hide").
       const brandWords = clean(campaign.brand ?? '').split(' ').filter((w) => w.length > 2);
       const productQuery = [...new Set([...pool.values()].map((x) => x.cand.query))].find((q) => brandWords.length > 0 && brandWords.every((w) => q.includes(w)));
-      const rescue = round === 0 ? [...pool.values()].filter((x) => grades.get(x.v.id)?.grade === 1 && x.cand.query === productQuery && !verdicts.has(x.v.id))
-        .sort((a, b) => views(b.v) - views(a.v)).slice(0, TREND_LIMITS.rescueTop) : [];
+      const rescue = round === 0 ? [...pool.values()].filter((x) => grades.get(x.v.id)?.grade === 1 && (opts.rescueWide || x.cand.query === productQuery) && !verdicts.has(x.v.id))
+        .sort((a, b) => views(b.v) - views(a.v)).slice(0, opts.rescueWide ? TREND_LIMITS.rescueWide : TREND_LIMITS.rescueTop) : [];
       if (!todo.length && !rescue.length) break;
       const got = await verifyByWatching(campaign, spec, [...todo, ...rescue].map((x) => ({ id: x.v.id, title: x.v.snippet?.title ?? '' })), opts.watch);
       for (const x of [...todo, ...rescue]) if (!got.has(x.v.id) && !verdicts.has(x.v.id)) verdicts.set(x.v.id, { onTopic: true, shows: '', language: 'unknown', kind: 'unwatched' }); // unwatchable: keep the text grade

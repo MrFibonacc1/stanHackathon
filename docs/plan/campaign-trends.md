@@ -20,9 +20,11 @@ Pipeline (`discover` in `src/lib/campaign-trends/index.ts`):
 4. Claude writes a match spec (what counts as on-topic) and grades each title and description 0 to 3. Grade 2 or more stays. A brand name in the title is grade 3.
 5. Rank by grade then views, drop repeats, at most 3 per channel.
 6. Gemini watches the top 24 and drops anything off-topic or not in English. Up to 6 vague-titled videos from the brand search are watched too and rescued when they match.
-7. Fewer than 6 left: one broader search for the product type.
+7. Fewer than 6 left (a thin niche): two more searches, for the everyday product type and for the brand, looking two years back; if still thin, the 16 most viewed uncertain videos are watched too.
 8. Only watched-and-confirmed videos are shown. The top 12 get the full analysis.
 
 Checks: `npx tsx scripts/trend-eval.ts` runs this on ten test campaigns in different niches (about 30 searches plus the watching cost). `campaign:refresh` (viral jobs) re-runs the oldest active campaigns; it is manual, not scheduled, because every run spends search quota and AI credits.
 
 Research behind this is in `reports/Viral video discovery methods.md` (kept out of git).
+
+Live results on ten test niches (2026-12-06, all 100K+ views, English, confirmed by watching): hide and seek game 24, co-op horror game 16, air fryer 26, vitamin C serum 18, language app 20, budgeting app 9, resistance bands 16, mechanical keyboard 17, farming game 23, dog toy 5.
