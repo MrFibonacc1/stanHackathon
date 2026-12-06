@@ -65,7 +65,7 @@ describe('running the searches', () => {
     const searches = calls.filter((u) => u.pathname.endsWith('/search'));
     expect(searches.length).toBe(t.queries.length);
     expect(Object.fromEntries(searches[0].searchParams)).toMatchObject({ videoDuration: 'short', relevanceLanguage: 'en', order: 'viewCount', type: 'video', videoCategoryId: '20' });
-    expect(Date.parse(searches[0].searchParams.get('publishedAfter')!)).toBe(now.getTime() - 60 * 86_400_000);
+    expect(Date.parse(searches[0].searchParams.get('publishedAfter')!)).toBe(now.getTime() - 180 * 86_400_000);
     expect(searches[2].searchParams.get('q')).toBe('meccha chameleon gameplay'); // the product's own videos
     expect(t.status).toBe('done');
     expect(t.searchesUsed).toBe(t.queries.length);

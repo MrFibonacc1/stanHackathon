@@ -762,6 +762,39 @@ export interface CampaignIdeas {
   picked?: string;                // chosen idea id
 }
 
+// ---------- campaign virality playbook (one call for the tabbed campaign page) ----------
+
+export interface PlaybookVideo {
+  video: ViralVideo;
+  match: VideoMatch | null;       // how well it fits the campaign (only grade 2+ are listed)
+  viewsPerDay: number;
+  analysis: VideoAnalysis | null; // present once the video has been watched
+}
+/** One hook style and the videos that open with it. */
+export interface HookGroup {
+  technique: string;              // e.g. "Question", "Mid-action start"
+  count: number;
+  avgViews: number;
+  examples: Array<{ videoId: string; title: string; url: string; views: number; firstWords: string; delivery: string; onScreen: string; why: string }>;
+}
+export interface CampaignPlaybook {
+  campaignId: string;
+  /** not_run: never searched; searching: in progress; ready: videos found; empty: searched, nothing matched. */
+  status: 'not_run' | 'searching' | 'ready' | 'empty' | 'skipped';
+  reason?: string;
+  search: { queries: string[]; matchSpec?: MatchSpec; funnel?: { found: number; english: number; viral: number; onTopic: number }; ranAt?: string; minViews: number };
+  videos: PlaybookVideo[];        // on-topic, English, 100K+ views; the product's own videos first, then views per day
+  /** Counts by kind of video (gameplay, reaction, funny moments...) for filter chips. */
+  kinds: Array<{ kind: VideoKind; count: number; avgViews: number }>;
+  hooks: HookGroup[];             // best performing first
+  templates: EditTemplateStats[]; // best performing first
+  triggers: Array<{ trigger: string; count: number; examples: string[] }>;
+  takeaways: string[];
+  /** What the analysed videos have in common, in plain sentences with numbers ("5 of 6 open with a question"). */
+  common: string[];
+  stats: { videos: number; analysed: number; medianViews: number; totalViews: number; medianLengthSec: number | null; avgCutsPerMinute: number | null; avgVoices: number | null };
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -1083,6 +1116,8 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  /** Everything for the campaign's virality tabs in one call: videos, hooks, templates, common patterns. */
+  campaignPlaybook: (campaignId: string) => request<CampaignPlaybook>(`/api/campaigns/${encodeURIComponent(campaignId)}/playbook`),
   /** Which editing templates win in a niche (all analysed videos), best first. */
   viralTemplates: (niche?: string) => request<{ niche: string | null; analysed: number; templates: EditTemplateStats[] }>(`/api/viral/templates${qs({ niche })}`),
   // campaign video ideas (reads stored trends only; no YouTube quota)

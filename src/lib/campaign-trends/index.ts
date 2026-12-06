@@ -29,7 +29,8 @@ import { analyzeVideo, ANALYSIS_LIMITS, geminiConfigured, tooLong } from '../vid
 export const TREND_LIMITS = {
   queries: 3,
   resultsPerQuery: 50,
-  windowDays: 60,
+  /** Six months: long enough for evergreen niches; ranking by views per day still favours what is hot now. */
+  windowDays: 180,
   /** A trend video needs at least this many views. Never relaxed: fewer exact results beat padded ones. */
   minViews: 100_000,
   /** At most this many videos from one channel, so one creator does not fill the list. */
@@ -47,10 +48,11 @@ export const TREND_LIMITS = {
 const STOP = new Set(('a an and are as at be but by for from has have in into is it its of on or our so that the their them then this to was we will with you your new get make made one more most very just like can all any also about over out up '
   + 'campaign creator creators video videos content post posts brand brands product products launch game games app store steam online play buy free official trailer review best top').split(' '));
 
-/** YouTube video category per campaign category, so "hide and seek" for a game finds gameplay, not playgrounds. */
+/** YouTube video category filter, so "hide and seek" for a game finds gameplay, not playgrounds. */
 const YT_CATEGORY: Partial<Record<CampaignCategoryId, string>> = {
-  gaming: '20', music: '10', pets: '15', comedy: '23', tech: '28', education: '27', travel: '19',
-  beauty: '26', fashion: '26', food: '26',
+  // Only gaming: its category is reliable. Elsewhere creators file videos under People & Blogs, Entertainment,
+  // Howto... so a category filter throws away most good results (measured: 7 results for a dog-toy campaign).
+  gaming: '20',
 };
 
 /** English by YouTube's own language tag, or (no tag) a title in Latin letters. */
@@ -134,19 +136,23 @@ export function validQueries(raw: unknown, brand: string | undefined): string[] 
 }
 
 /** Third search: the product itself. Its viral videos (if it already has any) are the best examples; few views get filtered out. */
-export function withProductQuery(qs: string[], c: Pick<Campaign, 'brand' | 'category'>): string[] {
+export function withProductQuery(qs: string[], c: Pick<Campaign, 'brand' | 'category'>, aiProduct?: string): string[] {
   const name = clean(c.brand ?? '').split(' ').slice(0, 4).join(' ');
   if (name.length < 3) return qs.slice(0, TREND_LIMITS.queries);
-  const suffix = c.category === 'gaming' ? 'gameplay' : c.category === 'food' ? 'taste test' : 'review';
-  return [...qs.slice(0, 2), `${name} ${suffix}`].slice(0, TREND_LIMITS.queries);
+  // The model's product phrase when it really contains the brand; else brand + a category word.
+  const ai = clean(aiProduct ?? '').slice(0, 60);
+  const hasBrand = ai && name.split(' ').filter((w) => w.length > 2).every((w) => ai.includes(w));
+  const suffix = c.category === 'gaming' ? 'gameplay' : (CAMPAIGN_CATEGORIES.find((x) => x.id === c.category)?.label ?? '').toLowerCase();
+  return [...qs.slice(0, 2), hasBrand ? ai : `${name} ${suffix}`.trim()].slice(0, TREND_LIMITS.queries);
 }
 
 const SYSTEM = [
   'You write YouTube search phrases that find the most viewed recent short videos in the same format and genre as a creator marketing campaign.',
-  'Rules: exactly 2 phrases, 3 to 6 words each, lowercase, the words real viewers type.',
-  'Do not use the brand or product name: describe the genre and the format people film (e.g. "prop hunt funny moments", "hide and seek horror game"). Name the kind of game or product so the results stay in this niche (not real-life activities with the same name).',
-  'Each phrase should find a different kind of hugely popular video. No hashtags, quotes or punctuation.',
-  'Reply with JSON only: {"queries":["...","..."]}',
+  'Rules: phrases are 2 to 5 words, lowercase, the words real viewers type. Shorter, common phrases find more viral videos than long specific ones.',
+  '"queries": exactly 2 phrases WITHOUT the brand or product name: the product type plus the format people film (e.g. "prop hunt funny moments", "air fryer recipes", "dog puzzle toy"). Always name the kind of product so results stay in this niche (not real-life activities with the same name).',
+  '"product": 1 phrase WITH the brand: the brand name plus 1-2 words that pin down the product (e.g. "lethal company funny moments", "ninja air fryer", "kong dog toy", "cerave vitamin c serum"). Never the brand alone when the name is a common word.',
+  'No hashtags, quotes or punctuation.',
+  'Reply with JSON only: {"queries":["...","..."],"product":"..."}',
 ].join(' ');
 
 /** The campaign's search phrases: Claude when available, else the keyword fallback. */
@@ -158,9 +164,9 @@ export async function campaignQueries(c: Pick<Campaign, 'title' | 'brief' | 'bra
   const text = await generateText({ system: SYSTEM, prompt, maxTokens: 300 });
   if (text) {
     try {
-      const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { queries?: unknown };
+      const json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { queries?: unknown; product?: unknown };
       const qs = validQueries(json.queries, c.brand).slice(0, 2);
-      if (qs.length >= 2) return { queries: withProductQuery(qs, c), source: 'ai' };
+      if (qs.length >= 2) return { queries: withProductQuery(qs, c, typeof json.product === 'string' ? json.product : undefined), source: 'ai' };
     } catch { /* fall back */ }
   }
   return { queries: withProductQuery(keywordQueries(c, [extra.subNiche ?? '', ...(extra.keywords ?? [])]).slice(0, 2), c), source: 'keywords' };
@@ -259,41 +265,10 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   const nicheName = viralNicheFor((campaign.category ?? 'gaming') as CampaignCategoryId) ?? undefined;
   const region = env.youtubeSearchRegions[0] ?? 'US';
   const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
-  const perQuery: StoredTrends['perQuery'] = [];
-  const funnel = { found: 0, english: 0, viral: 0, onTopic: 0 };
-  const pool = new Map<string, { v: YtVideo; cand: Candidate }>();
-  let reason: string | undefined;
-  let searched = 0;
-  for (const q of queries) {
-    const left = await quota.remaining();
-    if (left.searches <= TREND_LIMITS.reserveSearches) { reason = "Today's YouTube searches are used up; the rest run tomorrow."; break; }
-    try {
-      const sr = await api.call<{ items?: Array<{ id?: { videoId?: string } }> }>('search', {
-        part: 'snippet', type: 'video', order: 'viewCount', q, publishedAfter, regionCode: region,
-        videoDuration: 'short', relevanceLanguage: 'en', maxResults: TREND_LIMITS.resultsPerQuery,
-        videoCategoryId: YT_CATEGORY[(campaign.category ?? 'gaming') as CampaignCategoryId],
-      });
-      searched++;
-      const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
-      perQuery.push({ query: q, videoIds: [] });
-      if (!ids.length) continue;
-      const vr = await api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails,status', id: ids.join(','), maxResults: 50 });
-      const got = vr.items ?? [];
-      funnel.found += got.length;
-      // English shorts, not made for kids, 100K+ views. No relaxing: fewer exact results beat padded ones.
-      const english = got.filter((v) => looksEnglish(v) && v.status?.madeForKids !== true).filter((v) => {
-        const sec = parseIsoSeconds(v.contentDetails?.duration);
-        return sec === undefined || sec <= TREND_LIMITS.maxSeconds;
-      });
-      funnel.english += english.length;
-      const viral = english.filter((v) => Number(v.statistics?.viewCount ?? 0) >= TREND_LIMITS.minViews);
-      funnel.viral += viral.length;
-      for (const v of viral) if (!pool.has(v.id)) pool.set(v.id, { v, cand: toCandidate(v, q) });
-    } catch (err) {
-      reason = `YouTube stopped: ${(err as Error).message}`.slice(0, 200);
-      break;
-    }
-  }
+  const perQuery: StoredTrends['perQuery'] = queries.map((q) => ({ query: q, videoIds: [] }));
+  const found = await searchCandidates(queries, campaign.category as CampaignCategoryId | undefined, { api, quota, region, publishedAfter });
+  const { funnel, pool, searched } = found;
+  let reason = found.reason;
 
   // Grade every candidate against what the campaign is really about; keep true matches only.
   const spec = await matchSpec(campaign);
@@ -331,6 +306,62 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     searchesUsed: searched,
   });
   return getCampaignTrends(campaign);
+}
+
+export interface RawCandidates {
+  /** Every video YouTube returned, per query (before any filter). */
+  raw: { query: string; items: YtVideo[] }[];
+  pool: Map<string, { v: YtVideo; cand: Candidate }>;
+  funnel: { found: number; english: number; viral: number; onTopic: number };
+  searched: number;
+  reason?: string;
+}
+
+/** English shorts, not made for kids, 100K+ views, from raw search results (pure; also used by the evaluation script). */
+export function filterCandidates(raw: RawCandidates['raw']): Pick<RawCandidates, 'pool' | 'funnel'> {
+  const funnel = { found: 0, english: 0, viral: 0, onTopic: 0 };
+  const pool = new Map<string, { v: YtVideo; cand: Candidate }>();
+  for (const { query, items } of raw) {
+    funnel.found += items.length;
+    const english = items.filter((v) => looksEnglish(v) && v.status?.madeForKids !== true).filter((v) => {
+      const sec = parseIsoSeconds(v.contentDetails?.duration);
+      return sec === undefined || sec <= TREND_LIMITS.maxSeconds;
+    });
+    funnel.english += english.length;
+    const viral = english.filter((v) => Number(v.statistics?.viewCount ?? 0) >= TREND_LIMITS.minViews);
+    funnel.viral += viral.length;
+    for (const v of viral) if (!pool.has(v.id)) pool.set(v.id, { v, cand: toCandidate(v, query) });
+  }
+  return { pool, funnel };
+}
+
+/** Runs the YouTube searches for the phrases and returns the filtered candidate pool. */
+export async function searchCandidates(
+  queries: string[], category: CampaignCategoryId | undefined,
+  ctx: { api: YoutubeApi; quota: YoutubeQuota; region: string; publishedAfter: string; order?: 'viewCount' | 'relevance' },
+): Promise<RawCandidates> {
+  const raw: RawCandidates['raw'] = [];
+  let reason: string | undefined, searched = 0;
+  for (const q of queries) {
+    const left = await ctx.quota.remaining();
+    if (left.searches <= TREND_LIMITS.reserveSearches) { reason = "Today's YouTube searches are used up; the rest run tomorrow."; break; }
+    try {
+      const sr = await ctx.api.call<{ items?: Array<{ id?: { videoId?: string } }> }>('search', {
+        part: 'snippet', type: 'video', order: ctx.order ?? 'viewCount', q, publishedAfter: ctx.publishedAfter, regionCode: ctx.region,
+        videoDuration: 'short', relevanceLanguage: 'en', maxResults: TREND_LIMITS.resultsPerQuery,
+        videoCategoryId: category ? YT_CATEGORY[category] : undefined,
+      });
+      searched++;
+      const ids = [...new Set((sr.items ?? []).map((i) => i.id?.videoId).filter((x): x is string => !!x))];
+      if (!ids.length) { raw.push({ query: q, items: [] }); continue; }
+      const vr = await ctx.api.call<{ items?: YtVideo[] }>('videos', { part: 'snippet,statistics,contentDetails,status', id: ids.join(','), maxResults: 50 });
+      raw.push({ query: q, items: vr.items ?? [] });
+    } catch (err) {
+      reason = `YouTube stopped: ${(err as Error).message}`.slice(0, 200);
+      break;
+    }
+  }
+  return { raw, ...filterCandidates(raw), searched, ...(reason ? { reason } : {}) };
 }
 
 /** After a campaign is created: run its trend searches once the response is sent. */
