@@ -66,7 +66,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
     <section aria-labelledby="group-title" className="mt-5 rounded-[16px] border border-border p-4 sm:p-5">
       {group?.invitesForMe.map((inv) => (
         <div key={inv.groupId} className="mb-4 flex flex-wrap items-center gap-3 rounded-[12px] bg-accent/8 px-4 py-3">
-          <Monogram name={inv.from.name} size={32} />
+          <Monogram name={inv.from.name} person={inv.from} size={32} />
           <p className="min-w-0 flex-1 text-[14px]"><span className="font-medium">{inv.from.name}</span> invited you to their group for this campaign.</p>
           <Button size="sm" onClick={() => respond(inv.groupId, true)} disabled={!!busy}>{busy === `re:${inv.groupId}` ? <Spinner size={13} /> : <Check size={14} aria-hidden />}Accept</Button>
           <Button size="sm" variant="ghost" onClick={() => respond(inv.groupId, false)} disabled={!!busy}>Decline</Button>
@@ -111,7 +111,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         {!visitor && (
           <Spot label="You" sub={me?.videoRole?.label}>
-            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" /></LevelRing>
+            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" person={{ id: viewerId, name: viewerName, isUploader: true }} /></LevelRing>
           </Spot>
         )}
         {Array.from({ length: visitor ? max : max - 1 }, (_, i) => {
@@ -131,7 +131,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
             <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? (typeof m.compatibilityIfAdded === 'number' && group?.compatibility && group.compatibility.label !== 'Early' ? `Pending · ${m.compatibilityIfAdded - group.compatibility.score >= 0 ? '+' : ''}${m.compatibilityIfAdded - group.compatibility.score} fit` : 'Pending') : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
               <span className="relative block rounded-full">
                 <LevelRing level={m.level} pending={pending}>
-                  <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} size={56} /></span>
+                  <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} person={m.person} size={56} /></span>
                 </LevelRing>
                 {!pending && (
                   <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-accent text-white ring-2 ring-bg"><Check size={11} strokeWidth={3} /></span>
@@ -169,7 +169,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
           <ul className="mt-2 flex flex-col divide-y divide-border">
             {group!.requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2.5">
-                <LevelRing level={r.level}><Monogram name={r.person.name} size={36} /></LevelRing>
+                <LevelRing level={r.level}><Monogram name={r.person.name} person={r.person} size={36} /></LevelRing>
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium">{r.person.name}</p>
                   <p className="truncate text-[12px] text-muted">{r.fit ? `${Math.round(r.fit.score)}% fit · ` : ''}{r.note || [r.person.position, r.person.company].filter(Boolean).join(' at ') || 'Asked to join'}</p>
@@ -252,7 +252,7 @@ function MatchPanel({ campaignId, viewerId, taken, busy, onInvite, onClose }: {
             const invited = taken.has(s.person.id);
             return (
               <li key={s.person.id} className="flex items-start gap-3 rounded-[12px] border border-border p-3">
-                <Monogram name={s.person.name} size={40} />
+                <Monogram name={s.person.name} person={s.person} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="text-[14px] font-semibold">{s.person.name}</span>
@@ -302,7 +302,7 @@ function InvitePanel({ viewerId, taken, busy, onInvite, onMatch, onClose }: {
           const invited = taken.has(p.id);
           return (
             <li key={p.id} className="flex items-center gap-3 py-2.5">
-              <Monogram name={p.name} size={32} />
+              <Monogram name={p.name} person={p} size={32} />
               <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.name}</p>{p.headline && <p className="truncate text-[12px] text-muted">{p.headline}</p>}</div>
               <Button size="sm" variant={invited ? 'ghost' : 'secondary'} disabled={invited || !!busy} onClick={() => onInvite(p.id)}>
                 {busy === `inv:${p.id}` ? <Spinner size={13} /> : invited ? <Check size={14} aria-hidden /> : null}{invited ? 'Invited' : 'Invite'}

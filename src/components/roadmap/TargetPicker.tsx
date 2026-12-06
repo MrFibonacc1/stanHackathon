@@ -85,7 +85,7 @@ export function TargetPicker({
     const p = value.person;
     return (
       <div className="flex min-h-[52px] items-center gap-3 rounded-[12px] border border-border bg-surface px-3 py-2 shadow-sm">
-        <Avatar name={p.name} size={34} />
+        <Avatar name={p.name} person={p} size={34} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-semibold leading-5">{p.name}</div>
           <div className="truncate text-[13px] leading-[18px] text-muted">{[roleLine(p), hopText(value.hop, value.shared)].filter(Boolean).join(' · ')}</div>
@@ -157,7 +157,7 @@ export function TargetPicker({
             >
               {o.type === 'person' ? (
                 <>
-                  <Avatar name={o.hit.person.name} size={30} />
+                  <Avatar name={o.hit.person.name} person={o.hit.person} size={30} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium leading-5">{o.hit.person.name}</span>
                     {roleLine(o.hit.person) && <span className="block truncate text-[12px] leading-4 text-muted">{roleLine(o.hit.person)}</span>}

@@ -200,7 +200,7 @@ export function Path({ you, via, target, youLabel = 'You' }: { you?: string; via
         <li key={`${n.id}-${i}`} className="flex min-w-0 items-center">
           {i > 0 && <span aria-hidden className="mx-1.5 h-px w-4 shrink-0 bg-accent" />}
           <span className={`flex min-w-0 items-center gap-1.5 rounded-pill py-0.5 pl-0.5 pr-2 ${n.you ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-text'}`}>
-            <Avatar name={n.name} size={20} you={n.you} className={n.you ? 'ring-0' : undefined} />
+            <Avatar name={n.name} person={n} size={20} you={n.you} className={n.you ? 'ring-0' : undefined} />
             <span className="max-w-[10rem] truncate font-medium">{n.label}</span>
           </span>
         </li>

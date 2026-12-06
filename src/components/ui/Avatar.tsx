@@ -1,4 +1,5 @@
 import { cn } from "./cn";
+import { PersonFace, type FacePerson } from "./PersonFace";
 
 /** First letters of the first and last word: "Jordan Avery" -> "JA". */
 export function initials(name: string): string {
@@ -15,12 +16,16 @@ export function Avatar({
   size = 32,
   you = false,
   className,
+  person,
 }: {
   name: string;
+  /** When given, shows their monster or personal animal instead of initials. */
+  person?: FacePerson;
   size?: number;
   you?: boolean;
   className?: string;
 }) {
+  if (person) return <PersonFace person={person} size={size} you={you} className={className} />;
   return (
     <span
       aria-hidden

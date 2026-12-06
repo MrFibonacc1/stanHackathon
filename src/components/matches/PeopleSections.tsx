@@ -67,7 +67,7 @@ export function CircleSection({ viewerId }: { viewerId: PersonId }) {
       {data.people.map((c) => (
         <li key={c.person.id} className={cn(cardClass, 'p-5')}>
           <div className="flex items-start gap-3.5">
-            <Monogram name={c.person.name} size={44} />
+            <Monogram name={c.person.name} person={c.person} size={44} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[16px] font-semibold">{c.person.name}</h3>
@@ -149,7 +149,7 @@ export function MeetSection({ viewerId, list, onChange }: { viewerId: PersonId; 
           <ul className="mt-2 flex flex-col divide-y divide-border rounded-[14px] border border-border">
             {list.incoming.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Monogram name={r.from.name} size={36} />
+                <Monogram name={r.from.name} person={r.from} size={36} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium">{r.from.name}</p>
                   <p className="truncate text-[12.5px] text-muted">{r.via ? `Through ${r.via.name} · ` : ''}{fmtDay(r.at)}{r.note ? ` · “${r.note}”` : ''}</p>
@@ -169,7 +169,7 @@ export function MeetSection({ viewerId, list, onChange }: { viewerId: PersonId; 
           <ul className="mt-2 flex flex-col divide-y divide-border rounded-[14px] border border-border">
             {list.wanted.map((w) => (
               <li key={w.person.id} className="flex items-center gap-3 px-4 py-3">
-                <Monogram name={w.person.name} size={36} />
+                <Monogram name={w.person.name} person={w.person} size={36} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium">{w.person.name}</p>
                   <p className="text-[12.5px] text-muted">{w.via ? `Through ${w.via.name} · ` : ''}Added {fmtDay(w.at)}</p>

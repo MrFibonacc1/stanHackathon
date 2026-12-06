@@ -159,7 +159,7 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
           return (
             <li key={m.id} className="flex flex-col gap-3 border-t border-border py-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-3">
-                <Monogram name={m.name} size={40} tone={you ? 'you' : 'soft'} />
+                <Monogram name={m.name} person={m} size={40} tone={you ? 'you' : 'soft'} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-[15px] font-semibold leading-[20px]">{you ? `${m.name} (you)` : m.name}</span>

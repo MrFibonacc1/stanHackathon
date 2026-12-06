@@ -75,7 +75,7 @@ function IntroDialog({ match, viewerId, onClose }: { match: PersonMatch; viewerI
       ) : undefined}
     >
       <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3.5 py-3">
-        <Monogram name={to.name} size={32} tone={via ? 'solid' : 'soft'} />
+        <Monogram name={to.name} person={to} size={32} tone={via ? 'solid' : 'soft'} />
         <div className="min-w-0 text-[13px] leading-[18px]">
           <div className="truncate font-medium text-text">To {to.name}</div>
           <div className="truncate text-muted">{via ? `Your mutual friend with ${match.person.name}` : roleLine(match.person) ?? 'Direct message'}</div>
@@ -110,7 +110,7 @@ function MatchCard({ match, viewerId, rank, meetStatus, onMeetChange }: { match:
   return (
     <li className={`${cardClass} min-w-0 p-5 sm:p-6`}>
       <div className="flex items-start gap-3.5">
-        <Monogram name={match.person.name} size={44} />
+        <Monogram name={match.person.name} person={match.person} size={44} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3><span className="font-mono text-[12px] text-accent sm:hidden">{pct(match.score)} match</span>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}<ArchetypePill person={match.person.id} /></div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}

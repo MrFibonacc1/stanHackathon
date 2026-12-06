@@ -65,7 +65,7 @@ function CreatorsTable({ a, sort, onSort }: { a: BrandAnalytics; sort: CreatorSo
             <tr key={r.person.id}>
               <td className="px-3 py-3">
                 <span className="flex items-center gap-2.5">
-                  <Avatar name={r.person.name} size={28} />
+                  <Avatar name={r.person.name} person={r.person} size={28} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{r.person.name}</span>
                     {(r.person.position || r.person.company) && (

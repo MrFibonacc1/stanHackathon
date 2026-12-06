@@ -126,7 +126,7 @@ export function PersonCard({
   return (
     <article className="rounded-lg border border-border bg-surface p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <Avatar name={p.name} size={40} />
+        <Avatar name={p.name} person={p} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="min-w-0 truncate pt-0.5 text-[15px] font-semibold leading-5 tracking-[-0.01em]">{p.name}</h3>
@@ -231,7 +231,7 @@ export function DraftDialog({ item, viewerId, onClose }: { item: AgentPerson; vi
       }
     >
       <div className="flex items-center gap-3 rounded-md bg-surface-2 px-3.5 py-3">
-        <Avatar name={to.name} size={32} />
+        <Avatar name={to.name} person={to} size={32} />
         <div className="min-w-0 text-[13px] leading-[18px]">
           <div className="truncate font-medium text-text">To {to.name}</div>
           <div className="truncate text-muted">{via ? `Your friend who knows ${target.name}` : roleLine(target) || "Direct message"}</div>

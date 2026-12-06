@@ -42,7 +42,7 @@ function PathRow({ intro, viewerId }: { intro: IntroRequest; viewerId: PersonId 
           <li key={`${p.id}-${i}`} className="flex min-w-0 items-center">
             {i > 0 && <span aria-hidden className="mx-1.5 h-px w-4 shrink-0 bg-accent" />}
             <span className={cn('flex min-w-0 items-center gap-1.5 rounded-pill py-0.5 pl-0.5 pr-2', you ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-text')}>
-              <Avatar name={p.name} size={20} you={you} className={you ? 'ring-0' : undefined} />
+              <Avatar name={p.name} person={p} size={20} you={you} className={you ? 'ring-0' : undefined} />
               <span className="max-w-[10rem] truncate font-medium">{you ? 'You' : p.name}</span>
             </span>
           </li>

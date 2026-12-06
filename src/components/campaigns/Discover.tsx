@@ -444,7 +444,7 @@ function CollabIntro({ collab, viewer, label, onClose }: { collab: Collab; viewe
       footer={text !== null ? <CopyButton text={text} label="Copy message" onFallback={() => area.current?.select()} /> : undefined}
     >
       <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3.5 py-3">
-        <Monogram name={collab.mutual.name} size={32} tone="solid" />
+        <Monogram name={collab.mutual.name} person={collab.mutual} size={32} tone="solid" />
         <div className="min-w-0 text-[13px] leading-[18px]">
           <div className="truncate font-medium text-text">To {collab.mutual.name}</div>
           <div className="truncate text-muted">{roleLine(collab.mutual) ?? 'Your mutual friend'}</div>
@@ -528,7 +528,7 @@ export function CollabStrip({ viewer, group, items, withViewer }: {
             return (
               <li key={p.partner.id} className="flex w-[264px] shrink-0 flex-col rounded-[16px] border border-border bg-surface p-3.5 shadow-sm">
                 <div className="flex items-start gap-3">
-                  <Monogram name={p.partner.name} size={40} />
+                  <Monogram name={p.partner.name} person={p.partner} size={40} />
                   <div className="min-w-0 flex-1">
                     <Link href={href} prefetch={false} className="block truncate text-[14px] font-semibold leading-[19px] text-text underline-offset-4 hover:underline">
                       {p.partner.name}

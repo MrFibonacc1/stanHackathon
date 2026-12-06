@@ -271,7 +271,7 @@ export function TopMatches({ matches, joined, className }: { matches: CampaignMa
           <li key={m.partner.id} className={cn(cardClass, 'p-4')}>
             <div className="flex items-center justify-between text-[14px] text-muted"><span>Rank</span><span className="font-mono text-text">{i + 1}</span></div>
             <div className="mt-6 flex flex-col items-center text-center">
-              <Monogram name={m.partner.name} size={56} />
+              <Monogram name={m.partner.name} person={m.partner} size={56} />
               <div className="mt-3 truncate text-[15px] font-medium">{m.partner.name}</div>
               <div className="mt-0.5 truncate text-[13px] text-muted">via {m.mutual.name}</div>
               <div className="mt-3 font-mono text-[13px] text-accent">{pct(m.score)}% match</div>

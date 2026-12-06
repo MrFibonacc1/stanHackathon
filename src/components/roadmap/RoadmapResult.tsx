@@ -83,7 +83,7 @@ export function Ladder({ roadmap, viewerId }: { roadmap: Roadmap; viewerId: Pers
           </Rung>
         )}
         {ladder.map((l, i) => (
-          <Rung key={`${l.person.id}-${i}`} dot={<Avatar name={l.person.name} size={36} />}>
+          <Rung key={`${l.person.id}-${i}`} dot={<Avatar name={l.person.name} person={l.person} size={36} />}>
             <Link
               href={exploreHref(viewerId, l.person.id)}
               className="group -mx-2 -mt-1 block rounded-[10px] px-2 py-1 transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
@@ -175,7 +175,7 @@ function PeopleChips({ people, viewerId }: { people?: PersonLite[]; viewerId: Pe
             href={exploreHref(viewerId, p.id)}
             className="flex min-w-0 items-center gap-1.5 rounded-pill bg-surface-2 py-0.5 pl-0.5 pr-2.5 text-[12px] font-medium leading-5 transition-colors hover:bg-surface-3"
           >
-            <Avatar name={p.name} size={20} />
+            <Avatar name={p.name} person={p} size={20} />
             <span className="min-w-0 truncate">{p.name}</span>
           </Link>
         </li>

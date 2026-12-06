@@ -155,7 +155,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
           rail && "rail:justify-center rail:px-0",
         )}
       >
-        <Avatar name={viewer?.name ?? "?"} size={32} you={isMe} />
+        <Avatar name={viewer?.name ?? "?"} size={32} you={isMe} person={viewer ? { ...viewer, isUploader: true } : undefined} />
         <span className={cn("min-w-0 flex-1", rail && "rail:hidden")}>
           <span className="block truncate text-[14px] font-medium leading-[18px] text-text">{viewer?.name}</span>
           <span className="block truncate text-[12px] leading-4 text-muted">{isMe ? "You" : "Viewing as"}</span>
@@ -190,7 +190,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
                     on && "bg-surface-2",
                   )}
                 >
-                  <Avatar name={u.name} size={26} you={mine} />
+                  <Avatar name={u.name} person={{ ...u, isUploader: true }} size={26} you={mine} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium leading-[18px]">
                       {u.name}

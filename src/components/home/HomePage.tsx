@@ -237,7 +237,7 @@ function IntrosCard({ d, link }: { d: CreatorDashboard; link: (h: string) => str
             const other = r.myRole === 'target' || r.myRole === 'introducer' ? r.requester : r.target;
             return (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
-                <Avatar name={other.name} size={28} />
+                <Avatar name={other.name} person={other} size={28} />
                 <span className="min-w-0 flex-1 truncate text-[14px] text-text">{introLine(r)}</span>
                 <Badge tone={r.status === 'accepted' ? 'success' : r.status.startsWith('awaiting') ? 'warning' : 'neutral'}>{STATUS_LABEL[r.status]}</Badge>
               </li>

@@ -43,7 +43,7 @@ function IntroDialog({ match, campaign, onClose }: { match: CampaignMatch; campa
       }
     >
       <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3.5 py-3">
-        <Monogram name={match.mutual.name} size={32} tone="solid" />
+        <Monogram name={match.mutual.name} person={match.mutual} size={32} tone="solid" />
         <div className="min-w-0 text-[13px] leading-[18px]">
           <div className="truncate font-medium text-text">To {match.mutual.name}</div>
           <div className="truncate text-muted">{roleLine(match.mutual) ?? 'Your mutual friend'}</div>
@@ -147,7 +147,7 @@ function MatchCard({ match, campaign, viewerId, rank, exploreHref }: {
   return (
     <li className={`${cardClass} min-w-0 p-5 sm:p-6`}>
       <div className="flex items-start gap-3.5">
-        <Monogram name={match.partner.name} size={44} />
+        <Monogram name={match.partner.name} person={match.partner} size={44} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.partner.name}</h3>

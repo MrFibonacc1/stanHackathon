@@ -162,7 +162,7 @@ function GrowthCard({ g, viewerId, onChanged }: { g: GrowthSummary; viewerId: Pe
       )}
 
       <div className="mt-4 flex items-center gap-2" aria-label={`${people.length} in the group, ${open} open`}>
-        {people.slice(0, 4).map((p) => <span key={p.id} title={p.name}><Monogram name={p.name} size={34} /></span>)}
+        {people.slice(0, 4).map((p) => <span key={p.id} title={p.name}><Monogram name={p.name} person={p} size={34} /></span>)}
         {Array.from({ length: open }, (_, i) => (
           <span key={i} aria-hidden className="grid size-[34px] place-items-center rounded-full border-2 border-dashed border-border text-faint"><Plus size={13} /></span>
         ))}

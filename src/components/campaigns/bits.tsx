@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode, type SVGProps } from 'react';
+import { PersonFace, type FacePerson } from '@/components/ui/PersonFace';
 import { Badge, Button } from '@/components/ui';
 import { CheckIcon } from '@/components/ui/icons';
 import { FIELD_LABELS } from '@/lib/taxonomy';
@@ -52,9 +53,12 @@ export const WebIcon = (p: IconProps) => (
 /* ---------- small pieces ---------- */
 
 /** Round initials avatar. `tone` picks the fill: accent for "you", solid for a friend, soft for everyone else. */
-export function Monogram({ name, size = 40, tone = 'soft', className = '' }: {
+export function Monogram({ name, size = 40, tone = 'soft', className = '', person }: {
   name: string; size?: number; tone?: 'you' | 'solid' | 'soft' | 'square'; className?: string;
+  /** When given, shows their monster or personal animal instead of initials. */
+  person?: FacePerson;
 }) {
+  if (person && tone !== 'square') return <PersonFace person={person} size={size} you={tone === 'you'} className={className} />;
   const tones = {
     you: 'bg-accent text-primary-ink',
     solid: 'bg-primary text-primary-ink',
@@ -151,7 +155,7 @@ export function PathChain({ path }: { path: PathResult }) {
         {people.map((p, i) => (
           <div key={p.id} className="relative flex gap-3 pb-4 last:pb-0">
             {i < last && <span className="absolute bottom-0 left-[15px] top-8 w-[2px] rounded-full bg-accent" />}
-            <Monogram name={p.name} size={32} tone={tone(i)} />
+            <Monogram name={p.name} person={p} size={32} tone={tone(i)} />
             <div className="min-w-0 pt-0.5">
               <div className="truncate text-[14px] font-medium leading-[18px]">{name(i)}</div>
               {i > 0 && <div className="mt-0.5 text-[12px] leading-[16px] text-muted">{path.steps[i - 1]?.label}</div>}
@@ -165,7 +169,7 @@ export function PathChain({ path }: { path: PathResult }) {
         {people.map((p, i) => (
           <div key={p.id} className={`flex items-start ${i < last ? 'min-w-0 flex-1' : 'shrink-0'}`}>
             <div className="flex w-[84px] shrink-0 flex-col items-center text-center">
-              <Monogram name={p.name} size={40} tone={tone(i)} />
+              <Monogram name={p.name} person={p} size={40} tone={tone(i)} />
               <div className="mt-2 line-clamp-2 w-full break-words text-[13px] font-medium leading-[17px]">{name(i)}</div>
               {role(i) && <div className="text-[11px] leading-[14px] text-faint">{role(i)}</div>}
             </div>
