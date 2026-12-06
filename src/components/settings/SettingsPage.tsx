@@ -145,6 +145,9 @@ export function SettingsPage() {
                 <Monster color={colorValue(prefs.color)} size={44} />
               </div>
             </Row>
+            <Row label="Your monster" hint="Made from your personality. Grows stronger with trust and unlocks accessories.">
+              <Link href="/monster" className={quiet}><Sparkles size={15} aria-hidden />Customize</Link>
+            </Row>
             <Row label="Show Momo" hint={prefs.hidden ? 'Momo is hidden.' : 'Momo sits in the bottom-right corner.'}>
               <button type="button" role="switch" aria-checked={!prefs.hidden} onClick={() => savePrefs({ hidden: !prefs.hidden })}
                 className={cn('relative h-7 w-12 rounded-full transition-colors', prefs.hidden ? 'bg-surface-3' : 'bg-accent')}>

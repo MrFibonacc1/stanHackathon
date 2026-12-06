@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, Palette, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowUp, RotateCcw, Sparkles, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/components/ui/cn';
@@ -8,6 +8,10 @@ import { MONSTER_COLORS, Monster } from './Monster';
 import { BRAND_APP, CREATOR_APP, pageTourFor, type Tour } from './tours';
 import { answer, type BuddyAction, type BuddyAnswer } from './ask';
 import { applyChoice } from '@/components/theme/theme-store';
+import { useMyMonster } from './look';
+import { useRememberedViewer } from '@/components/shell/viewerMemory';
+import { useStoredIdentity } from '@/components/invites/shared';
+import Link from 'next/link';
 
 /* ---------- saved choices (this browser) ---------- */
 
@@ -110,8 +114,13 @@ export function Buddy() {
   const [blink, setBlink] = useState(false);
   const [hover, setHover] = useState(false);
   const self = useRef<HTMLButtonElement>(null);
-  const color = colorValue(prefs.color);
   const pathname = usePathname() ?? '';
+  // Creators get their own monster (look from personality, strength from trust). Brands keep the plain one.
+  const remembered = useRememberedViewer();
+  const stored = useStoredIdentity();
+  const meId = pathname.startsWith('/brand') ? null : (remembered ?? stored?.uploaderId ?? null);
+  const me = useMyMonster(meId);
+  const color = meId ? me.look.color : colorValue(prefs.color);
   const onExplorer = pathname.startsWith('/explore');
   const appTour = pathname.startsWith('/brand') ? BRAND_APP : CREATOR_APP;
   const pageTour = pageTourFor(pathname);
@@ -398,14 +407,11 @@ export function Buddy() {
                   <button type="button" onClick={() => start(appTour)} className="mt-2 flex h-10 w-full items-center gap-2 rounded-full bg-black/5 px-4 text-[14px] font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
                     <RotateCcw size={15} aria-hidden />Tour the whole app
                   </button>
-                  <p className="mb-2 mt-4 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] opacity-60"><Palette size={13} aria-hidden />My colour</p>
-                  <div className="flex flex-wrap gap-2">
-                    {MONSTER_COLORS.map((c) => (
-                      <button key={c.id} type="button" onClick={() => savePrefs({ color: c.id })} aria-label={c.label} aria-pressed={prefs.color === c.id} title={c.label}
-                        className={cn('size-8 rounded-full ring-offset-2 ring-offset-white transition-transform hover:scale-110 dark:ring-offset-[#23232b]', prefs.color === c.id && 'ring-2 ring-current')}
-                        style={{ background: c.id === 'page' ? 'conic-gradient(var(--accent), #F06BB4, #FFC83D, #34C77B, var(--accent))' : c.value }} />
-                    ))}
-                  </div>
+                  {meId && (
+                    <Link href="/monster" onClick={() => setPhase('rest')} className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-black/5 text-[14px] font-semibold hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
+                      Dress me up · Level {me.level.level}
+                    </Link>
+                  )}
                   <div className="mt-4 flex justify-between">
                     <button type="button" onClick={() => { savePrefs({ hidden: true }); setPhase('rest'); }} className="text-[13px] font-medium opacity-60 hover:opacity-100">Hide Momo</button>
                     <button type="button" onClick={() => setPhase('rest')} className="text-[13px] font-semibold">Close</button>
@@ -433,7 +439,7 @@ export function Buddy() {
             className="block animate-[momo-bob_3.2s_ease-in-out_infinite] cursor-pointer drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none"
           >
             <span className="block transition-transform duration-500" style={{ transform: `rotate(${tilt}deg)` }}>
-              <Monster color={color} size={SIZE} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
+              <Monster color={meId ? undefined : color} me={meId ? me.look : undefined} level={meId ? me.level.level : 0} size={SIZE} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
             </span>
           </button>
         </div>
