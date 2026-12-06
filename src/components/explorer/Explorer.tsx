@@ -23,6 +23,7 @@ import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { InviteDialog } from '@/components/invites/InviteDialog';
+import { sharedUploaders } from '@/components/shell/uploaders';
 import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
 import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
 import { TopBar, type CanvasView, type ExplorerView } from './TopBar';
@@ -123,8 +124,7 @@ export function Explorer() {
   const [viewerId, setViewerId] = useState<PersonId | null>(init.viewer);
   useEffect(() => {
     let off = false;
-    source
-      .uploaders()
+    (init.fixture ? source.uploaders() : sharedUploaders())
       .then((ups) => {
         if (off) return;
         const me = init.demo ? null : readIdentity();
@@ -145,6 +145,8 @@ export function Explorer() {
     };
   }, [source, init, bootKey]);
   const uploaders = boot.status === 'ready' ? boot.uploaders : [];
+  // A viewer named in the link can load the web straight away, without waiting for the people list.
+  const canLoad = boot.status === 'ready' || (boot.status === 'loading' && !!init.viewer);
 
   // ---- View: the URL wins, then the saved choice, then Columns (the default).
   const [canvasView, setCanvasView] = useState<CanvasView | null>(init.view ?? 'columns');
@@ -177,7 +179,7 @@ export function Explorer() {
   const [lensLimit, setLensLimit] = useState<LensLimit>(init.lensLimit);
 
   // ---- lenses on offer for this viewer (counts and notes). A missing route means "coming soon".
-  const lensesLoad = useLoad(boot.status === 'ready' && viewerId ? `lenses|${viewerId}|${reloadKey}` : '', () => source.lenses(viewerId!));
+  const lensesLoad = useLoad(canLoad && viewerId ? `lenses|${viewerId}|${reloadKey}` : '', () => source.lenses(viewerId!));
   const lensesErr = lensesLoad.error;
   const lensesUnavailable = lensesErr ? (lensesLoad.errorStatus === 404 ? 'Lenses are coming soon' : `Lenses are not available: ${lensesErr}`) : null;
   const lensInfos = lensesLoad.data;
@@ -185,7 +187,7 @@ export function Explorer() {
   const lensOn = lens && !lensesUnavailable && (!lensInfos || lensInfos.some((l) => l.id === lens)) ? lens : null;
 
   // ---- the web itself
-  const graphKey = boot.status === 'ready' && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', budget, lensOn ?? '', lensOn ? lensLimit : '', reloadKey].join('|') : '';
+  const graphKey = canLoad && viewerId ? [viewerId, web, maxHops, fields.join(','), focusQuery ?? '', budget, lensOn ?? '', lensOn ? lensLimit : '', reloadKey].join('|') : '';
   const [g, setG] = useState<{ key: string; data: GraphData | null; error: string | null }>({ key: '', data: null, error: null });
   useEffect(() => {
     if (!graphKey || !viewerId) return;
