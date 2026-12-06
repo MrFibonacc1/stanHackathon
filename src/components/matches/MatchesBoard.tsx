@@ -125,7 +125,7 @@ function MatchCard({ match, viewerId, rank, meetStatus, onMeetChange }: { match:
       <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="What you share">
         {match.shared.map((t) => (
           <li key={`${t.kind}|${t.label}`}>
-            <Pill className="max-w-full"><span className="text-muted">{KIND_LABELS[t.kind]}</span><span className="truncate font-medium">{t.label}</span></Pill>
+            <Pill className="max-w-full" title={t.inferred ? 'Guessed from their job, not their own education' : undefined}><span className="text-muted">{t.inferred ? `${KIND_LABELS[t.kind]} (likely)` : KIND_LABELS[t.kind]}</span><span className="truncate font-medium">{t.label}</span></Pill>
           </li>
         ))}
       </ul>
