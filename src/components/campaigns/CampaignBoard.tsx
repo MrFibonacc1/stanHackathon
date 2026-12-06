@@ -75,9 +75,21 @@ export function CampaignBoard() {
   useEffect(() => {
     if (key === null) return;
     let alive = true;
+    // Show the last list for this viewer at once (this tab), then refresh it.
+    const ck = `weft.campaigns.${key}`;
+    try {
+      const raw = window.sessionStorage.getItem(ck);
+      const hit = raw ? (JSON.parse(raw) as { items: CampaignListItem[]; at: number }) : null;
+      if (hit?.items?.length) void Promise.resolve().then(() => { if (alive) setLoad((cur) => (cur.state === 'ready' && cur.forViewer === key ? cur : { state: 'ready', items: hit.items, forViewer: key, at: hit.at })); });
+    } catch { /* storage blocked or bad json */ }
     api.campaigns(key)
-      .then((items) => { if (alive) setLoad({ state: 'ready', items, forViewer: key, at: Date.now() }); })
-      .catch((err: unknown) => { if (alive) setLoad({ state: 'error', message: err instanceof Error ? err.message : 'Could not load campaigns.' }); });
+      .then((items) => {
+        if (!alive) return;
+        const at = Date.now();
+        setLoad({ state: 'ready', items, forViewer: key, at });
+        try { window.sessionStorage.setItem(ck, JSON.stringify({ items, at })); } catch { /* full or blocked */ }
+      })
+      .catch((err: unknown) => { if (alive) setLoad((cur) => (cur.state === 'ready' && cur.forViewer === key ? cur : { state: 'error', message: err instanceof Error ? err.message : 'Could not load campaigns.' })); });
     return () => { alive = false; };
   }, [key, attempt]);
 
