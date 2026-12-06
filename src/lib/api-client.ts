@@ -594,6 +594,8 @@ export interface CampaignDraft {
   referenceNotes?: string;
   suggestedRatePer1k?: number;    // only when the text gives a budget idea
   deadline?: string | null;       // YYYY-MM-DD, only when the text names a future date
+  brand?: string;                 // brand or product name, when the text names it
+  website?: string;               // https link, when the text has one
   source: 'ai' | 'keywords';
 }
 
@@ -857,6 +859,9 @@ export interface ViralFeature {
   exampleVideoIds: string[];      // viral tracker ids (may be sample data)
 }
 export interface NewAdvertiserCampaign {
+  /** Brand or product this campaign is for (2-80 chars); default: the account name. */
+  brand?: string;
+  website?: string;
   title: string;
   brief: string;
   category: CampaignCategoryId;

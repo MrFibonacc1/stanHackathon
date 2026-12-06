@@ -18,7 +18,7 @@ const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits
 
 /** Minimum total budget for a brand campaign. */
 export const MIN_BUDGET_USD = 50;
-const BODY_KEYS = new Set(['title', 'brief', 'category', 'platforms', 'budget', 'payoutModel', 'ratePer1k', 'fixedPerCreator', 'teamSize', 'deadline', 'minCreditScore', 'referenceNotes', 'referenceUrl', 'coverUrl', 'coverSource', 'platformRates', 'token']);
+const BODY_KEYS = new Set(['title', 'brief', 'category', 'platforms', 'budget', 'payoutModel', 'ratePer1k', 'fixedPerCreator', 'teamSize', 'deadline', 'minCreditScore', 'referenceNotes', 'referenceUrl', 'coverUrl', 'coverSource', 'platformRates', 'brand', 'website', 'token']);
 
 /** Builds the campaign-store body for a brand campaign: reward and intro text are written from the numbers. */
 export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign {
@@ -31,14 +31,25 @@ export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign
   if (body.payoutModel === undefined || body.payoutModel === null || body.payoutModel === '') {
     throw new AdvertiserError('Pick a payout model: per 1,000 views or a fixed amount per creator.');
   }
+  // Each campaign can be for a different brand or product of the account (default: the account name).
+  let brand = advertiser.name;
+  if (body.brand !== undefined && body.brand !== null && body.brand !== '') {
+    if (typeof body.brand !== 'string') throw new AdvertiserError('"brand" must be text.');
+    const b = body.brand.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (b.length < 2 || b.length > 80) throw new AdvertiserError('The brand or product name must be 2 to 80 characters.');
+    brand = b;
+  }
+  if (body.website !== undefined && body.website !== null && body.website !== '' && typeof body.website !== 'string') throw new AdvertiserError('"website" must be a link.');
   const rate = Number(body.ratePer1k), fixed = Number(body.fixedPerCreator), budget = Number(body.budget);
   if (Number.isFinite(budget) && budget > 0 && budget < MIN_BUDGET_USD) throw new AdvertiserError(`The budget must be at least ${usd(MIN_BUDGET_USD)}.`);
   const reward = body.payoutModel === 'per_1k_views' && Number.isFinite(rate) && rate > 0
     ? `$${rate.toFixed(2)} per 1,000 views`
     : body.payoutModel === 'fixed_per_creator' && Number.isFinite(fixed) && fixed > 0 ? `${usd(Math.round(fixed * 100) / 100)} per creator` : 'Set by the brand';
+  const { website: _website, ...rest } = body as Record<string, unknown>;
+  void _website; // accepted for the brand's records; not stored on the campaign yet
   return {
-    ...(body as Record<string, unknown>),
-    brand: advertiser.name,
+    ...rest,
+    brand,
     reward,
     introBonus: 'Teams are matched by Stan Campaigns; first-timers get a first-campaign bonus (placeholder terms)',
     status: 'active',

@@ -17,7 +17,16 @@ export interface CampaignDraft {
   referenceNotes?: string;
   suggestedRatePer1k?: number;
   deadline?: string | null;
+  brand?: string;
+  website?: string;
   source: 'ai' | 'keywords';
+}
+
+/** First https link in the text (site root), else undefined. */
+function websiteIn(text: string): string | undefined {
+  const m = /https?:\/\/[^\s)>"']+/i.exec(text);
+  if (!m) return undefined;
+  try { const u = new URL(m[0]); return u.protocol === 'https:' || u.protocol === 'http:' ? `${u.protocol}//${u.host}` : undefined; } catch { return undefined; }
 }
 
 const PLATFORMS: CampaignPlatform[] = ['tiktok', 'instagram', 'youtube', 'x'];
@@ -54,7 +63,7 @@ export function keywordDraft(text: string, now = new Date()): CampaignDraft {
   return {
     title, brief: brief || title, category,
     ...(platforms.length ? { platforms } : {}),
-    deadline: deadlineIn(text, now), source: 'keywords',
+    deadline: deadlineIn(text, now), ...(websiteIn(text) ? { website: websiteIn(text) } : {}), source: 'keywords',
   };
 }
 
@@ -66,7 +75,7 @@ const SYSTEM = [
   '{"title":"short campaign title, max 80 chars","brief":"what creators should make, the hook, key points to show and what to avoid; plain sentences, max 1200 chars",',
   `"category":"one of: ${CAMPAIGN_CATEGORIES.map((c) => c.id).join(', ')}","platforms":["tiktok"|"instagram"|"youtube"|"x"],`,
   '"referenceNotes":"what kind of existing videos to echo, if the notes say, else empty","suggestedRatePer1k":number or null (only if the notes give a budget idea),',
-  '"deadline":"YYYY-MM-DD" or null (only if the notes name a date)}',
+  '"deadline":"YYYY-MM-DD" or null (only if the notes name a date),"brand":"the brand or product name the notes are about, or empty"}',
 ].join('\n');
 
 export async function draftCampaign(body: unknown, opts: { now?: Date; generate?: typeof generateText } = {}): Promise<CampaignDraft> {
@@ -87,8 +96,11 @@ export async function draftCampaign(body: unknown, opts: { now?: Date; generate?
   const notes = clip(clean(j.referenceNotes), DRAFT_LIMITS.referenceNotes);
   // A date counts only if the brand's own text contains it.
   const deadline = typeof j.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j.deadline) && text.includes(j.deadline) && deadlineIn(j.deadline, now) ? j.deadline : fallback.deadline ?? null;
+  const brand = clip(clean(j.brand), 80);
   return {
     title, brief,
+    ...(brand.length >= 2 && text.toLowerCase().includes(brand.toLowerCase()) ? { brand } : {}),
+    ...(fallback.website ? { website: fallback.website } : {}),
     category: isCategory(j.category) ? j.category : fallback.category,
     ...(platforms.length ? { platforms } : fallback.platforms ? { platforms: fallback.platforms } : {}),
     ...(notes ? { referenceNotes: notes } : {}),

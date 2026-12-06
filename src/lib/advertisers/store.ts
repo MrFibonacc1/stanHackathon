@@ -17,7 +17,7 @@ export class AdvertiserError extends StoreError {
 export const ADVERTISER_LIMITS = {
   name: 60, website: 300,
   maxAccounts: 1000,
-  maxCampaignsPerAdvertiser: 25,
+  maxCampaignsPerAdvertiser: 200,
   maxBodyBytes: 16_000,
 } as const;
 
