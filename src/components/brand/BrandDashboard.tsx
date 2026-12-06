@@ -26,7 +26,7 @@ function Overview({ session }: { session: AdvertiserSession }) {
         sub="Your campaigns, what is committed and how the videos are doing. Spend is an estimate: no money moves in the demo."
         action={
           <>
-            <ButtonLink href="/brand?step=campaign"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>
+            <ButtonLink href="/brand/campaigns/new"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>
             <ButtonLink href="/brand?step=features" variant="secondary"><Sparkles size={16} strokeWidth={1.75} aria-hidden />Viral features</ButtonLink>
           </>
         }
@@ -99,7 +99,7 @@ function Performance({ a }: { a: BrandAnalytics }) {
         <SectionHead id="campaigns-h" title="Campaigns" action={a.campaigns.length > 0 ? <ViewAll href="/brand/campaigns" label="All campaigns" /> : undefined} />
         {a.campaigns.length === 0 ? (
           <Card className="mt-4">
-            <EmptyState icon={<Megaphone />} title="No campaigns yet" actions={<ButtonLink href="/brand?step=campaign">Create your first campaign</ButtonLink>}>
+            <EmptyState icon={<Megaphone />} title="No campaigns yet" actions={<ButtonLink href="/brand/campaigns/new">Create your first campaign</ButtonLink>}>
               Set a fixed budget and creators can join from their Campaigns board.
             </EmptyState>
           </Card>

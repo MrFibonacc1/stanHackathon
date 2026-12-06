@@ -166,7 +166,7 @@ export function CampaignPicker({ advertiserId, campaigns }: { advertiserId: stri
               ))}
             </div>
             <div className="my-1 h-px bg-border" />
-            <Link href="/brand?step=campaign" className="flex items-center gap-2.5 rounded-md px-3 py-2 text-[14px] font-medium text-accent hover:bg-surface-2">
+            <Link href="/brand/campaigns/new" className="flex items-center gap-2.5 rounded-md px-3 py-2 text-[14px] font-medium text-accent hover:bg-surface-2">
               <Plus size={15} aria-hidden />New campaign
             </Link>
           </div>

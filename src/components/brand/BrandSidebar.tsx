@@ -120,7 +120,7 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
         {/* brand tag + new campaign */}
         <p className={cn('label-caps mb-2 px-3', rail && 'rail:hidden')}>For brands</p>
         <Link
-          href="/brand?step=campaign"
+          href="/brand/campaigns/new"
           onClick={onNavigate}
           aria-current={active === 'new' ? 'page' : undefined}
           title={rail ? 'New campaign' : undefined}

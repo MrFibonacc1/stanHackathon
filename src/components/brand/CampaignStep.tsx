@@ -69,20 +69,35 @@ export function planSummary(budget: number, model: PayoutModel, per: number, tea
 }
 
 /** Step 5: a campaign with a fixed budget. Nothing is charged: the budget is a recorded commitment. */
-export function CampaignStep({ session, profile, features, onFailure }: {
+export interface CampaignPrefill {
+  title?: string;
+  brief?: string;
+  category?: CampaignCategoryId;
+  platforms?: CampaignPlatform[];
+  ratePer1k?: number;
+  deadline?: string | null;
+}
+
+export function CampaignStep({ session, profile, features, onFailure, prefill }: {
   session: AdvertiserSession;
   profile: BusinessProfile | null;
   features: ViralFeature[];
   onFailure: (f: Failure) => void;
+  /** Answers filled in from a pasted Claude brief (remount with a new key to apply). */
+  prefill?: CampaignPrefill;
 }) {
-  const [title, setTitle] = useState('');
-  const [brief, setBrief] = useState(() => (features[0] ? `${features[0].campaignHook}` : ''));
-  const [category, setCategory] = useState<CampaignCategoryId>(profile?.category ?? 'food');
-  const [rates, setRates] = useState<Record<CampaignPlatform, RateRow>>({
-    tiktok: { on: true, rate: '2', min: '5', max: '500' },
-    instagram: { on: true, rate: '2', min: '5', max: '500' },
-    youtube: { on: false, rate: '2', min: '5', max: '500' },
-    x: { on: false, rate: '1', min: '5', max: '250' },
+  const [title, setTitle] = useState(prefill?.title ?? '');
+  const [brief, setBrief] = useState(() => prefill?.brief ?? (features[0] ? `${features[0].campaignHook}` : ''));
+  const [category, setCategory] = useState<CampaignCategoryId>(prefill?.category ?? profile?.category ?? 'food');
+  const [rates, setRates] = useState<Record<CampaignPlatform, RateRow>>(() => {
+    const on = (p: CampaignPlatform, d: boolean) => (prefill?.platforms?.length ? prefill.platforms.includes(p) : d);
+    const r = prefill?.ratePer1k ? String(prefill.ratePer1k) : null;
+    return {
+      tiktok: { on: on('tiktok', true), rate: r ?? '2', min: '5', max: '500' },
+      instagram: { on: on('instagram', true), rate: r ?? '2', min: '5', max: '500' },
+      youtube: { on: on('youtube', false), rate: r ?? '2', min: '5', max: '500' },
+      x: { on: on('x', false), rate: r ?? '1', min: '5', max: '250' },
+    };
   });
   const platforms = PLATFORMS.filter((p) => rates[p.id].on).map((p) => p.id);
   const [advanced, setAdvanced] = useState(false);
@@ -93,7 +108,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
   const model: PayoutModel = fixedOn ? 'fixed_per_creator' : 'per_1k_views';
   const [fixed, setFixed] = useState('1000');
   const [team, setTeam] = useState<Team>('1');
-  const [deadline, setDeadline] = useState('');
+  const [deadline, setDeadline] = useState(prefill?.deadline ?? '');
   const [minCredit, setMinCredit] = useState('');
   const [cover, setCover] = useState<CoverValue | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);

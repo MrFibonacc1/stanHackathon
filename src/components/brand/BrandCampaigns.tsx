@@ -33,14 +33,14 @@ function CampaignList({ session }: { session: AdvertiserSession }) {
       <BrandTitle
         title="Campaigns"
         sub="Budget, creators and views for each campaign. Spend is estimated from views and your rate."
-        action={<ButtonLink href="/brand?step=campaign"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>}
+        action={<ButtonLink href="/brand/campaigns/new"><Plus size={16} strokeWidth={1.75} aria-hidden />New campaign</ButtonLink>}
       />
       <div className="mt-6">{picker}</div>
       <div className="mt-6">
         <Loaded res={res} retry={retry}>
           {(a) => a.campaigns.length === 0 ? (
             <Card>
-              <EmptyState icon={<Megaphone />} title="No campaigns yet" actions={<ButtonLink href="/brand?step=campaign">Create your first campaign</ButtonLink>}>
+              <EmptyState icon={<Megaphone />} title="No campaigns yet" actions={<ButtonLink href="/brand/campaigns/new">Create your first campaign</ButtonLink>}>
                 Set a fixed budget and creators can join from their Campaigns board.
               </EmptyState>
             </Card>
