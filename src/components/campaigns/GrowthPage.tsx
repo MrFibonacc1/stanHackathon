@@ -398,7 +398,7 @@ export function GrowthPage() {
               </p>
             </header>
 
-            {viewerId && <GroupStrip key={`${g.id}|${viewerId}`} campaignId={g.id} viewerId={viewerId} viewerName={g.owner.id === viewerId ? g.owner.name : viewer.viewerName} />}
+            {viewerId && <GroupStrip key={`${g.id}|${viewerId}`} campaignId={g.id} hostId={g.owner.id} viewerId={viewerId} viewerName={g.owner.id === viewerId ? g.owner.name : viewer.viewerName} />}
 
             <section aria-labelledby="growth-matches" className="mt-10">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

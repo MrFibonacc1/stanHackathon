@@ -81,6 +81,9 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
   const [onlyNew, setOnlyNew] = useState(false);
   const [platforms, setPlatforms] = useState<CampaignPlatform[]>([]);
   const [limit, setLimit] = useState<number>(6);
+  const [meet, setMeet] = useState<'online' | 'in_person' | 'either'>('online');
+  const [location, setLocation] = useState('');
+  const [plan, setPlan] = useState('');
   const [phase, setPhase] = useState<Phase>({ state: 'form' });
 
   // A detected niche prefills the category; without one, the server picks from the viewer's web.
@@ -109,6 +112,9 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
       ...(g ? { goal: g } : {}),
       ...(platforms.length ? { platforms } : {}),
       ...(followerGoal ? { followerGoal } : {}),
+      meet,
+      ...(meet !== 'online' && location.trim() ? { location: location.trim().slice(0, 80) } : {}),
+      ...(plan.trim() ? { plan: plan.trim().slice(0, 600) } : {}),
       reach: onlyNew ? 'new' : 'any',
       partnerLimit: limit,
     };
@@ -190,6 +196,24 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
           {badTarget && <p id={id('target-err')} className="text-[12px] leading-[17px] text-danger">Use a number like 10K or 2500.</p>}
         </Field>
       </div>
+
+      <Field label="How you will meet" hint="People can filter by this on Discover.">
+        <div className="flex flex-col gap-2">
+          <div role="radiogroup" aria-label="How you will meet" className="grid h-10 grid-cols-3 rounded-[12px] border border-border bg-surface-2 p-1">
+            {([['online', 'Online'], ['in_person', 'In person'], ['either', 'Either']] as const).map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={meet === v} onClick={() => setMeet(v)}
+                className={`rounded-[9px] text-[13px] transition-colors ${meet === v ? 'bg-surface font-medium text-text shadow-sm' : 'text-muted hover:text-text'}`}>{label}</button>
+            ))}
+          </div>
+          {meet !== 'online' && (
+            <input aria-label="Location" className={fieldClass} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City or area (defaults to yours)" maxLength={80} />
+          )}
+        </div>
+      </Field>
+
+      <Field label="The plan" optional htmlFor={id('plan')} hint="What you want to make together and how often. Shown on Discover.">
+        <textarea id={id('plan')} className={`${fieldClass} min-h-[84px] resize-y py-2.5`} value={plan} onChange={(e) => setPlan(e.target.value.slice(0, 600))} placeholder="Two short collabs a week: taste tests and recipe swaps." />
+      </Field>
 
       <Field label="Platforms" optional hint="Ideas are shaped for these. Leave empty for any.">
         <div className="flex flex-wrap gap-1.5">

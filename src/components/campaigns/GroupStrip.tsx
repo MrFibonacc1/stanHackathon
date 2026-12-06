@@ -17,7 +17,11 @@ type Suggestion = Awaited<ReturnType<typeof api.groupSuggestions>>['suggestions'
  * "Your group": four spots, you first. Invite people (they join only when they accept),
  * or press Find match for the best fits for this campaign by personality and on-camera role.
  */
-export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: string; viewerId: PersonId; viewerName: string }) {
+export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
+  campaignId: string; viewerId: PersonId; viewerName: string;
+  /** Growth campaigns: the host. Anyone else who is not in the group sees it read-only, with Ask to join. */
+  hostId?: PersonId;
+}) {
   const [group, setGroup] = useState<CampaignGroup | null>(null);
   const [failed, setFailed] = useState(false);
   const [panel, setPanel] = useState<'match' | 'invite' | null>(null);
@@ -42,12 +46,19 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
   const invite = (invitee: PersonId) => act(`inv:${invitee}`, () => api.inviteToGroup(campaignId, { viewer: viewerId, token, invitee }));
   const remove = (personId: PersonId) => act(`rm:${personId}`, () => api.removeFromGroup(campaignId, { viewer: viewerId, token, personId }));
   const respond = (groupId: string, accept: boolean) => act(`re:${groupId}`, () => api.respondToGroup(campaignId, { viewer: viewerId, token, groupId, accept }));
+  const askJoin = () => act('jr:ask', () => api.requestToJoin(campaignId, { viewer: viewerId, token }));
+  const cancelJoin = () => act('jr:cancel', () => api.cancelJoinRequest(campaignId, { viewer: viewerId, token, requestId: group?.myRequest?.id }));
+  const answer = (requestId: string, accept: boolean) => act(`jr:${requestId}`, () => api.answerJoinRequest(campaignId, { viewer: viewerId, token, requestId, accept }));
 
   if (failed) return null;
   const max = group?.maxSize ?? 4;
   const others = (group?.members ?? []).filter((m) => m.person.id !== viewerId);
   const me = group?.members.find((m) => m.person.id === viewerId);
-  const iLead = !group?.leaderId || group.leaderId === viewerId;
+  const inGroup = !!me;
+  const invited = (group?.invitesForMe.length ?? 0) > 0;
+  // A visitor to someone else's growth campaign: sees the group, can ask to join, cannot invite.
+  const visitor = !!hostId && viewerId !== hostId && !inGroup && !invited;
+  const iLead = !visitor && (group?.leaderId ? group.leaderId === viewerId : !hostId || hostId === viewerId);
   const full = others.length >= max - 1;
   const taken = new Set((group?.members ?? []).map((m) => m.person.id));
 
@@ -64,10 +75,20 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 id="group-title" className="text-[15px] font-semibold">Your group</h2>
-          <p className="text-[13px] text-muted">{others.filter((m) => m.status !== 'invited').length + 1} of {max}. {iLead ? 'People join when they accept your invite.' : `${firstName(group?.members.find((m) => m.status === 'leader')?.person.name ?? 'The leader')} leads this group and sends the invites.`}</p>
+          <h2 id="group-title" className="text-[15px] font-semibold">{visitor ? 'The group' : 'Your group'}</h2>
+          {visitor ? (
+            <p className="text-[13px] text-muted">{(group?.members ?? []).filter((m) => m.status !== 'invited').length || 1} of {max}. Ask to join and the host decides.</p>
+          ) : <p className="text-[13px] text-muted">{others.filter((m) => m.status !== 'invited').length + 1} of {max}. {iLead ? 'People join when they accept your invite.' : `${firstName(group?.members.find((m) => m.status === 'leader')?.person.name ?? 'The leader')} leads this group and sends the invites.`}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {visitor && (group?.myRequest ? (
+            <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+              <Check size={14} aria-hidden className="text-success" />Requested
+              <button type="button" onClick={cancelJoin} disabled={!!busy} className="text-text underline-offset-2 hover:underline">Cancel</button>
+            </span>
+          ) : (
+            <Button size="sm" onClick={askJoin} disabled={!!busy || full}>{busy?.startsWith('jr:ask') ? <Spinner size={13} /> : <Plus size={14} aria-hidden />}{full ? 'Group is full' : 'Ask to join'}</Button>
+          ))}
           {iLead && <MatchPrefsButton viewerId={viewerId} onSaved={() => setPrefsVersion((n) => n + 1)} />}
           {group?.compatibility && (
             <button type="button" onClick={() => setShowFit((o) => !o)} aria-expanded={showFit}
@@ -79,18 +100,22 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
               </span>
             </button>
           )}
-          <Button size="sm" onClick={() => setPanel(panel === 'match' ? null : 'match')} disabled={full || !iLead} aria-expanded={panel === 'match'}>
-            <Sparkles size={14} aria-hidden />Find match
-          </Button>
+          {!visitor && (
+            <Button size="sm" onClick={() => setPanel(panel === 'match' ? null : 'match')} disabled={full || !iLead} aria-expanded={panel === 'match'}>
+              <Sparkles size={14} aria-hidden />Find match
+            </Button>
+          )}
         </div>
       </div>
 
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
-        <Spot label="You" sub={me?.videoRole?.label}>
-          <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" /></LevelRing>
-        </Spot>
-        {Array.from({ length: max - 1 }, (_, i) => {
-          const m = others[i];
+        {!visitor && (
+          <Spot label="You" sub={me?.videoRole?.label}>
+            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" /></LevelRing>
+          </Spot>
+        )}
+        {Array.from({ length: visitor ? max : max - 1 }, (_, i) => {
+          const m = (visitor ? group?.members ?? [] : others)[i];
           if (!m) {
             return (
               <Spot key={`empty-${i}`} label="Open" muted>
@@ -132,6 +157,25 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
                 <div className="flex items-baseline justify-between gap-3 text-[13px]"><span className="font-medium">{pt.label}</span><span className="font-mono tabular-nums">{Math.round(pt.score)}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={cn('h-full rounded-full', pt.score >= 75 ? 'bg-success' : pt.score >= 60 ? 'bg-accent' : 'bg-warning')} style={{ width: `${Math.max(3, Math.min(100, pt.score))}%` }} /></div>
                 <p className="mt-1 text-[12px] leading-[17px] text-muted">{pt.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {iLead && (group?.requests?.length ?? 0) > 0 && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="text-[14px] font-semibold">Wants to join <span className="font-mono text-[12px] font-normal text-muted">{group!.requests.length}</span></p>
+          <ul className="mt-2 flex flex-col divide-y divide-border">
+            {group!.requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                <LevelRing level={r.level}><Monogram name={r.person.name} size={36} /></LevelRing>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-medium">{r.person.name}</p>
+                  <p className="truncate text-[12px] text-muted">{r.fit ? `${Math.round(r.fit.score)}% fit · ` : ''}{r.note || [r.person.position, r.person.company].filter(Boolean).join(' at ') || 'Asked to join'}</p>
+                </div>
+                <Button size="sm" onClick={() => answer(r.id, true)} disabled={!!busy || full}>{busy === `jr:${r.id}` ? <Spinner size={13} /> : <Check size={14} aria-hidden />}Accept</Button>
+                <Button size="sm" variant="ghost" onClick={() => answer(r.id, false)} disabled={!!busy}>Decline</Button>
               </li>
             ))}
           </ul>
