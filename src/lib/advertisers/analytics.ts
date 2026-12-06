@@ -13,6 +13,7 @@ import { effectivePayout } from '../teams/split';
 import { allTracked } from '../tracking';
 import { getProfile } from '../personality';
 import { campaignSummaries, campaignsOf } from './campaigns';
+import { groupEarnings } from '../campaigns/work';
 
 const money = (n: number) => Math.round(n * 100) / 100;
 const day = (iso: string) => iso.slice(0, 10);
@@ -79,7 +80,7 @@ export async function brandAnalytics(advertiserId: string): Promise<BrandAnalyti
     const payout = effectivePayout(c);
     const summary = summaries.get(c.id);
     const estimatedSpendUsd = payout.kind === 'per_1k_views'
-      ? money(Math.min(c.budget ?? Infinity, (views / 1000) * payout.ratePer1k))
+      ? money(Math.min(c.budget ?? Infinity, groupEarnings(c, joined).usd))
       : money(summary?.allocatedUsd ?? 0);
     const stats: BrandCampaignStats = {
       campaign: c,

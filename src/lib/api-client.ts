@@ -82,6 +82,8 @@ export interface Campaign {
   /** Cover image (uploaded or AI-generated, stored by us); absent means the UI's gradient art. */
   coverUrl?: string;
   coverSource?: 'upload' | 'ai';
+  /** Per-platform rates (brand campaigns). When set, a video earns its own platform's rate. */
+  platformRates?: PlatformRate[];
   createdAt: string;
   createdBy?: PersonId;
   isSeed?: boolean;
@@ -108,6 +110,9 @@ export interface Campaign {
 export type PayoutModel = 'per_1k_views' | 'fixed_per_creator';
 export type CampaignStatus = 'active' | 'paused' | 'completed';
 export type CampaignPlatform = 'tiktok' | 'instagram' | 'youtube' | 'x';
+/** What a campaign pays per platform: USD per 1,000 views, with an optional minimum (once a creator's video on that
+ * platform has views) and maximum (cap per creator on that platform). Estimates only; no money moves. */
+export interface PlatformRate { platform: CampaignPlatform; ratePer1k: number; minUsd?: number; maxUsd?: number }
 export type CampaignCategoryId =
   | 'comedy' | 'food' | 'beauty' | 'gaming' | 'music' | 'pets' | 'fitness' | 'tech' | 'finance' | 'motivation'
   | 'fashion' | 'travel' | 'education';
@@ -856,6 +861,8 @@ export interface NewAdvertiserCampaign {
   /** From api.uploadCampaignCover; omit to get an automatic AI cover. */
   coverUrl?: string;
   coverSource?: 'upload' | 'ai';
+  /** Per-platform rate, min and max (enabled platforms only). 0 < rate <= 1000; 0 <= min <= max <= budget. */
+  platformRates?: PlatformRate[];
 }
 export interface AdvertiserCampaignSummary {
   campaign: Campaign;

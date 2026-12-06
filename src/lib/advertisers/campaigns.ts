@@ -18,7 +18,7 @@ const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits
 
 /** Minimum total budget for a brand campaign. */
 export const MIN_BUDGET_USD = 50;
-const BODY_KEYS = new Set(['title', 'brief', 'category', 'platforms', 'budget', 'payoutModel', 'ratePer1k', 'fixedPerCreator', 'teamSize', 'deadline', 'minCreditScore', 'referenceNotes', 'referenceUrl', 'coverUrl', 'coverSource', 'token']);
+const BODY_KEYS = new Set(['title', 'brief', 'category', 'platforms', 'budget', 'payoutModel', 'ratePer1k', 'fixedPerCreator', 'teamSize', 'deadline', 'minCreditScore', 'referenceNotes', 'referenceUrl', 'coverUrl', 'coverSource', 'platformRates', 'token']);
 
 /** Builds the campaign-store body for a brand campaign: reward and intro text are written from the numbers. */
 export function campaignBody(advertiser: Advertiser, body: unknown): NewCampaign {

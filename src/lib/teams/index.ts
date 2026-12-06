@@ -19,7 +19,7 @@ import { campaignCategory, pairCompat, reachPhrase, selectTeam, teamCandidates }
 import { decideTeamSize, type TeamSizeDecision } from './size';
 import { effectivePayout, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
 import { MAX_TEAMS, newTeamId, readTeams, withTeamsLock, writeTeams, type TeamRecord } from './store';
-import { allRecords } from '../credit';
+import { groupEarnings } from '../campaigns/work';
 import { campaignVideos } from '../campaign-trends';
 
 export { decideTeamSize, multiPersonCues } from './size';
@@ -243,16 +243,11 @@ const BUDGET_FULL = 'This campaign\'s budget is fully promised to other teams, s
 export function viewsCostUsd(campaign: Campaign): number {
   const p = effectivePayout(campaign);
   if (p.kind !== 'per_1k_views') return 0;
-  let views = 0;
   try {
-    const best = new Map<string, number>();
-    for (const o of allRecords().outcomes) {
-      if (o.campaignId !== campaign.id || typeof o.views !== 'number') continue;
-      best.set(o.creator, Math.max(best.get(o.creator) ?? 0, o.views)); // latest/biggest per creator, not summed twice
-    }
-    for (const v of best.values()) views += v;
+    // Everyone who joined a team for it: recorded results, else tracked videos, with per-platform rates and min/max.
+    const people = readTeams().filter((t) => t.campaignId === campaign.id).flatMap((t) => t.joined.map((j) => j.person));
+    return groupEarnings(campaign, people).usd;
   } catch { return 0; }
-  return Math.round((views / 1000) * p.ratePer1k * 100) / 100;
 }
 
 function overBudget(campaign: Campaign, teams: TeamRecord[], size: number): boolean {

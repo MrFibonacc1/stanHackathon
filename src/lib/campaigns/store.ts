@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignPlatform, type CampaignStatus, type NewCampaign, type PayoutModel,
+  CAMPAIGN_CATEGORIES, type Campaign, type CampaignCategoryId, type CampaignPlatform, type CampaignStatus, type NewCampaign, type PayoutModel, type PlatformRate,
 } from '../api-client';
 import { isFieldId } from '../taxonomy';
 import { promisedUsd } from '../teams/split';
@@ -93,6 +93,36 @@ function money(value: unknown, label: string, max: number): number | undefined {
   return Math.round(n * 100) / 100;
 }
 
+/** Per-platform rates: at most one per platform; 0 < rate <= 1000; 0 <= min <= max <= budget. */
+function platformRatesOf(value: unknown, budget: number | undefined): PlatformRate[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value) || value.length > CAMPAIGN_PLATFORMS.length) throw new CampaignError('Platform rates must be a list (one per platform).');
+  const out: PlatformRate[] = [];
+  const num = (v: unknown, label: string, lo: number, hi: number): number | undefined => {
+    if (v === undefined || v === null || v === '') return undefined;
+    const n = typeof v === 'number' ? v : NaN;
+    if (!Number.isFinite(n) || n < lo || n > hi) throw new CampaignError(`${label} must be a number from ${lo} to ${hi}.`);
+    return Math.round(n * 100) / 100;
+  };
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new CampaignError('Each platform rate must be an object.');
+    const r = item as Record<string, unknown>;
+    const platform = typeof r.platform === 'string' ? r.platform.trim().toLowerCase() : '';
+    if (!(CAMPAIGN_PLATFORMS as readonly string[]).includes(platform)) throw new CampaignError(`Pick platforms from the list (${CAMPAIGN_PLATFORMS.join(', ')}).`);
+    if (out.some((x) => x.platform === platform)) throw new CampaignError(`${platform} has two rates; keep one.`);
+    const label = platform === 'x' ? 'X' : platform.charAt(0).toUpperCase() + platform.slice(1);
+    const rate = num(r.ratePer1k, `${label} rate per 1,000 views`, 0, 1000);
+    if (rate === undefined || rate <= 0) throw new CampaignError(`Set a ${label} rate per 1,000 views above $0.`);
+    const cap = budget ?? CAMPAIGN_LIMITS.maxBudget;
+    const minUsd = num(r.minUsd, `${label} minimum payout`, 0, cap);
+    const maxUsd = num(r.maxUsd, `${label} maximum payout`, 0, cap);
+    if (minUsd !== undefined && maxUsd !== undefined && minUsd > maxUsd) throw new CampaignError(`${label}: the minimum is more than the maximum.`);
+    if (maxUsd === 0) throw new CampaignError(`${label}: the maximum must be above $0.`);
+    out.push({ platform: platform as CampaignPlatform, ratePer1k: rate, ...(minUsd !== undefined ? { minUsd } : {}), ...(maxUsd !== undefined ? { maxUsd } : {}) });
+  }
+  return out.length ? out : undefined;
+}
+
 function platformsOf(value: unknown): CampaignPlatform[] | undefined {
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value)) throw new CampaignError('Platforms must be a list.');
@@ -158,6 +188,7 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     createdBy = m.id;
   }
   const brandFields = validateBrandFields(raw, { budget, ratePer1k }, opts);
+  const platformRates = platformRatesOf(raw.platformRates, budget);
   // Cover: only an image we stored (uploaded or generated through /api/covers).
   let cover: Pick<Campaign, 'coverUrl' | 'coverSource'> = {};
   if (present(raw.coverUrl)) {
@@ -175,6 +206,7 @@ export function validateNewCampaign(input: unknown, opts: ValidateOptions = {}):
     ...(createdBy ? { createdBy } : {}),
     ...brandFields,
     ...cover,
+    ...(platformRates ? { platformRates } : {}),
   };
 }
 
