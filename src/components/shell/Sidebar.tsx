@@ -283,7 +283,7 @@ export function SidebarContent({
           <NavLinksWithParams active={active} rail={rail} onNavigate={onNavigate} />
         </Suspense>
         {/* In the scroll area, so on short screens (phones) it never covers the nav links. */}
-        <InviteCard className={cn("mt-6", rail && "rail:hidden")} />
+        <InviteCard className={cn("mt-3", rail && "rail:hidden")} />
       </div>
 
       {/* footer: theme, account (the rail keeps a compact invite button here) */}
