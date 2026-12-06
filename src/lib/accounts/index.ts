@@ -124,9 +124,7 @@ export async function saveOnboarding(user: User, body: unknown): Promise<Account
   if (typeof onboarding.name === 'string' && onboarding.name) patch.name = onboarding.name;
   if (b.done === true) {
     if (!row.role) throw new AccountError('Choose creator or brand first.', 409);
-    if (row.role === 'creator' && !(row.person_id && checkMember(row.person_id, row.member_token)?.tokenOk)) {
-      throw new AccountError('Upload your LinkedIn or Instagram data first, so we can build your web.', 409);
-    }
+    // Creators can finish without an upload and connect their data later (the home page prompts them).
     if (row.role === 'advertiser' && !(row.advertiser_id && getAdvertiser(row.advertiser_id))) {
       throw new AccountError('Create your brand first.', 409);
     }

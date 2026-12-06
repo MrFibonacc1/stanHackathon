@@ -1,4 +1,4 @@
-// GET /api/campaigns/[id]/team?viewer -> CampaignTeam (the viewer's team: joined, picked for, or suggested)
+// GET /api/campaigns/[id]/team?viewer[&mode=solo|team] -> CampaignTeam (the viewer's team: joined, picked for, or suggested)
 import { connection, type NextRequest } from 'next/server';
 import { getCampaign } from '@/lib/campaigns/store';
 import { getStore } from '@/lib/store';
@@ -20,7 +20,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     if (asked && !resolveId(await store.getIndex(), asked)) return fail('That person is not in the web.', 404);
     const viewerId = await store.resolveViewer(asked);
     if (!viewerId) return fail('No webs have been uploaded yet.', 404);
-    return json(await teamView(campaign, viewerId, { index: await store.getIndex() }));
+    const m = request.nextUrl.searchParams.get('mode');
+    const mode = m === 'solo' || m === 'team' ? m : undefined;
+    return json(await teamView(campaign, viewerId, { index: await store.getIndex(), ...(mode ? { mode } : {}) }));
   } catch (err) {
     return failFrom(err);
   }

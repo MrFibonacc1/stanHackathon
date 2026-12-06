@@ -39,7 +39,10 @@ export interface TeamDeps {
   /** Trending videos for the campaign niche (loaded from the viral tracker when absent). */
   trending?: Pick<ViralVideo, 'title' | 'sample'>[];
   now?: Date;
+  /** The viewer's choice for a new team: 'solo' (just them) or 'team' (matched teammates, at least 2). */
+  mode?: TeamMode;
 }
+export type TeamMode = 'solo' | 'team';
 
 const TRENDING_TOP = 20;
 const lite = (p: Person): PersonLite => ({ id: p.id, name: p.name, company: p.company, position: p.position, isUploader: p.isUploader });
@@ -159,7 +162,7 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
     .map((t) => ({ t, known: t.joined.map((j) => j.person).filter((id) => reach.has(id)) }))
     .filter((g) => g.known.length > 0)
     .sort((a, b) => b.known.length - a.known.length || a.t.createdAt.localeCompare(b.t.createdAt));
-  if (gaps.length) {
+  if (gaps.length && deps.mode !== 'solo') {
     const { t, known } = gaps[0];
     return {
       kind: 'open_spot', record: t, size: t.size, trendReason: t.trendReason,
@@ -169,9 +172,14 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   }
 
   const own = deps.trending ? [] : campaign.teamSize === 'auto' ? await campaignVideos(campaign.id, TRENDING_TOP).catch(() => []) : [];
-  const decision = sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? (own.length >= 5 ? own : [...own, ...await trendingFor(category)].slice(0, TRENDING_TOP)) : []));
+  const decision: { size: number; trendReason?: string } = deps.mode === 'solo'
+    ? { size: 1 }
+    : sizeFor(campaign, category, deps.trending ?? (campaign.teamSize === 'auto' ? (own.length >= 5 ? own : [...own, ...await trendingFor(category)].slice(0, TRENDING_TOP)) : []));
+  if (deps.mode === 'team' && decision.size < 2) decision.size = 2;
   if (decision.size === 1) {
-    const reason = `Solo campaign: you make this one on your own.${overBudget(campaign, teams, 1) ? ` ${BUDGET_FULL}` : ''}`;
+    const reason = deps.mode === 'solo'
+      ? `You chose to make this one on your own.${overBudget(campaign, teams, 1) ? ` ${BUDGET_FULL}` : ''}`
+      : `Solo campaign: you make this one on your own.${overBudget(campaign, teams, 1) ? ` ${BUDGET_FULL}` : ''}`;
     return { kind: 'new', size: 1, trendReason: decision.trendReason, members: [vid], reason };
   }
   const sel = await selectTeam(index, vid, category, {
@@ -219,6 +227,7 @@ async function render(campaign: Campaign, p: Plan, index: GraphIndex, credit: Cr
     bonusTerms: terms,
     reason: p.reason,
     ...(p.trendReason ? { trendReason: p.trendReason } : {}),
+    mode: p.record?.mode ?? (p.size === 1 ? 'solo' : 'team'),
     payoutNote: open > 0 ? `${payoutNote} (split between the ${people.length} on the team now; ${open} open ${open === 1 ? 'spot' : 'spots'})` : payoutNote,
     ...(p.record ? { teamId: p.record.id } : {}),
   };
@@ -311,7 +320,7 @@ export async function joinTeam(campaign: Campaign, viewerRaw: unknown, token: un
       // Suggested teammates who were put on another team for this campaign since the plan was made stay off this one.
       const taken = new Set(mine.flatMap((t) => t.roster));
       teams.push({
-        id: newTeamId(), campaignId: campaign.id, size: p!.size, roster: p!.members.filter((id) => id === vid || !taken.has(id)),
+        id: newTeamId(), campaignId: campaign.id, size: p!.size, mode: p!.size === 1 ? 'solo' : 'team', roster: p!.members.filter((id) => id === vid || !taken.has(id)),
         joined: [{ person: vid, at: now }], createdAt: now,
         ...(p!.trendReason ? { trendReason: p!.trendReason } : {}),
       });

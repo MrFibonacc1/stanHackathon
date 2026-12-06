@@ -1,0 +1,151 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Noah Brooks",
+  "linkedin": "noah-brooks-plans",
+  "instagram": "noah.plans",
+  "headline": "Gaming YouTuber and producer · plans every upload like a project",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-06T12:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "ava-martin-makes",
+    "firstName": "Ava",
+    "lastName": "Martin",
+    "company": "Ava Plays",
+    "position": "Gaming Streamer & Content Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "iris-wong-edits",
+    "firstName": "Iris",
+    "lastName": "Wong",
+    "company": "Iris Wong Edits",
+    "position": "Video Editor & Content Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
+   },
+   {
+    "slug": "jay-patel-live",
+    "firstName": "Jay",
+    "lastName": "Patel",
+    "company": "Jay Live",
+    "position": "Comedy Gaming Creator",
+    "connectedOn": "2025-03-12",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 7,
+     "lastMessageAt": "2026-11-22"
+    }
+   },
+   {
+    "slug": "lena-park-films",
+    "firstName": "Lena",
+    "lastName": "Park",
+    "company": "Lena Park Films",
+    "position": "Filmmaker & Content Creator",
+    "connectedOn": "2024-10-04",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 7,
+     "lastMessageAt": "2026-11-13"
+    }
+   },
+   {
+    "slug": "maya-chen-to",
+    "firstName": "Maya",
+    "lastName": "Chen",
+    "company": "Shopify",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2024-11-05",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 8,
+     "lastMessageAt": "2026-11-14"
+    }
+   }
+  ],
+  "positions": [
+   {
+    "company": "Noah Brooks Gaming",
+    "title": "Gaming Content Creator",
+    "start": "2022-01"
+   }
+  ],
+  "education": [
+   {
+    "school": "University of Toronto",
+    "degree": "Bachelor of Commerce",
+    "fieldOfStudy": "Management",
+    "start": "2016",
+    "end": "2020"
+   }
+  ],
+  "skills": [
+   "Video Production",
+   "Project Management",
+   "YouTube",
+   "Scriptwriting",
+   "Scheduling"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "maya.builds"
+   }
+  ],
+  "following": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "maya.builds"
+   }
+  ]
+ },
+ "niches": [
+  "Gaming",
+  "Creator economy",
+  "Productivity"
+ ],
+ "stats": {
+  "rowsSeen": 15,
+  "rowsDropped": 0
+ }
+}

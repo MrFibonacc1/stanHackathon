@@ -138,14 +138,32 @@ export function compatibility(members: BigFive[]): number {
   const open = mean(O);
   const stable = 1 - mean(N);
   const energy = Math.max(...E) * (1 - 0.3 * Math.min(...E) * Math.max(...E)); // someone brings the energy; two very loud is a bit less
-  const score = W.agreeableness * agree + W.conscientiousness * consc + W.openness * open + W.stability * stable + W.energy * energy;
-  return Math.round(clamp(score, 0, 1) * 1000) / 1000;
+  const base = W.agreeableness * agree + W.conscientiousness * consc + W.openness * open + W.stability * stable + W.energy * energy;
+  return Math.round(clamp(base + roleBonus(members), 0, 1) * 1000) / 1000;
 }
 
-/** Ranking multiplier: 0.85 .. 1.15, 1 when either side has no profile. */
+/**
+ * Complementary creator roles: a team works best when people bring different strengths, e.g. an on-camera
+ * performer with a planner or a calm editor, or an idea person with a planner. Two people with the same main
+ * strength overlap (two planners, two performers), so they get a small penalty. Bonus per pair, averaged.
+ */
+const GOOD_PAIRS = new Set(['The Spark|The Planner', 'The Spark|The Anchor', 'The Explorer|The Planner', 'The Explorer|The Anchor', 'The Connector|The Planner', 'The Connector|The Spark']);
+export function roleBonus(members: BigFive[]): number {
+  if (members.length < 2) return 0;
+  const roles = members.map((m) => archetypeOf(m).archetype);
+  let sum = 0, pairs = 0;
+  for (let i = 0; i < roles.length; i++) for (let j = i + 1; j < roles.length; j++) {
+    pairs++;
+    const [a, b] = [roles[i], roles[j]].sort();
+    sum += a === b ? -0.06 : GOOD_PAIRS.has(`${a}|${b}`) || GOOD_PAIRS.has(`${b}|${a}`) ? 0.12 : 0.03;
+  }
+  return sum / pairs;
+}
+
+/** Ranking multiplier: 0.7 .. 1.3, 1 when either side has no profile. Still never a filter. */
 export function personalityBoost(fit: number | null | undefined): number {
   if (typeof fit !== 'number' || !Number.isFinite(fit)) return 1;
-  return 1 + 0.3 * (clamp(fit, 0, 1) - 0.5);
+  return 1 + 0.6 * (clamp(fit, 0, 1) - 0.5);
 }
 
 /** One plain sentence on why two people would work well (or what to watch). */

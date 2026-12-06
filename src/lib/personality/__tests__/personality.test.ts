@@ -59,8 +59,8 @@ describe('archetypes and compatibility', () => {
   });
   it('the ranking nudge stays gentle and neutral without profiles', () => {
     expect(personalityBoost(undefined)).toBe(1);
-    expect(personalityBoost(1)).toBeCloseTo(1.15);
-    expect(personalityBoost(0)).toBeCloseTo(0.85);
+    expect(personalityBoost(1)).toBeCloseTo(1.3);
+    expect(personalityBoost(0)).toBeCloseTo(0.7);
   });
 });
 

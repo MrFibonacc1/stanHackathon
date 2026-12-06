@@ -12,6 +12,11 @@ const DEMO: Array<[string, string, BigFive]> = [
   ['li:mateo-alvarez-ml', 'Mateo Alvarez', { openness: 85, conscientiousness: 72, extraversion: 35, agreeableness: 60, neuroticism: 38 }],
   ['li:lena-park-films', 'Lena Park', { openness: 90, conscientiousness: 58, extraversion: 66, agreeableness: 80, neuroticism: 42 }],
   ['li:zoe-tremblay-uw', 'Zoe Tremblay', { openness: 68, conscientiousness: 64, extraversion: 58, agreeableness: 70, neuroticism: 55 }],
+  // Gaming creators with clearly different working styles (for team-matching demos and tests).
+  ['li:noah-brooks-plans', 'Noah Brooks', { openness: 55, conscientiousness: 92, extraversion: 40, agreeableness: 72, neuroticism: 25 }],   // The Planner
+  ['li:ava-martin-makes', 'Ava Martin', { openness: 93, conscientiousness: 48, extraversion: 60, agreeableness: 68, neuroticism: 40 }],    // The Explorer
+  ['li:jay-patel-live', 'Jay Patel', { openness: 70, conscientiousness: 50, extraversion: 95, agreeableness: 74, neuroticism: 35 }],       // The Spark (performer)
+  ['li:iris-wong-edits', 'Iris Wong', { openness: 62, conscientiousness: 84, extraversion: 15, agreeableness: 78, neuroticism: 18 }],      // quiet editor (Anchor)
 ];
 
 export const SEED_PERSONALITIES: Record<string, PersonalityProfile> = Object.fromEntries(DEMO.map(([id, name, bigFive]) => {

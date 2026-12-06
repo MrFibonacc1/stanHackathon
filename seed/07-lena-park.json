@@ -788,6 +788,58 @@
     "company": "Zulu Alpha Kilo",
     "position": "Documentary Producer",
     "connectedOn": "2016-01-03"
+   },
+   {
+    "slug": "ava-martin-makes",
+    "firstName": "Ava",
+    "lastName": "Martin",
+    "company": "Ava Plays",
+    "position": "Gaming Streamer & Content Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "iris-wong-edits",
+    "firstName": "Iris",
+    "lastName": "Wong",
+    "company": "Iris Wong Edits",
+    "position": "Video Editor & Content Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
+   },
+   {
+    "slug": "jay-patel-live",
+    "firstName": "Jay",
+    "lastName": "Patel",
+    "company": "Jay Live",
+    "position": "Comedy Gaming Creator",
+    "connectedOn": "2025-03-12",
+    "signals": {
+     "messagesSent": 8,
+     "messagesReceived": 7,
+     "lastMessageAt": "2026-11-22"
+    }
+   },
+   {
+    "slug": "noah-brooks-plans",
+    "firstName": "Noah",
+    "lastName": "Brooks",
+    "company": "Noah Brooks Gaming",
+    "position": "Gaming Content Creator",
+    "connectedOn": "2025-04-13",
+    "signals": {
+     "messagesSent": 9,
+     "messagesReceived": 8,
+     "lastMessageAt": "2026-11-23"
+    }
    }
   ],
   "positions": [

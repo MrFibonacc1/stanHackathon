@@ -17,6 +17,8 @@ export interface TeamRecord {
   joined: { person: PersonId; at: string }[];
   createdAt: string;
   trendReason?: string;
+  /** What the person who formed it chose: just them, or a matched team. */
+  mode?: 'solo' | 'team';
 }
 
 interface TeamsFile { version: 1; teams: TeamRecord[] }
@@ -47,6 +49,7 @@ function revive(raw: unknown): TeamRecord | null {
     id: r.id, campaignId: r.campaignId, size, roster, joined,
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date(0).toISOString(),
     ...(typeof r.trendReason === 'string' ? { trendReason: r.trendReason } : {}),
+    ...(r.mode === 'solo' || r.mode === 'team' ? { mode: r.mode } : {}),
   };
 }
 

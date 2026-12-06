@@ -1,0 +1,132 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Iris Wong",
+  "linkedin": "iris-wong-edits",
+  "instagram": "iris.edits",
+  "headline": "Video editor for gaming creators · quiet, fast, precise",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-06T12:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "ava-martin-makes",
+    "firstName": "Ava",
+    "lastName": "Martin",
+    "company": "Ava Plays",
+    "position": "Gaming Streamer & Content Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "jay-patel-live",
+    "firstName": "Jay",
+    "lastName": "Patel",
+    "company": "Jay Live",
+    "position": "Comedy Gaming Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
+   },
+   {
+    "slug": "lena-park-films",
+    "firstName": "Lena",
+    "lastName": "Park",
+    "company": "Lena Park Films",
+    "position": "Filmmaker & Content Creator",
+    "connectedOn": "2024-12-03",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-12"
+    }
+   },
+   {
+    "slug": "noah-brooks-plans",
+    "firstName": "Noah",
+    "lastName": "Brooks",
+    "company": "Noah Brooks Gaming",
+    "position": "Gaming Content Creator",
+    "connectedOn": "2025-04-13",
+    "signals": {
+     "messagesSent": 9,
+     "messagesReceived": 8,
+     "lastMessageAt": "2026-11-23"
+    }
+   }
+  ],
+  "positions": [
+   {
+    "company": "Iris Wong Edits",
+    "title": "Video Editor & Content Creator",
+    "start": "2022-01"
+   }
+  ],
+  "education": [
+   {
+    "school": "Sheridan College",
+    "degree": "Advanced Diploma",
+    "fieldOfStudy": "Media Arts",
+    "start": "2016",
+    "end": "2020"
+   }
+  ],
+  "skills": [
+   "Video Editing",
+   "Adobe Premiere Pro",
+   "After Effects",
+   "Colour Grading",
+   "Sound Design"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ],
+  "following": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ]
+ },
+ "niches": [
+  "Gaming",
+  "Film",
+  "Creator economy"
+ ],
+ "stats": {
+  "rowsSeen": 12,
+  "rowsDropped": 0
+ }
+}

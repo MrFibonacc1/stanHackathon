@@ -1,0 +1,133 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Ava Martin",
+  "linkedin": "ava-martin-makes",
+  "instagram": "ava.makes",
+  "headline": "Indie game streamer · tries a brand new game every week",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-06T12:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "iris-wong-edits",
+    "firstName": "Iris",
+    "lastName": "Wong",
+    "company": "Iris Wong Edits",
+    "position": "Video Editor & Content Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "jay-patel-live",
+    "firstName": "Jay",
+    "lastName": "Patel",
+    "company": "Jay Live",
+    "position": "Comedy Gaming Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
+   },
+   {
+    "slug": "lena-park-films",
+    "firstName": "Lena",
+    "lastName": "Park",
+    "company": "Lena Park Films",
+    "position": "Filmmaker & Content Creator",
+    "connectedOn": "2024-12-03",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-12"
+    }
+   },
+   {
+    "slug": "noah-brooks-plans",
+    "firstName": "Noah",
+    "lastName": "Brooks",
+    "company": "Noah Brooks Gaming",
+    "position": "Gaming Content Creator",
+    "connectedOn": "2025-04-13",
+    "signals": {
+     "messagesSent": 9,
+     "messagesReceived": 8,
+     "lastMessageAt": "2026-11-23"
+    }
+   }
+  ],
+  "positions": [
+   {
+    "company": "Ava Plays",
+    "title": "Gaming Streamer & Content Creator",
+    "start": "2022-01"
+   }
+  ],
+  "education": [
+   {
+    "school": "OCAD University",
+    "degree": "Bachelor of Design",
+    "fieldOfStudy": "Digital Futures",
+    "start": "2016",
+    "end": "2020"
+   }
+  ],
+  "skills": [
+   "Live Streaming",
+   "Game Design",
+   "Storytelling",
+   "Twitch",
+   "Illustration"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ],
+  "following": [
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "jay.live"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ]
+ },
+ "niches": [
+  "Gaming",
+  "Indie games",
+  "Art",
+  "Creator economy"
+ ],
+ "stats": {
+  "rowsSeen": 12,
+  "rowsDropped": 0
+ }
+}

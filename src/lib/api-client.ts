@@ -697,6 +697,25 @@ export interface CampaignViralTips {
   status: 'ready' | 'partial' | 'none' | 'not_set_up';
 }
 
+// ---------- campaign video ideas ----------
+
+export interface CampaignIdea {
+  id: string;
+  title: string;
+  hook: string;                   // first line or first shot
+  beats: string[];                // 4-6 steps; team ideas name the teammates
+  why: string;                    // why it should spread
+  format?: string;                // e.g. "A vs B", "POV skit"
+  basedOn?: { videoId: string; title: string; url: string }[];  // trending videos it borrows from
+}
+export interface CampaignIdeas {
+  campaignId: string;
+  mode: 'solo' | 'team';
+  ideas: CampaignIdea[];
+  source: 'ai' | 'template';
+  picked?: string;                // chosen idea id
+}
+
 // ---------- creator niche detection (connected accounts) ----------
 export type CreatorPlatform = 'tiktok' | 'youtube' | 'instagram';
 export interface CreatorPost {
@@ -907,6 +926,8 @@ export interface CampaignTeam {
   reason: string;                 // why these people
   trendReason?: string;           // why this team size, when 'auto'
   payoutNote: string;             // e.g. "$400 for the team, $133.33 each" or "$2.00 per 1,000 views, split 3 ways"
+  /** Solo (just the viewer) or a matched team: saved once joined, else what this view shows. */
+  mode: 'solo' | 'team';
 }
 
 export type CreditBand = 'New' | 'Building' | 'Good' | 'Great' | 'Excellent';
@@ -1009,6 +1030,11 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  // campaign video ideas (reads stored trends only; no YouTube quota)
+  campaignIdeas: (campaignId: string, viewer: PersonId, mode: 'solo' | 'team', refresh = false) =>
+    request<CampaignIdeas>(`/api/campaigns/${encodeURIComponent(campaignId)}/ideas` + qs({ viewer, mode, refresh: refresh ? 1 : undefined })),
+  pickCampaignIdea: (campaignId: string, body: { viewer: PersonId; token?: string; mode: 'solo' | 'team'; ideaId: string }) =>
+    request<CampaignIdeas>(`/api/campaigns/${encodeURIComponent(campaignId)}/ideas/pick`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   /** Brand: turn a pasted answer about the product (<= 12,000 chars) into the new-campaign form. Saves nothing. */
   draftCampaign: (advertiserId: string, token: string, body: { text: string }) =>
     request<CampaignDraft>(`/api/advertisers/${encodeURIComponent(advertiserId)}/campaigns/draft`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify(body) }),
@@ -1203,10 +1229,12 @@ export const api = {
   createAdvertiserCampaign: (id: string, token: string | undefined, body: NewAdvertiserCampaign) =>
     request<{ campaign: Campaign; viralFeatures: ViralFeature[] }>(`/api/advertisers/${encodeURIComponent(id)}/campaigns`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, token }) }),
   // teams
-  campaignTeam: (campaignId: string, viewer: PersonId) =>
-    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team` + qs({ viewer })),
-  joinCampaignTeam: (campaignId: string, viewer: PersonId, token?: string) =>
-    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, token }) }),
+  /** `mode` previews a solo plan or a matched team before joining; once joined, the saved mode comes back. */
+  campaignTeam: (campaignId: string, viewer: PersonId, mode?: 'solo' | 'team') =>
+    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team` + qs({ viewer, mode })),
+  /** `mode`: 'solo' = just you; 'team' = matched teammates (at least 2). Omit for the campaign's own team size. */
+  joinCampaignTeam: (campaignId: string, viewer: PersonId, token?: string, mode?: 'solo' | 'team') =>
+    request<CampaignTeam>(`/api/campaigns/${encodeURIComponent(campaignId)}/team/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, ...(token ? { token } : {}), ...(mode ? { mode } : {}) }) }),
   // credit
   credit: (subject: string) => request<CreditScore>('/api/credit' + qs({ subject })),
   completeCampaign: (campaignId: string, advertiserId: string, token: string | undefined, outcome: Omit<CampaignOutcome, 'id' | 'campaignId' | 'recordedAt'>) =>

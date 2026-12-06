@@ -1217,6 +1217,32 @@
     "company": "Shopify",
     "position": "Backend Developer",
     "connectedOn": "2016-01-30"
+   },
+   {
+    "slug": "jay-patel-live",
+    "firstName": "Jay",
+    "lastName": "Patel",
+    "company": "Jay Live",
+    "position": "Comedy Gaming Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "noah-brooks-plans",
+    "firstName": "Noah",
+    "lastName": "Brooks",
+    "company": "Noah Brooks Gaming",
+    "position": "Gaming Content Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
    }
   ],
   "positions": [

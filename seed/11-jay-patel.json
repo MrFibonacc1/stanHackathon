@@ -1,0 +1,151 @@
+{
+ "version": 1,
+ "uploader": {
+  "name": "Jay Patel",
+  "linkedin": "jay-patel-live",
+  "instagram": "jay.live",
+  "headline": "Comedy gaming creator · big reactions, live every night",
+  "location": "Toronto, Ontario, Canada"
+ },
+ "consent": {
+  "acceptedAt": "2026-12-06T12:00:00.000Z",
+  "shareContactsInWeb": true
+ },
+ "linkedin": {
+  "connections": [
+   {
+    "slug": "ava-martin-makes",
+    "firstName": "Ava",
+    "lastName": "Martin",
+    "company": "Ava Plays",
+    "position": "Gaming Streamer & Content Creator",
+    "connectedOn": "2025-01-10",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 5,
+     "lastMessageAt": "2026-11-20"
+    }
+   },
+   {
+    "slug": "iris-wong-edits",
+    "firstName": "Iris",
+    "lastName": "Wong",
+    "company": "Iris Wong Edits",
+    "position": "Video Editor & Content Creator",
+    "connectedOn": "2025-02-11",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-21"
+    }
+   },
+   {
+    "slug": "lena-park-films",
+    "firstName": "Lena",
+    "lastName": "Park",
+    "company": "Lena Park Films",
+    "position": "Filmmaker & Content Creator",
+    "connectedOn": "2024-12-03",
+    "signals": {
+     "messagesSent": 6,
+     "messagesReceived": 6,
+     "lastMessageAt": "2026-11-12"
+    }
+   },
+   {
+    "slug": "maya-chen-to",
+    "firstName": "Maya",
+    "lastName": "Chen",
+    "company": "Shopify",
+    "position": "Senior Software Engineer",
+    "connectedOn": "2024-10-04",
+    "signals": {
+     "messagesSent": 7,
+     "messagesReceived": 7,
+     "lastMessageAt": "2026-11-13"
+    }
+   },
+   {
+    "slug": "noah-brooks-plans",
+    "firstName": "Noah",
+    "lastName": "Brooks",
+    "company": "Noah Brooks Gaming",
+    "position": "Gaming Content Creator",
+    "connectedOn": "2025-05-14",
+    "signals": {
+     "messagesSent": 10,
+     "messagesReceived": 9,
+     "lastMessageAt": "2026-11-24"
+    }
+   }
+  ],
+  "positions": [
+   {
+    "company": "Jay Live",
+    "title": "Comedy Gaming Creator",
+    "start": "2022-01"
+   }
+  ],
+  "education": [
+   {
+    "school": "Humber College",
+    "degree": "Diploma",
+    "fieldOfStudy": "Comedy Writing and Performance",
+    "start": "2016",
+    "end": "2020"
+   }
+  ],
+  "skills": [
+   "On-camera Hosting",
+   "Improv",
+   "Short-form Video",
+   "TikTok",
+   "Live Streaming"
+  ]
+ },
+ "instagram": {
+  "followers": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "maya.builds"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ],
+  "following": [
+   {
+    "username": "ava.makes"
+   },
+   {
+    "username": "iris.edits"
+   },
+   {
+    "username": "lena.films"
+   },
+   {
+    "username": "maya.builds"
+   },
+   {
+    "username": "noah.plans"
+   }
+  ]
+ },
+ "niches": [
+  "Gaming",
+  "Comedy",
+  "Creator economy"
+ ],
+ "stats": {
+  "rowsSeen": 15,
+  "rowsDropped": 0
+ }
+}

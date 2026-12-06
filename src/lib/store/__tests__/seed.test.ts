@@ -7,7 +7,9 @@ import type { ParsedUpload } from '../../types';
 
 const SEED_DIR = path.join(process.cwd(), 'seed');
 const files = fs.readdirSync(SEED_DIR).filter((f) => f.endsWith('.json')).sort();
-const uploads = files.map((f) => JSON.parse(fs.readFileSync(path.join(SEED_DIR, f), 'utf8')) as ParsedUpload);
+const all = files.map((f) => JSON.parse(fs.readFileSync(path.join(SEED_DIR, f), 'utf8')) as ParsedUpload);
+// The designed structure covers the original eight (01-08); 09+ are extra demo creators for team matching.
+const uploads = all.filter((_, i) => /^0[1-8]-/.test(files[i]));
 
 describe('seed files', () => {
   it('has eight personas with the fixed identities, Maya first', () => {
@@ -27,6 +29,12 @@ describe('seed files', () => {
     expect(res.facts.hopsU1U5).toBe(3);
     expect(Number(res.facts.sharedU1U3)).toBeGreaterThanOrEqual(5);
     expect(String(res.facts.threeMemberCompanies)).toContain('Pocketwise');
+  });
+
+  it('extra demo creators (09+) are gaming creators with their own identities', () => {
+    const extra = all.filter((_, i) => !/^0[1-8]-/.test(files[i]));
+    expect(extra.length).toBeGreaterThanOrEqual(4);
+    for (const u of extra) expect(u.uploader.linkedin).toBeTruthy();
   });
 
   it('carries no e-mail addresses or phone numbers', () => {

@@ -6,6 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ParsedUpload } from '../../types';
 import { StoreError, getStore, sanitizeUpload } from '../index';
 
+/** Demo personas in seed/ (the original eight plus extra demo creators). */
+const SEED_COUNT = fs.readdirSync(path.join(process.cwd(), 'seed')).filter((f) => f.endsWith('.json')).length;
+
 const MAYA = 'li:maya-chen-to';
 let tmp: string;
 
@@ -38,7 +41,7 @@ afterAll(() => {
 describe('store on the seed', () => {
   it('lists the eight seed personas, Maya first', async () => {
     const list = await getStore().listUploaders();
-    expect(list).toHaveLength(8);
+    expect(list).toHaveLength(SEED_COUNT);
     expect(list[0]).toMatchObject({ id: MAYA, name: 'Maya Chen', isSeed: true });
     expect(list.every((u) => u.isSeed)).toBe(true);
   });
@@ -119,8 +122,8 @@ describe('save / replace / delete', () => {
     expect(res.version).toBeGreaterThan(before);
     expect(uploadFiles()).toEqual(['li%3Atemp-tester-zz.json']);
     const list = await store.listUploaders();
-    expect(list).toHaveLength(9);
-    expect(list[8]).toMatchObject({ id: ID, name: 'Temp Tester', isSeed: false });
+    expect(list).toHaveLength(SEED_COUNT + 1);
+    expect(list[SEED_COUNT]).toMatchObject({ id: ID, name: 'Temp Tester', isSeed: false });
     expect(list[0].id).toBe(MAYA);
     expect((await store.getHops(ID, MAYA)).perWeb.direct).toBe(1);
     expect(await store.getPerson('li:someone-new-zz')).not.toBeNull();
@@ -136,7 +139,7 @@ describe('save / replace / delete', () => {
     expect(res.deleteToken).not.toBe(token);
     expect(uploadFiles()).toEqual(['li%3Atemp-tester-zz.json']);
     expect(fs.readdirSync(path.join(tmp, 'uploads')).some((f) => f.endsWith('.tmp'))).toBe(false);
-    expect(await store.listUploaders()).toHaveLength(9);
+    expect(await store.listUploaders()).toHaveLength(SEED_COUNT + 1);
     expect(await store.getPerson('li:another-new-zz')).not.toBeNull();
     // the old token no longer works
     expect(await store.deleteUpload(ID, token)).toBe(false);
@@ -149,7 +152,7 @@ describe('save / replace / delete', () => {
     await expect(store.saveUpload(fake)).rejects.toBeInstanceOf(StoreError);
     expect(await store.deleteUpload(MAYA, '')).toBe(false);
     expect(await store.deleteUpload(MAYA, 'anything')).toBe(false);
-    expect(await store.listUploaders()).toHaveLength(9);
+    expect(await store.listUploaders()).toHaveLength(SEED_COUNT + 1);
   });
 
   it('checks the delete token', async () => {
@@ -166,7 +169,7 @@ describe('save / replace / delete', () => {
     expect(await store.deleteUpload(ID, token)).toBe(true);
     expect(uploadFiles()).toEqual([]);
     expect(await store.version()).toBeGreaterThan(before);
-    expect(await store.listUploaders()).toHaveLength(8);
+    expect(await store.listUploaders()).toHaveLength(SEED_COUNT);
     expect(await store.getPerson('li:someone-new-zz')).toBeNull();
     expect(await store.deleteUpload(ID, token)).toBe(false);
   });

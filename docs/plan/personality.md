@@ -15,4 +15,7 @@ The Big Five (openness, conscientiousness, extraversion, agreeableness, neurotic
 ## Matching
 Team-composition meta-analyses (Peeters et al. 2006; Bell 2007): teams do better with high agreeableness (the least agreeable member matters most) and high, similar conscientiousness; openness helps creative work; emotional stability helps; extraversion matters less, and it helps when someone brings the energy.
 `compatibility` = 0.28 agreeableness (min-weighted) + 0.27 conscientiousness (mean, penalised by spread) + 0.17 openness + 0.13 stability + 0.15 energy (max extraversion, slightly less when everyone is very loud).
-Used as a gentle ranking nudge (x0.85 to x1.15, x1 without profiles) in growth partner matching (with a reason line when the fit is good) and team selection (whole-team fit). Never a filter. Seed personas have demo profiles.
+Used as a ranking nudge (x0.7 to x1.3; complementary roles such as performer + planner get a bonus, two of the same role a small penalty, x1 without profiles) in growth partner matching (with a reason line when the fit is good) and team selection (whole-team fit). Never a filter. Seed personas have demo profiles.
+
+## Extra demo creators (2026-12-06)
+`seed/09-12` are hand-written gaming creators with clearly different personalities (Noah: Planner, Ava: Explorer, Jay: Spark/performer, Iris: quiet editor), linked to each other and to Lena and Maya on both sides (Maya's and Lena's seed files list them too, so ties are confirmed). `scripts/seed.ts` generates only 01-08: re-running it would drop those reverse links, so re-add them. The forced-structure test covers 01-08 only.
