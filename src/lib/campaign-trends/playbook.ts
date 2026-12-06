@@ -46,7 +46,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
   const empty = { videos: [], kinds: [], hooks: [], templates: [], triggers: [], takeaways: [], common: [], stats: { videos: 0, analysed: 0, medianViews: 0, totalViews: 0, medianLengthSec: null, avgCutsPerMinute: null, avgVoices: null } };
   if (!rec) return { campaignId: campaign.id, status: 'not_run', search: { queries: [], minViews: TREND_LIMITS.minViews }, ...empty };
   const watchedCount = Object.values(rec.matches ?? {}).filter((m) => m.watched && m.grade >= 2).length;
-  const search = { queries: rec.queries, ...(rec.matchSpec ? { matchSpec: rec.matchSpec } : {}), ...(rec.funnel ? { funnel: { ...rec.funnel, ...(rec.funnel.confirmed == null && watchedCount ? { confirmed: watchedCount } : {}) } } : {}), ...(rec.ranAt ? { ranAt: rec.ranAt } : {}), minViews: TREND_LIMITS.minViews };
+  const search: CampaignPlaybook['search'] = { queries: rec.queries, ...(rec.matchSpec ? { matchSpec: rec.matchSpec } : {}), ...(rec.funnel ? { funnel: { ...rec.funnel, ...(rec.funnel.confirmed == null && watchedCount ? { confirmed: watchedCount } : {}) } } : {}), ...(rec.ranAt ? { ranAt: rec.ranAt } : {}), minViews: TREND_LIMITS.minViews };
   if (rec.status === 'pending') return { campaignId: campaign.id, status: 'searching', search, ...empty };
   if (rec.status === 'skipped') return { campaignId: campaign.id, status: 'skipped', ...(rec.reason ? { reason: rec.reason } : {}), search, ...empty };
 
