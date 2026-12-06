@@ -7,3 +7,22 @@ User request (2026-12-05): search YouTube for trends specific to each campaign, 
 - Found videos go into the viral tracker (scored per niche) and are linked to the campaign in `<data>/campaign-trends.json`.
 - Used for: auto team size (campaign videos first), the brand's viral features (its campaigns' videos first).
 - `GET /api/campaigns/[id]/trends` → queries, source, status, videos. `POST` (brand token) re-runs, at most once a day. Demo campaigns are never searched (GET shows what would be searched).
+
+## Exact match and watch to verify (2026-12-06)
+
+Rules from the product owner: viral means at least 100,000 views (never relaxed), English only, and the video must be about the exact thing the campaign promotes (for a hide and seek game: people playing or reacting to that kind of game, not anything that mentions hide and seek). Fewer but exact results beat a full page of loose ones.
+
+Pipeline (`discover` in `src/lib/campaign-trends/index.ts`):
+
+1. Claude writes 2 product-type phrases and 1 brand phrase.
+2. YouTube search for each: most viewed, Shorts length, English, last 180 days, 50 results.
+3. Filter: English title, not made for kids, 180 seconds or less, 100,000 views or more.
+4. Claude writes a match spec (what counts as on-topic) and grades each title and description 0 to 3. Grade 2 or more stays. A brand name in the title is grade 3.
+5. Rank by grade then views, drop repeats, at most 3 per channel.
+6. Gemini watches the top 24 and drops anything off-topic or not in English. Up to 6 vague-titled videos from the brand search are watched too and rescued when they match.
+7. Fewer than 6 left: one broader search for the product type.
+8. Only watched-and-confirmed videos are shown. The top 12 get the full analysis.
+
+Checks: `npx tsx scripts/trend-eval.ts` runs this on ten test campaigns in different niches (about 30 searches plus the watching cost). `campaign:refresh` (viral jobs) re-runs the oldest active campaigns; it is manual, not scheduled, because every run spends search quota and AI credits.
+
+Research behind this is in `reports/Viral video discovery methods.md` (kept out of git).
