@@ -77,6 +77,7 @@ export function PersonPanel({ detail, fallbackName, error, onRetry, web, onWeb, 
         <div className="wx-person-id">
           <h2>{name}</h2>
           <p>{person ? roleLine(person) || (person.isUploader ? 'Stan Campaigns member' : 'No role listed') : ' '}</p>
+          {person?.schoolInferred && <p className="wx-note" title="From the company on their LinkedIn, not their own education">Likely at {person.schoolInferred} (from their job)</p>}
           {person && (
             <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {(person.isUploader || hops === 1) && <CreditBadge subject={person.id} />}
