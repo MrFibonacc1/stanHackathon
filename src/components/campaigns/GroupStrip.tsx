@@ -9,6 +9,7 @@ import { cn } from '@/components/ui/cn';
 import { Monogram, firstName } from './bits';
 import { memberToken } from './teamUtil';
 import { sharedUploaders } from '@/components/shell/uploaders';
+import { MatchPrefsButton, PrefHits } from '@/components/matches/MatchPrefsButton';
 
 type Suggestion = Awaited<ReturnType<typeof api.groupSuggestions>>['suggestions'][number];
 
@@ -23,6 +24,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showFit, setShowFit] = useState(false);
+  const [prefsVersion, setPrefsVersion] = useState(0);
   const token = memberToken(viewerId);
 
   const load = useCallback(() => {
@@ -65,7 +67,8 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
           <h2 id="group-title" className="text-[15px] font-semibold">Your group</h2>
           <p className="text-[13px] text-muted">{others.filter((m) => m.status !== 'invited').length + 1} of {max}. {iLead ? 'People join when they accept your invite.' : `${firstName(group?.members.find((m) => m.status === 'leader')?.person.name ?? 'The leader')} leads this group and sends the invites.`}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {iLead && <MatchPrefsButton viewerId={viewerId} onSaved={() => setPrefsVersion((n) => n + 1)} />}
           {group?.compatibility && (
             <button type="button" onClick={() => setShowFit((o) => !o)} aria-expanded={showFit}
               className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-left hover:bg-surface-2" title="How well this group fits together">
@@ -137,7 +140,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
 
       {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
 
-      {panel === 'match' && <MatchPanel campaignId={campaignId} viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onClose={() => setPanel(null)} />}
+      {panel === 'match' && <MatchPanel key={prefsVersion} campaignId={campaignId} viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onClose={() => setPanel(null)} />}
       {panel === 'invite' && <InvitePanel viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onMatch={() => setPanel('match')} onClose={() => setPanel(null)} />}
     </section>
   );
@@ -199,6 +202,7 @@ function MatchPanel({ campaignId, viewerId, taken, busy, onInvite, onClose }: {
                     <span className="font-mono text-[12px] text-accent">{Math.round(s.score)}% fit</span>
                   </div>
                   <p className="truncate text-[12px] text-muted">{[s.videoRole?.label, s.reach].filter(Boolean).join(' · ')}</p>
+                  <PrefHits hits={s.prefHits} className="mt-1" />
                   <p className="mt-1 line-clamp-2 text-[13px] leading-[18px]">{s.reason}</p>
                 </div>
                 <Button size="sm" variant={invited ? 'ghost' : 'secondary'} disabled={invited || !!busy} onClick={() => onInvite(s.person.id)}>

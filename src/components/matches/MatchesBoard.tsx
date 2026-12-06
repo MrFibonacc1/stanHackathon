@@ -21,6 +21,7 @@ import { firstName as shownFirst } from '@/components/intros/shared';
 import type { PersonId } from '@/lib/types';
 import { cn } from '@/components/ui/cn';
 import { AskReviewButton, CircleSection, MeetSection, ReviewsToGive, WantToMeetButton, useMeetList, useReviewRequests } from './PeopleSections';
+import { MatchPrefsButton, PrefHits } from './MatchPrefsButton';
 
 export const KIND_LABELS: Record<SharedKind, string> = {
   school: 'School', company: 'Company', past_company: 'Past company', degree: 'Degree', field: 'Field',
@@ -114,6 +115,7 @@ function MatchCard({ match, viewerId, rank, meetStatus, onMeetChange }: { match:
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3><span className="font-mono text-[12px] text-accent sm:hidden">{pct(match.score)} match</span>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}<ArchetypePill person={match.person.id} /></div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
           {match.location && <p className="text-[12.5px] text-muted">{match.location}{match.sameCity ? ' · Near you' : ''}</p>}
+          <PrefHits hits={match.prefHits} className="mt-1" />
           <div className="mt-2 flex flex-wrap gap-1.5"><Platforms platforms={match.platforms} /></div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5 max-sm:hidden">
@@ -242,11 +244,14 @@ export function MatchesBoard() {
         {(tab === 'matches' || status !== 'ready') && (<>
 
         <div className="mt-6 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex w-fit rounded-full bg-surface-2 p-1" role="radiogroup" aria-label="Where to match">
             {([['online', 'Online'], ['local', 'Near me']] as const).map(([id, label]) => (
               <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
                 className={cn('h-9 rounded-full px-4 text-[14px] font-medium transition-colors', mode === id ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}>{label}</button>
             ))}
+          </div>
+          {viewerId && <MatchPrefsButton viewerId={viewerId} onSaved={() => { setLoad({ state: 'loading' }); setAttempt((n) => n + 1); }} />}
           </div>
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filter by what you share">
             <PillButton size="sm" selected={kind === null} onClick={() => setKind(null)}>Anything</PillButton>

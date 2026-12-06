@@ -22,6 +22,8 @@ import {
 } from './growth';
 import { Modal } from './Modal';
 import { useViewer } from './useViewer';
+import { GroupStrip } from './GroupStrip';
+import { PrefHits } from '@/components/matches/MatchPrefsButton';
 
 const FORMAT_LABELS: Record<string, string> = {
   skit: 'Skit', tutorial: 'Tutorial', vlog: 'Vlog', review: 'Review', talking_head: 'Talking head',
@@ -205,6 +207,7 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
             {match.partner.isUploader && <span className="inline-flex h-5 items-center rounded-full bg-surface-2 px-2 text-[11px] font-medium leading-none text-muted">On Stan Campaigns</span>}
           </div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
+          <PrefHits hits={match.prefHits} className="mt-1.5" />
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span className="font-mono text-[11px] text-faint">#{rank}</span>
@@ -384,14 +387,18 @@ export function GrowthPage() {
               </p>
             </header>
 
+            {viewerId && <GroupStrip key={`${g.id}|${viewerId}`} campaignId={g.id} viewerId={viewerId} viewerName={g.owner.id === viewerId ? g.owner.name : viewer.viewerName} />}
+
             <section aria-labelledby="growth-matches" className="mt-10">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 id="growth-matches" className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">
                   Your best fits{g.matches.length > 0 && <span className="ml-2 font-mono text-[15px] font-normal text-faint">{g.matches.length}</span>}
                 </h2>
-                <p className="text-[13px] leading-[18px] text-muted">
-                  Ranked by compatibility. {g.reach === 'new' ? 'Everyone is one friend away.' : 'Everyone is someone you know or one friend away.'}
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-[13px] leading-[18px] text-muted">
+                    Ranked by compatibility. {g.reach === 'new' ? 'Everyone is one friend away.' : 'Everyone is someone you know or one friend away.'}
+                  </p>
+                </div>
               </div>
               {g.matches.length === 0 || !actor ? (
                 <div className="mt-5">
