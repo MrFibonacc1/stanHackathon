@@ -919,7 +919,11 @@ export interface TeamSplit { person: PersonLite; sharePct: number; amountUsd: nu
 export interface CampaignTeam {
   campaignId: string;
   size: number;
-  members: (PersonLite & { creditScore?: number; joined: boolean; firstCampaign: boolean })[];
+  members: (PersonLite & {
+    creditScore?: number; joined: boolean; firstCampaign: boolean;
+    /** Their part ON CAMERA in this team (from personality), e.g. { id: 'skeptic', label: 'The skeptic', why: '...' }. Absent when solo. */
+    videoRole?: VideoRole;
+  })[];
   split: TeamSplit[];             // even split of the team's payout
   firstTimerBonus: { person: PersonLite; amountUsd: number }[];
   bonusTerms: { amountUsd: number; final: boolean };
@@ -929,6 +933,9 @@ export interface CampaignTeam {
   /** Solo (just the viewer) or a matched team: saved once joined, else what this view shows. */
   mode: 'solo' | 'team';
 }
+
+export type VideoRoleId = 'host' | 'hype' | 'skeptic' | 'reactor' | 'storyteller' | 'wildcard';
+export interface VideoRole { id: VideoRoleId; label: string; why: string }
 
 export type CreditBand = 'New' | 'Building' | 'Good' | 'Great' | 'Excellent';
 export interface CreditFactor {

@@ -6,7 +6,7 @@ type Trait = keyof BigFive;
 const ARCHETYPES: Record<Exclude<Trait, 'neuroticism'> | 'stability', { name: string; blurb: string; brings: string }> = {
   extraversion: { name: 'The Spark', blurb: 'Brings the energy on camera and loves meeting people.', brings: 'on-camera energy' },
   openness: { name: 'The Explorer', blurb: 'Full of ideas, loves trying new formats and angles.', brings: 'fresh ideas' },
-  conscientiousness: { name: 'The Planner', blurb: 'Organised and reliable: scripts, schedules and deadlines.', brings: 'planning and follow-through' },
+  conscientiousness: { name: 'The Planner', blurb: 'Organised and reliable: always prepared and on time.', brings: 'steady, reliable delivery' },
   agreeableness: { name: 'The Connector', blurb: 'Warm and easy to work with; keeps the team happy.', brings: 'a warm, easy vibe' },
   stability: { name: 'The Anchor', blurb: 'Calm under pressure; steady when things go sideways.', brings: 'calm under pressure' },
 };

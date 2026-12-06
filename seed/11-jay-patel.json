@@ -27,11 +27,11 @@
     }
    },
    {
-    "slug": "iris-wong-edits",
+    "slug": "iris-wong-stories",
     "firstName": "Iris",
     "lastName": "Wong",
-    "company": "Iris Wong Edits",
-    "position": "Video Editor & Content Creator",
+    "company": "Iris Wong",
+    "position": "Gaming Content Creator",
     "connectedOn": "2025-02-11",
     "signals": {
      "messagesSent": 7,
@@ -66,7 +66,7 @@
     }
    },
    {
-    "slug": "noah-brooks-plans",
+    "slug": "noah-brooks-takes",
     "firstName": "Noah",
     "lastName": "Brooks",
     "company": "Noah Brooks Gaming",
@@ -109,7 +109,7 @@
     "username": "ava.makes"
    },
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "lena.films"
@@ -118,7 +118,7 @@
     "username": "maya.builds"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ],
   "following": [
@@ -126,7 +126,7 @@
     "username": "ava.makes"
    },
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "lena.films"
@@ -135,7 +135,7 @@
     "username": "maya.builds"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ]
  },

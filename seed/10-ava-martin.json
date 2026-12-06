@@ -4,7 +4,7 @@
   "name": "Ava Martin",
   "linkedin": "ava-martin-makes",
   "instagram": "ava.makes",
-  "headline": "Indie game streamer · tries a brand new game every week",
+  "headline": "Indie game streamer · tries a new game every week and never plays it straight",
   "location": "Toronto, Ontario, Canada"
  },
  "consent": {
@@ -14,11 +14,11 @@
  "linkedin": {
   "connections": [
    {
-    "slug": "iris-wong-edits",
+    "slug": "iris-wong-stories",
     "firstName": "Iris",
     "lastName": "Wong",
-    "company": "Iris Wong Edits",
-    "position": "Video Editor & Content Creator",
+    "company": "Iris Wong",
+    "position": "Gaming Content Creator",
     "connectedOn": "2025-01-10",
     "signals": {
      "messagesSent": 6,
@@ -53,7 +53,7 @@
     }
    },
    {
-    "slug": "noah-brooks-plans",
+    "slug": "noah-brooks-takes",
     "firstName": "Noah",
     "lastName": "Brooks",
     "company": "Noah Brooks Gaming",
@@ -84,16 +84,16 @@
   ],
   "skills": [
    "Live Streaming",
-   "Game Design",
-   "Storytelling",
+   "Improv",
    "Twitch",
-   "Illustration"
+   "Short-form Video",
+   "Character Voices"
   ]
  },
  "instagram": {
   "followers": [
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "jay.live"
@@ -102,12 +102,12 @@
     "username": "lena.films"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ],
   "following": [
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "jay.live"
@@ -116,7 +116,7 @@
     "username": "lena.films"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ]
  },

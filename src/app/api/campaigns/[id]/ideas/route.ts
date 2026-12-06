@@ -26,8 +26,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     const viewer = await store.resolveViewer(asked);
     if (!viewer) return fail('No webs have been uploaded yet.', 404);
     const team = mode === 'team' ? await teamView(campaign, viewer, { index, mode }).catch(() => null) : null;
-    const teammates = team ? team.members.filter((m) => m.id !== viewer) : [];
-    return json(await campaignIdeas(campaign, viewer, mode, teammates, { refresh: q.get('refresh') === '1' }));
+    // The viewer first, then teammates, each with their part on camera.
+    const members = team ? [...team.members.filter((m) => m.id === viewer), ...team.members.filter((m) => m.id !== viewer)] : [];
+    const cast = members.map((m) => ({ name: m.name, ...(m.videoRole ? { role: m.videoRole } : {}) }));
+    return json(await campaignIdeas(campaign, viewer, mode, cast, { refresh: q.get('refresh') === '1' }));
   } catch (err) {
     return failFrom(err);
   }

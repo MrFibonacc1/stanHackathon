@@ -2,9 +2,9 @@
  "version": 1,
  "uploader": {
   "name": "Iris Wong",
-  "linkedin": "iris-wong-edits",
-  "instagram": "iris.edits",
-  "headline": "Video editor for gaming creators · quiet, fast, precise",
+  "linkedin": "iris-wong-stories",
+  "instagram": "iris.stories",
+  "headline": "Gaming creator · calm voice, tells the story behind every run",
   "location": "Toronto, Ontario, Canada"
  },
  "consent": {
@@ -53,7 +53,7 @@
     }
    },
    {
-    "slug": "noah-brooks-plans",
+    "slug": "noah-brooks-takes",
     "firstName": "Noah",
     "lastName": "Brooks",
     "company": "Noah Brooks Gaming",
@@ -68,8 +68,8 @@
   ],
   "positions": [
    {
-    "company": "Iris Wong Edits",
-    "title": "Video Editor & Content Creator",
+    "company": "Iris Wong",
+    "title": "Gaming Content Creator",
     "start": "2022-01"
    }
   ],
@@ -83,11 +83,11 @@
    }
   ],
   "skills": [
-   "Video Editing",
-   "Adobe Premiere Pro",
-   "After Effects",
-   "Colour Grading",
-   "Sound Design"
+   "Storytelling",
+   "Narration",
+   "Commentary",
+   "Short-form Video",
+   "YouTube"
   ]
  },
  "instagram": {
@@ -102,7 +102,7 @@
     "username": "lena.films"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ],
   "following": [
@@ -116,7 +116,7 @@
     "username": "lena.films"
    },
    {
-    "username": "noah.plans"
+    "username": "noah.takes"
    }
   ]
  },

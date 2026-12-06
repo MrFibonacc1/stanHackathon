@@ -2,9 +2,9 @@
  "version": 1,
  "uploader": {
   "name": "Noah Brooks",
-  "linkedin": "noah-brooks-plans",
-  "instagram": "noah.plans",
-  "headline": "Gaming YouTuber and producer · plans every upload like a project",
+  "linkedin": "noah-brooks-takes",
+  "instagram": "noah.takes",
+  "headline": "Gaming YouTuber · honest takes, won’t believe the hype until he sees it",
   "location": "Toronto, Ontario, Canada"
  },
  "consent": {
@@ -27,11 +27,11 @@
     }
    },
    {
-    "slug": "iris-wong-edits",
+    "slug": "iris-wong-stories",
     "firstName": "Iris",
     "lastName": "Wong",
-    "company": "Iris Wong Edits",
-    "position": "Video Editor & Content Creator",
+    "company": "Iris Wong",
+    "position": "Gaming Content Creator",
     "connectedOn": "2025-02-11",
     "signals": {
      "messagesSent": 7,
@@ -96,11 +96,11 @@
    }
   ],
   "skills": [
-   "Video Production",
-   "Project Management",
+   "On-camera Commentary",
+   "Game Reviews",
    "YouTube",
-   "Scriptwriting",
-   "Scheduling"
+   "Short-form Video",
+   "Debate"
   ]
  },
  "instagram": {
@@ -109,7 +109,7 @@
     "username": "ava.makes"
    },
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "jay.live"
@@ -126,7 +126,7 @@
     "username": "ava.makes"
    },
    {
-    "username": "iris.edits"
+    "username": "iris.stories"
    },
    {
     "username": "jay.live"

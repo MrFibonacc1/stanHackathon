@@ -21,6 +21,9 @@ import { effectivePayout, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd
 import { MAX_TEAMS, newTeamId, readTeams, withTeamsLock, writeTeams, type TeamRecord } from './store';
 import { groupEarnings } from '../campaigns/work';
 import { campaignVideos } from '../campaign-trends';
+import { getProfile } from '../personality';
+import { assignRoles, VIDEO_ROLES, type VideoRoleId } from '../personality/roles';
+import type { BigFive, VideoRole } from '../api-client';
 
 export { decideTeamSize, multiPersonCues } from './size';
 export { evenParts, evenSplit, firstTimerTerms, promisedUsd, teamPayoutUsd } from './split';
@@ -210,13 +213,47 @@ async function plan(campaign: Campaign, viewer: Person, index: GraphIndex, credi
   return { kind: 'new', size: decision.size, trendReason: decision.trendReason, members: [vid, ...ids], reason: parts.join(' ') };
 }
 
+/** Each member's part on camera: personality decides (best distinct parts); people without a profile get what's left. */
+export function castRoles(ids: PersonId[], names: string[] = []): VideoRole[] {
+  const profiles = ids.map((id) => getProfile(id));
+  const known = profiles.map((p, i) => ({ p, i })).filter((x) => !!x.p);
+  const assigned = new Map<number, VideoRoleId>();
+  if (known.length) {
+    const { roles } = assignRoles(known.map((x) => x.p!.bigFive));
+    known.forEach((x, k) => assigned.set(x.i, roles[k]));
+  }
+  const order: VideoRoleId[] = ['host', 'reactor', 'skeptic', 'hype', 'storyteller', 'wildcard'];
+  const used = new Set(assigned.values());
+  return ids.map((id, i) => {
+    let r = assigned.get(i);
+    if (!r) { r = order.find((x) => !used.has(x)) ?? 'reactor'; used.add(r); }
+    const name = (names[i] ?? profiles[i]?.name ?? 'They').trim().split(/\s+/)[0];
+    const traits = profiles[i] ? ` (${traitWords(profiles[i]!.bigFive, r)})` : '';
+    return { id: r, label: VIDEO_ROLES[r].label, why: `${name} ${VIDEO_ROLES[r].does}${traits}.` };
+  });
+}
+function traitWords(b: BigFive, r: VideoRoleId): string {
+  switch (r) {
+    case 'host': return 'confident and steady on camera';
+    case 'hype': return 'very outgoing';
+    case 'skeptic': return 'straight-talking';
+    case 'reactor': return 'warm and expressive';
+    case 'storyteller': return b.extraversion < 40 ? 'calm and warm' : 'warm and curious';
+    case 'wildcard': return 'curious and spontaneous';
+  }
+}
+
 async function render(campaign: Campaign, p: Plan, index: GraphIndex, credit: CreditSource): Promise<TeamView> {
   const people = p.members.map((id) => index.people.get(id)).map((person, i) => person ? lite(person) : { id: p.members[i], name: p.members[i], isUploader: false } as PersonLite);
   const scores = await safeScores(credit, p.members);
   const joinedSet = new Set(p.record?.joined.map((j) => j.person) ?? []);
   const firsts = await Promise.all(p.members.map(async (id) => !(await hasCampaignHistory(id, campaign.id))));
   const terms = firstTimerTerms();
-  const members = people.map((person, i) => ({ ...person, creditScore: scores.get(person.id), joined: joinedSet.has(person.id), firstCampaign: firsts[i] }));
+  const roles = p.members.length > 1 ? castRoles(p.members, people.map((x) => x.name)) : [];
+  const members = people.map((person, i) => ({
+    ...person, creditScore: scores.get(person.id), joined: joinedSet.has(person.id), firstCampaign: firsts[i],
+    ...(roles[i] ? { videoRole: roles[i] } : {}),
+  }));
   const { split, payoutNote } = evenSplit(campaign, people);
   const open = p.size - people.length;
   return {

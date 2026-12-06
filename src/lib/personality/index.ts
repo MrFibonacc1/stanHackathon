@@ -23,6 +23,7 @@ import { dataDir, mirrorWrite } from '../data/files';
 import { checkMember, StoreError } from '../store';
 import { SEED_PERSONALITIES } from './seed';
 import { archetypeOf } from './archetype';
+import { assignRoles, VIDEO_ROLES, videoRoleBonus } from './roles';
 
 export { archetypeOf };
 
@@ -142,22 +143,9 @@ export function compatibility(members: BigFive[]): number {
   return Math.round(clamp(base + roleBonus(members), 0, 1) * 1000) / 1000;
 }
 
-/**
- * Complementary creator roles: a team works best when people bring different strengths, e.g. an on-camera
- * performer with a planner or a calm editor, or an idea person with a planner. Two people with the same main
- * strength overlap (two planners, two performers), so they get a small penalty. Bonus per pair, averaged.
- */
-const GOOD_PAIRS = new Set(['The Spark|The Planner', 'The Spark|The Anchor', 'The Explorer|The Planner', 'The Explorer|The Anchor', 'The Connector|The Planner', 'The Connector|The Spark']);
+/** Complementary on-camera parts (see roles.ts): everyone gets a part they suit, and the parts play off each other. */
 export function roleBonus(members: BigFive[]): number {
-  if (members.length < 2) return 0;
-  const roles = members.map((m) => archetypeOf(m).archetype);
-  let sum = 0, pairs = 0;
-  for (let i = 0; i < roles.length; i++) for (let j = i + 1; j < roles.length; j++) {
-    pairs++;
-    const [a, b] = [roles[i], roles[j]].sort();
-    sum += a === b ? -0.06 : GOOD_PAIRS.has(`${a}|${b}`) || GOOD_PAIRS.has(`${b}|${a}`) ? 0.12 : 0.03;
-  }
-  return sum / pairs;
+  return videoRoleBonus(members);
 }
 
 /** Ranking multiplier: 0.7 .. 1.3, 1 when either side has no profile. Still never a filter. */
@@ -169,12 +157,10 @@ export function personalityBoost(fit: number | null | undefined): number {
 /** One plain sentence on why two people would work well (or what to watch). */
 export function fitReason(a: PersonalityProfile, b: PersonalityProfile, fit: number): string {
   const name = (p: PersonalityProfile) => p.name?.split(' ')[0] ?? 'They';
-  const sa = archetypeOf(a.bigFive), sb = archetypeOf(b.bigFive);
-  if (sa.archetype !== sb.archetype) {
-    return `${sa.archetype} meets ${sb.archetype}: ${name(a)} brings ${sa.strengths[0]}, ${name(b)} brings ${sb.strengths[0]}.`;
-  }
-  if (fit >= 0.6) return `Both are ${sa.archetype.replace('The ', '')}s with a similar working style, so collabs should feel easy.`;
-  return `Similar styles (${sa.archetype}); agree on who plans and who leads before the shoot.`;
+  const { roles } = assignRoles([a.bigFive, b.bigFive]);
+  const [ra, rb] = roles.map((r) => VIDEO_ROLES[r]);
+  const line = `${name(a)} as ${ra.label.toLowerCase()} ${ra.does}; ${name(b)} as ${rb.label.toLowerCase()} ${rb.does}.`;
+  return fit >= 0.6 ? `On camera they play off each other: ${line}` : `On camera: ${line}`;
 }
 
 export function fitBetween(a: PersonalityProfile | undefined, b: PersonalityProfile | undefined): PersonalityFit | null {
