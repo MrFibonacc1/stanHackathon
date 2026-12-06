@@ -1,51 +1,27 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CalendarDays, Check, CircleDot, Eye, FileText, LayoutGrid, ThumbsUp, Users } from 'lucide-react';
+import { CalendarDays, Check, FileText, ThumbsUp, Users } from 'lucide-react';
 import type { Campaign, CampaignMatch, CampaignPlatform } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
 import { Monogram, cardClass, pct } from './bits';
 import { Cover } from './Cover';
-import { groupLabel, groupOf, money } from './discoverData';
+import { money } from './discoverData';
 import { PLATFORM_LABELS, PlatformIcon } from './growth';
 
 /* ---------- small pieces ---------- */
 
-function Chip({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
-  return (
-    <span title={title} className={cn('inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-[14px] leading-none text-text', className)}>
-      {children}
-    </span>
-  );
-}
-
-function ago(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return 'recently';
-  const days = Math.max(0, Math.round((Date.now() - t) / 86_400_000));
-  if (days < 1) return 'today';
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
-  const months = Math.round(days / 30);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
-  const years = Math.round(days / 365);
-  return `${years} year${years === 1 ? '' : 's'} ago`;
-}
-
-const STATUS = {
-  active: { text: 'Accepting videos', icon: Eye, cls: '' },
-  paused: { text: 'Paused', icon: CircleDot, cls: 'text-warning' },
-  completed: { text: 'Finished', icon: CircleDot, cls: 'text-muted' },
-} as const;
 
 const usd = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? 2 : 0 })}`;
 
 /* ---------- top: banner, chips, join ---------- */
 
+function createdOn(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
 export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoin?: () => void }) {
-  const status = STATUS[c.status ?? 'active'] ?? STATUS.active;
-  const StatusIcon = status.icon;
-  const platforms = c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[]);
-  const model = c.payoutModel === 'fixed_per_creator' ? 'Fixed per creator' : 'Earn per view';
 
   return (
     <header className="mt-4">
@@ -64,25 +40,11 @@ export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoi
         </div>
       </Cover>
 
-      <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Chip className={status.cls}><StatusIcon size={16} aria-hidden />{status.text}</Chip>
-            <Chip><CalendarDays size={16} aria-hidden />Launched {ago(c.createdAt)}</Chip>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {platforms.map((p) => (
-              <Chip key={p} className="w-9 justify-center px-0" title={PLATFORM_LABELS[p]}>
-                <PlatformIcon platform={p} size={16} /><span className="sr-only">{PLATFORM_LABELS[p]}</span>
-              </Chip>
-            ))}
-            <Chip><LayoutGrid size={16} aria-hidden />{groupLabel(groupOf(c))}</Chip>
-            {typeof c.creatorsJoined === 'number' && (
-              <Chip title="Creators joined"><Users size={16} aria-hidden /><span><span className="font-mono text-[13px]">{c.creatorsJoined}</span> joined</span></Chip>
-            )}
-            <Chip className="text-accent">{model}</Chip>
-          </div>
-        </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <p className="flex items-center gap-2 text-[14px] text-muted">
+          <CalendarDays size={16} aria-hidden />
+          Created {createdOn(c.createdAt)}
+        </p>
         {onJoin && c.status !== 'completed' && (
           <button
             type="button"
