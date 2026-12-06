@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError, type ScoreBreakdown, type ViralVideo, type ViralVideoDetail } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
+import { BrandAppShell } from '@/components/brand/BrandAppShell';
 import { Button, EmptyState, buttonClass } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
 import { cn } from '@/components/ui/cn';
@@ -72,7 +73,8 @@ function Breakdown({ b, video, nicheLabel }: { b: ScoreBreakdown; video: ViralVi
   );
 }
 
-export function VideoDetailView() {
+/** One trending video. `brand` renders it inside the brand app (layout, back link and actions). */
+export function VideoDetailView({ brand = false }: { brand?: boolean } = {}) {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id ?? '');
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -92,7 +94,7 @@ export function VideoDetailView() {
   }, [id, attempt]);
 
   const back = (
-    <Link href="/viral" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-text">
+    <Link href={brand ? '/brand/trending' : '/viral'} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-text">
       <ArrowLeftIcon size={14} /> Trending
     </Link>
   );
@@ -114,7 +116,7 @@ export function VideoDetailView() {
           icon={<AlertIcon size={20} />}
           title={load.notFound ? 'This video is not in the tracker' : 'This video did not load'}
           actions={load.notFound
-            ? <Link href="/viral" className={buttonClass('secondary', 'sm')}>Back to Trending</Link>
+            ? <Link href={brand ? '/brand/trending' : '/viral'} className={buttonClass('secondary', 'sm')}>Back to Trending</Link>
             : <Button variant="secondary" size="sm" onClick={() => { setLoad({ state: 'loading' }); setAttempt((n) => n + 1); }}>Try again</Button>}
         >
           {load.notFound ? 'It may have aged out of the 7-day window.' : load.message}
@@ -152,7 +154,7 @@ export function VideoDetailView() {
           <a href={v.url} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'md')}>
             Open on {PLATFORMS[v.platform].label} <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
           </a>
-          <Link href={niche?.name ? `/campaigns?post=1&niche=${encodeURIComponent(niche.name)}` : '/campaigns?post=1'} className={buttonClass('secondary', 'md')} title={niche?.label ? `Campaigns in ${niche.label}` : undefined}>
+          <Link href={brand ? '/brand/campaigns/new' : niche?.name ? `/campaigns?post=1&niche=${encodeURIComponent(niche.name)}` : '/campaigns?post=1'} className={buttonClass('secondary', 'md')} title={niche?.label ? `Campaigns in ${niche.label}` : undefined}>
             <Megaphone size={15} strokeWidth={1.75} aria-hidden /> Use this for a campaign
           </Link>
         </div>
@@ -206,11 +208,18 @@ export function VideoDetailView() {
   }
 
   return (
-    <AppShell active="viral" title="Trending">
-      <div className={pageClass}>
+    brand ? (
+      <BrandAppShell active="trending" title="Trending">
         <div className="mb-6">{back}</div>
         {body}
-      </div>
-    </AppShell>
+      </BrandAppShell>
+    ) : (
+      <AppShell active="viral" title="Trending">
+        <div className={pageClass}>
+          <div className="mb-6">{back}</div>
+          {body}
+        </div>
+      </AppShell>
+    )
   );
 }

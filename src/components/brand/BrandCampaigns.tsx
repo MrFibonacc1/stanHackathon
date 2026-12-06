@@ -1,5 +1,6 @@
 'use client';
 
+import { campaignPath } from '@/components/shell/ShellKind';
 import { ArrowLeft, Eye, ImageIcon, Megaphone, Plus, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -76,7 +77,7 @@ function OtherCampaigns({ advertiserId }: { advertiserId: string }) {
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map(({ campaign: c }) => (
           <li key={c.id}>
-            <Link href={`/campaigns/${encodeURIComponent(c.id)}`} className="group block overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
+            <Link href={campaignPath('brand', c.id)} className="group block overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
               <Cover campaign={c} className="h-[96px]" />
               <div className="p-3.5">
                 <p className="truncate text-[12px] text-muted">{c.brand}</p>
@@ -273,7 +274,7 @@ function CampaignBody({ c, teams, teamCount, session, onCoverSaved }: {
         sub={c.campaign.reward}
         action={<>
           <Button variant="secondary" size="sm" onClick={() => setEditing(true)}><ImageIcon size={15} strokeWidth={1.75} aria-hidden />Change cover</Button>
-          <ButtonLink href={`/campaigns/${encodeURIComponent(c.campaign.id)}`} variant="secondary" size="sm"><Eye size={15} strokeWidth={1.75} aria-hidden />As creators see it</ButtonLink>
+          <ButtonLink href={campaignPath('brand', c.campaign.id)} variant="secondary" size="sm"><Eye size={15} strokeWidth={1.75} aria-hidden />As creators see it</ButtonLink>
         </>}
       />
 

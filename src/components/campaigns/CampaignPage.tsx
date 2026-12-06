@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, type Campaign, type CampaignDetail, type CampaignMatch, type CampaignScript } from '@/lib/api-client';
 import { AppShell } from '@/components/shell';
+import { BrandAppShell } from '@/components/brand/BrandAppShell';
 import { Button, ButtonLink, EmptyState, Spinner } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
@@ -239,6 +240,14 @@ function Brief({ detail }: { detail: CampaignDetail }) {
   );
 }
 
+/* ---------- shell: creator app, or the brand app for a read-only look ---------- */
+
+function Shell({ brand, title, children }: { brand: boolean; title: string; children: React.ReactNode }) {
+  return brand
+    ? <BrandAppShell active="campaigns" title={title}>{children}</BrandAppShell>
+    : <AppShell active="campaigns" title={title}>{children}</AppShell>;
+}
+
 /* ---------- tabs ---------- */
 
 type Tab = 'campaign' | 'videos' | 'hooks' | 'templates' | 'works';
@@ -311,11 +320,15 @@ type Load =
   | { state: 'error'; message: string }
   | { state: 'ready'; detail: CampaignDetail; forKey: string };
 
-export function CampaignPage() {
+/** A campaign as creators see it. `brand` shows it read-only inside the brand app (no joining, no creator identity). */
+export function CampaignPage({ brand = false }: { brand?: boolean } = {}) {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id ?? '');
   const viewer = useViewer();
-  const { viewerId, viewerName, status, withViewer } = viewer;
+  const { viewerName, status } = viewer;
+  // Brands look as a visitor: never as a creator stored in this browser.
+  const viewerId = brand ? null : viewer.viewerId;
+  const withViewer = (path: string) => (brand ? (path === '/campaigns' ? '/brand/campaigns' : path) : viewer.withViewer(path));
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useTab();
@@ -325,7 +338,7 @@ export function CampaignPage() {
   const toVideos = () => { setTab('videos'); window.scrollTo({ top: 0 }); };
   const toJoin = () => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 
-  const who = status === 'ready' ? viewerId : status === 'empty' ? '' : null;
+  const who = brand ? '' : status === 'ready' ? viewerId : status === 'empty' ? '' : null;
   const key = who === null ? null : `${id}|${who}`;
   useEffect(() => {
     if (who === null || key === null) return;
@@ -369,7 +382,7 @@ export function CampaignPage() {
   }, [tabTitle]);
 
   return (
-    <AppShell active="campaigns" title={detail?.campaign.brand ?? 'Campaign'}>
+    <Shell brand={brand} title={detail?.campaign.brand ?? 'Campaign'}>
       <div className={pageClass}>
         <Link href={withViewer('/campaigns')} className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text">
           <ArrowLeftIcon /> All campaigns
@@ -400,7 +413,7 @@ export function CampaignPage() {
           </div>
         ) : (
           <div className={`transition-opacity duration-150 ${stale ? 'opacity-50' : ''}`} aria-busy={stale}>
-            <CampaignTop campaign={detail.campaign} onJoin={() => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }} />
+            <CampaignTop campaign={detail.campaign} onJoin={brand ? undefined : () => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }} />
             {viewerId && <GroupStrip key={`${detail.campaign.id}|${viewerId}`} campaignId={detail.campaign.id} viewerId={viewerId} viewerName={viewerName} />}
             <TabBar tab={tab} onTab={setTab} counts={counts} />
 
@@ -466,6 +479,6 @@ export function CampaignPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </Shell>
   );
 }

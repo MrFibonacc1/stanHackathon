@@ -4,6 +4,7 @@ import { Eye, Flame, Heart } from 'lucide-react';
 import Link from 'next/link';
 import type { ViralVideo } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
+import { useShellKind, videoPath } from '@/components/shell/ShellKind';
 import {
   NicheTag, PlatformBadge, SampleBadge, ScoreMeter, Skeleton, Thumb, cardClass, compact, creatorName, timeAgo, usesLikes, velocityText,
 } from './bits';
@@ -13,13 +14,14 @@ export const videoHref = (id: string) => `/viral/v/${encodeURIComponent(id)}`;
 export function VideoCard({ video, nicheLabel, now, compactCard = false, className }: {
   video: ViralVideo; nicheLabel?: string; now: number; compactCard?: boolean; className?: string;
 }) {
+  const shellKind = useShellKind();
   const vel = velocityText(video);
   const ago = timeAgo(video.publishedAt ?? video.firstSeenAt, now);
   const likesOnly = usesLikes(video);
   return (
     <li className={cn('flex min-w-0', className)}>
       <Link
-        href={videoHref(video.id)}
+        href={videoPath(shellKind, video.id)}
         className={cn(
           cardClass,
           'group flex w-full min-w-0 flex-col overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-[var(--shadow-md)]',

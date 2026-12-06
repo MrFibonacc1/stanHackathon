@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, api, type CampaignViralTips as Tips } from '@/lib/api-client';
 import { cn } from '@/components/ui/cn';
+import { useShellKind, videoPath } from '@/components/shell/ShellKind';
 import { EditTemplateList } from '@/components/viral/EditTemplates';
 
 /** "Viral tips for this campaign": hooks, triggers and takeaways distilled from analysed trending videos. */
 export function CampaignViralTips({ campaignId, className }: { campaignId: string; className?: string }) {
+  const shellKind = useShellKind();
   const [data, setData] = useState<Tips | null>(null);
   const [hidden, setHidden] = useState(false);
 
@@ -60,7 +62,7 @@ export function CampaignViralTips({ campaignId, className }: { campaignId: strin
                   <li key={`${h.videoId}-${i}`} className="rounded-[12px] bg-surface-2 px-4 py-3">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[13px] font-medium text-text">{h.technique}</span>
-                      <Link href={`/viral/v/${encodeURIComponent(h.videoId)}`} className="shrink-0 text-[12px] text-muted hover:text-text hover:underline">See video</Link>
+                      <Link href={videoPath(shellKind, h.videoId)} className="shrink-0 text-[12px] text-muted hover:text-text hover:underline">See video</Link>
                     </div>
                     {h.example && <blockquote className="mt-1.5 border-l-2 border-text pl-2.5 text-[14px] leading-[21px] text-text">“{h.example}”</blockquote>}
                     {h.delivery && <p className="mt-1.5 text-[12px] leading-[17px] text-muted">{h.delivery}</p>}

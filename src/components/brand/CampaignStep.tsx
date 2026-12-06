@@ -215,7 +215,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill, o
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <ButtonLink href={`/campaigns/${encodeURIComponent(done.campaign.id)}`}>
+            <ButtonLink href={`/brand/campaigns/${encodeURIComponent(done.campaign.id)}`}>
               Open campaign page<ArrowRight size={16} strokeWidth={1.75} aria-hidden />
             </ButtonLink>
             <ButtonLink href="/brand/dashboard" variant="secondary">
