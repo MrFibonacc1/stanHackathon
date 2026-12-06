@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, readIdentity, writeIdentity, type Account, type AccountRoleChoice, type OnboardingData, type StoredIdentity } from '@/lib/api-client';
+import { ADVERTISER_KEY, ApiError, api, readIdentity, writeIdentity, type Account, type AccountRoleChoice, type OnboardingData, type StoredIdentity } from '@/lib/api-client';
 import { writeAdvertiser } from '@/components/brand/session';
 
 export type AccountState =
@@ -105,7 +105,7 @@ export function accountError(err: unknown): AccountState {
 }
 
 function hasStoredAdvertiser(): boolean {
-  try { return !!window.localStorage.getItem('weft.advertiser'); } catch { return false; }
+  try { return !!window.localStorage.getItem(ADVERTISER_KEY); } catch { return false; }
 }
 
 const EVENT = 'weft:account';
