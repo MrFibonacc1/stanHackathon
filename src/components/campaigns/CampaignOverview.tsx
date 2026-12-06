@@ -109,29 +109,42 @@ function Cell({ label, value, accent }: { label: string; value: string; accent?:
 }
 
 export function PlatformRates({ campaign: c }: { campaign: Campaign }) {
-  const platforms = c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[]);
+  const byPlatform = new Map((c.platformRates ?? []).map((r) => [r.platform, r]));
+  const platforms = c.platformRates?.length
+    ? c.platformRates.map((r) => r.platform)
+    : c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[]);
   const fixed = c.payoutModel === 'fixed_per_creator';
-  const first =
-    fixed && typeof c.fixedPerCreator === 'number' ? { label: 'Per creator', value: usd(c.fixedPerCreator) }
-    : typeof c.ratePer1k === 'number' ? { label: 'Per 1K views', value: `$${c.ratePer1k.toFixed(2)}` }
-    : { label: 'Reward', value: c.reward };
   const bonus = c.introBonus.match(/\$[\d,.]+/)?.[0] ?? c.introBonus;
   const team = c.teamSize === 'auto' ? 'Auto' : !c.teamSize || c.teamSize <= 1 ? 'Solo' : `${c.teamSize} people`;
 
   return (
     <div className="mt-6 grid gap-3 md:grid-cols-2">
-      {platforms.map((p) => (
-        <section key={p} className={cn(cardClass, 'overflow-hidden')}>
-          <h2 className="flex items-center gap-2 border-b border-border px-5 py-3.5 text-[15px] font-medium">
-            <PlatformIcon platform={p} size={16} />{PLATFORM_LABELS[p]}
-          </h2>
-          <div className="grid grid-cols-3">
-            <Cell {...first} />
-            <Cell label="Intro bonus" value={bonus} accent />
-            <Cell label="Team" value={team} />
-          </div>
-        </section>
-      ))}
+      {platforms.map((p) => {
+        const r = byPlatform.get(p);
+        const cells: { label: string; value: string; accent?: boolean }[] = fixed && typeof c.fixedPerCreator === 'number'
+          ? [{ label: 'Per creator', value: usd(c.fixedPerCreator) }, { label: 'Intro bonus', value: bonus, accent: true }, { label: 'Team', value: team }]
+          : r
+            ? [
+                { label: 'Per 1K views', value: `$${r.ratePer1k.toFixed(2)}` },
+                { label: 'Min per creator', value: typeof r.minUsd === 'number' ? usd(r.minUsd) : '-' },
+                { label: 'Max per creator', value: typeof r.maxUsd === 'number' ? usd(r.maxUsd) : '-' },
+              ]
+            : [
+                typeof c.ratePer1k === 'number' ? { label: 'Per 1K views', value: `$${c.ratePer1k.toFixed(2)}` } : { label: 'Reward', value: c.reward },
+                { label: 'Intro bonus', value: bonus, accent: true },
+                { label: 'Team', value: team },
+              ];
+        return (
+          <section key={p} className={cn(cardClass, 'overflow-hidden')}>
+            <h2 className="flex items-center gap-2 border-b border-border px-5 py-3.5 text-[15px] font-medium">
+              <PlatformIcon platform={p} size={16} />{PLATFORM_LABELS[p]}
+            </h2>
+            <div className="grid grid-cols-3">
+              {cells.map((cell) => <Cell key={cell.label} {...cell} />)}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

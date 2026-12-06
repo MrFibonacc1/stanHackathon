@@ -147,8 +147,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
       ...(rates[p].min ? { minUsd: Math.round(num(rates[p].min) * 100) / 100 } : {}),
       ...(rates[p].max ? { maxUsd: Math.round(num(rates[p].max) * 100) / 100 } : {}),
     }));
-    // platformRates: per-platform rate, min and max per creator (the server keeps ratePer1k as the headline rate).
-    const body: NewAdvertiserCampaign & { platformRates?: typeof platformRates } = {
+    const body: NewAdvertiserCampaign = {
       platformRates,
       title: title.trim().slice(0, 120),
       brief: brief.trim().slice(0, 1500),
