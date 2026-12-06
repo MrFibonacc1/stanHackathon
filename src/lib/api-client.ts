@@ -768,6 +768,8 @@ export interface PlaybookVideo {
   video: ViralVideo;
   match: VideoMatch | null;       // how well it fits the campaign (only grade 2+ are listed)
   viewsPerDay: number;
+  /** Views divided by the channel's subscribers (e.g. 42 = 42 times its subscriber count): how far it outgrew the channel. */
+  timesSubscribers?: number;
   analysis: VideoAnalysis | null; // present once the video has been watched
 }
 /** One hook style and the videos that open with it. */

@@ -278,7 +278,13 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   const all: string[] = [];
   const matches: Record<string, VideoMatch> = {};
   if (kept.length) {
-    const obs = kept.map((x) => toObservation(x.v, { source: 'yt_search', country: region, nicheName }));
+    // Subscriber counts (1 quota unit per 50 channels), so each video can show how far it outgrew its channel.
+    const subs = await channelSubscribers([...new Set(kept.map((x) => x.v.snippet?.channelId).filter((x): x is string => !!x))], { now, fetch: opts.fetch });
+    const obs = kept.map((x) => {
+      const ch = x.v.snippet?.channelId;
+      const info = ch ? { platformId: ch, displayName: x.v.snippet?.channelTitle, ...(subs.has(ch) ? { followers: subs.get(ch)! } : {}) } : undefined;
+      return toObservation(x.v, { source: 'yt_search', country: region, nicheName }, info);
+    });
     const { videoIds } = await upsertObservations(store, obs, now);
     all.push(...videoIds);
     for (const x of kept) {
@@ -335,6 +341,26 @@ export async function discover(
   }
   funnel.onTopic = sel.kept.length;
   return { spec, sel, funnel, pool, searched, ...(reason ? { reason } : {}) };
+}
+
+/** Subscriber counts for channels (hidden counts are left out). Never throws: an empty map on any problem. */
+export async function channelSubscribers(ids: string[], opts: { now?: Date; fetch?: typeof fetch } = {}): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const env = readViralEnv();
+  if (!env.youtubeApiKey || !ids.length) return out;
+  const now = opts.now ?? new Date();
+  const store = getViralStore();
+  const api = new YoutubeApi({ store, now, fetch: opts.fetch ?? fetch, env, log: () => {} }, new YoutubeQuota(store, now), env.youtubeApiKey);
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      const r = await api.call<{ items?: Array<{ id: string; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean } }> }>('channels', { part: 'statistics', id: ids.slice(i, i + 50).join(','), maxResults: 50 });
+      for (const c of r.items ?? []) {
+        const n = Number(c.statistics?.subscriberCount);
+        if (!c.statistics?.hiddenSubscriberCount && Number.isFinite(n) && n > 0) out.set(c.id, n);
+      }
+    }
+  } catch { /* optional extra */ }
+  return out;
 }
 
 export interface Selection {

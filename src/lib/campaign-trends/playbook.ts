@@ -52,7 +52,13 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
   const vids = (await campaignVideos(campaign.id, 24)).filter((v) => !tooLong(v));
   const analyses = new Map(analysesFor(vids.map((v) => v.id)).map((a) => [a.videoId, a]));
   const perDay = (v: (typeof vids)[number]) => Math.round((v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000));
-  const videos: PlaybookVideo[] = vids.map((v) => ({ video: v, match: rec.matches?.[v.id] ?? null, viewsPerDay: perDay(v), analysis: analyses.get(v.id) ?? null }));
+  const videos: PlaybookVideo[] = vids.map((v) => {
+    const subs = v.creator?.followers;
+    return {
+      video: v, match: rec.matches?.[v.id] ?? null, viewsPerDay: perDay(v), analysis: analyses.get(v.id) ?? null,
+      ...(subs && subs > 0 ? { timesSubscribers: Math.round(((v.latestViews ?? 0) / subs) * 10) / 10 } : {}),
+    };
+  });
   const analysed = videos.filter((x) => x.analysis).map((x) => x.analysis!);
   const viewsOf = new Map(vids.map((v) => [v.id, v.latestViews ?? 0]));
 
