@@ -181,6 +181,39 @@ export function Buddy() {
   const total = tour?.steps.length ?? 0;
   const next = () => (step < total - 1 ? setStep(step + 1) : endTour());
 
+  // Momo can be dragged anywhere; the spot (distance from the bottom-right corner) is remembered.
+  const SIZE = 64;
+  const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null);
+  useEffect(() => {
+    let saved: { right: number; bottom: number } | null = null;
+    try { const raw = localStorage.getItem('weft.buddy.pos'); saved = raw ? JSON.parse(raw) : null; } catch { /* blocked */ }
+    if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
+      const s0 = saved;
+      void Promise.resolve().then(() => setPos(s0));
+    }
+  }, []);
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const onDown = (e: React.PointerEvent) => {
+    if (phase === 'tour') return;
+    drag.current = { x: e.clientX, y: e.clientY, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+    d.moved = true;
+    const right = Math.min(Math.max(4, window.innerWidth - e.clientX - SIZE / 2), window.innerWidth - SIZE - 4);
+    const bottom = Math.min(Math.max(4, window.innerHeight - e.clientY - SIZE / 2), window.innerHeight - SIZE - 4);
+    setPos({ right, bottom });
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.moved && pos) { try { localStorage.setItem('weft.buddy.pos', JSON.stringify(pos)); } catch { /* blocked */ } }
+  };
+  const justDragged = useRef(false);
+
   // A click anywhere outside Momo closes the menu or the hello bubble (tours keep going until Done or Esc).
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -236,12 +269,14 @@ export function Buddy() {
       <div
         ref={wrap}
         className={cn('fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]', onExplorer && phase !== 'tour' && 'max-[899px]:hidden')}
-        style={at ? { left: at.left, top: at.top } : { right: 18, bottom: raised ? 10 : -44 }}
+        style={at ? { left: at.left, top: at.top } : pos ? { right: pos.right, bottom: pos.bottom } : { right: 18, bottom: raised ? 10 : -26 }}
       >
         <div className="relative">
           {/* speech */}
           {phase !== 'rest' && (
-            <div className={cn('absolute', at ? 'left-[104px] top-0' : 'bottom-[104px] right-0', 'animate-rise')}>
+            <div className={cn('absolute', at ? 'left-[76px] top-0'
+              : pos && pos.bottom > window.innerHeight / 2 ? 'top-[72px]' : 'bottom-[72px]',
+              !at && (pos && pos.right > window.innerWidth / 2 ? 'left-0' : 'right-0'), 'animate-rise')}>
               {phase === 'hello' && (
                 <Bubble>
                   <p className="text-[16px] font-bold">Hi! I&apos;m Momo 👋</p>
@@ -302,12 +337,20 @@ export function Buddy() {
             ref={self}
             type="button"
             aria-label={phase === 'menu' ? 'Close Momo' : 'Momo, your guide'}
-            onClick={() => setPhase((p) => (p === 'menu' ? 'rest' : p === 'rest' ? 'menu' : p))}
+            onClick={() => {
+              if (justDragged.current) { justDragged.current = false; return; }
+              setPhase((p) => (p === 'menu' ? 'rest' : p === 'rest' ? 'menu' : p));
+            }}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={() => { if (drag.current?.moved) justDragged.current = true; onUp(); }}
+            title="Drag me anywhere"
+            style={{ touchAction: 'none' }}
             onPointerEnter={() => setHover(true)}
             onPointerLeave={() => setHover(false)}
             className="block animate-[momo-bob_3.2s_ease-in-out_infinite] cursor-pointer drop-shadow-[0_10px_18px_rgba(0,0,0,0.25)] transition-transform duration-200 hover:scale-105 motion-reduce:animate-none"
           >
-            <Monster color={color} size={96} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
+            <Monster color={color} size={SIZE} look={look} blink={blink} wave={phase === 'hello' || (touring && step === total - 1)} />
           </button>
         </div>
       </div>
