@@ -585,6 +585,18 @@ export interface ConnectedChannel {
 }
 export interface TrackingPlatformInfo { platform: TrackedPlatform; live: boolean; note: string }
 
+/** A filled-in new-campaign form from a pasted answer about the product (nothing is saved). */
+export interface CampaignDraft {
+  title: string;                  // max 120
+  brief: string;                  // max 1500: what to make, the hook, what to avoid
+  category: CampaignCategoryId;
+  platforms?: CampaignPlatform[];
+  referenceNotes?: string;
+  suggestedRatePer1k?: number;    // only when the text gives a budget idea
+  deadline?: string | null;       // YYYY-MM-DD, only when the text names a future date
+  source: 'ai' | 'keywords';
+}
+
 export type CoverStyle = 'photo' | 'illustration' | '3d' | 'minimal' | 'bold';
 
 // ---------- brand analytics (left-nav brand pages) ----------
@@ -992,6 +1004,9 @@ function qs(params: Record<string, string | number | undefined | null>): string 
 }
 
 export const api = {
+  /** Brand: turn a pasted answer about the product (<= 12,000 chars) into the new-campaign form. Saves nothing. */
+  draftCampaign: (advertiserId: string, token: string, body: { text: string }) =>
+    request<CampaignDraft>(`/api/advertisers/${encodeURIComponent(advertiserId)}/campaigns/draft`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-weft-token': token }, body: JSON.stringify(body) }),
   // viral video analysis
   /** tooLong + message ("We don't know that right now…") for videos over 5 minutes, which are not analysed for now. */
   videoAnalysis: (videoId: string) => request<{ analysis: VideoAnalysis | null; configured: boolean; tooLong?: boolean; message?: string }>(`/api/viral/videos/${encodeURIComponent(videoId)}/analysis`),
