@@ -1,34 +1,42 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { ArrowRight, Play } from "lucide-react";
 import { Wordmark } from "@/components/shell/Wordmark";
-import { AppMock } from "./AppMock";
-import { Container } from "./parts";
+import { CREDITS, FACES } from "./people";
+import { Avatar, Container } from "./parts";
+
+const RING = [FACES.maya, FACES.omar, FACES.lena, FACES.jordan, FACES.ana, FACES.kofi, FACES.zoe, FACES.sam];
 
 export function FinalCta() {
   return (
-    <Container label="cta-title" className="mt-36 md:mt-44">
-      <div className="lp-card relative grid overflow-hidden rounded-[24px] md:min-h-[420px] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="relative z-10 flex flex-col justify-center p-7 md:p-12">
-          <h2 id="cta-title" className="text-[30px] font-semibold leading-[36px] tracking-[-0.045em] md:text-[40px] md:leading-[46px]">
-            Start with the people you know.
+    <Container label="cta-title" className="pb-8 pt-28 md:pt-36">
+      <div className="sc-soft relative overflow-hidden bg-[var(--sun)] px-5 py-14 text-center shadow-[6px_7px_0_var(--ink)] md:px-12 md:py-20">
+        <svg aria-hidden className="pointer-events-none absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 500">
+          <circle cx="40" cy="60" r="120" fill="var(--pink)" opacity="0.5" />
+          <circle cx="960" cy="460" r="150" fill="var(--sky)" opacity="0.5" />
+        </svg>
+        <div className="relative">
+          <div className="mx-auto flex w-fit flex-wrap justify-center" aria-hidden>
+            {RING.map((f, i) => (
+              <span key={f.photo} className={i ? "-ml-3" : undefined} style={{ rotate: `${(i % 2 ? 1 : -1) * 6}deg` }}>
+                <Avatar face={f} size={52} decorative className="max-sm:size-10!" />
+              </span>
+            ))}
+          </div>
+          <h2 id="cta-title" className="mx-auto mt-7 max-w-[760px] text-[40px] font-extrabold leading-[42px] tracking-[-0.045em] [text-wrap:balance] md:text-[68px] md:leading-[68px]">
+            Your next viral video starts with a friend.
           </h2>
-          <p className="mt-3 max-w-[380px] text-[16px] leading-[25px] text-[var(--lp-body)]">
-            Two exports, a minute in your browser, and your whole web is ready to ask.
+          <p className="mx-auto mt-5 max-w-[460px] text-[18px] leading-[28px] text-[var(--lp-body)]">
+            Free for creators. Brands start without a card.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-4">
-            <Link href="/upload" className="lp-pill h-12 px-6 text-[16px]">
-              <Sparkles size={17} strokeWidth={1.75} aria-hidden />
-              Build your web
+          <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <Link href="/signup" className="sc-btn sc-btn-ink h-14 px-8 text-[17px]">
+              Get started
+              <ArrowRight size={19} strokeWidth={2.25} aria-hidden />
             </Link>
-            <Link href="/explore?demo=1" className="text-[14px] text-[var(--lp-body)] hover:text-[var(--lp-text)]">
+            <Link href="/explore?demo=1" className="sc-btn sc-btn-light h-14 px-8 text-[17px]">
+              <Play size={17} strokeWidth={2.25} aria-hidden />
               Try the demo
             </Link>
-          </div>
-        </div>
-        <div className="relative h-[280px] md:h-auto" aria-hidden>
-          <div className="pointer-events-none absolute left-6 top-2 w-[880px] md:left-0 md:top-12">
-            <AppMock />
           </div>
         </div>
       </div>
@@ -36,87 +44,32 @@ export function FinalCta() {
   );
 }
 
-const ROW_A = [
-  { href: "/upload", label: "Build your web" },
-  { href: "/explore?demo=1", label: "Try the demo" },
-  { href: "/ask", label: "Ask Stan" },
-  { href: "/matches", label: "People to meet" },
-  { href: "/campaigns", label: "Campaigns" },
-];
-const ROW_B = [
-  { href: "#how", label: "How it works" },
-  { href: "#faq", label: "FAQ" },
-  { href: "https://github.com/MrFibonacc1/stanHackathon", label: "GitHub" },
-  { href: "https://devpost.com", label: "Devpost" },
-];
-const TICKS = ["you", "1st", "2nd", "3rd", "4th", "5th", "6th"];
-
-function Pill({ href, label }: { href: string; label: string }) {
-  const ext = href.startsWith("http");
-  return (
-    <Link
-      href={href}
-      {...(ext ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="inline-flex h-8 items-center rounded-[8px] border border-[var(--lp-hair)] bg-[var(--lp-window)] px-3 text-[12.5px] text-[var(--lp-body)] transition-colors hover:border-[var(--lp-frame-border)] hover:text-[var(--lp-text)]"
-    >
-      {label}
-    </Link>
-  );
-}
-
 export function LandingFooter() {
   return (
-    <footer className="relative mt-36 overflow-hidden md:mt-44">
-      <div className="mx-auto max-w-[1180px] px-4 md:px-10">
-        <Wordmark href="/" size="sm" />
-      </div>
-
-      {/* timeline ruler: degrees of separation */}
-      <div className="relative mt-8 border-t border-[var(--lp-hair)]">
-        <div className="mx-auto max-w-[1180px] px-4 md:px-10">
-          <div className="relative h-7" aria-hidden>
-            <div
-              className="absolute inset-x-0 top-0 h-2"
-              style={{
-                backgroundImage: "repeating-linear-gradient(90deg, var(--lp-hair) 0 1px, transparent 1px 12px)",
-              }}
-            />
-            <div className="absolute inset-x-0 top-0 flex justify-between">
-              {TICKS.map((t) => (
-                <span key={t} className="flex flex-col items-start">
-                  <span className="h-3.5 w-px bg-[var(--lp-frame-border)]" />
-                  <span className="num mt-1 text-[10.5px] text-[var(--lp-muted)]">{t}</span>
-                </span>
-              ))}
-            </div>
-          </div>
-          <nav aria-label="Footer" className="mt-6 space-y-2.5">
-            <div className="flex flex-wrap gap-2 md:pl-[14%]">
-              {ROW_A.map((l) => (
-                <Pill key={l.label} {...l} />
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2 md:pl-[30%]">
-              {ROW_B.map((l) => (
-                <Pill key={l.label} {...l} />
-              ))}
-            </div>
-          </nav>
+    <footer className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-10 md:px-10">
+      <div className="flex flex-col gap-6 border-t-2 border-[var(--ink)] pt-8 md:flex-row md:items-start md:justify-between">
+        <div>
+          <Wordmark href="/" textClassName="text-[var(--ink)] [&>span]:text-[var(--lp-body)]" />
+          <p className="mt-3 max-w-[320px] text-[14px] leading-[21px] text-[var(--lp-body)]">Meet people through people you know, and make videos together.</p>
         </div>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
+          <Link href="/signup?role=creator" className="hover:underline">For creators</Link>
+          <Link href="/signup?role=advertiser" className="hover:underline">For brands</Link>
+          <Link href="/explore?demo=1" className="hover:underline">Try the demo</Link>
+          <Link href="/login" className="hover:underline">Sign in</Link>
+        </nav>
       </div>
-
-      <div aria-hidden className="pointer-events-none mt-6 flex justify-center overflow-hidden">
-        <span className="lp-outline-word block translate-y-[6%] font-display text-[56vw] md:text-[clamp(260px,38vw,520px)]">
-          Stan Campaigns
-        </span>
-      </div>
-
-      <div className="relative border-t border-[var(--lp-hair)]">
-        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 md:px-10">
-          <p className="text-[13px] text-[var(--lp-muted)]">© Stan Campaigns 2026</p>
-          <ThemeToggle />
-        </div>
-      </div>
+      <p className="mt-8 text-[12px] leading-[19px] text-[var(--lp-body)]">
+        People on this page are sample personas. Photos on{" "}
+        <a href="https://unsplash.com" target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">Unsplash</a> by{" "}
+        {CREDITS.map((c, i) => (
+          <span key={c.photo}>
+            <a href={c.page} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">{c.by}</a>
+            {i < CREDITS.length - 2 ? ", " : i === CREDITS.length - 2 ? " and " : "."}
+          </span>
+        ))}{" "}
+        Dollar amounts are estimates. Trending videos belong to their creators.
+      </p>
     </footer>
   );
 }

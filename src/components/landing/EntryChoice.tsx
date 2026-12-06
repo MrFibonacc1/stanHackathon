@@ -25,8 +25,8 @@ const CARDS = [
     alt: { href: "/explore?demo=1", label: "or explore the demo web" },
     Icon: Sparkles,
     who: "I'm a creator",
-    title: "Build your web, get matched to paid collabs",
-    points: ["Map everyone you know and the warmest path to anyone", "Join brand campaigns with a collaborator one friend away", "Teams split payouts evenly, first-timers get a bonus"],
+    title: "Build your web, get matched to brand collabs",
+    points: ["Map everyone you know and the warmest path to anyone", "Join brand campaigns with a collaborator one friend away", "Teams split the estimated reward evenly, intros earn a bonus"],
     cta: "Build your web",
   },
   {
