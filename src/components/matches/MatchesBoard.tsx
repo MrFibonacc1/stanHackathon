@@ -19,6 +19,8 @@ import { IntroStateLink } from '@/components/intros/IntroState';
 import { useIntroWith } from '@/components/intros/useOutgoingIntros';
 import { firstName as shownFirst } from '@/components/intros/shared';
 import type { PersonId } from '@/lib/types';
+import { cn } from '@/components/ui/cn';
+import { AskReviewButton, CircleSection, MeetSection, ReviewsToGive, WantToMeetButton, useMeetList, useReviewRequests } from './PeopleSections';
 
 export const KIND_LABELS: Record<SharedKind, string> = {
   school: 'School', company: 'Company', past_company: 'Past company', degree: 'Degree', field: 'Field',
@@ -97,7 +99,7 @@ function IntroDialog({ match, viewerId, onClose }: { match: PersonMatch; viewerI
   );
 }
 
-function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: PersonId; rank: number }) {
+function MatchCard({ match, viewerId, rank, meetStatus, onMeetChange }: { match: PersonMatch; viewerId: PersonId; rank: number; meetStatus?: 'pending' | 'accepted' | 'declined'; onMeetChange: () => void }) {
   const [intro, setIntro] = useState(false);
   const [asking, setAsking] = useState(false);
   const canAsk = match.hop !== null && match.hop >= 1;
@@ -111,6 +113,7 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}<ArchetypePill person={match.person.id} /></div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
+          {match.location && <p className="text-[12.5px] text-muted">{match.location}{match.sameCity ? ' · Near you' : ''}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5"><Platforms platforms={match.platforms} /></div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -132,6 +135,8 @@ function MatchCard({ match, viewerId, rank }: { match: PersonMatch; viewerId: Pe
       {match.person.isUploader && <VouchedBy person={match.person.id} personName={match.person.name} viewerId={viewerId} canVouch={match.hop === 1} className="mt-3" />}
 
       <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+        {match.person.isUploader && <WantToMeetButton viewerId={viewerId} person={match.person} status={meetStatus} onChange={onMeetChange} />}
+        {match.via?.isUploader && match.person.isUploader && <AskReviewButton viewerId={viewerId} introducer={match.via} about={match.person} />}
         {canAsk && (introState
           ? <IntroStateLink state={introState} viewerId={viewerId} />
           : <Button onClick={() => setAsking(true)}>{match.via ? `Ask ${shownFirst(match.via.name)} for an intro` : 'Ask for an intro'}</Button>)}
@@ -184,18 +189,23 @@ export function MatchesBoard() {
   const { viewerId, viewerName, status } = viewer;
   const [kind, setKind] = useState<SharedKind | null>(null);
   const [reachableOnly, setReachableOnly] = useState(false);
+  const [mode, setMode] = useState<'online' | 'local'>('online');
+  const [tab, setTab] = useState<'circle' | 'matches' | 'meet' | 'reviews'>('matches');
+  const meet = useMeetList(status === 'ready' ? viewerId : null);
+  const reviews = useReviewRequests(status === 'ready' ? viewerId : null);
+  const meetStatus = new Map((meet.data?.wanted ?? []).map((w) => [w.person.id, w.status] as const));
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
-  const key = status === 'ready' && viewerId ? `${viewerId}|${kind ?? ''}|${reachableOnly ? 1 : 0}` : null;
+  const key = status === 'ready' && viewerId ? `${viewerId}|${kind ?? ''}|${reachableOnly ? 1 : 0}|${mode}` : null;
   useEffect(() => {
     if (key === null || !viewerId) return;
     let alive = true;
-    api.matches(viewerId, { kind: kind ?? undefined, reachableOnly, limit: 30 })
+    api.matches(viewerId, { kind: kind ?? undefined, reachableOnly, mode, limit: 30 })
       .then((items) => { if (alive) setLoad({ state: 'ready', items, forKey: key }); })
       .catch((err: unknown) => { if (alive) setLoad({ state: 'error', message: err instanceof Error ? err.message : 'Could not load matches.' }); });
     return () => { alive = false; };
-  }, [key, viewerId, kind, reachableOnly, attempt]);
+  }, [key, viewerId, kind, reachableOnly, mode, attempt]);
 
   const failed = status === 'error' ? viewer.error : load.state === 'error' ? load.message : null;
   const stale = load.state === 'ready' && key !== null && load.forKey !== key;
@@ -206,10 +216,38 @@ export function MatchesBoard() {
       <div className={pageClass}>
         <PageHeader
           title="People you should meet"
-          sub={<>People who share your school, work, interests or the accounts you follow, across LinkedIn and Instagram.{viewerName ? ` Shown for ${viewerName}.` : ''}</>}
+          sub={<>Your verified circle, the people we think you’d click with, and who you want to meet.{viewerName ? ` Shown for ${viewerName}.` : ''}</>}
         />
 
-        <div className="mt-8 flex flex-col gap-3">
+        {status === 'ready' && viewerId && (
+          <div role="tablist" aria-label="People" className="mt-6 flex gap-1 overflow-x-auto border-b border-border">
+            {([
+              ['circle', 'Your circle', null],
+              ['matches', 'Matches for you', null],
+              ['meet', 'Want to meet', meet.data ? meet.data.incoming.length || null : null],
+              ['reviews', 'Reviews to give', reviews.data ? reviews.data.incoming.length || null : null],
+            ] as const).map(([id, label, n]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                className={cn('relative -mb-px flex h-11 shrink-0 items-center gap-1.5 px-3 text-[14px] font-medium', tab === id ? 'text-text' : 'text-muted hover:text-text')}>
+                {label}
+                {n ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">{n}</span> : null}
+                {tab === id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-text" />}
+              </button>
+            ))}
+          </div>
+        )}
+        {status === 'ready' && viewerId && tab === 'circle' && <div className="mt-6"><CircleSection viewerId={viewerId} /></div>}
+        {status === 'ready' && viewerId && tab === 'meet' && <div className="mt-6"><MeetSection viewerId={viewerId} list={meet.data} onChange={meet.reload} /></div>}
+        {status === 'ready' && viewerId && tab === 'reviews' && <div className="mt-6"><ReviewsToGive viewerId={viewerId} data={reviews.data} onDone={reviews.reload} /></div>}
+        {(tab === 'matches' || status !== 'ready') && (<>
+
+        <div className="mt-6 flex flex-col gap-3">
+          <div className="inline-flex w-fit rounded-full bg-surface-2 p-1" role="radiogroup" aria-label="Where to match">
+            {([['online', 'Online'], ['local', 'Near me']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
+                className={cn('h-9 rounded-full px-4 text-[14px] font-medium transition-colors', mode === id ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}>{label}</button>
+            ))}
+          </div>
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filter by what you share">
             <PillButton size="sm" selected={kind === null} onClick={() => setKind(null)}>Anything</PillButton>
             {FILTERS.map((k) => (
@@ -254,7 +292,7 @@ export function MatchesBoard() {
           ) : load.items.length === 0 ? (
             <EmptyState
               icon={<UsersIcon size={20} />}
-              title={`No matches ${kind || reachableOnly ? 'for this filter' : 'yet'}`}
+              title={mode === 'local' ? 'No one near you yet' : `No matches ${kind || reachableOnly ? 'for this filter' : 'yet'}`}
               actions={
                 <div className="flex flex-wrap justify-center gap-2">
                   <ButtonLink href="/upload" size="sm">Grow your web</ButtonLink>
@@ -266,10 +304,11 @@ export function MatchesBoard() {
             </EmptyState>
           ) : (
             <ol className={`grid grid-cols-1 items-start gap-4 transition-opacity duration-150 @4xl:grid-cols-2 ${stale ? 'opacity-50' : ''}`}>
-              {load.items.map((m, i) => <MatchCard key={`${load.forKey}|${m.person.id}`} match={m} viewerId={viewerId} rank={i + 1} />)}
+              {load.items.map((m, i) => <MatchCard key={`${load.forKey}|${m.person.id}`} match={m} viewerId={viewerId} rank={i + 1} meetStatus={meetStatus.get(m.person.id)} onMeetChange={meet.reload} />)}
             </ol>
           )}
         </section>
+        </>)}
       </div>
     </AppShell>
   );
