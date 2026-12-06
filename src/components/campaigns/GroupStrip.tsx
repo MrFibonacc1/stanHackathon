@@ -111,7 +111,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         {!visitor && (
           <Spot label="You" sub={me?.videoRole?.label}>
-            <LevelRing level={me?.level}><Monogram name={viewerName || 'You'} size={56} tone="you" person={{ id: viewerId, name: viewerName, isUploader: true }} plain /></LevelRing>
+            <MemberFace name={viewerName || 'You'} person={{ id: viewerId, name: viewerName || 'You', isUploader: true }} m={me} you />
           </Spot>
         )}
         {Array.from({ length: visitor ? max : max - 1 }, (_, i) => {
@@ -128,21 +128,9 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
           }
           const pending = m.status === 'invited';
           return (
-            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? (typeof m.compatibilityIfAdded === 'number' && group?.compatibility && group.compatibility.label !== 'Early' ? `Pending · ${m.compatibilityIfAdded - group.compatibility.score >= 0 ? '+' : ''}${m.compatibilityIfAdded - group.compatibility.score} fit` : 'Pending') : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
-              <span className="relative grid rounded-full">
-                <LevelRing level={m.level} pending={pending}>
-                  <span className={cn('grid rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} person={m.person} size={56} /></span>
-                </LevelRing>
-                {!pending && (
-                  <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-accent text-white ring-2 ring-bg"><Check size={11} strokeWidth={3} /></span>
-                )}
-                {iLead && m.status !== 'leader' && (
-                  <button type="button" onClick={() => remove(m.person.id)} disabled={!!busy} aria-label={pending ? `Cancel invite to ${m.person.name}` : `Remove ${m.person.name}`}
-                    className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-muted hover:text-text">
-                    <X size={11} aria-hidden />
-                  </button>
-                )}
-              </span>
+            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Pending' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
+              <MemberFace name={m.person.name} person={m.person} m={m} groupScore={group?.compatibility && group.compatibility.label !== 'Early' ? group.compatibility.score : undefined}
+                onRemove={iLead && m.status !== 'leader' ? () => remove(m.person.id) : undefined} busy={!!busy} />
             </Spot>
           );
         })}
@@ -213,8 +201,68 @@ function LevelRing({ level, pending, children }: { level?: number; pending?: boo
     <span className={cn('relative grid rounded-full', pending && 'glow-pending')} title={`Reliability level ${Math.round(level)} of 1000`}
       style={{ '--glow': color, boxShadow: pending ? undefined : `0 0 0 2px var(--bg), 0 0 0 4px ${color}, 0 0 16px 2px ${color}` } as React.CSSProperties}>
       {children}
-      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-px font-mono text-[10px] font-semibold leading-[14px] text-black" style={{ background: color }}>{Math.round(level)}</span>
     </span>
+  );
+}
+
+type Member = CampaignGroup['members'][number];
+const STATUS: Record<Member['status'], string> = { leader: 'Leads the group', joined: 'In the group', invited: 'Invite pending' };
+
+/**
+ * One person in the group: a single circle with a thin ring in their reliability colour.
+ * Pending invites are greyed out. Hover (or focus) shows who they are, their score and their fit.
+ */
+function MemberFace({ name, person, m, you, groupScore, onRemove, busy }: {
+  name: string;
+  person: Member['person'] | { id: PersonId; name: string; isUploader: boolean };
+  m?: Member;
+  you?: boolean;
+  groupScore?: number;
+  onRemove?: () => void;
+  busy?: boolean;
+}) {
+  const pending = m?.status === 'invited';
+  const color = typeof m?.level === 'number' ? reliabilityColor(m.level) : null;
+  const delta = pending && typeof m?.compatibilityIfAdded === 'number' && typeof groupScore === 'number' ? m.compatibilityIfAdded - groupScore : null;
+  return (
+    <div className="group/face relative grid place-items-center" tabIndex={0} aria-label={`${you ? 'You' : name}${m ? `, ${STATUS[m.status]}` : ''}`}>
+      <span className={cn('grid size-14 place-items-center rounded-full p-[3px] transition', pending ? 'border-2 border-dashed border-border' : 'border-2')}
+        style={!pending && color ? { borderColor: color } : !pending ? { borderColor: 'var(--border)' } : undefined}>
+        <span className={cn('grid rounded-full transition', pending && 'opacity-50 grayscale')}>
+          <Monogram name={name} person={person} size={46} plain />
+        </span>
+      </span>
+      {onRemove && (
+        <button type="button" onClick={onRemove} disabled={busy} aria-label={pending ? `Cancel invite to ${name}` : `Remove ${name}`}
+          className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-muted opacity-0 transition-opacity hover:text-text focus-visible:opacity-100 group-hover/face:opacity-100">
+          <X size={11} aria-hidden />
+        </button>
+      )}
+
+      {/* hover card */}
+      <div role="tooltip" className="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-[230px] -translate-x-1/2 rounded-[14px] border border-border bg-surface p-3 text-left opacity-0 shadow-md transition-[opacity,visibility] duration-150 group-hover/face:visible group-hover/face:opacity-100 group-focus-visible/face:visible group-focus-visible/face:opacity-100">
+        <p className="truncate text-[14px] font-semibold">{you ? `${name} (you)` : name}</p>
+        {'position' in person && (person.position || person.company) && (
+          <p className="truncate text-[12px] text-muted">{[person.position, person.company].filter(Boolean).join(' at ')}</p>
+        )}
+        <div className="mt-2 flex flex-wrap gap-1">
+          {m && <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', pending ? 'bg-surface-2 text-muted' : 'bg-accent/10 text-accent')}>{STATUS[m.status]}</span>}
+          {m?.videoRole && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium">{m.videoRole.label}</span>}
+        </div>
+        {typeof m?.level === 'number' && color && (
+          <div className="mt-3">
+            <div className="flex items-baseline justify-between text-[12px]"><span className="text-muted">Reliability</span><span className="font-mono">{Math.round(m.level)}<span className="text-muted"> / 1000</span></span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full" style={{ width: `${Math.max(3, m.level / 10)}%`, background: color }} /></div>
+          </div>
+        )}
+        {m?.fit && !you && (
+          <p className="mt-2.5 text-[12px] leading-[16px]"><span className="font-semibold">{Math.round(m.fit.score)}% fit with you.</span> <span className="text-muted">{m.fit.reason}</span></p>
+        )}
+        {delta !== null && (
+          <p className="mt-2 text-[12px] text-muted">If they join, the group fit goes {delta >= 0 ? 'up' : 'down'} by <span className="font-mono text-text">{Math.abs(delta)}</span>.</p>
+        )}
+      </div>
+    </div>
   );
 }
 
