@@ -143,9 +143,17 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     const c = g ? { title: growthAsCampaign(g).title, joined: t.joined.some((j) => j.person === id) } : campaigns.find((x) => x.campaignId === t.campaignId);
     if (!c) continue;
     if (!c.joined) n.push({ id: `${t.id}:invited`, kind: 'team_invite', at: t.createdAt, actionable: true, href: groupHref(t.campaignId), text: t.inviteOnly ? `${nameOf(t.roster[0])} invited you to their group for "${c.title}". Accept to take your spot.` : `${nameOf(t.roster[0])} picked you for a team on "${c.title}". Join to take your spot.` });
-    if (t.roster[0] === id) for (const r of t.requests ?? []) n.push({ id: `${t.id}:${r.person}:request`, kind: 'team_invite', at: r.at, actionable: true, href: groupHref(t.campaignId), text: `${nameOf(r.person)} asked to join "${c.title}". Accept or decline.` });
+    if (t.roster[0] === id) for (const r of t.requests ?? []) n.push({ id: `${t.id}:${r.person}:request`, kind: 'team_invite', at: r.at, actionable: true, href: groupHref(t.campaignId), text: `${nameOf(r.person)} asked to join your growth campaign. Accept or decline.` });
     if (t.roster[0] === id) for (const d of t.declined ?? []) n.push({ id: `${t.id}:${d.person}:declined`, kind: 'team_update', at: d.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(d.person)} declined your group invite for "${c.title}".` });
     for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(j.person)} joined your team on "${c.title}".` });
+  }
+  // Answers to the viewer's own join requests (a declined asker is on no roster, so look at every team).
+  for (const t of readTeams()) {
+    const a = (t.answered ?? []).find((x) => x.person === id);
+    const g = a && isGrowthId(t.campaignId) ? loadGrowth(t.campaignId)?.campaign : undefined;
+    if (!a || !g) continue;
+    const title = growthAsCampaign(g).title;
+    n.push({ id: `${t.id}:${id}:answered`, kind: 'team_update', at: a.at, actionable: false, href: groupHref(t.campaignId), text: a.accepted ? `${nameOf(t.roster[0])} accepted your request to join "${title}". You are in.` : `${nameOf(t.roster[0])} declined your request to join "${title}".` });
   }
   for (const o of mine.filter((x) => !x.seed)) n.push({ id: `${o.id}:outcome`, kind: 'campaign_result', at: o.recordedAt, actionable: false, href: '/credit', text: `Results recorded for a campaign${o.views ? `: ${o.views.toLocaleString('en-US')} views` : ''}.` });
   try { n.push(...circleNotices(await getStore().getIndex(), id)); } catch { /* none */ }

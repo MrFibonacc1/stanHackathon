@@ -26,7 +26,9 @@ export interface TeamRecord {
   /** People who said no to an invite (shown to the leader as an update). */
   declined?: { person: PersonId; at: string }[];
   /** People asking to join (growth campaign groups); the leader accepts or declines. */
-  requests?: { person: PersonId; at: string }[];
+  requests?: { person: PersonId; at: string; note?: string }[];
+  /** Answered join requests, so the person who asked hears back. */
+  answered?: { person: PersonId; at: string; accepted: boolean }[];
 }
 
 interface TeamsFile { version: 1; teams: TeamRecord[] }
@@ -67,7 +69,15 @@ function revive(raw: unknown): TeamRecord | null {
     ...(r.inviteOnly === true ? { inviteOnly: true } : {}),
     ...(stamps(r.invited).length ? { invited: stamps(r.invited).filter((x) => roster.includes(x.person)) } : {}),
     ...(stamps(r.declined).length ? { declined: stamps(r.declined).slice(-20) } : {}),
-    ...(stamps(r.requests).length ? { requests: stamps(r.requests).filter((x) => !roster.includes(x.person)).slice(-20) } : {}),
+    ...(stamps(r.requests).length ? {
+      requests: stamps(r.requests).filter((x) => !roster.includes(x.person)).slice(-20).map((x) => {
+        const note = (r.requests as { person?: unknown; note?: unknown }[]).find((y) => y?.person === x.person)?.note;
+        return typeof note === 'string' && note ? { ...x, note: note.slice(0, 280) } : x;
+      }),
+    } : {}),
+    ...(stamps(r.answered).length ? {
+      answered: stamps(r.answered).slice(-40).map((x) => ({ ...x, accepted: (r.answered as { person?: unknown; at?: unknown; accepted?: unknown }[]).find((y) => y?.person === x.person && y?.at === x.at)?.accepted === true })),
+    } : {}),
   };
 }
 

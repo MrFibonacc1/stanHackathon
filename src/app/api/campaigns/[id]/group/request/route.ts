@@ -1,4 +1,4 @@
-// POST /api/campaigns/[id]/group/request ({ viewer, token?, action: 'ask'|'cancel'|'accept'|'decline', personId? }) -> CampaignGroup
+// POST /api/campaigns/[id]/group/request ({ viewer, token?, action: 'ask'|'cancel'|'accept'|'decline', requestId? | personId?, note? }) -> CampaignGroup
 // Growth campaigns only: ask to join the owner's group; the leader accepts or declines. No money moves.
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
 import { groupRequest } from '@/lib/teams/group';
@@ -20,8 +20,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     const viewer = typeof body.viewer === 'string' ? parseId(body.viewer) : undefined;
     if (!viewer) return fail('Missing "viewer".', 400);
     const token = typeof body.token === 'string' ? body.token.slice(0, 200) : undefined;
-    const person = typeof body.personId === 'string' ? parseId(body.personId) : undefined;
-    const out = await groupRequest(found.campaign, viewer, token, body.action, person);
+    const person = typeof body.requestId === 'string' ? body.requestId.slice(0, 400) : typeof body.personId === 'string' ? parseId(body.personId) : undefined;
+    const out = await groupRequest(found.campaign, viewer, token, body.action, person, { note: body.note });
     await flushData();
     return json(out);
   } catch (err) {

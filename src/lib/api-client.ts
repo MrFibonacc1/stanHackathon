@@ -1144,6 +1144,7 @@ export interface GroupCompatibility {
   summary: string;                // one plain sentence
 }
 export interface GroupInvite { groupId: string; from: PersonLite; campaignId: string; invitedAt: string }
+export interface GroupJoinRequest { id: string; person: PersonLite; at: string; note?: string; level?: number; fit?: { score: number; reason: string } }
 export interface CampaignGroup {
   campaignId: string;
   groupId: string | null;         // null: the viewer has no group for this campaign yet
@@ -1151,9 +1152,12 @@ export interface CampaignGroup {
   maxSize: number;                // 4: the leader plus 3
   members: GroupMember[];         // leader first, then joined, then invited
   invitesForMe: GroupInvite[];    // invites waiting for the viewer on this campaign
-  /** Leader only: people asking to join (growth campaigns). */
-  joinRequests?: { person: PersonLite; at: string; level: number }[];
-  /** Set when the viewer has asked to join this campaign's group and is waiting for an answer. */
+  /** People asking to join (growth campaigns). Shown to the leader only; empty for everyone else. */
+  requests: GroupJoinRequest[];
+  /** The viewer's own request, while it waits for the leader's answer. */
+  myRequest?: { id: string; at: string };
+  /** Older names for the same data: joinRequests = requests (leader only), myRequestAt = myRequest.at. */
+  joinRequests?: GroupJoinRequest[];
   myRequestAt?: string;
   /** Over the leader and joined members (pending invites excluded). Absent when there is no group. */
   compatibility?: GroupCompatibility;
@@ -1528,9 +1532,17 @@ export const api = {
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/invite`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   respondToGroup: (campaignId: string, body: { viewer: PersonId; token?: string; groupId: string; accept: boolean }) =>
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/respond`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-  /** Growth campaigns: 'ask' to join the owner's group or 'cancel'; the leader answers with 'accept' / 'decline' and personId. */
-  groupRequest: (campaignId: string, body: { viewer: PersonId; token?: string; action: 'ask' | 'cancel' | 'accept' | 'decline'; personId?: PersonId }) =>
+  /** One call for all four actions (same as requestToJoin / answerJoinRequest / cancelJoinRequest). */
+  groupRequest: (campaignId: string, body: { viewer: PersonId; token?: string; action: 'ask' | 'cancel' | 'accept' | 'decline'; personId?: PersonId; requestId?: string; note?: string }) =>
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** Growth campaigns: ask to join the group (the owner's, formed on the first ask). The leader answers. */
+  requestToJoin: (campaignId: string, body: { viewer: PersonId; token?: string; note?: string }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, action: 'ask' }) }),
+  /** The leader accepts (they join at once) or declines a request. */
+  answerJoinRequest: (campaignId: string, body: { viewer: PersonId; token?: string; requestId: string; accept: boolean }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer: body.viewer, token: body.token, requestId: body.requestId, action: body.accept ? 'accept' : 'decline' }) }),
+  cancelJoinRequest: (campaignId: string, body: { viewer: PersonId; token?: string; requestId?: string }) =>
+    request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/request`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, action: 'cancel' }) }),
   /** The leader cancels an invite or removes a member; a member leaves (personId = themselves). */
   removeFromGroup: (campaignId: string, body: { viewer: PersonId; token?: string; personId: PersonId }) =>
     request<CampaignGroup>(`/api/campaigns/${encodeURIComponent(campaignId)}/group/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),

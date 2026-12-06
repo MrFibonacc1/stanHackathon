@@ -49,6 +49,9 @@ function checkOpen(campaign: Campaign, now: Date): void {
   if (Number.isFinite(deadline) && deadline <= now.getTime()) throw new TeamError('This campaign\'s deadline has passed, so it is not taking new creators.', 409);
 }
 
+/** A join request's id: the group and the person asking. */
+export const requestId = (teamId: string, person: PersonId) => `${teamId}:${person}`;
+
 const joinedOn = (t: TeamRecord, id: PersonId) => t.joined.some((j) => j.person === id);
 
 /**
@@ -126,8 +129,9 @@ export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { 
     .filter((t) => t.roster.includes(vid) && !joinedOn(t, vid) && t.roster[0] !== vid)
     .map((t) => ({ groupId: t.id, from: lite(index, t.roster[0]), campaignId: campaign.id, invitedAt: t.invited?.find((x) => x.person === vid)?.at ?? t.createdAt }))
     .sort((a, b) => b.invitedAt.localeCompare(a.invitedAt));
-  const myRequestAt = mine.flatMap((t) => t.requests ?? []).find((r) => r.person === vid)?.at;
-  if (!team) return { campaignId: campaign.id, groupId: null, leaderId: null, maxSize: GROUP_MAX, members: [], invitesForMe, ...(myRequestAt ? { myRequestAt } : {}) };
+  const asked = mine.map((t) => ({ t, r: (t.requests ?? []).find((x) => x.person === vid) })).find((x) => x.r);
+  const myRequest = asked ? { id: requestId(asked.t.id, vid), at: asked.r!.at } : undefined;
+  if (!team) return { campaignId: campaign.id, groupId: null, leaderId: null, maxSize: GROUP_MAX, members: [], invitesForMe, requests: [], ...(myRequest ? { myRequest, myRequestAt: myRequest.at } : {}) };
 
   const leader = team.roster[0];
   const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
@@ -150,12 +154,19 @@ export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { 
   for (const m of members) if (m.status === 'invited') m.compatibilityIfAdded = groupCompatibility(campaign, index, [...joinedIds, m.person.id], credit).score;
   const order = { leader: 0, joined: 1, invited: 2 } as const;
   members.sort((a, b) => order[a.status] - order[b.status]);
-  let joinRequests: CampaignGroup['joinRequests'];
+  let requests: CampaignGroup['requests'] = [];
   if (leader === vid && team.requests?.length) {
     const asking = await safeScores(await creditSource(), team.requests.map((r) => r.person));
-    joinRequests = team.requests.map((r) => ({ person: lite(index, r.person), at: r.at, level: reliabilityLevel(asking.get(r.person) ?? 600) }));
+    requests = team.requests.map((r) => {
+      const fit = fitBetween(profiles.get(vid), profiles.get(r.person));
+      return {
+        id: requestId(team.id, r.person), person: lite(index, r.person), at: r.at, ...(r.note ? { note: r.note } : {}),
+        level: reliabilityLevel(asking.get(r.person) ?? 600),
+        ...(fit ? { fit: { score: Math.round(fit.score * 100), reason: fit.reason } } : {}),
+      };
+    });
   }
-  return { campaignId: campaign.id, groupId: team.id, leaderId: leader, maxSize: GROUP_MAX, members, invitesForMe, compatibility: compat, ...(joinRequests ? { joinRequests } : {}) };
+  return { campaignId: campaign.id, groupId: team.id, leaderId: leader, maxSize: GROUP_MAX, members, invitesForMe, compatibility: compat, requests, ...(requests.length ? { joinRequests: requests } : {}) };
 }
 
 /** The leader invites someone. Forms the group (the viewer joins the campaign as its leader) when there is none. */
@@ -263,7 +274,7 @@ export async function removeFromGroup(campaign: Campaign, viewerRaw: unknown, to
  * The owner's group is formed on the first ask if they have none yet.
  */
 export async function groupRequest(
-  campaign: Campaign, viewerRaw: unknown, token: unknown, action: unknown, personRaw: unknown, deps: { index?: GraphIndex; now?: Date } = {},
+  campaign: Campaign, viewerRaw: unknown, token: unknown, action: unknown, personRaw: unknown, deps: { index?: GraphIndex; now?: Date; note?: unknown } = {},
 ): Promise<CampaignGroup> {
   const index = deps.index ?? (await getStore().getIndex());
   const vid = actor(index, viewerRaw, token);
@@ -271,7 +282,10 @@ export async function groupRequest(
   if (!owner || !index.people.get(owner)) throw new TeamError('This campaign does not take join requests.', 409);
   const at = (deps.now ?? new Date()).toISOString();
   if (action !== 'ask' && action !== 'cancel' && action !== 'accept' && action !== 'decline') throw new TeamError('"action" must be ask, cancel, accept or decline.', 400);
-  const about = action === 'accept' || action === 'decline' ? personOf(index, personRaw).id : vid;
+  // `personRaw` is the person asking, or a request id ("team-..:li:...").
+  const who = typeof personRaw === 'string' && /^team-[a-f0-9]+:/.test(personRaw) ? personRaw.replace(/^team-[a-f0-9]+:/, '') : personRaw;
+  const about = action === 'accept' || action === 'decline' ? personOf(index, who).id : vid;
+  const note = typeof deps.note === 'string' ? deps.note.replace(/\s+/g, ' ').trim().slice(0, 280) : '';
   await withTeamsLock(() => {
     const teams = readTeams();
     const mine = teams.filter((t) => t.campaignId === campaign.id);
@@ -286,9 +300,9 @@ export async function groupRequest(
         team = { id: newTeamId(), campaignId: campaign.id, size: 1, roster: [owner], joined: [{ person: owner, at }], createdAt: at, mode: 'team', inviteOnly: true };
         teams.push(team);
       }
-      if ((team.requests ?? []).some((r) => r.person === vid)) return;
+      if ((team.requests ?? []).some((r) => r.person === vid)) throw new TeamError('You already asked to join. The host has not answered yet.', 409);
       if ((team.requests ?? []).length >= 20) throw new TeamError('That group has too many requests waiting. Try again later.', 429);
-      team.requests = [...(team.requests ?? []), { person: vid, at }];
+      team.requests = [...(team.requests ?? []), { person: vid, at, ...(note ? { note } : {}) }];
     } else if (action === 'cancel') {
       for (const t of mine) t.requests = (t.requests ?? []).filter((r) => r.person !== vid);
     } else {
@@ -309,6 +323,7 @@ export async function groupRequest(
       } else {
         team.requests = (team.requests ?? []).filter((r) => r.person !== about);
       }
+      team.answered = [...(team.answered ?? []).filter((x) => x.person !== about), { person: about, at, accepted: action === 'accept' }];
     }
     writeTeams(teams.filter((t) => t.roster.length > 0));
   });
