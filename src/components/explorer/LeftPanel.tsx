@@ -36,6 +36,23 @@ interface Props {
 export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops, fields, onFields, niches, onPick, onClear, mode, onMode, colorBy, onColorBy, children, collapseKey, lensSlot }: Props) {
   const [open, setOpen] = useState(false); // bottom-sheet state on small screens
   const asideRef = useRef<HTMLElement>(null);
+  // Wide screens: the panel can be minimized to a small pill; remembered in this browser.
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    let min = false;
+    try { min = localStorage.getItem('weft.web.panel') === 'min'; } catch { /* blocked */ }
+    if (min) void Promise.resolve().then(() => setMini(true));
+  }, []);
+  useEffect(() => {
+    // Give the web the panel's space while it is minimized (centred views and the legend read this).
+    const root = asideRef.current?.closest<HTMLElement>('.wx');
+    if (!root) return;
+    if (mini) root.style.setProperty('--x-left-w', '96px'); else root.style.removeProperty('--x-left-w');
+  }, [mini]);
+  const setMinimized = (v: boolean) => {
+    setMini(v);
+    try { localStorage.setItem('weft.web.panel', v ? 'min' : 'open'); } catch { /* blocked */ }
+  };
   // A pick on a phone shows the person sheet: fold this one away so it does not cover it.
   const [lastKey, setLastKey] = useState(collapseKey);
   if (collapseKey !== lastKey) {
@@ -55,7 +72,15 @@ export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops
   const toggleField = (f: FieldId) => onFields(fields.includes(f) ? fields.filter((x) => x !== f) : [...fields, f]);
 
   return (
-    <aside ref={asideRef} className="wx-left wx-glass" data-open={open || undefined} data-mode={mode} aria-label="Web controls and views">
+    <aside ref={asideRef} className="wx-left wx-glass" data-open={open || undefined} data-mode={mode} data-mini={mini || undefined} aria-label="Web controls and views">
+      {mini ? (
+        <button type="button" className="wx-left-show" onClick={() => setMinimized(false)} aria-label="Show the panel" title="Show the panel">
+          <IconChevron style={{ transform: 'rotate(-90deg)' }} /> Panel
+        </button>
+      ) : (<>
+      <button type="button" className="wx-left-min" onClick={() => setMinimized(true)} aria-label="Minimize the panel" title="Minimize">
+        <IconChevron style={{ transform: 'rotate(90deg)' }} />
+      </button>
       <button type="button" className="wx-sheet-handle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Collapse panel' : 'Expand panel'}>
         <IconChevron style={{ transform: open ? 'none' : 'rotate(180deg)' }} />
       </button>
@@ -192,6 +217,7 @@ export function LeftPanel({ source, viewerId, graph, loading, maxHops, onMaxHops
       </div>
       {children}
       {loading && <span className="wx-sr" role="status">Loading the web</span>}
+      </>)}
     </aside>
   );
 }

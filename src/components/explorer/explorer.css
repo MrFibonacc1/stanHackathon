@@ -596,3 +596,11 @@
 .wx-invite-ps > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 18px; }
 .wx-invite-ps b { font-weight: 600; }
 .wx-invite-ps .wx-note[data-off] { text-decoration: line-through; opacity: 0.6; }
+
+/* Minimize the left panel (wide screens). */
+.wx .wx-left-min { position: absolute; top: 14px; right: 8px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--x-faint); }
+.wx .wx-left-min:hover { background: var(--x-surface-2); color: var(--x-text); }
+.wx-left[data-mini] { width: auto; padding: 6px; gap: 0; overflow: visible; }
+.wx .wx-left-show { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; font: 500 13px/1 var(--x-sans); color: var(--x-text); }
+.wx .wx-left-show:hover { background: var(--x-surface-2); }
+@media (max-width: 900px) { .wx .wx-left-min, .wx .wx-left-show { display: none; } .wx-left[data-mini] { width: auto; } }
