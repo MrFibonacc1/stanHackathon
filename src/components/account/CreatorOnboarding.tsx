@@ -145,7 +145,18 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
     setLinkError(null);
     setPhase('Linking your account');
     let a: Account;
-    try { a = await accountApi.linkMember(id); }
+    // The upload can take a moment to reach every server copy: retry a "not found" / "does not match" twice.
+    const linkWithRetry = async (): Promise<Account> => {
+      for (let i = 0; ; i++) {
+        try { return await accountApi.linkMember(id); }
+        catch (err) {
+          const retryable = err instanceof ApiError && (err.status === 404 || err.status === 403) && i < 2;
+          if (!retryable) throw err;
+          await new Promise((r) => window.setTimeout(r, 1500 * (i + 1)));
+        }
+      }
+    };
+    try { a = await linkWithRetry(); }
     catch (err) { setPhase(null); setLinkError(err instanceof Error ? err.message : 'Linking failed. Try again.'); throw err; }
 
     const found: Partial<Answers> = {
