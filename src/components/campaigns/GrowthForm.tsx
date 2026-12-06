@@ -80,7 +80,6 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
   const [picking, setPicking] = useState(false);
   const [goal, setGoal] = useState('');
   const [target, setTarget] = useState('');
-  const [weeks, setWeeks] = useState<Weeks | null>(null);
   const [onlyNew, setOnlyNew] = useState(false);
   const [platforms, setPlatforms] = useState<CampaignPlatform[]>([]);
   const [limit, setLimit] = useState<number>(6);
@@ -112,7 +111,6 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
       ...(g ? { goal: g } : {}),
       ...(platforms.length ? { platforms } : {}),
       ...(followerGoal ? { followerGoal } : {}),
-      ...(weeks ? { timeframeWeeks: weeks } : {}),
       reach: onlyNew ? 'new' : 'any',
       partnerLimit: limit,
     };
@@ -187,24 +185,11 @@ export function GrowthForm({ viewer, onCreated, onCancel }: {
         </div>
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-5">
         <Field label="Follower target" optional htmlFor={id('target')}>
           <input id={id('target')} className={fieldClass} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10K" maxLength={12} inputMode="text"
             aria-invalid={badTarget} aria-describedby={badTarget ? id('target-err') : undefined} />
           {badTarget && <p id={id('target-err')} className="text-[12px] leading-[17px] text-danger">Use a number like 10K or 2500.</p>}
-        </Field>
-        <Field label="Timeframe" optional>
-          <div role="radiogroup" aria-label="Timeframe in weeks" className="grid h-10 grid-cols-4 rounded-[12px] border border-border bg-surface-2 p-1">
-            {TIMEFRAMES.map((w) => {
-              const on = weeks === w;
-              return (
-                <button key={w} type="button" role="radio" aria-checked={on} onClick={() => setWeeks(on ? null : w)}
-                  className={`rounded-[9px] text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${on ? 'bg-surface font-medium text-text shadow-sm' : 'text-muted hover:text-text'}`}>
-                  {w} wk
-                </button>
-              );
-            })}
-          </div>
         </Field>
       </div>
 
