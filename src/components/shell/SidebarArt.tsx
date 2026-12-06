@@ -14,8 +14,8 @@ export function SidebarArt({ kind }: { kind: keyof typeof ART }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ART[kind]} alt="" loading="lazy" className="size-full object-cover opacity-[0.16] saturate-[1.15] dark:opacity-[0.22]" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--bg)_55%,transparent)_0%,color-mix(in_oklab,var(--bg)_80%,transparent)_45%,var(--bg)_100%)]" />
+      <img src={ART[kind]} alt="" loading="lazy" className="size-full object-cover opacity-[0.5] saturate-[1.2] dark:opacity-[0.55]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--bg)_25%,transparent)_0%,color-mix(in_oklab,var(--bg)_50%,transparent)_40%,color-mix(in_oklab,var(--bg)_78%,transparent)_75%,var(--bg)_100%)]" />
     </div>
   );
 }
