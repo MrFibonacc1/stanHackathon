@@ -8,6 +8,7 @@ import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { Monogram, firstName } from './bits';
 import { memberToken } from './teamUtil';
+import { sharedUploaders } from '@/components/shell/uploaders';
 
 type Suggestion = Awaited<ReturnType<typeof api.groupSuggestions>>['suggestions'][number];
 
@@ -81,7 +82,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
         </div>
       </div>
 
-      <ol className="mt-4 flex flex-wrap gap-4 sm:gap-6">
+      <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         <Spot label="You" sub={me?.videoRole?.label}>
           <Monogram name={viewerName || 'You'} size={56} tone="you" />
         </Spot>
@@ -159,7 +160,7 @@ function ScoreRing({ score, muted }: { score: number; muted?: boolean }) {
 
 function Spot({ label, sub, muted, children }: { label: string; sub?: string; muted?: boolean; children: React.ReactNode }) {
   return (
-    <li className="flex w-[72px] flex-col items-center gap-1.5 text-center">
+    <li className="flex min-w-0 flex-col items-center gap-1.5 text-center sm:w-[72px]">
       {children}
       <span className={cn('w-full truncate text-[13px] font-medium', muted && 'text-muted')}>{label}</span>
       {sub && <span className="-mt-1 w-full text-[11px] leading-[14px] text-muted">{sub}</span>}
@@ -219,7 +220,7 @@ function InvitePanel({ viewerId, taken, busy, onInvite, onMatch, onClose }: {
   const [people, setPeople] = useState<UploaderSummary[]>([]);
   const [q, setQ] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { api.uploaders().then(setPeople, () => setPeople([])); input.current?.focus(); }, []);
+  useEffect(() => { sharedUploaders().then(setPeople, () => setPeople([])); input.current?.focus(); }, []);
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     return people.filter((p) => p.id !== viewerId && (!t || p.name.toLowerCase().includes(t) || p.headline?.toLowerCase().includes(t))).slice(0, 6);

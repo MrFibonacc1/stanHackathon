@@ -2,9 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, readIdentity, type UploaderSummary } from '@/lib/api-client';
+import { readIdentity, type UploaderSummary } from '@/lib/api-client';
 import type { PersonId } from '@/lib/types';
 import { rememberViewer, useRememberedViewer } from '@/components/shell/viewerMemory';
+import { sharedUploaders } from '@/components/shell/uploaders';
 
 export interface ViewerState {
   /** Null until uploaders have loaded, or when no web exists yet. */
@@ -51,7 +52,7 @@ export function useViewer(): ViewerState {
 
   useEffect(() => {
     let alive = true;
-    api.uploaders()
+    sharedUploaders()
       .then((list) => {
         if (!alive) return;
         const me = readIdentity()?.uploaderId ?? null;

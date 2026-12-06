@@ -4,10 +4,11 @@ import { Check, ChevronsUpDown, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { api, readIdentity, type UploaderSummary } from "@/lib/api-client";
+import { readIdentity, type UploaderSummary } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/components/ui/cn";
 import { rememberViewer, useRememberedViewer } from "./viewerMemory";
+import { sharedUploaders } from "./uploaders";
 
 /** Window event fired when the viewer is switched here. `detail: { id }`. */
 export const VIEWER_EVENT = "weft:viewer";
@@ -18,7 +19,7 @@ type Load = { status: "loading" } | { status: "ready"; list: UploaderSummary[] }
 let cache: Promise<UploaderSummary[]> | null = null;
 function loadUploaders(): Promise<UploaderSummary[]> {
   if (!cache) {
-    cache = api.uploaders().catch((e) => {
+    cache = sharedUploaders().catch((e) => {
       cache = null;
       throw e;
     });

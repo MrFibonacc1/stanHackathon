@@ -78,7 +78,7 @@ function OtherCampaigns({ advertiserId }: { advertiserId: string }) {
         {shown.map(({ campaign: c }) => (
           <li key={c.id}>
             <Link href={campaignPath('brand', c.id)} className="group block overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
-              <Cover campaign={c} className="h-[96px]" />
+              <Cover campaign={c} className="h-[128px]" />
               <div className="p-3.5">
                 <p className="truncate text-[12px] text-muted">{c.brand}</p>
                 <p className="mt-0.5 line-clamp-2 text-[14px] font-medium leading-[19px] group-hover:underline">{c.title}</p>
@@ -122,7 +122,7 @@ function CampaignCard({ c }: { c: BrandCampaignStats }) {
   return (
     <li className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm transition-[border-color] duration-150 hover:border-border-strong">
       <Link href={href} className="grid md:grid-cols-[180px_minmax(0,1fr)]">
-        <Cover campaign={c.campaign} className="h-24 md:h-full md:min-h-[168px]" />
+        <Cover campaign={c.campaign} className="h-36 md:h-full md:min-h-[168px]" />
         <div className="flex min-w-0 flex-col gap-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">

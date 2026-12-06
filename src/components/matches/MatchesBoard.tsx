@@ -111,12 +111,12 @@ function MatchCard({ match, viewerId, rank, meetStatus, onMeetChange }: { match:
       <div className="flex items-start gap-3.5">
         <Monogram name={match.person.name} size={44} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}<ArchetypePill person={match.person.id} /></div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 className="text-[17px] font-semibold leading-[24px] tracking-[-0.01em]">{match.person.name}</h3><span className="font-mono text-[12px] text-accent sm:hidden">{pct(match.score)} match</span>{match.person.isUploader && <CreditBadge subject={match.person.id} viewer={viewerId} />}<ArchetypePill person={match.person.id} /></div>
           {role && <p className="line-clamp-2 text-[14px] leading-[20px] text-muted">{role}</p>}
           {match.location && <p className="text-[12.5px] text-muted">{match.location}{match.sameCity ? ' · Near you' : ''}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5"><Platforms platforms={match.platforms} /></div>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1.5 max-sm:hidden">
           <span className="font-mono text-[11px] text-faint">#{rank}</span>
           <Meter value={match.score} label={`Match strength ${pct(match.score)} out of 100`} />
         </div>

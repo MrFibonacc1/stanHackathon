@@ -58,11 +58,11 @@ function PhotoCard({ c, busy, onPick }: { c: Choice; busy: boolean; onPick: () =
       onClick={onPick}
       disabled={busy}
       style={{ '--tone-deep': t.deep } as CSSProperties}
-      className="group relative isolate flex h-[560px] w-[270px] shrink-0 flex-col justify-end overflow-hidden rounded-[30px] text-left shadow-[0_22px_44px_-22px_rgba(80,50,0,0.6)] ring-4 ring-surface transition-[box-shadow] duration-300 ease-out hover:ring-[var(--tone-deep)] hover:shadow-[0_0_28px_2px_color-mix(in_oklab,var(--tone-deep)_35%,transparent)] focus-visible:outline-none focus-visible:ring-[var(--tone-deep)] focus-visible:shadow-[0_0_28px_2px_color-mix(in_oklab,var(--tone-deep)_35%,transparent)] disabled:opacity-70"
+      className="group relative isolate flex h-[250px] w-[min(340px,calc(100vw-40px))] shrink-0 flex-col sm:h-[560px] sm:w-[270px] justify-end overflow-hidden rounded-[30px] text-left shadow-[0_22px_44px_-22px_rgba(80,50,0,0.6)] ring-4 ring-surface transition-[box-shadow] duration-300 ease-out hover:ring-[var(--tone-deep)] hover:shadow-[0_0_28px_2px_color-mix(in_oklab,var(--tone-deep)_35%,transparent)] focus-visible:outline-none focus-visible:ring-[var(--tone-deep)] focus-visible:shadow-[0_0_28px_2px_color-mix(in_oklab,var(--tone-deep)_35%,transparent)] disabled:opacity-70"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by its URL */}
       <img src={c.photo.src} alt={c.photo.alt} loading="eager" className="absolute inset-0 -z-10 h-full w-full object-cover transition-[filter] duration-300 group-hover:brightness-105 group-hover:saturate-[1.1]" />
-      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_22%,transparent_42%,rgba(10,8,20,0.88)_78%)]" />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[rgba(10,8,20,0.55)] sm:bg-[linear-gradient(180deg,rgba(0,0,0,0.25)_0%,transparent_22%,transparent_42%,rgba(10,8,20,0.88)_78%)]" />
       <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-white/90 px-3.5 py-1 text-[12px] font-semibold text-[#1f1f2b] shadow-sm backdrop-blur">{c.tag}</span>
       <span className="flex flex-col items-center px-6 pb-7 text-center">
         <span className="text-[28px] font-extrabold leading-[1.05] tracking-[-0.035em] text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.45)]">{c.title}</span>
@@ -129,7 +129,7 @@ export function RoleChoice() {
   return (
     <div className="w-full max-w-[1040px]">
       <h1 className="sr-only">{first ? `Hi ${first}! What brings you here?` : 'What brings you here?'}</h1>
-      <div className="flex flex-wrap justify-center gap-6" onPointerLeave={() => setPageTint(null)}>
+      <div className="flex flex-wrap justify-center gap-4 sm:gap-6" onPointerLeave={() => setPageTint(null)}>
         {CHOICES.map((c) => (<div key={c.id} onPointerEnter={() => setPageTint(HOVER_BG[c.id])} onFocus={() => setPageTint(HOVER_BG[c.id])} onBlur={() => setPageTint(null)}>{format === 'photo' ? <PhotoCard c={c} busy={busy} onPick={() => pick(c)} /> : <SplitCard c={c} busy={busy} onPick={() => pick(c)} />}</div>))}
       </div>
       <div className="mt-8 flex justify-center">

@@ -13,6 +13,7 @@ import { fieldClass } from '@/components/campaigns/bits';
 import { InviteDialog } from '@/components/invites/InviteDialog';
 import { NOTE_MAX, displayName, errMessage, firstName, introsHref, tokenFor, usd } from './shared';
 import { loadOutgoing, rememberIntro } from './useOutgoingIntros';
+import { sharedUploaders } from '@/components/shell/uploaders';
 
 type Person = Pick<PersonLite, 'id' | 'name'> & Partial<Pick<PersonLite, 'isUploader' | 'company' | 'position'>>;
 
@@ -45,7 +46,7 @@ export function AskIntroDialog({ viewerId, viewerName, target, via, onClose }: {
 
   useEffect(() => {
     let alive = true;
-    api.uploaders()
+    sharedUploaders()
       .then((list) => { if (alive) setViewerIsSeed(list.find((u) => u.id === viewerId)?.isSeed ?? false); })
       .catch(() => {});
     return () => { alive = false; };
