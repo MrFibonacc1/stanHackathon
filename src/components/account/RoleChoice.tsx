@@ -88,7 +88,6 @@ const setPageTint = (c: string | null) => {
 export function RoleChoice() {
   const router = useRouter();
   const acc = useAccount();
-  const pre = useSearchParams().get('role');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const auto = useRef(false);
@@ -108,12 +107,11 @@ export function RoleChoice() {
     }
   };
 
-  // Role already chosen (or picked on the landing page): skip this screen.
+  // Role already chosen: skip this screen. A ?role= from the landing page never chooses for them.
   useEffect(() => {
     if (acc.state !== 'ready' || auto.current) return;
     const a = acc.account;
     if (a.onboarded || a.role) { auto.current = true; router.replace(a.next === '/onboarding' ? (a.role === 'creator' ? '/onboarding/creator' : '/onboarding/brand') : a.next); return; }
-    if (pre === 'creator' || pre === 'advertiser') { auto.current = true; const r = pre; void Promise.resolve().then(() => choose(r)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acc.state]);
 

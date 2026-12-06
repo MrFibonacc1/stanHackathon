@@ -45,11 +45,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     return () => { document.documentElement.style.removeProperty('--onb-bg'); };
   }, [role]);
 
-  /** Signed in: load the account, apply a role picked on the landing page, then go where it says. */
+  /** Signed in: load the account, then go where it says (new accounts pick creator or business themselves). */
   const finish = async () => {
     try {
-      let a = await accountApi.account();
-      if (role && !a.role) a = await accountApi.setAccountRole(role);
+      const a = await accountApi.account();
       syncAccount(a);
       announceAccount();
       router.replace(a.next);
