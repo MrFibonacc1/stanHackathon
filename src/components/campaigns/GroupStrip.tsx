@@ -88,11 +88,14 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
           }
           const pending = m.status === 'invited';
           return (
-            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Invited' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'Joined')} muted={pending}>
-              <span className={cn('relative block rounded-full', pending && 'opacity-60')}>
-                <span className={cn('block rounded-full', pending ? 'ring-2 ring-dashed ring-border ring-offset-2 ring-offset-bg' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}>
-                  <Monogram name={m.person.name} size={56} />
+            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Pending' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
+              <span className="relative block rounded-full">
+                <span className={cn('block rounded-full', pending ? 'glow-pending' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}>
+                  <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} size={56} /></span>
                 </span>
+                {!pending && (
+                  <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-accent text-white ring-2 ring-bg"><Check size={11} strokeWidth={3} /></span>
+                )}
                 {iLead && m.status !== 'leader' && (
                   <button type="button" onClick={() => remove(m.person.id)} disabled={!!busy} aria-label={pending ? `Cancel invite to ${m.person.name}` : `Remove ${m.person.name}`}
                     className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-muted hover:text-text">

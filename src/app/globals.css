@@ -364,6 +364,13 @@
 }
 
 /* ---------- reduced motion ---------- */
+/* Campaign group: a pending invite breathes a soft glow until they accept. */
+@keyframes pending-glow {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent), 0 0 10px 2px color-mix(in oklab, var(--accent) 18%, transparent); }
+  50% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 70%, transparent), 0 0 22px 6px color-mix(in oklab, var(--accent) 35%, transparent); }
+}
+.glow-pending { box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent), 0 0 14px 3px color-mix(in oklab, var(--accent) 22%, transparent); animation: pending-glow 2.2s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
