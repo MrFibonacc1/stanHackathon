@@ -11,7 +11,7 @@ import type { BigFive } from '../api-client';
 
 export type VideoRoleId = 'host' | 'hype' | 'skeptic' | 'reactor' | 'storyteller' | 'wildcard';
 export const VIDEO_ROLES: Record<VideoRoleId, { label: string; does: string }> = {
-  host: { label: 'The host', does: 'sets it up and talks to camera' },
+  host: { label: 'The presenter', does: 'sets it up and talks to camera' },
   hype: { label: 'The hype', does: 'brings the energy on the big moments' },
   skeptic: { label: 'The skeptic', does: 'pushes back so the payoff lands' },
   reactor: { label: 'The reactor', does: 'gives the honest reaction viewers relate to' },

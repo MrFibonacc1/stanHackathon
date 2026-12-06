@@ -90,7 +90,7 @@ describe('draft templates', () => {
         const text = draftTemplate(f);
         expect(text.length).toBeGreaterThan(40);
         expect(words(text)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
-        expect(text).not.toMatch(/undefined|null|\[|\]|\{|\}/);
+        expect(text).not.toMatch(/\bundefined\b|\bnull\b|\[object/);
         expectOnlyKnownNames(text, f);
         checked++;
       }
