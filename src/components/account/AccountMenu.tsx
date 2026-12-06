@@ -87,10 +87,11 @@ export function SidebarAccount() {
   }
   if (acc.state !== 'ready') return null;
   const a = acc.account;
+  // The name already shows in the account row at the bottom; only nudge unfinished setup here.
+  if (a.onboarded) return null;
   return (
     <div className="flex items-center gap-2 px-2 py-1.5 text-[13px]">
-      <span className="min-w-0 flex-1 truncate text-muted" title={a.email ?? undefined}>{a.name || a.email}</span>
-      {!a.onboarded && <Link href={a.next} className="font-medium text-accent hover:underline">Finish setup</Link>}
+      <Link href={a.next} className="font-medium text-accent hover:underline">Finish setup</Link>
     </div>
   );
 }
