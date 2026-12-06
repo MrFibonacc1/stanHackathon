@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type PersonLite, type UploaderSummary } from '@/lib/api-client';
+import { api, readIdentity, type DraftKind, type NicheCloseness, type PersonDetail, type PersonLite, type UploaderSummary, type WebSearchResult } from '@/lib/api-client';
 import type { FieldId, GraphData, GraphLink, GraphNode, LensId, NetworkRole, PathResult, PersonId, WebId } from '@/lib/types';
 import { AgentChatPanel } from '@/components/agent';
 import { Web2D } from '@/components/web3d/Web2D';
@@ -23,6 +23,7 @@ import { ListView } from './ListView';
 import { OutreachPanel } from './OutreachPanel';
 import { HubPanel, PersonPanel, type PathMode } from './PersonPanel';
 import { InviteDialog } from '@/components/invites/InviteDialog';
+import { AskPanel } from './AskPanel';
 import { sharedUploaders } from '@/components/shell/uploaders';
 import { AskIntroDialog } from '@/components/intros/AskIntroDialog';
 import { termsLine, termsOf, useRewardTerms } from '@/components/invites/shared';
@@ -213,7 +214,9 @@ export function Explorer() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- graphKey covers every input
   }, [source, graphKey]);
-  const graph = g.data;
+  // "Ask your web": a search shows its own web (those people and the friends on the way) until cleared.
+  const [search, setSearch] = useState<WebSearchResult | null>(null);
+  const graph = search?.graph ?? g.data;
   const graphLoading = graphKey !== '' && g.key !== graphKey;
   const graphError = g.key === graphKey ? g.error : null;
 
@@ -733,6 +736,12 @@ export function Explorer() {
         </div>
       )}
 
+      {search && (
+        <div className="wx-search-banner wx-glass" role="status">
+          <span>Showing {search.people.length} {search.people.length === 1 ? 'person' : 'people'} for “{search.query}”</span>
+          <button type="button" className="wx-btn" onClick={() => setSearch(null)}>Show my whole web</button>
+        </div>
+      )}
       <TopBar
         web={web}
         onWeb={changeWeb}
@@ -787,6 +796,11 @@ export function Explorer() {
           ) : undefined
         }
       >
+        {visited.includes('ask') && (
+          <div hidden={panelMode !== 'ask'}>
+            <AskPanel viewerId={viewerId} onResult={setSearch} onPick={pickPerson} />
+          </div>
+        )}
         {visited.includes('outreach') && (
           <div hidden={panelMode !== 'outreach'}>
             <OutreachPanel

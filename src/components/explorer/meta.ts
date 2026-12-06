@@ -70,9 +70,10 @@ export const plural = (n: number, one: string, many = `${one}s`): string => `${n
 export const isPersonNode = (n: GraphNode): boolean => n.kind === 'person';
 
 // ---------- closeness signals (all optional in the data)
-export type PanelMode = 'web' | 'outreach' | 'companies' | 'gaps' | 'niche';
+export type PanelMode = 'web' | 'ask' | 'outreach' | 'companies' | 'gaps' | 'niche';
 export const PANEL_MODES: { id: PanelMode; label: string; hint: string }[] = [
   { id: 'web', label: 'Web', hint: 'Search, depth and fields' },
+  { id: 'ask', label: 'Ask', hint: 'Describe who you want; we find them' },
   { id: 'outreach', label: 'Outreach', hint: 'Who to reach next' },
   { id: 'gaps', label: 'Gaps', hint: 'Where your web is thin' },
   { id: 'niche', label: 'Niche', hint: 'What your content is about' },
