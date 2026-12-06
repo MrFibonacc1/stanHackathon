@@ -238,6 +238,7 @@ export function Rings({ graph, selectedId, path, highlightIds, hoveredId, viewer
         }}
       >
         <ViewHint view="rings" />
+        <span className="wv-legend" aria-hidden><span className="wv-legend-dot" />On Stan Campaigns</span>
         {layout && (
           <>
             <svg className="wv-svg" width={w} height={h} aria-hidden>
@@ -277,9 +278,10 @@ export function Rings({ graph, selectedId, path, highlightIds, hoveredId, viewer
                     data-dim={!on || undefined}
                     data-on={(hasFocus && on) || sel || undefined}
                     data-hover={hover || undefined}
+                    data-member={n.isUploader || undefined}
                     style={delay}
                     onClick={() => onPick(n.id, n.label)}
-                    aria-label={`${n.label}${n.company ? `, ${n.company}` : ''}, ${RING_NAMES[it.ring]}`}
+                    aria-label={`${n.label}${n.company ? `, ${n.company}` : ''}, ${RING_NAMES[it.ring]}${n.isUploader ? ', on Stan Campaigns' : ''}`}
                     title={[n.label, [n.position, n.company].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
                   >
                     <span className="wv-dot" style={avatarStyle(n.hop)} aria-hidden>{initials(n.label)}</span>

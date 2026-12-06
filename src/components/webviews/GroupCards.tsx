@@ -101,7 +101,7 @@ export function ViewHint({ view }: { view: 'rings' | 'columns' }) {
   if (!show) return null;
   return (
     <div className="wv-hint" role="status">
-      <span>Only the closest people are shown. Click a group to see everyone in it.</span>
+      <span>Each circle shows your closest people first; the rest sit in groups. Click a group to see everyone in it, or switch to 2D to see your whole web.</span>
       <button
         type="button"
         className="wx-icon-btn"

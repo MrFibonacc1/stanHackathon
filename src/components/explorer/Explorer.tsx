@@ -712,15 +712,19 @@ export function Explorer() {
       {emptyWeb && !lensOn && (
         <div className="wx-center wx-center-pass">
           <div className="wx-card">
-            <h1>{web === 'all' && fields.length === 0 ? 'No one in this web yet' : `No one in the ${fields.length ? 'chosen fields' : `${wo.label} web`} yet`}</h1>
-            <p>{web === 'all' && fields.length === 0 ? 'Upload an export to add your people, or look around the demo web.' : 'Try another web type, a wider depth, or clear the filters.'}</p>
+            <h1>{web === 'all' && fields.length === 0 ? 'No one in this web yet' : (web === 'followers' || web === 'following') && fields.length === 0 ? `No Instagram ${web} yet` : `No one in the ${fields.length ? 'chosen fields' : `${wo.label} web`} yet`}</h1>
+            <p>{web === 'all' && fields.length === 0
+              ? 'Upload an export to add your people, or look around the demo web.'
+              : (web === 'followers' || web === 'following') && fields.length === 0
+                ? `${wo.label} come from your Instagram export, and your web was built from LinkedIn. Add Instagram to see them, or show everyone you are connected to (LinkedIn, school, company and more).`
+                : 'Try another web type, a wider depth, or clear the filters.'}</p>
             <div className="wx-card-actions">
               {(web !== 'all' || fields.length > 0) && (
                 <button type="button" className="wx-btn wx-btn-primary" onClick={() => { setFields([]); setWeb('all'); }}>
-                  Show all webs
+                  Show everyone
                 </button>
               )}
-              <Link href="/upload" className="wx-btn"><IconUpload /> Upload</Link>
+              <Link href="/upload" className="wx-btn"><IconUpload /> {web === 'followers' || web === 'following' ? 'Add Instagram' : 'Upload'}</Link>
               {web === 'all' && fields.length === 0 && <Link href="/explore?demo=1" className="wx-btn" prefetch={false}>Demo web</Link>}
             </div>
           </div>

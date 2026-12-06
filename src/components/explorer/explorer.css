@@ -328,6 +328,8 @@
 /* ---------- states */
 .wx-center { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; padding: 24px; }
 .wx-center-pass { pointer-events: none; }
+/* Keep empty-state cards clear of the left panel on wide screens. */
+@media (min-width: 900px) { .wx-center { padding-left: calc(var(--x-left-w) + var(--x-inset) + 24px); } }
 .wx-center-pass > * { pointer-events: auto; }
 .wx-card { width: min(440px, 100%); padding: 28px; border-radius: 24px; background: var(--x-surface); border: 1px solid var(--x-border); display: flex; flex-direction: column; gap: 10px; box-shadow: var(--x-shadow-md); }
 .wx-card h1 { font: 700 24px/30px var(--x-sans); letter-spacing: -0.03em; }
