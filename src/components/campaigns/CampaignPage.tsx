@@ -261,9 +261,11 @@ function useTab(): [Tab, (t: Tab) => void] {
   }, []);
   const setTab = (t: Tab) => {
     setTabState(t);
-    // Keep the tab bar in view when switching from far down the page.
-    const bar = document.querySelector('[role="tablist"][aria-label="Campaign sections"]');
-    if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' });
+    // Switching from far down the page: start the new tab at its top, just under the sticky bar.
+    window.requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>('[role="tabpanel"][id^="panel-"]');
+      if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+    });
     const url = new URL(window.location.href);
     if (t === 'campaign') url.searchParams.delete('tab'); else url.searchParams.set('tab', t);
     window.history.replaceState(window.history.state, '', url.toString());
@@ -399,7 +401,7 @@ export function CampaignPage() {
             <CampaignTop campaign={detail.campaign} onJoin={() => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }} />
             <TabBar tab={tab} onTab={setTab} counts={counts} />
 
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-mt-12 pt-6">
             {tab === 'videos' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <VideosTab p={p} onAnalysed={playbook.setAnalysis} />}</PlaybookFrame>}
             {tab === 'hooks' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <HooksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
             {tab === 'templates' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <TemplatesTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}

@@ -47,7 +47,7 @@ export function EditTemplateList({ templates, limit = 5, className }: { template
               <div className={cn('h-full rounded-full', i === 0 ? 'bg-accent' : 'bg-text/50')} style={{ width: `${Math.max(4, (t.avgViews / top) * 100)}%` }} />
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {s.layout && <Chip>{s.layout}</Chip>}
+              {s.layout && <Chip>{s.layout.charAt(0).toUpperCase() + s.layout.slice(1)}</Chip>}
               {s.captions && <Chip>Captions: {s.captions}</Chip>}
               {s.sound && <Chip>Sound: {s.sound}</Chip>}
               {typeof s.avgCutsPerMinute === 'number' && <Chip>{Math.round(s.avgCutsPerMinute)} cuts/min</Chip>}

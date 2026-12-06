@@ -88,3 +88,13 @@ export function ytAt(ytId: string | undefined, stamp?: string): string | undefin
   const s = stampSeconds(stamp);
   return ytId && s !== undefined ? `https://www.youtube.com/watch?v=${ytId}&t=${s}s` : undefined;
 }
+
+/** The exact words of an on-screen text hook, pulled from a description like "Top text: 'Every match…' while …". */
+export function quotedText(desc?: string): string | null {
+  if (!desc) return null;
+  const m = desc.match(/[‘'“"]([^'’"”]{6,140})[’'”"]/);
+  return m ? m[1].trim() : null;
+}
+
+/** "full-screen footage" → "Full-screen footage". */
+export const cap = (t?: string | null) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');

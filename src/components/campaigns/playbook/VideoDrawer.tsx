@@ -7,7 +7,7 @@ import { ApiError, api, type PlaybookVideo, type VideoAnalysis } from '@/lib/api
 import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { CopyButton } from '../bits';
-import { KIND_LABEL, duration, short, ytAt, ytIdOf } from './data';
+import { KIND_LABEL, cap, duration, quotedText, short, ytAt, ytIdOf } from './data';
 
 type Section = 'hook' | 'voices' | 'moments' | 'editing';
 const SECTIONS: { id: Section; label: string }[] = [
@@ -57,7 +57,7 @@ export function VideoDrawer({ item, onClose, onAnalysed }: {
         {/* top: thumbnail + numbers */}
         <div className="shrink-0 border-b border-border p-5">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-[12px] text-muted">{item.match ? KIND_LABEL[item.match.kind] : 'Video'}{v.creator?.displayName ? ` · ${v.creator.displayName}` : ''}</p>
+            <p className="text-[12px] text-muted">{item.match ? KIND_LABEL[item.match.kind] : 'Video'}{v.creator?.displayName ? ` · ${v.creator.displayName}` : ''}{item.match?.watched ? ' · Verified by watching' : ''}</p>
             <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"><X size={18} /></button>
           </div>
           <div className="mt-2 flex gap-4">
@@ -129,20 +129,26 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function HookSection({ a }: { a: VideoAnalysis }) {
   const h = a.hook;
+  const onScreenText = h.firstWords ? null : (a.editing?.textOnScreen || quotedText(h.onScreen));
   return (
     <div className="flex flex-col gap-6">
       <div>
         <Label>First 10 seconds</Label>
         {h.firstWords ? (
           <blockquote className="mt-2 text-[19px] font-medium leading-[27px] tracking-[-0.01em]">“{h.firstWords}”</blockquote>
-        ) : <p className="mt-2 text-[15px] text-muted">No one speaks. It opens on the picture alone.</p>}
+        ) : onScreenText ? (
+          <>
+            <p className="mt-2 text-[13px] text-muted">No talking. The hook is the text on screen:</p>
+            <blockquote className="mt-1 text-[19px] font-medium leading-[27px] tracking-[-0.01em]">“{onScreenText}”</blockquote>
+          </>
+        ) : <p className="mt-2 text-[15px] text-muted">No talking. It opens on the picture alone.</p>}
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {h.technique && <Chip>{h.technique}</Chip>}
+          {h.technique && <Chip>{cap(h.technique)}</Chip>}
           {h.delivery.tone && <Chip>Tone: {h.delivery.tone}</Chip>}
           {h.delivery.pace && <Chip>Pace: {h.delivery.pace}</Chip>}
           {h.delivery.energy && <Chip>Energy: {h.delivery.energy}</Chip>}
         </div>
-        {h.firstWords && <div className="mt-3"><CopyButton text={h.firstWords} label="Copy hook" /></div>}
+        {(h.firstWords || onScreenText) && <div className="mt-3"><CopyButton text={h.firstWords || onScreenText || ''} label="Copy hook" /></div>}
       </div>
       {h.onScreen && <div><Label>On screen</Label><p className="mt-2 text-[14px] leading-[21px]">{h.onScreen}</p></div>}
       {h.whyItHooks && <div><Label>Why it stops the scroll</Label><p className="mt-2 text-[14px] leading-[21px]">{h.whyItHooks}</p></div>}
@@ -151,10 +157,12 @@ function HookSection({ a }: { a: VideoAnalysis }) {
 }
 
 function VoicesSection({ a, ytId }: { a: VideoAnalysis; ytId?: string }) {
-  if (a.speakers.length === 0) return <p className="text-[14px] text-muted">No one speaks in this video.</p>;
+  if (a.speakers.length === 0) {
+    return <p className="text-[14px] text-muted">No talking. {a.editing?.sound ? `The sound is ${a.editing.sound}.` : 'The footage and on-screen text carry it.'}</p>;
+  }
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[13px] text-muted"><span className="font-mono text-text">{a.speakerCount}</span> {a.speakerCount === 1 ? 'voice' : 'voices'}</p>
+      <p className="text-[13px] text-muted"><span className="font-mono text-text">{a.speakers.length}</span> {a.speakers.length === 1 ? 'person talking' : 'people talking'}</p>
       {a.speakers.map((s) => (
         <div key={s.id}>
           <div className="flex items-baseline justify-between gap-3">
@@ -228,7 +236,7 @@ function EditingSection({ a }: { a: VideoAnalysis }) {
       <dl className="divide-y divide-border rounded-[12px] border border-border">
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="grid grid-cols-[130px_1fr] gap-3 px-4 py-2.5 text-[14px]">
-            <dt className="text-muted">{k}</dt><dd className="min-w-0">{v}</dd>
+            <dt className="text-muted">{k}</dt><dd className="min-w-0">{cap(v)}</dd>
           </div>
         ))}
       </dl>

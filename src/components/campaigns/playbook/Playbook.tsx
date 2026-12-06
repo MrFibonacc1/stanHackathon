@@ -1,13 +1,13 @@
 'use client';
 
-import { ArrowRight, ExternalLink, Search } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { CampaignPlaybook, PlaybookVideo, VideoAnalysis, VideoKind } from '@/lib/api-client';
 import { Button } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { EditTemplateList } from '@/components/viral/EditTemplates';
 import { CopyButton } from '../bits';
-import { KIND_LABEL, duration, short, type PlaybookLoad } from './data';
+import { KIND_LABEL, cap, duration, quotedText, short, type PlaybookLoad } from './data';
 import { VideoDrawer } from './VideoDrawer';
 
 export type ViralTab = 'videos' | 'hooks' | 'templates' | 'works';
@@ -21,7 +21,8 @@ function SearchProof({ p }: { p: CampaignPlaybook }) {
     { n: f.found, label: 'found' },
     { n: f.english, label: 'English' },
     { n: f.viral, label: `${short(p.search.minViews)}+ views` },
-    { n: f.onTopic, label: 'on-topic' },
+    { n: f.onTopic, label: typeof f.confirmed === 'number' ? 'on-topic by title' : 'on-topic' },
+    ...(typeof f.confirmed === 'number' ? [{ n: f.confirmed, label: 'confirmed by watching' }] : []),
   ] : null;
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-5">
@@ -43,7 +44,7 @@ function SearchProof({ p }: { p: CampaignPlaybook }) {
           ))}
         </ol>
       )}
-      {p.search.matchSpec?.subject && <p className="text-[13px] text-muted">We only show: <span className="text-text">{p.search.matchSpec.subject}</span></p>}
+      {p.search.matchSpec?.subject && <p className="line-clamp-2 text-[13px] text-muted" title={p.search.matchSpec.subject}>We only show: <span className="text-text">{p.search.matchSpec.subject}</span></p>}
     </div>
   );
 }
@@ -112,6 +113,8 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
     const l = p.videos.filter((v) => kind === 'all' || v.match?.kind === kind);
     return [...l].sort((a, b) => (sort === 'speed' ? b.viewsPerDay - a.viewsPerDay : (b.video.latestViews ?? 0) - (a.video.latestViews ?? 0)));
   }, [p.videos, kind, sort]);
+  // "This exact game" only helps when some videos are about similar games.
+  const mixed = p.videos.some((v) => v.match?.product) && p.videos.some((v) => !v.match?.product);
   const open = openId ? p.videos.find((v) => v.video.id === openId) ?? null : null;
 
   return (
@@ -136,7 +139,7 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
       </div>
 
       <ul className="mt-5 grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((v) => <VideoCard key={v.video.id} item={v} onOpen={() => setOpenId(v.video.id)} />)}
+        {list.map((v) => <VideoCard key={v.video.id} item={v} showProduct={mixed} onOpen={() => setOpenId(v.video.id)} />)}
       </ul>
       {open && <VideoDrawer item={open} onClose={() => setOpenId(null)} onAnalysed={onAnalysed} />}
     </div>
@@ -153,7 +156,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function VideoCard({ item, onOpen }: { item: PlaybookVideo; onOpen: () => void }) {
+function VideoCard({ item, showProduct, onOpen }: { item: PlaybookVideo; showProduct: boolean; onOpen: () => void }) {
   const v = item.video;
   const len = duration(v.durationSec);
   return (
@@ -165,8 +168,8 @@ function VideoCard({ item, onOpen }: { item: PlaybookVideo; onOpen: () => void }
             <img src={v.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
           )}
           {len && <span className="absolute bottom-2 right-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">{len}</span>}
-          {item.match?.product && <span className="absolute left-2 top-2 rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black">This exact game</span>}
-          {item.analysis && <span className="absolute right-2 top-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[11px] text-white">Analysed</span>}
+          {showProduct && item.match?.product && <span className="absolute left-2 top-2 rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black">This exact game</span>}
+          {item.analysis && <span className="absolute right-2 top-2 rounded-[5px] bg-black/60 px-1.5 py-0.5 text-[10.5px] text-white/90">Breakdown</span>}
         </span>
         <span className="mt-3 flex items-baseline gap-2">
           <span className="font-mono text-[22px] font-semibold tabular-nums tracking-[-0.02em]">{short(v.latestViews)}</span>
@@ -174,8 +177,9 @@ function VideoCard({ item, onOpen }: { item: PlaybookVideo; onOpen: () => void }
           <span className="ml-auto font-mono text-[13px] tabular-nums text-muted">{short(item.viewsPerDay)}/day</span>
         </span>
         <span className="mt-1 line-clamp-2 text-[14px] leading-[20px] group-hover:underline">{v.title ?? 'Untitled video'}</span>
-        <span className="mt-1.5 flex items-center gap-2 text-[12px] text-muted">
-          {item.match && item.match.kind !== 'other' && <span className="rounded-full border border-border px-2 py-0.5">{KIND_LABEL[item.match.kind]}</span>}
+        <span className="mt-1.5 flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] text-muted">
+          {item.match && item.match.kind !== 'other' && <span className="shrink-0 rounded-full border border-border px-2 py-0.5">{KIND_LABEL[item.match.kind]}</span>}
+          {item.match?.watched && <span className="inline-flex shrink-0 items-center gap-1 text-success" title="Our AI watched it and confirmed it matches this campaign"><Check size={12} aria-hidden />Verified</span>}
           {v.creator?.displayName && <span className="truncate">{v.creator.displayName}</span>}
         </span>
       </button>
@@ -203,11 +207,21 @@ export function HooksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
           <ul className="mt-4 grid gap-3 md:grid-cols-2">
             {h.examples.slice(0, 4).map((e) => (
               <li key={e.videoId} className="flex flex-col rounded-[12px] bg-surface-2/70 p-4">
-                <blockquote className="text-[16px] font-medium leading-[23px]">{e.firstWords ? `“${e.firstWords}”` : <span className="text-muted">No words: {e.onScreen}</span>}</blockquote>
-                {e.delivery && <p className="mt-2 text-[12.5px] text-muted">{e.delivery}</p>}
+                {(() => {
+                  const onScreen = e.firstWords ? null : quotedText(e.onScreen);
+                  return (
+                    <>
+                      <p className="text-[11px] uppercase tracking-[0.06em] text-faint">{e.firstWords ? 'Said' : onScreen ? 'On-screen text' : 'Opening shot'}</p>
+                      <blockquote className={cn('mt-1', e.firstWords || onScreen ? 'text-[16px] font-medium leading-[23px]' : 'text-[14px] leading-[20px] text-muted')}>
+                        {e.firstWords ? `“${e.firstWords}”` : onScreen ? `“${onScreen}”` : e.onScreen}
+                      </blockquote>
+                    </>
+                  );
+                })()}
+                {e.delivery && <p className="mt-2 text-[12.5px] text-muted">{cap(e.delivery)}</p>}
                 {e.why && <p className="mt-2 text-[13px] leading-[19px]">{e.why}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
-                  {e.firstWords && <CopyButton text={e.firstWords} label="Copy hook" />}
+                  {(e.firstWords || quotedText(e.onScreen)) && <CopyButton text={e.firstWords || quotedText(e.onScreen) || ''} label="Copy hook" />}
                   <a href={e.url} target="_blank" rel="noreferrer noopener" className="ml-auto inline-flex items-center gap-1 text-[12.5px] text-muted hover:text-text">
                     <span className="font-mono">{short(e.views)}</span> views <ExternalLink size={11} aria-hidden />
                   </a>
@@ -238,10 +252,11 @@ export function TemplatesTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenV
     <div className="flex flex-col gap-8">
       <div>
         <h3 className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">Average views by edit</h3>
+        <p className="mt-1 text-[12.5px] text-muted">Ranked by views and how many videos use it (×). One-video templates are a weaker signal.</p>
         <ol className="mt-3 flex flex-col gap-2">
           {p.templates.map((t, i) => (
-            <li key={t.id} className="grid grid-cols-[minmax(0,180px)_1fr_64px] items-center gap-3 text-[13px]">
-              <span className="truncate">{t.label}</span>
+            <li key={t.id} className="grid grid-cols-[minmax(0,200px)_1fr_56px] items-center gap-3 text-[13px]">
+              <span className="truncate" title={t.label}>{t.label} <span className="font-mono text-faint">×{t.videos}</span></span>
               <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><span className={cn('block h-full rounded-full', i === 0 ? 'bg-accent' : 'bg-text/40')} style={{ width: `${Math.max(3, (t.avgViews / top) * 100)}%` }} /></span>
               <span className="text-right font-mono tabular-nums">{short(t.avgViews)}</span>
             </li>
@@ -263,7 +278,7 @@ export function WorksTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideo
     ['Total views', short(s.totalViews)],
     ['Median length', s.medianLengthSec ? duration(s.medianLengthSec) ?? '–' : '–'],
     ['Cuts per minute', s.avgCutsPerMinute ? String(Math.round(s.avgCutsPerMinute)) : '–'],
-    ['Voices', s.avgVoices ? s.avgVoices.toFixed(1) : '–'],
+    ['Avg people talking', typeof s.avgVoices === 'number' ? s.avgVoices.toFixed(1) : '–'],
   ];
   const nothing = p.common.length === 0 && p.triggers.length === 0 && p.takeaways.length === 0;
   return (
