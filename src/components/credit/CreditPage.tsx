@@ -9,6 +9,7 @@ import { Button, ButtonLink, EmptyState } from '@/components/ui';
 import { AlertIcon, ArrowLeftIcon } from '@/components/ui/icons';
 import { Monogram, PageHeader, Skeleton, cardClass, fieldClass, pageClass } from '@/components/campaigns/bits';
 import { useViewer } from '@/components/campaigns/useViewer';
+import { FeedbackCard } from './FeedbackCard';
 import { BAND_STYLE, CREDIT_MAX, CREDIT_MIN, CREDIT_START, signed, useCredit } from './useCredit';
 
 /* ---------- dial ---------- */
@@ -262,6 +263,8 @@ export function CreditPage() {
                   </ul>
                 )}
               </section>
+
+              {isYou && credit.kind !== 'advertiser' && viewer.viewerId && <FeedbackCard viewerId={viewer.viewerId} />}
 
               <div className="grid min-w-0 gap-6 md:grid-cols-2">
                 <section className={`${cardClass} min-w-0 p-5 sm:p-6`} aria-labelledby="history-title">

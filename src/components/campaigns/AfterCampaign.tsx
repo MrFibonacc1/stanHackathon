@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ADVERTISER_KEY, ApiError, api, type AdvertiserSession, type Campaign, type CampaignTeam } from '@/lib/api-client';
+import { ADVERTISER_KEY, ApiError, RATING_TAGS, api, type AdvertiserSession, type Campaign, type CampaignTeam, type RatingTag } from '@/lib/api-client';
 import { Button, Spinner } from '@/components/ui';
 import { AlertIcon, CheckIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
@@ -104,9 +104,17 @@ function CompleteDialog({ campaign, team, onClose, onDone }: {
 
 /* ---------- rate one person ---------- */
 
+const TAG_LABELS: Record<RatingTag, string> = {
+  on_time: 'On time', great_on_camera: 'Great on camera', good_ideas: 'Good ideas',
+  easy_to_work_with: 'Easy to work with', hard_to_reach: 'Hard to reach', missed_deadline: 'Missed the deadline',
+};
+const BRAND_TAGS: RatingTag[] = ['on_time', 'easy_to_work_with', 'hard_to_reach'];
+
 function RateRow({ campaignId, viewerId, to, name, kind }: { campaignId: string; viewerId: PersonId; to: string; name: string; kind: 'teammate' | 'brand' }) {
   const [stars, setStars] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [note, setNote] = useState('');
+  const [tags, setTags] = useState<RatingTag[]>([]);
+  const [bonus, setBonus] = useState<number | null>(null);
   const [state, setState] = useState<{ s: 'idle' | 'busy' | 'sent' } | { s: 'error'; message: string }>({ s: 'idle' });
   const group = useId();
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
@@ -115,7 +123,8 @@ function RateRow({ campaignId, viewerId, to, name, kind }: { campaignId: string;
     if (!stars) return;
     setState({ s: 'busy' });
     try {
-      await api.rate(campaignId, { from: viewerId, token: memberToken(viewerId), to, stars, note: note.trim() || undefined });
+      const r = await api.rate(campaignId, { from: viewerId, token: memberToken(viewerId), to, stars, note: note.trim() || undefined, tags: tags.length ? tags : undefined });
+      setBonus(typeof r.feedbackBonus === 'number' ? r.feedbackBonus : null);
       setState({ s: 'sent' });
       refreshCredit(to);
       refreshCredit(viewerId);
@@ -137,7 +146,11 @@ function RateRow({ campaignId, viewerId, to, name, kind }: { campaignId: string;
           <div className="truncate text-[14px] font-medium">{name}</div>
           <div className="text-[12px] text-muted">{kind === 'brand' ? 'The brand' : 'Teammate'}</div>
         </div>
-        {state.s === 'sent' && <span className="inline-flex items-center gap-1 text-[13px] font-medium text-success"><CheckIcon size={14} />Rated {stars}/5</span>}
+        {state.s === 'sent' && (
+          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-success">
+            <CheckIcon size={14} />Review sent{bonus ? <span className="num ml-1 rounded-full bg-success/12 px-1.5 py-0.5 text-[11.5px]">+{bonus} credit</span> : null}
+          </span>
+        )}
       </div>
       {state.s !== 'sent' && (
         <div className="mt-3 flex flex-col gap-2 pl-0 sm:pl-11">
@@ -159,11 +172,22 @@ function RateRow({ campaignId, viewerId, to, name, kind }: { campaignId: string;
               </button>
             ))}
           </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick tags (optional)">
+            {(kind === 'brand' ? BRAND_TAGS : [...RATING_TAGS]).map((t) => {
+              const on = tags.includes(t);
+              return (
+                <button key={t} type="button" aria-pressed={on} onClick={() => setTags((cur) => (on ? cur.filter((x) => x !== t) : [...cur, t]))}
+                  className={`h-8 rounded-full border px-3 text-[12.5px] transition-colors ${on ? 'border-accent bg-accent/10 text-accent' : 'border-border text-muted hover:text-text'}`}>
+                  {TAG_LABELS[t]}
+                </button>
+              );
+            })}
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <label htmlFor={`${group}-note`} className="sr-only">Short note for {name}</label>
-            <input id={`${group}-note`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder={`A short note (optional)`} className={`${fieldClass} min-w-0 flex-1 py-2 text-[14px]`} />
+            <input id={`${group}-note`} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="Anything they should know? (optional, anonymous)" className={`${fieldClass} min-w-0 flex-1 py-2 text-[14px]`} />
             <Button size="sm" className="h-10 shrink-0" onClick={send} disabled={!stars || state.s === 'busy'}>
-              {state.s === 'busy' ? <Spinner size={14} /> : null} Send rating
+              {state.s === 'busy' ? <Spinner size={14} /> : null} Send review
             </Button>
           </div>
           {state.s === 'error' && (
@@ -206,7 +230,7 @@ export function AfterCampaign({ campaign, team, viewerId }: { campaign: Campaign
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[17px] font-semibold tracking-[-0.01em]">Campaign complete</h3>
-          <p className="text-[13px] text-muted">Rate who you worked with. One rating each, and nobody rates themselves.</p>
+          <p className="text-[13px] text-muted">Optional and anonymous: nobody sees who wrote a review. Each review you leave adds +3 to your credit (up to +15). Good reviews raise their score, poor ones lower it.</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted">Your credit</span>
