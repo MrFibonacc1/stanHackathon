@@ -177,7 +177,7 @@ export function ViralFeedView() {
         {sample && <SampleBanner className="mt-6" />}
 
         {/* filters */}
-        <div className="mt-6 flex flex-col gap-3 border-b border-border pb-5 sm:mt-8">
+        <div data-tour="trending-filters" className="mt-6 flex flex-col gap-3 border-b border-border pb-5 sm:mt-8">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <div className="sm:w-[150px]">
               <Select label="Platform" value={query.platform ?? ''} onChange={(v) => setParam({ platform: v || null })}>
