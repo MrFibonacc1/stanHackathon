@@ -112,6 +112,60 @@ export function PlatformRates({ campaign: c }: { campaign: Campaign }) {
   );
 }
 
+
+/* ---------- compact money card (side column) ---------- */
+
+/** Rates per platform, the budget and the join button, small and simple. */
+export function MoneyCard({ campaign: c, onJoin }: { campaign: Campaign; onJoin?: () => void }) {
+  const byPlatform = new Map((c.platformRates ?? []).map((r) => [r.platform, r]));
+  const platforms = c.platformRates?.length
+    ? c.platformRates.map((r) => r.platform)
+    : c.platforms?.length ? c.platforms : (['tiktok', 'instagram', 'youtube'] as CampaignPlatform[]);
+  const fixed = c.payoutModel === 'fixed_per_creator' && typeof c.fixedPerCreator === 'number';
+  const budget = typeof c.budget === 'number' && c.budget > 0 ? c.budget : 0;
+  const spent = budget ? Math.min(budget, Math.max(0, c.spent ?? 0)) : 0;
+  const share = budget ? spent / budget : 0;
+  return (
+    <section className={cn(cardClass, 'overflow-hidden')}>
+      <h2 className="border-b border-border px-4 py-3 text-[14px] font-medium">{fixed ? 'Per creator' : 'Per 1K views'}</h2>
+      <ul className="flex flex-col px-4 py-2">
+        {fixed ? (
+          <li className="flex items-center justify-between py-1.5 text-[14px]"><span className="text-muted">Each creator</span><span className="font-mono">{usd(c.fixedPerCreator as number)}</span></li>
+        ) : platforms.map((p) => {
+          const r = byPlatform.get(p);
+          const rate = r ? r.ratePer1k : c.ratePer1k;
+          const range = r && (typeof r.minUsd === 'number' || typeof r.maxUsd === 'number')
+            ? `${typeof r.minUsd === 'number' ? usd(r.minUsd) : '$0'}–${typeof r.maxUsd === 'number' ? usd(r.maxUsd) : 'no cap'}` : null;
+          return (
+            <li key={p} className="flex items-center gap-2 py-1.5 text-[14px]">
+              <PlatformIcon platform={p} size={14} /><span className="min-w-0 flex-1 truncate">{PLATFORM_LABELS[p]}</span>
+              {range && <span className="text-[12px] text-faint">{range}</span>}
+              <span className="w-14 text-right font-mono">{typeof rate === 'number' ? `$${rate.toFixed(2)}` : c.reward}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {budget > 0 && (
+        <div className="border-t border-border px-4 py-3">
+          <div className="flex items-baseline justify-between text-[13px]">
+            <span className="text-muted">Budget</span>
+            <span className="font-mono">{usd(Math.round(spent))} <span className="text-muted">/ {usd(budget)}</span></span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label="Budget used">
+            <div className="h-full rounded-full bg-success" style={{ width: `${Math.max(2, share * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-[12px] text-muted"><span className="font-mono text-success">{money(budget - spent)}</span> left</p>
+        </div>
+      )}
+      {onJoin && c.status !== 'completed' && (
+        <div className="border-t border-border p-3">
+          <button type="button" onClick={onJoin} className="h-10 w-full rounded-full bg-accent text-[14px] font-medium text-white transition-opacity hover:opacity-90">Join campaign</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------- budget ---------- */
 
 export function BudgetBar({ campaign: c }: { campaign: Campaign }) {
@@ -202,12 +256,12 @@ export function CampaignDetails({ campaign: c, onJoin }: { campaign: Campaign; o
   );
 }
 
-export function TopMatches({ matches, joined }: { matches: CampaignMatch[]; joined?: number }) {
+export function TopMatches({ matches, joined, className }: { matches: CampaignMatch[]; joined?: number; className?: string }) {
   if (matches.length === 0) return null;
   return (
-    <section className="mt-12">
+    <section className={className ?? 'mt-12'}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[32px] font-semibold leading-[38px] tracking-[-0.03em]">Top matches</h2>
+        <h2 className="text-[22px] font-semibold leading-[28px] tracking-[-0.025em]">Top matches</h2>
         <p className="text-[14px] text-muted">
           {typeof joined === 'number' ? `${joined} creators are in. ` : ''}These are your best collaborators, one friend away.
         </p>

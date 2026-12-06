@@ -13,7 +13,7 @@ import {
   CopyButton, Meter, Monogram, NicheChip, PathChain, Reasons, ScriptIcon, Skeleton, SmallLabel, SparkIcon, Stat, UsersIcon, WebIcon,
   cardClass, fieldClass, firstName, pageClass, pct, roleLine,
 } from './bits';
-import { BudgetBar, CampaignDetails, CampaignTop, PlatformRates, TopMatches } from './CampaignOverview';
+import { CampaignDetails, CampaignTop, MoneyCard, TopMatches } from './CampaignOverview';
 import { Modal } from './Modal';
 import { usePlaybook } from './playbook/data';
 import { HooksTab, PlaybookFrame, TemplatesTab, VideosTab, WorksTab } from './playbook/Playbook';
@@ -422,15 +422,15 @@ export function CampaignPage({ brand = false }: { brand?: boolean } = {}) {
             {tab === 'hooks' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <HooksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
             {tab === 'templates' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <TemplatesTab p={p} onOpenVideos={toVideos} onUse={toJoin} />}</PlaybookFrame>}
             {tab === 'works' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <WorksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
-            {tab === 'campaign' && (<>
-            <PlatformRates campaign={detail.campaign} />
-            <BudgetBar campaign={detail.campaign} />
-            <CampaignDetails campaign={detail.campaign} onJoin={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
-            {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} />}
-
-            <div className="mt-8 grid gap-8 xl:mt-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-10">
-              <Brief detail={detail} />
-              <div id="join" className="flex min-w-0 scroll-mt-6 flex-col gap-10">
+            {tab === 'campaign' && (
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8">
+              <aside className="min-w-0 xl:order-2">
+                <div className="flex flex-col gap-3 xl:sticky xl:top-20">
+                  <MoneyCard campaign={detail.campaign} onJoin={brand ? undefined : () => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+                </div>
+              </aside>
+              <div id="join" className="flex min-w-0 scroll-mt-6 flex-col gap-10 xl:order-1">
+              {viewerId && <TopMatches matches={detail.matches} joined={detail.campaign.creatorsJoined} className="" />}
               {viewerId && <TeamCard key={`${detail.campaign.id}|${viewerId}`} campaign={detail.campaign} viewerId={viewerId} viewerName={viewerName} />}
               {viewerId && (
                 <CampaignVideo key={`video|${detail.campaign.id}|${viewerId}`} campaignId={detail.campaign.id} viewerId={viewerId} homeHref={`${withViewer('/home')}#videos`} />
@@ -472,9 +472,11 @@ export function CampaignPage({ brand = false }: { brand?: boolean } = {}) {
                   </ol>
                 )}
               </section>
+              <Brief detail={detail} />
+              <div><CampaignDetails campaign={detail.campaign} /></div>
               </div>
             </div>
-            </>)}
+            )}
             </div>
           </div>
         )}
