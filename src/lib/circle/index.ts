@@ -120,18 +120,25 @@ export async function circleFor(viewerRaw: unknown): Promise<{ people: CircleEnt
   }
   const friends = stanFriends(vid);
   const { ratings } = allRecords();
-  const { vouches } = loadIntros();
+  const { vouches, requests } = loadIntros();
+  // Intros that went all the way: the other person accepted.
+  const introduced = new Map<PersonId, { at: string; by?: string }>();
+  for (const r of requests) if (r.status === 'accepted' && (r.requester.id === vid || r.target.id === vid)) {
+    introduced.set(r.requester.id === vid ? r.target.id : r.requester.id, { at: r.acceptedAt ?? r.updatedAt, ...(r.introducer ? { by: r.introducer.name } : {}) });
+  }
   const people: CircleEntry[] = [];
-  for (const id of new Set([...together.keys(), ...friends.keys()])) {
+  for (const id of new Set([...together.keys(), ...friends.keys(), ...introduced.keys()])) {
     if (!idx.people.has(id)) continue;
     const n = together.get(id)?.count ?? 0;
     const friendSince = friends.get(id);
     const reasons: string[] = [];
     if (n) reasons.push(`${n} ${n === 1 ? 'campaign' : 'campaigns'} together`);
     if (friendSince) reasons.push(`Friends on Stan since ${monthDay(friendSince)}`);
+    const intro = introduced.get(id);
+    if (intro) reasons.push(intro.by ? `Introduced by ${intro.by.split(/\s+/)[0]}` : 'Met through an intro on Stan');
     if (knowsDirectly(idx, vid, id)) reasons.push('Connected outside Stan too');
     const stars = ratings.filter((r) => r.to === id).map((r) => r.stars);
-    const since = [together.get(id)?.since, friendSince].filter((x): x is string => !!x).sort()[0];
+    const since = [together.get(id)?.since, friendSince, intro?.at].filter((x): x is string => !!x).sort()[0];
     people.push({
       person: liteOf(idx, id), verified: true, reasons, campaignsTogether: n,
       ...(since ? { since } : {}),
@@ -179,7 +186,7 @@ export async function wantToMeet(body: unknown, now = new Date()): Promise<MeetL
     const reverse = data.meets.find((m) => m.from === to && m.to === me && m.status === 'pending');
     if (reverse) { reverse.status = 'accepted'; reverse.respondedAt = at; save(data); return meetView(idx, me, data); }
     const mine = data.meets.find((m) => m.from === me && m.to === to);
-    if (mine?.status === 'pending') return meetView(idx, me, data);
+    if (mine?.status === 'pending') throw new CircleError('You already asked to meet them. Waiting for their answer.', 409);
     if (data.meets.filter((m) => m.from === me && now.getTime() - Date.parse(m.at) < 86_400_000).length >= CIRCLE_LIMITS.perDay) throw new CircleError('That is a lot of requests for one day. Try again tomorrow.', 429);
     if (data.meets.length >= CIRCLE_LIMITS.maxRecords) throw new CircleError('Too many requests for now. Try again later.', 429);
     if (mine) { mine.status = 'pending'; mine.at = at; delete mine.respondedAt; if (text) mine.note = text; }
@@ -223,7 +230,8 @@ export async function removeMeet(body: unknown): Promise<MeetList> {
 
 // ---------------------------------------------------------------- review requests
 
-const reviewed = (r: StoredReviewRequest, vouches: Vouch[]) => vouches.some((v) => v.from.id === r.introducer && v.about.id === r.about && !!v.note && v.createdAt >= r.at);
+/** Answered once the introducer has a written vouch about that person (a vouch keeps its first date when its note is edited). */
+const reviewed = (r: Pick<StoredReviewRequest, 'introducer' | 'about'>, vouches: Vouch[]) => vouches.some((v) => v.from.id === r.introducer && v.about.id === r.about && !!v.note);
 const reviewView = (idx: GraphIndex, r: StoredReviewRequest): ReviewRequest => ({ id: r.id, from: liteOf(idx, r.from), about: liteOf(idx, r.about), at: r.at });
 
 /** POST /api/vouches/requests { viewer, token?, introducer, about }: asks the friend in the middle for a review. */
@@ -239,6 +247,7 @@ export async function requestReview(body: unknown, now = new Date()): Promise<Re
   return locked(() => {
     const data = loadCircle();
     const { vouches } = loadIntros();
+    if (reviewed({ introducer, about }, vouches)) throw new CircleError(`${first(idx, introducer)} has already reviewed ${first(idx, about)}.`, 409);
     const open = data.reviewRequests.find((r) => r.from === me && r.introducer === introducer && r.about === about && !reviewed(r, vouches));
     if (open) return reviewView(idx, open);
     if (data.reviewRequests.filter((r) => r.from === me && now.getTime() - Date.parse(r.at) < 86_400_000).length >= CIRCLE_LIMITS.perDay) throw new CircleError('That is a lot of requests for one day. Try again tomorrow.', 429);

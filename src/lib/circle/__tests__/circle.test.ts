@@ -87,7 +87,7 @@ describe('review requests', () => {
     expect(circleNotices(idx, introducer).map((n) => n.kind)).toEqual(['intro_to_approve']);
     await expect(requestReview({ viewer: ZOE, introducer: ZOE, about })).rejects.toMatchObject({ status: 409 });
     try {
-      await vouchFor({ viewer: introducer, about, note: 'Reliable and fun to work with.' }, new Date(Date.now() + 1000));
+      await vouchFor({ viewer: introducer, about, note: 'Reliable and fun to work with.' });
       expect((await reviewRequestsFor(introducer)).incoming).toEqual([]);
     } catch (err) {
       // The pair has no tie confirmed from both sides: the vouch rule (not this module) refuses it.
