@@ -67,7 +67,8 @@ const STYLE_TEXT: Record<CoverStyle, string> = {
 };
 
 /** Gemini (GEMINI_API_KEY, the same key as video analysis) first, OpenAI (OPENAI_API_KEY) as a fallback. */
-export function imageProvider(): 'gemini' | 'openai' | null {
+export function imageProvider(): 'openrouter' | 'gemini' | 'openai' | null {
+  if (process.env.OPENROUTER_API_KEY?.trim()) return 'openrouter';
   if (process.env.GEMINI_API_KEY?.trim()) return 'gemini';
   if (process.env.OPENAI_API_KEY?.trim()) return 'openai';
   return null;
@@ -112,7 +113,16 @@ export async function generateCover(input: Record<string, unknown>, f: typeof fe
   const provider = imageProvider();
   if (!provider) throw new CoverError('AI images are not set up on this server yet (an image API key is missing). Upload an image instead.', 503);
   const prompt = coverPrompt(input);
-  const bytes = provider === 'gemini' ? await geminiImage(prompt, f) : await openaiImage(prompt, f);
+  let bytes: Uint8Array;
+  if (provider === 'openrouter') {
+    try { bytes = await openRouterImage(prompt, f); }
+    catch (err) {
+      // The team key failed (credits, model): fall back to the direct Gemini key when there is one.
+      if (!process.env.GEMINI_API_KEY?.trim()) throw err;
+      console.warn(`[weft covers] OpenRouter failed (${(err as Error).message}); using the Gemini key`);
+      bytes = await geminiImage(prompt, f);
+    }
+  } else bytes = provider === 'gemini' ? await geminiImage(prompt, f) : await openaiImage(prompt, f);
   const stored = await storeCover(bytes, 'ai');
   return { url: stored.url, prompt };
 }
@@ -121,6 +131,25 @@ function serviceError(status: number): CoverError {
   if (status === 400) return new CoverError('The image service refused this prompt. Try a different title, brief or style.', 422);
   if (status === 429) return new CoverError('The image service is busy. Try again in a minute.', 429);
   return new CoverError(`The image service answered ${status}. Try again later.`, 502);
+}
+
+/** The same Gemini image model through OpenRouter (image comes back as a data URL in message.images). */
+async function openRouterImage(prompt: string, f: typeof fetch, attempt = 1): Promise<Uint8Array> {
+  const model = process.env.OPENROUTER_IMAGE_MODEL?.trim() || 'google/gemini-3.1-flash-image';
+  const res = await f('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Campaigns' },
+    body: JSON.stringify({ model, modalities: ['image', 'text'], image_config: { aspect_ratio: '16:9' }, messages: [{ role: 'user', content: prompt }] }),
+  });
+  if (!res.ok) throw serviceError(res.status);
+  const body = (await res.json()) as { choices?: Array<{ message?: { images?: Array<{ image_url?: { url?: string } }> } }> };
+  const url = body.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? '';
+  const b64 = /^data:image\/[a-z+]+;base64,(.+)$/i.exec(url)?.[1];
+  if (!b64) {
+    if (attempt === 1) return openRouterImage(prompt, f, 2);
+    throw new CoverError('The image service returned no image. Try again or upload one.', 502);
+  }
+  return new Uint8Array(Buffer.from(b64, 'base64'));
 }
 
 /** Google's image model ("Nano Banana") through the Gemini API: one wide 16:9 image as inline data. */

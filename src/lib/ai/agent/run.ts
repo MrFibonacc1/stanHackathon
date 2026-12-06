@@ -9,6 +9,7 @@ import type { PersonId } from '../../types';
 import {
   AGENT_TOOLS, agentPerson, findPeople, makeContext, runTool, tokensOf, toolLabel, wordsOf, type SearchHit, type ToolContext,
 } from './tools';
+import { anthropicKey, OPENROUTER_BASE, openRouterKey, openRouterModel } from '../provider';
 
 export type Emit = (e: AgentEvent) => void;
 
@@ -92,9 +93,14 @@ function suggestionsFor(people: AgentPerson[]): string[] {
 
 export async function runAgentAI(index: GraphIndex, viewerId: PersonId, messages: AgentChatMessage[], emit: Emit, signal?: AbortSignal): Promise<void> {
   const ctx = makeContext(index, viewerId);
-  const model = process.env.WEFT_MODEL?.trim() || DEFAULT_MODEL;
-  const client = new Anthropic({ timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 });
-  const useFallback = FALLBACK_MODELS.has(model);
+  // The direct Anthropic key carries the beta streaming features; OpenRouter is used only when it is the sole key.
+  const viaOpenRouter = !anthropicKey() && !!openRouterKey();
+  const baseModel = process.env.WEFT_MODEL?.trim() || DEFAULT_MODEL;
+  const model = viaOpenRouter ? openRouterModel(baseModel) : baseModel;
+  const client = viaOpenRouter
+    ? new Anthropic({ baseURL: OPENROUTER_BASE, authToken: openRouterKey()!, apiKey: null, timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 })
+    : new Anthropic({ timeout: REQUEST_TIMEOUT_MS, maxRetries: 1 });
+  const useFallback = !viaOpenRouter && FALLBACK_MODELS.has(model);
   const tools: Anthropic.Beta.BetaTool[] = AGENT_TOOLS.map((t) => ({ ...t }) as Anthropic.Beta.BetaTool);
   const convo: Anthropic.Beta.BetaMessageParam[] = messages.map((m) => ({ role: m.role, content: m.content }));
   let shown: AgentPerson[] = [];

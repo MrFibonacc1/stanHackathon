@@ -47,7 +47,8 @@ export function dailyMax(): number {
 }
 const DEFAULT_MODEL = 'gemini-flash-latest';
 
-export function geminiConfigured(): boolean { return !!process.env.GEMINI_API_KEY?.trim(); }
+/** Video analysis works with the team OpenRouter key (used first) or the direct Gemini key. */
+export function geminiConfigured(): boolean { return !!process.env.GEMINI_API_KEY?.trim() || !!process.env.OPENROUTER_API_KEY?.trim(); }
 function model(): string { return process.env.GEMINI_VIDEO_MODEL?.trim() || DEFAULT_MODEL; }
 
 // ---------------------------------------------------------------- prompt and schema
@@ -257,6 +258,87 @@ export function youtubeUrlOf(v: Pick<ViralVideo, 'platform' | 'id' | 'url'>): st
   return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
 }
 
+const stripFence = (t: string) => t.replace(/^```(?:json)?\s*|\s*```$/g, '');
+
+/** Lowercases Gemini's schema types for OpenAI-style JSON schema (OBJECT -> object). */
+function jsonSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(jsonSchema);
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) out[k] = k === 'type' && typeof v === 'string' ? v.toLowerCase() : jsonSchema(v);
+  if (out.type === 'object') out.additionalProperties = false;
+  return out;
+}
+
+async function timed(f: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ANALYSIS_LIMITS.timeoutMs);
+  try { return await f(url, { ...init, signal: ctrl.signal }); }
+  catch (err) { throw new AnalysisError((err as Error).name === 'AbortError' ? 'The video analysis took too long. Try again.' : 'Could not reach the video analysis service.', 504); }
+  finally { clearTimeout(timer); }
+}
+function httpError(status: number, m: string): AnalysisError {
+  const msg = status === 404 ? `The analysis model "${m}" was not found; set GEMINI_VIDEO_MODEL.`
+    : status === 429 ? 'The video analysis service is busy or the daily limit is reached. Try again later.'
+    : status === 400 ? 'The video could not be analysed (it may be private, age-restricted or unavailable).'
+    : status === 401 || status === 403 ? 'The video analysis key was refused.' : status === 402 ? 'The video analysis credits have run out.' : `The video analysis service answered ${status}.`;
+  return new AnalysisError(msg, status === 429 ? 429 : 502);
+}
+
+/** Gemini through OpenRouter (OpenAI-style chat; the YouTube link goes in as a video_url part). */
+async function viaOpenRouter(url: string, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
+  const m = process.env.OPENROUTER_VIDEO_MODEL?.trim() || 'google/gemini-3.8-flash';
+  const res = await timed(f, 'https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENROUTER_API_KEY!.trim()}`, 'x-title': 'Stan Campaigns' },
+    body: JSON.stringify({
+      model: m, temperature: 0.2,
+      messages: [{ role: 'user', content: [{ type: 'video_url', video_url: { url } }, { type: 'text', text: prompt }] }],
+      response_format: { type: 'json_schema', json_schema: { name: 'video_analysis', strict: false, schema: jsonSchema(schema) } },
+    }),
+  });
+  if (!res.ok) throw httpError(res.status, m);
+  const body = (await res.json()) as { choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>; error?: { message?: string } };
+  const c = body.choices?.[0]?.message?.content;
+  const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x.text ?? '').join('') : '';
+  if (!text) throw new AnalysisError('The video analysis came back empty. Try again.', 502);
+  try { return { parsed: JSON.parse(stripFence(text)), model: `openrouter:${m}` }; } catch { throw new AnalysisError('The video analysis came back unreadable. Try again.', 502); }
+}
+
+/** Gemini directly (Google AI Studio key). */
+async function viaGemini(url: string, prompt: string, schema: unknown, f: typeof fetch): Promise<{ parsed: unknown; model: string }> {
+  const m = model();
+  const res = await timed(f, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY!.trim() },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ file_data: { file_uri: url } }, { text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 },
+    }),
+  });
+  if (!res.ok) throw httpError(res.status, m);
+  const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+  try { return { parsed: JSON.parse(stripFence(text)), model: m }; } catch { throw new AnalysisError('The video analysis came back unreadable. Try again.', 502); }
+}
+
+/**
+ * Has a Gemini model watch a public YouTube video and answer `prompt` as JSON in `schema`.
+ * OpenRouter first when its key is set; the direct Gemini key is the fallback (and the only route without it).
+ */
+export async function watchVideo(url: string, prompt: string, schema: unknown, f: typeof fetch = fetch): Promise<{ parsed: unknown; model: string }> {
+  const direct = !!process.env.GEMINI_API_KEY?.trim();
+  if (process.env.OPENROUTER_API_KEY?.trim()) {
+    try { return await viaOpenRouter(url, prompt, schema, f); }
+    catch (err) {
+      if (!direct) throw err;
+      console.warn(`[weft analysis] OpenRouter failed (${(err as Error).message}); using the Gemini key`);
+    }
+  }
+  if (!direct) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);
+  return viaGemini(url, prompt, schema, f);
+}
+
 /** Analyses one video (cached; pass force to redo). Throws AnalysisError with a plain message. */
 export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | 'url' | 'durationSec' | 'sample'>, opts: { force?: boolean; fetch?: typeof fetch; now?: Date } = {}): Promise<VideoAnalysis> {
   if (video.sample) throw new AnalysisError('Sample videos are fictional and cannot be analysed.', 400);
@@ -264,41 +346,14 @@ export async function analyzeVideo(video: Pick<ViralVideo, 'platform' | 'id' | '
   if (!url) throw new AnalysisError('Only YouTube videos can be analysed for now.', 501);
   if (tooLong(video)) throw new AnalysisError(TOO_LONG_MESSAGE, 422);
   if (!opts.force) { const cached = getAnalysis(video.id); if (cached) return cached; }
-  const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);
+  if (!geminiConfigured()) throw new AnalysisError('Video analysis is not set up on this server yet (GEMINI_API_KEY is missing).', 503);
   const running = inflight().get(video.id);
   if (running) return running;
   const today = (opts.now ?? new Date()).toISOString().slice(0, 10);
   const used = load().daily;
   if ((used?.date === today ? used.count : 0) >= dailyMax()) throw new AnalysisError("Today's video analysis limit is reached. Try again tomorrow.", 429);
   const job = (async () => {
-    const m = model();
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ANALYSIS_LIMITS.timeoutMs);
-    let res: Response;
-    try {
-      res = await (opts.fetch ?? fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ file_data: { file_uri: url } }, { text: ANALYSIS_PROMPT }] }],
-          generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, temperature: 0.2 },
-        }),
-      });
-    } catch (err) {
-      throw new AnalysisError((err as Error).name === 'AbortError' ? 'The video analysis took too long. Try again.' : 'Could not reach the video analysis service.', 504);
-    } finally { clearTimeout(timer); }
-    if (!res.ok) {
-      const msg = res.status === 404 ? `The analysis model "${m}" was not found; set GEMINI_VIDEO_MODEL.`
-        : res.status === 429 ? 'The video analysis service is busy or the daily limit is reached. Try again later.'
-        : res.status === 400 ? 'The video could not be analysed (it may be private, age-restricted or unavailable).'
-        : res.status === 403 ? 'The video analysis key was refused.' : `The video analysis service answered ${res.status}.`;
-      throw new AnalysisError(msg, res.status === 429 ? 429 : 502);
-    }
-    const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }> };
-    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    let parsed: unknown;
-    try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new AnalysisError('The video analysis came back unreadable. Try again.', 502); }
+    const { parsed, model: m } = await watchVideo(url, ANALYSIS_PROMPT, RESPONSE_SCHEMA, opts.fetch ?? fetch);
     const analysis: VideoAnalysis = {
       videoId: video.id, url, ...parseAnalysis(parsed), analyzedAt: (opts.now ?? new Date()).toISOString(), model: m, source: 'gemini',
     };
