@@ -254,7 +254,8 @@ export async function removeFromGroup(campaign: Campaign, viewerRaw: unknown, to
  * Rank = niche and reach score x personality fit of the whole group with them in it (complementary on-camera
  * parts included) x how well they already know the group. Never people already in or invited.
  */
-export async function groupSuggestions(campaign: Campaign, viewerRaw: unknown, limit = 6, deps: { index?: GraphIndex } = {}): Promise<{ suggestions: GroupSuggestion[] }> {
+export async function groupSuggestions(campaign: Campaign, viewerRaw: unknown, limit = 6, deps: { index?: GraphIndex; prefer?: PersonId[] } = {}): Promise<{ suggestions: GroupSuggestion[] }> {
+  const prefer = new Set(deps.prefer ?? []);
   const index = deps.index ?? (await getStore().getIndex());
   const vid = personOf(index, viewerRaw).id;
   const mine = readTeams().filter((t) => t.campaignId === campaign.id);
@@ -276,12 +277,14 @@ export async function groupSuggestions(campaign: Campaign, viewerRaw: unknown, l
       const others = group.filter((g) => g !== vid);
       const know = others.length ? others.reduce((s, g) => s + pairCompat(index, id, g, vid, cache), 0) / others.length : 1;
       // 45% personality and on-camera parts, 35% niche and audience match, 20% how warmly they are reached.
-      const score = 0.45 * (fit ?? 0.5) + 0.35 * (p.score / top) * know + 0.2 * (p.hop === 1 ? 1 : 0.6);
+      // People already matched in this growth campaign come first.
+      const score = Math.min(1, 0.45 * (fit ?? 0.5) + 0.35 * (p.score / top) * know + 0.2 * (p.hop === 1 ? 1 : 0.6) + (prefer.has(id) ? 0.15 : 0));
       const role = castRoles([...group, id], [...group, id].map((g) => lite(index, g).name)).at(-1);
       const pair = fitBetween(profiles.get(vid), profiles.get(id));
       const reason = pair?.reason ?? (p.reasons[0] ? `${callName(p.person)}: ${p.reasons[0]}` : `${callName(p.person)} makes content in this niche.`);
       return {
         person: lite(index, id), score: Math.round(score * 100), reason,
+        ...(p.prefHits ? { prefHits: p.prefHits } : {}),
         ...(role ? { videoRole: role } : {}),
         ...(scores.has(id) ? { creditScore: scores.get(id)! } : {}),
         reach: p.hop === 1 ? 'Direct contact' : `Through ${callName(p.mutual!)}`,

@@ -2,6 +2,7 @@
 // GET  /api/campaigns/[id]/team?viewer     -> teamView
 // POST /api/campaigns/[id]/team/join       -> joinTeam
 // NO MONEY MOVES: amounts are promises recorded on paper; the first-campaign bonus is a placeholder.
+import { isGrowthId } from '../growth/store';
 import type { Campaign, CampaignCategoryId, CampaignTeam, PersonLite, ViralVideo } from '../api-client';
 import { getCampaign } from '../campaigns/store';
 import { loadCredit } from '../credit';
@@ -81,7 +82,7 @@ export async function hasCampaignHistory(personId: PersonId, exceptCampaignId?: 
   const joinedHere = exceptCampaignId === undefined ? undefined
     : teams.filter((t) => t.campaignId === exceptCampaignId).flatMap((t) => t.joined).find((j) => j.person === id)?.at;
   const before = (at: string) => joinedHere === undefined || at < joinedHere;
-  const joinedElsewhere = teams.some((t) => t.campaignId !== exceptCampaignId && t.joined.some((j) => j.person === id && before(j.at)));
+  const joinedElsewhere = teams.some((t) => t.campaignId !== exceptCampaignId && !isGrowthId(t.campaignId) && t.joined.some((j) => j.person === id && before(j.at)));
   if (joinedElsewhere) return true;
   return hasRecordedOutcome(id, exceptCampaignId, before);
 }

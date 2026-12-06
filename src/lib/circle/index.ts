@@ -3,6 +3,9 @@
 //  - Want to meet: you add someone; they become a friend only once they accept.
 //  - Review requests: ask the friend in the middle what they think of someone; they answer with a vouch + note.
 // Records: <WEFT_DATA_DIR or ./data>/circle.json, mirrored like every data file. Nothing here is invented.
+import { nicheCompat } from '../growth/match';
+import { prefBoost, prefMatcher } from '../prefs';
+import { cityKey } from '../prefs/city';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -296,21 +299,7 @@ export async function forgetCirclePerson(id: PersonId): Promise<void> {
 
 // ---------------------------------------------------------------- local vs online matching
 
-/** Towns that count as one metro area. */
-const METROS: string[][] = [
-  ['toronto', 'mississauga', 'brampton', 'markham', 'vaughan', 'scarborough', 'north york', 'etobicoke', 'richmond hill', 'oakville', 'pickering', 'ajax'],
-  ['vancouver', 'burnaby', 'surrey', 'richmond', 'north vancouver'],
-  ['new york', 'brooklyn', 'queens', 'manhattan', 'bronx', 'jersey city'],
-  ['san francisco', 'oakland', 'san jose', 'palo alto', 'berkeley', 'mountain view'],
-  ['los angeles', 'santa monica', 'pasadena', 'long beach', 'burbank'],
-  ['kitchener', 'waterloo', 'cambridge'],
-];
-/** "Greater Toronto Area, Canada" -> "toronto"; null when there is no usable city. */
-export function cityKey(location: string | undefined): string | null {
-  const c = (location ?? '').toLowerCase().split(',')[0].replace(/\b(greater|metropolitan|metro|area|region|city of|bay)\b/g, ' ').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!c) return null;
-  return METROS.find((m) => m.includes(c))?.[0] ?? c;
-}
+export { cityKey };
 
 /**
  * People to meet, local or online. Local = same city or metro area as the viewer, ranked by fit alone.
@@ -322,11 +311,13 @@ export async function matchesFor(viewerId: PersonId, q: MatchQuery & { limit: nu
   const base = await store.matches(viewerId, { kind: q.kind, reachableOnly: q.reachableOnly, limit: MAX_MATCH_LIMIT });
   const mine = cityKey((idx.people.get(viewerId) as Person | undefined)?.location);
   const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
-  const out = base.map((m, i) => {
+  const prefs = prefMatcher(idx, viewerId, undefined, (p, c) => nicheCompat(idx, p, c).fit);
+  const out = base.filter((m) => !prefs?.strict || prefs.hits(m.person.id).length > 0).map((m, i) => {
+    const prefHits = prefs?.hits(m.person.id) ?? [];
     const location = (idx.people.get(m.person.id) as Person | undefined)?.location;
     const sameCity = !!mine && cityKey(location) === mine;
     const fit = fitBetween(profiles.get(viewerId), profiles.get(m.person.id));
-    return { m: { ...m, ...(location ? { location } : {}), sameCity, score: Math.min(1, Math.round(m.score * personalityBoost(fit?.score) * 1000) / 1000) }, i };
+    return { m: { ...m, ...(location ? { location } : {}), sameCity, ...(prefHits.length ? { prefHits } : {}), score: Math.min(1, Math.round(m.score * personalityBoost(fit?.score) * prefBoost(prefHits) * 1000) / 1000) }, i };
   });
   const kept = q.mode === 'local' ? out.filter((x) => x.m.sameCity) : out;
   kept.sort((a, b) => b.m.score - a.m.score || a.i - b.i);

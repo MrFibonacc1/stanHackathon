@@ -11,7 +11,7 @@ import { buildGrowthIntro } from './intro';
 import {
   DEFAULT_PARTNER_LIMIT, MAX_PARTNER_LIMIT, type GrowthReach, callName, findGrowthPartners, isCategoryId, knownCategories, personLite, resolveCategory, toMatch,
 } from './match';
-import { listGrowthByOwner, loadGrowth, newGrowthId, saveGrowth, type StoredGrowth } from './store';
+import { isGrowthId, listGrowthByOwner, loadGrowth, newGrowthId, saveGrowth, type StoredGrowth } from './store';
 
 export class GrowthError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); this.name = 'GrowthError'; }
@@ -163,9 +163,7 @@ export async function listGrowthCampaigns(viewerRaw: string | null | undefined):
   return id ? listGrowthByOwner(id) : [];
 }
 
-export function isGrowthId(id: unknown): id is string {
-  return typeof id === 'string' && /^g_[A-Za-z0-9_-]{4,40}$/.test(id);
-}
+export { isGrowthId };
 
 export function getGrowthCampaign(id: string): GrowthCampaign | null {
   return isGrowthId(id) ? loadGrowth(id)?.campaign ?? null : null;

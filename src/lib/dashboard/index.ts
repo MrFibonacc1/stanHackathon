@@ -1,6 +1,8 @@
 // Creator home dashboard (GET /api/dashboard): one call for the signed-in creator's home page.
 // Pulls together views delivered, expected and earned payouts (placeholder amounts; no money moves),
 // credit score, intro requests, vouches, teams and a notification feed derived from those records.
+import { isGrowthId, loadGrowth } from '../growth/store';
+import { groupHref, growthAsCampaign } from '../teams/group-campaign';
 import type {
   CreatorDashboard, DashboardCampaign, DashboardNotification, PersonLite,
 } from '../api-client';
@@ -137,11 +139,12 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
     n.push({ id: `${rt.id}:rating`, kind: 'rating', at: rt.createdAt, actionable: false, href: '/credit', text: 'You got a new review after a campaign. Reviews are anonymous.' });
   }
   for (const t of teamRecords) {
-    const c = campaigns.find((x) => x.campaignId === t.campaignId);
+    const g = isGrowthId(t.campaignId) ? loadGrowth(t.campaignId)?.campaign : undefined;
+    const c = g ? { title: growthAsCampaign(g).title, joined: t.joined.some((j) => j.person === id) } : campaigns.find((x) => x.campaignId === t.campaignId);
     if (!c) continue;
-    if (!c.joined) n.push({ id: `${t.id}:invited`, kind: 'team_invite', at: t.createdAt, actionable: true, href: `/campaigns/${t.campaignId}`, text: t.inviteOnly ? `${nameOf(t.roster[0])} invited you to their group for "${c.title}". Accept to take your spot.` : `${nameOf(t.roster[0])} picked you for a team on "${c.title}". Join to take your spot.` });
-    if (t.roster[0] === id) for (const d of t.declined ?? []) n.push({ id: `${t.id}:${d.person}:declined`, kind: 'team_update', at: d.at, actionable: false, href: `/campaigns/${t.campaignId}`, text: `${nameOf(d.person)} declined your group invite for "${c.title}".` });
-    for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: `/campaigns/${t.campaignId}`, text: `${nameOf(j.person)} joined your team on "${c.title}".` });
+    if (!c.joined) n.push({ id: `${t.id}:invited`, kind: 'team_invite', at: t.createdAt, actionable: true, href: groupHref(t.campaignId), text: t.inviteOnly ? `${nameOf(t.roster[0])} invited you to their group for "${c.title}". Accept to take your spot.` : `${nameOf(t.roster[0])} picked you for a team on "${c.title}". Join to take your spot.` });
+    if (t.roster[0] === id) for (const d of t.declined ?? []) n.push({ id: `${t.id}:${d.person}:declined`, kind: 'team_update', at: d.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(d.person)} declined your group invite for "${c.title}".` });
+    for (const j of t.joined) if (j.person !== id) n.push({ id: `${t.id}:${j.person}`, kind: 'team_update', at: j.at, actionable: false, href: groupHref(t.campaignId), text: `${nameOf(j.person)} joined your team on "${c.title}".` });
   }
   for (const o of mine.filter((x) => !x.seed)) n.push({ id: `${o.id}:outcome`, kind: 'campaign_result', at: o.recordedAt, actionable: false, href: '/credit', text: `Results recorded for a campaign${o.views ? `: ${o.views.toLocaleString('en-US')} views` : ''}.` });
   try { n.push(...circleNotices(await getStore().getIndex(), id)); } catch { /* none */ }

@@ -41,6 +41,10 @@ export function newGrowthId(): string {
   return `g_${randomBytes(8).toString('base64url')}`;
 }
 
+export function isGrowthId(id: unknown): id is string {
+  return typeof id === 'string' && /^g_[A-Za-z0-9_-]{4,40}$/.test(id);
+}
+
 /** Inserts or replaces by id. */
 export function saveGrowth(record: StoredGrowth): void {
   const items = readAll().filter((x) => x.campaign.id !== record.campaign.id);

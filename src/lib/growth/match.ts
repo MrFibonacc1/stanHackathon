@@ -17,6 +17,7 @@ import { followersSeen } from '../graph/lenses';
 import { buildPathResult } from '../graph/path';
 import { hopMap, resolveId, socialSteps } from '../graph/traverse';
 import type { Step } from '../graph/types';
+import { prefBoost, prefMatcher } from '../prefs';
 import { FIELD_LABELS } from '../taxonomy';
 import type { FieldId, Hub, PathResult, Person, PersonId } from '../types';
 
@@ -300,9 +301,11 @@ export interface GrowthPartner {
   followersSeen: { partner: number; you: number };
   /** Personality fit with the viewer when both have a profile. */
   personalityFit?: PersonalityFit;
+  /** The viewer's saved match preferences this person meets. */
+  prefHits?: string[];
 }
 
-interface Scored { person: Person; reach: Reach; compat: NicheCompat; shared: SharedHit[]; audience: AudienceFit; score: number; rank: number; pfit?: PersonalityFit }
+interface Scored { prefHits?: string[]; person: Person; reach: Reach; compat: NicheCompat; shared: SharedHit[]; audience: AudienceFit; score: number; rank: number; pfit?: PersonalityFit }
 
 function year(since?: string): string | null {
   if (!since) return null;
@@ -426,6 +429,8 @@ export function findGrowthPartners(
   // Never excludes anyone and never changes the reported score.
   const credit = creditScoresForSync([...reach.keys()].filter((id) => index.people.get(id)?.isUploader));
   const pool: Scored[] = [];
+  // Saved match preferences (src/lib/prefs): a boost per preference met, or a filter when the member chose strict.
+  const prefs = prefMatcher(index, viewerId, undefined, (p, c) => nicheCompat(index, p, c).fit);
   const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
   for (const [id, r] of reach) {
     const person = index.people.get(id);
@@ -433,13 +438,15 @@ export function findGrowthPartners(
     if (reachMode === 'new' && r.hop !== 2) continue;
     const compat = nicheCompat(index, person, category);
     if (compat.fit <= 0) continue;
+    const prefHits = prefs?.hits(id) ?? [];
+    if (prefs?.strict && !prefHits.length) continue;
     const hits = shared.get(id) ?? [];
     const audience = audienceFit(index, viewer, person);
     const score = (0.6 * compat.fit + 0.4 * sharedScore(hits)) * reachFactor(r) * (0.6 + 0.4 * audience.fit);
     const creator = person.fields.includes('creator_media') || (index.creatorNiches?.get(id)?.length ?? 0) > 0;
     const pfit = fitBetween(profiles.get(viewerId), profiles.get(id)) ?? undefined;
-    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1) * creditBoost(credit.get(id)) * personalityBoost(pfit?.score); // credit + personality nudge
-    pool.push({ person, reach: r, compat, shared: hits, audience, score, rank, ...(pfit ? { pfit } : {}) });
+    const rank = score * (creator ? CREATOR_BOOST : 1) * (person.isUploader ? UPLOADER_BOOST : 1) * creditBoost(credit.get(id)) * personalityBoost(pfit?.score) * prefBoost(prefHits); // credit + personality + preference nudge
+    pool.push({ ...(prefHits.length ? { prefHits } : {}), person, reach: r, compat, shared: hits, audience, score, rank, ...(pfit ? { pfit } : {}) });
   }
   pool.sort((a, b) => b.rank - a.rank || a.person.name.localeCompare(b.person.name) || (a.person.id < b.person.id ? -1 : 1));
 
@@ -477,6 +484,7 @@ export function findGrowthPartners(
       compat: s.compat,
       followersSeen: { partner: s.audience.partner, you: s.audience.viewer },
       ...(s.pfit ? { personalityFit: s.pfit } : {}),
+      ...(s.prefHits ? { prefHits: s.prefHits } : {}),
     };
   });
 }
@@ -487,6 +495,7 @@ export function toMatch(p: GrowthPartner): Omit<GrowthMatch, 'ideas' | 'introDra
     partner: lite(p.person), hop: p.hop, ...(p.mutual ? { mutual: lite(p.mutual) } : {}), path: p.path,
     score: p.score, reasons: p.reasons, sharedNiches: p.sharedNiches, followersSeen: p.followersSeen, audienceFit: p.audienceFit,
     ...(p.personalityFit ? { personalityFit: p.personalityFit } : {}),
+    ...(p.prefHits ? { prefHits: p.prefHits } : {}),
   };
 }
 

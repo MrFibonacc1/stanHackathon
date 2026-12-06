@@ -2,6 +2,7 @@
 // Real records live in <WEFT_DATA_DIR or ./data>/credit.json; the seed personas' demo history comes from
 // ./seed.ts in code (marked `seed: true`) and is never written there. Scoring itself is in ./score.ts.
 // The score never hides a campaign from anyone; it only nudges rankings (creditBoost) and is shown to people.
+import { isGrowthId } from '../growth/store';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -156,6 +157,7 @@ function teamJoins(): Map<string, Accepted> {
   let teams: ReturnType<typeof readTeams> = [];
   try { teams = readTeams(); } catch { return out; }
   for (const t of teams) {
+    if (isGrowthId(t.campaignId)) continue; // a growth group is not a brand campaign
     for (const j of t.joined) {
       const list = out.get(j.person) ?? out.set(j.person, []).get(j.person)!;
       if (!list.some((a) => a.campaignId === t.campaignId)) list.push({ campaignId: t.campaignId, at: j.at });

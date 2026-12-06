@@ -160,6 +160,8 @@ export type SharedKind = 'school' | 'company' | 'past_company' | 'degree' | 'fie
 export interface SharedThing { kind: SharedKind; label: string; inferred?: boolean }
 export interface PersonMatch {
   person: PersonLite;
+  /** Saved match preferences this person meets, e.g. ["Near you", "Carleton University"]. */
+  prefHits?: string[];
   score: number;                  // 0..1
   shared: SharedThing[];          // what you have in common, strongest first
   hop: number | null;             // social distance, null when not reachable socially
@@ -946,6 +948,8 @@ export interface CollabIdea {
 }
 export interface GrowthMatch {
   partner: PersonLite;
+  /** Saved match preferences this partner meets. */
+  prefHits?: string[];
   hop: number | null;             // 1 = you already know them
   mutual?: PersonLite;            // the friend who can introduce you, when hop is 2
   path?: PathResult;
@@ -1107,7 +1111,18 @@ export interface CampaignGroup {
   /** Over the leader and joined members (pending invites excluded). Absent when there is no group. */
   compatibility?: GroupCompatibility;
 }
-export interface GroupSuggestion { person: PersonLite; score: number; reason: string; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
+/** Who a member would rather be matched with. strict: only show people who match at least one turned-on preference; otherwise matches are boosted. */
+export interface MatchPrefs {
+  near?: boolean;
+  sameSchool?: boolean; schools?: string[];       // empty = all of the member's own schools
+  sameCompany?: boolean; companies?: string[];    // current and past; empty = all of their own
+  niches?: CampaignCategoryId[];
+  strict?: boolean;
+}
+export interface MatchPrefsOptions { schools: string[]; companies: string[]; city?: string }
+export interface MatchPrefsResult { prefs: MatchPrefs; options: MatchPrefsOptions }
+
+export interface GroupSuggestion { person: PersonLite; score: number; reason: string; /** Saved match preferences this person meets, e.g. ["Near you"]. */ prefHits?: string[]; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
 
 export type VideoRoleId = 'host' | 'hype' | 'skeptic' | 'reactor' | 'storyteller' | 'wildcard';
 export interface VideoRole { id: VideoRoleId; label: string; why: string }
@@ -1371,6 +1386,8 @@ export const api = {
     request<PersonMatch[]>('/api/matches' + qs({ viewer, kind: q.kind, reachable: q.reachableOnly ? 1 : undefined, limit: q.limit, mode: q.mode })),
   // circle, want to meet, review requests
   circle: (viewer: PersonId, token?: string) => request<{ people: CircleEntry[] }>('/api/circle' + qs({ viewer }), tokenHeader(token)),
+  matchPrefs: (viewer: PersonId, token?: string) => request<MatchPrefsResult>('/api/match-prefs' + qs({ viewer }), tokenHeader(token)),
+  saveMatchPrefs: (body: { viewer: PersonId; token?: string; prefs: MatchPrefs }) => request<MatchPrefsResult>('/api/match-prefs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   meetList: (viewer: PersonId, token?: string) => request<MeetList>('/api/circle/meet' + qs({ viewer }), tokenHeader(token)),
   /** Adds someone to your want-to-meet list and asks them. They become a friend only once they accept. */
   wantToMeet: (body: { viewer: PersonId; token?: string; target: PersonId; note?: string }) => request<MeetList>('/api/circle/meet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),

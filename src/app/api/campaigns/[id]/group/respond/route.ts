@@ -1,6 +1,6 @@
 // POST /api/campaigns/[id]/group/respond ({ viewer, token?, groupId, accept }) -> CampaignGroup
 // Members prove it with their delete token; seed personas may act without one (demo). No money moves.
-import { getCampaign } from '@/lib/campaigns/store';
+import { groupCampaign } from '@/lib/teams/group-campaign';
 import { fail, failFrom, json, parseId, readBodyCapped } from '@/lib/store/http';
 import { respondToGroup } from '@/lib/teams/group';
 import { flushData, syncData } from '@/lib/data/files';
@@ -9,8 +9,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   await syncData();
   try {
     const { id } = await ctx.params;
-    const campaign = await getCampaign(id);
-    if (!campaign) return fail('That campaign does not exist.', 404);
+    const found = await groupCampaign(id);
+    if (!found) return fail('That campaign does not exist.', 404);
+    const { campaign } = found;
     const text = await readBodyCapped(request, 4_000);
     if (text === null) return fail('Request is too large.', 413);
     let body: Record<string, unknown>;
