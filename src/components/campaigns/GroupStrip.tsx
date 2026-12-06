@@ -111,7 +111,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
       <ol className="mt-4 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-6">
         {!visitor && (
           <Spot label="You" sub={me?.videoRole?.label}>
-            <MemberFace name={viewerName || 'You'} person={{ id: viewerId, name: viewerName || 'You', isUploader: true }} m={me} you />
+            <MemberFace name={viewerName || 'You'} person={{ id: viewerId, name: viewerName || 'You', isUploader: true }} m={me} you align="start" />
           </Spot>
         )}
         {Array.from({ length: visitor ? max : max - 1 }, (_, i) => {
@@ -130,7 +130,8 @@ export function GroupStrip({ campaignId, viewerId, viewerName, hostId }: {
           return (
             <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Pending' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
               <MemberFace name={m.person.name} person={m.person} m={m} groupScore={group?.compatibility && group.compatibility.label !== 'Early' ? group.compatibility.score : undefined}
-                onRemove={iLead && m.status !== 'leader' ? () => remove(m.person.id) : undefined} busy={!!busy} />
+                onRemove={iLead && m.status !== 'leader' ? () => remove(m.person.id) : undefined} busy={!!busy}
+                align={(visitor ? i : i + 1) === 0 ? 'start' : (visitor ? i : i + 1) === max - 1 ? 'end' : 'center'} />
             </Spot>
           );
         })}
@@ -212,7 +213,9 @@ const STATUS: Record<Member['status'], string> = { leader: 'Leads the group', jo
  * One person in the group: a single circle with a thin ring in their reliability colour.
  * Pending invites are greyed out. Hover (or focus) shows who they are, their score and their fit.
  */
-function MemberFace({ name, person, m, you, groupScore, onRemove, busy }: {
+function MemberFace({ name, person, m, you, groupScore, onRemove, busy, align = 'center' }: {
+  /** Where the hover card sits, so it never runs off the edge: under the left edge, middle or right edge. */
+  align?: 'start' | 'center' | 'end';
   name: string;
   person: Member['person'] | { id: PersonId; name: string; isUploader: boolean };
   m?: Member;
@@ -240,7 +243,8 @@ function MemberFace({ name, person, m, you, groupScore, onRemove, busy }: {
       )}
 
       {/* hover card */}
-      <div role="tooltip" className="pointer-events-none invisible absolute left-1/2 top-full z-30 mt-2 w-[230px] -translate-x-1/2 rounded-[14px] border border-border bg-surface p-3 text-left opacity-0 shadow-md transition-[opacity,visibility] duration-150 group-hover/face:visible group-hover/face:opacity-100 group-focus-visible/face:visible group-focus-visible/face:opacity-100">
+      <div role="tooltip" className={cn('pointer-events-none invisible absolute top-full z-30 mt-2 w-[230px] rounded-[14px] border border-border bg-surface p-3 text-left opacity-0 shadow-md transition-[opacity,visibility] duration-150 group-hover/face:visible group-hover/face:opacity-100 group-focus-visible/face:visible group-focus-visible/face:opacity-100',
+        align === 'start' ? 'left-0' : align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2')}>
         <p className="truncate text-[14px] font-semibold">{you ? `${name} (you)` : name}</p>
         {'position' in person && (person.position || person.company) && (
           <p className="truncate text-[12px] text-muted">{[person.position, person.company].filter(Boolean).join(' at ')}</p>

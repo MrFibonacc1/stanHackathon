@@ -36,7 +36,6 @@ export function CampaignTop({ campaign: c, onJoin }: { campaign: Campaign; onJoi
               {c.title}
             </h1>
           </div>
-          <p className="line-clamp-3 max-w-[340px] text-[14px] leading-[20px] text-white/85 sm:text-right">{c.brief}</p>
         </div>
       </Cover>
 
