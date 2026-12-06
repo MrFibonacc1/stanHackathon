@@ -181,6 +181,19 @@ export function Buddy() {
   const total = tour?.steps.length ?? 0;
   const next = () => (step < total - 1 ? setStep(step + 1) : endTour());
 
+  // A click anywhere outside Momo closes the menu or the hello bubble (tours keep going until Done or Esc).
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase !== 'menu' && phase !== 'hello') return;
+    const down = (e: PointerEvent) => {
+      if (wrap.current?.contains(e.target as Node)) return;
+      setPhase('rest');
+      if (!readPrefs().toured) savePrefs({ toured: true });
+    };
+    document.addEventListener('pointerdown', down);
+    return () => document.removeEventListener('pointerdown', down);
+  }, [phase]);
+
   // Escape closes whatever is open.
   useEffect(() => {
     if (phase === 'rest') return;
@@ -221,6 +234,7 @@ export function Buddy() {
       )}
 
       <div
+        ref={wrap}
         className={cn('fixed z-[60] transition-[left,top,right,bottom,transform] duration-500 ease-[cubic-bezier(.2,.9,.25,1.2)]', onExplorer && phase !== 'tour' && 'max-[899px]:hidden')}
         style={at ? { left: at.left, top: at.top } : { right: 18, bottom: raised ? 10 : -44 }}
       >
