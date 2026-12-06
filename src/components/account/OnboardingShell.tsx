@@ -14,16 +14,21 @@ import { colorValue, usePrefs } from '@/components/buddy/Buddy';
 
 function Backdrop() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--onb-bg,#FFE074)] transition-[background-color] duration-500 ease-out">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg">
+      {/* the path colour, as a soft glow instead of a flat background */}
+      <div className="absolute left-1/2 top-[-25%] h-[80vh] w-[110vw] -translate-x-1/2 rounded-full opacity-60 blur-[120px] transition-[background-color] duration-500 dark:opacity-[0.22]"
+        style={{ background: 'var(--onb-bg, #FFE074)' }} />
+      <div className="absolute bottom-[-30%] right-[-15%] h-[60vh] w-[60vw] rounded-full opacity-40 blur-[120px] transition-[background-color] duration-500 dark:opacity-[0.14]"
+        style={{ background: 'var(--onb-bg, #FFE074)' }} />
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g className="stroke-white/90" strokeWidth="2.5">
+        <g className="stroke-text/[0.07] dark:stroke-white/[0.05]" strokeWidth="2">
           <path d="M-40 160C220 40 420 260 700 150S1180 -20 1500 120" />
           <path d="M-60 720C200 560 380 860 720 720S1160 520 1500 640" />
           <path d="M1180 -40C1080 220 1340 360 1240 620S1120 900 1220 980" />
           <path d="M160 960C260 700 40 560 140 300S300 -40 220 -80" />
         </g>
-        <g className="fill-white">
-          {[[262, 92], [700, 150], [1060, 64], [400, 812], [1000, 600], [1268, 420], [128, 420], [1210, 760]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="8" />)}
+        <g className="fill-text/[0.08] dark:fill-white/[0.07]">
+          {[[262, 92], [700, 150], [1060, 64], [400, 812], [1000, 600], [1268, 420], [128, 420], [1210, 760]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6" />)}
         </g>
       </svg>
     </div>
@@ -31,7 +36,7 @@ function Backdrop() {
 }
 
 /** Light stays light on the yellow; dark mode keeps the app's own colours. */
-export const cardClass = 'rounded-[32px] bg-white shadow-[0_24px_60px_-24px_rgba(120,80,0,0.35)] dark:bg-surface dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]';
+export const cardClass = 'rounded-[32px] bg-white shadow-[0_24px_60px_-24px_rgba(40,30,10,0.25)] dark:bg-surface dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]';
 
 function Progress({ steps, current }: { steps: string[]; current: number }) {
   return (
@@ -62,7 +67,7 @@ export function OnboardingShell({ children, steps, current, aside, theme }: {
   aside?: ReactNode;
 }) {
   return (
-    <div data-theme="light" className="relative isolate flex min-h-dvh flex-col text-text" style={theme ? ({ '--onb-bg': PATH_BG[theme] } as CSSProperties) : undefined}>
+    <div className="relative isolate flex min-h-dvh flex-col text-text" style={theme ? ({ '--onb-bg': PATH_BG[theme] } as CSSProperties) : undefined}>
       <Backdrop />
       <header className="flex shrink-0 items-center gap-3 px-5 py-4 sm:px-8">
         <span className="rounded-full bg-white/70 px-3 py-2 backdrop-blur dark:bg-white/5"><Wordmark href="/" size="sm" /></span>
@@ -104,8 +109,8 @@ export function StepCard({ art, tone = 'sky', width = 'narrow', children }: { ar
   const t = TONES[tone];
   return (
     <section
-      className={cn(cardClass, 'w-full animate-rise overflow-hidden dark:bg-[color-mix(in_oklab,var(--tone-deep)_7%,var(--surface))] dark:ring-1 dark:ring-[color-mix(in_oklab,var(--tone-deep)_25%,transparent)]', width === 'wide' ? 'max-w-[920px]' : width === 'mid' ? 'max-w-[680px]' : 'max-w-[480px]')}
-      style={{ '--tone-bg': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
+      className={cn(cardClass, 'tone-scope w-full animate-rise overflow-hidden dark:bg-[color-mix(in_oklab,var(--tone-deep)_7%,var(--surface))] dark:ring-1 dark:ring-[color-mix(in_oklab,var(--tone-deep)_25%,transparent)]', width === 'wide' ? 'max-w-[920px]' : width === 'mid' ? 'max-w-[680px]' : 'max-w-[480px]')}
+      style={{ '--tone-bg-l': t.bg, '--tone-btn': t.btn, '--tone-ink': t.ink, '--tone-deep': t.deep } as CSSProperties}
     >
       {art && (
         <div className="m-3 mb-0 h-[170px] overflow-hidden rounded-[24px] bg-[var(--tone-bg)] px-6 pt-4 sm:h-[190px]">{art}</div>
@@ -216,7 +221,7 @@ export function PickTile({ on, onClick, icon, label }: { on: boolean; onClick: (
       onClick={onClick}
       className={cn(
         'flex flex-col items-center gap-2.5 rounded-[20px] border-2 px-3 py-4 text-center transition-[border-color,background-color,box-shadow] duration-200',
-        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2',
+        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[var(--tone-on)] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2',
       )}
     >
       <span className={cn('grid size-11 place-items-center rounded-2xl transition-colors', on ? 'bg-[var(--tone-deep)] text-white' : 'bg-white text-[#2B2B3A] dark:bg-bg dark:text-text')}>{icon}</span>

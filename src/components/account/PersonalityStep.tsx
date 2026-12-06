@@ -106,18 +106,18 @@ export function PersonalityStep({ member, onBack, onSkip, onDone, saving, error 
           <div className="text-center">
             <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--tone-ink)]">You are</p>
             <p className="mt-1 text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">{profile.archetype}</p>
-            {profile.secondary && profile.secondary !== profile.archetype && <p className="mt-1 text-[14px] text-[#2B2B3A]/70">with a side of {profile.secondary}</p>}
+            {profile.secondary && profile.secondary !== profile.archetype && <p className="mt-1 text-[14px] text-[var(--tone-on)] opacity-75">with a side of {profile.secondary}</p>}
             {profile.approximate && (
-              <p className="mt-2 inline-flex rounded-full bg-white/70 px-3 py-1 text-[12px] font-medium">Estimated from your type{profile.mbti ? ` (${profile.mbti})` : ''}</p>
+              <p className="mt-2 inline-flex rounded-full bg-[var(--tone-chip)] px-3 py-1 text-[12px] font-medium">Estimated from your type{profile.mbti ? ` (${profile.mbti})` : ''}</p>
             )}
             <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-[1.55] [text-wrap:pretty]">{profile.summary}</p>
             {profile.strengths.length > 0 && (
               <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-                {profile.strengths.map((s) => <span key={s} className="rounded-full bg-white/80 px-3 py-1 text-[13px] font-medium">{s}</span>)}
+                {profile.strengths.map((s) => <span key={s} className="rounded-full bg-[var(--tone-chip)] px-3 py-1 text-[13px] font-medium">{s}</span>)}
               </div>
             )}
           </div>
-          <TraitBars bigFive={profile.bigFive} className="mx-auto mt-6 max-w-[440px] rounded-[20px] bg-white/70 p-4" />
+          <TraitBars bigFive={profile.bigFive} className="mx-auto mt-6 max-w-[440px] rounded-[20px] bg-[var(--tone-chip)] p-4" />
         </div>
         <div className="mt-3 text-center">
           <button type="button" onClick={() => { setProfile(null); setPage(0); }} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-text">
@@ -183,7 +183,7 @@ export function PersonalityStep({ member, onBack, onSkip, onDone, saving, error 
                       return (
                         <button key={label} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.id]: v }))}
                           className={cn('h-9 rounded-full border-2 px-3 text-[13px] font-medium transition-colors duration-150',
-                            on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
+                            on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[var(--tone-on)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
                           {label}
                         </button>
                       );

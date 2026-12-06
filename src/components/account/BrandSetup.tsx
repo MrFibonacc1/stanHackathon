@@ -140,7 +140,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
       className={cn('h-10 rounded-full border-2 px-4 text-[14px] font-medium transition-colors duration-150',
-        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
+        on ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[var(--tone-on)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
       {children}
     </button>
   );
@@ -240,13 +240,13 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
         ]).map((o) => (
           <button key={o.id} type="button" aria-pressed={way === o.id} onClick={() => { setWay(o.id); setProfile(null); }}
             className={cn('flex items-start gap-3 rounded-[22px] border-2 p-4 text-left transition-[border-color,background-color,box-shadow] duration-200',
-              way === o.id ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[#2B2B3A] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
+              way === o.id ? 'border-[var(--tone-deep)] bg-[var(--tone-bg)] text-[var(--tone-on)] shadow-[0_0_26px_-8px_var(--tone-deep)]' : 'border-transparent bg-surface-2/70 hover:bg-surface-2')}>
             <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', way === o.id ? 'bg-[var(--tone-deep)] text-white' : 'bg-white text-[#2B2B3A] dark:bg-bg dark:text-text')}>
               <o.Icon size={20} strokeWidth={1.75} aria-hidden />
             </span>
             <span>
               <span className="block text-[15px] font-semibold">{o.title}</span>
-              <span className={cn('mt-0.5 block text-[13px] leading-[1.45]', way === o.id ? 'text-[#2B2B3A]/70' : 'text-muted')}>{o.body}</span>
+              <span className={cn('mt-0.5 block text-[13px] leading-[1.45]', way === o.id ? 'text-[var(--tone-on)]/70' : 'text-muted')}>{o.body}</span>
             </span>
           </button>
         ))}
@@ -289,11 +289,11 @@ function LearnStep({ account, data, patch, onBack, onNext, saving, error }: {
 
       {profile && (
         <div className="mt-5 rounded-[22px] bg-[var(--tone-bg)] p-5 text-[#2B2B3A]">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#2B2B3A]/60">What we learned</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--tone-on)] opacity-60">What we learned</p>
           <p className="mt-2 text-[15px] leading-[1.55]">{profile.valueProp}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-            <span className="rounded-full bg-white/70 px-3 py-1">{CAMPAIGN_CATEGORIES.find((c) => c.id === profile.category)?.label ?? profile.category} · {profile.subNiche}</span>
-            <span className="rounded-full bg-white/70 px-3 py-1">For {profile.audience}</span>
+            <span className="rounded-full bg-[var(--tone-chip)] px-3 py-1">{CAMPAIGN_CATEGORIES.find((c) => c.id === profile.category)?.label ?? profile.category} · {profile.subNiche}</span>
+            <span className="rounded-full bg-[var(--tone-chip)] px-3 py-1">For {profile.audience}</span>
           </div>
         </div>
       )}

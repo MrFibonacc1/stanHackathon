@@ -384,3 +384,7 @@
 [data-theme-switching] *::after {
   transition: none !important;
 }
+
+/* Onboarding pastel panels: bright in light mode, a soft tint of the path colour in dark mode. */
+.tone-scope { --tone-bg: var(--tone-bg-l, #f4f4f5); --tone-on: #2B2B3A; --tone-chip: rgb(255 255 255 / 0.72); }
+[data-theme="dark"] .tone-scope { --tone-bg: color-mix(in oklab, var(--tone-deep, #888) 20%, var(--surface)); --tone-on: var(--text); --tone-chip: rgb(255 255 255 / 0.08); }
