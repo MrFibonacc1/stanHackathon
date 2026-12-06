@@ -18,6 +18,7 @@ import { WeftMark, Wordmark } from '@/components/shell/Wordmark';
 import { Avatar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { useAdvertiser } from './session';
+import { SidebarArt } from '@/components/shell/SidebarArt';
 
 export type BrandActive = 'overview' | 'campaigns' | 'creators' | 'videos' | 'trending' | 'features' | 'profile' | 'new' | 'settings';
 
@@ -66,7 +67,8 @@ export function BrandSidebarContent({ active, rail, onToggleRail, onNavigate, he
 }) {
   const session = useAdvertiser();
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative isolate flex h-full min-h-0 flex-col">
+      <SidebarArt kind="business" />
       {/* header: wordmark + collapse */}
       <div className={cn('flex h-16 shrink-0 items-center justify-between gap-2 px-5', rail && 'rail:flex-col rail:justify-center rail:gap-0 rail:px-0')}>
         <span className={cn(rail && 'rail:hidden')}>

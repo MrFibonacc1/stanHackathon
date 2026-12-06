@@ -27,6 +27,7 @@ import { useRememberedViewer } from "./viewerMemory";
 import { SidebarAccount, SignOutItem } from "@/components/account/AccountMenu";
 import { WeftMark, Wordmark } from "./Wordmark";
 import { NotificationBell } from "@/components/home/NotificationBell";
+import { SidebarArt } from "./SidebarArt";
 
 export type ShellActive = "web" | "ask" | "matches" | "intros" | "roadmap" | "campaigns" | "viral" | "upload" | "rewards" | "niche" | "home" | "settings";
 
@@ -230,7 +231,8 @@ export function SidebarContent({
   // The switcher remembers URL personas too, so this matches ?viewer= on the page.
   const remembered = useRememberedViewer();
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative isolate flex h-full min-h-0 flex-col">
+      <SidebarArt kind="creator" />
       {/* header: wordmark + collapse */}
       <div className={cn("flex h-16 shrink-0 items-center justify-between gap-2 px-5", rail && "rail:flex-col rail:justify-center rail:gap-0 rail:px-0")}>
         <span className={cn(rail && "rail:hidden")}>
