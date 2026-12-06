@@ -60,6 +60,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
       ...(subs && subs > 0 ? { timesSubscribers: Math.round(((v.latestViews ?? 0) / subs) * 10) / 10 } : {}),
     };
   });
+  if (search.funnel) search.funnel = { ...search.funnel, shown: videos.length };
   const analysed = videos.filter((x) => x.analysis).map((x) => x.analysis!);
   const viewsOf = new Map(vids.map((v) => [v.id, v.latestViews ?? 0]));
 

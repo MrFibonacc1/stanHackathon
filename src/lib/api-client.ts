@@ -788,7 +788,7 @@ export interface CampaignPlaybook {
   /** not_run: never searched; searching: in progress; ready: videos found; empty: searched, nothing matched. */
   status: 'not_run' | 'searching' | 'ready' | 'empty' | 'skipped';
   reason?: string;
-  search: { queries: string[]; matchSpec?: MatchSpec; funnel?: { found: number; english: number; viral: number; onTopic: number; /** Watched and confirmed (these are the ones shown). */ confirmed?: number }; ranAt?: string; minViews: number };
+  search: { queries: string[]; matchSpec?: MatchSpec; funnel?: { found: number; english: number; viral: number; onTopic: number; /** Watched and confirmed. */ confirmed?: number; /** The top ones shown on the page (at most 24). */ shown?: number }; ranAt?: string; minViews: number };
   videos: PlaybookVideo[];        // on-topic, English, 100K+ views; the product's own videos first, then views per day
   /** Counts by kind of video (gameplay, reaction, funny moments...) for filter chips. */
   kinds: Array<{ kind: VideoKind; count: number; avgViews: number }>;
