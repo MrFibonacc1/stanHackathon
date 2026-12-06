@@ -15,6 +15,7 @@ import { CardSkeleton, CollabStrip, DiscoverCard, HeroCarousel, Row, SearchPill 
 import { GrowBanner, MyGrowthRow, growthHref } from './growth';
 import { GrowthForm } from './GrowthForm';
 import { Modal } from './Modal';
+import { GrowthDiscover } from './GrowthDiscover';
 import { NewCampaignForm } from './NewCampaignForm';
 import { useViewer } from './useViewer';
 
@@ -44,6 +45,16 @@ export function CampaignBoard() {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<GroupKey | null>(null);
   const [growing, setGrowing] = useState(false);
+  const [tab, setTab] = useState<'brand' | 'growth'>('brand');
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'growth') void Promise.resolve().then(() => setTab('growth'));
+  }, []);
+  const pickTab = (t: 'brand' | 'growth') => {
+    setTab(t);
+    const url = new URL(window.location.href);
+    if (t === 'growth') url.searchParams.set('tab', 'growth'); else url.searchParams.delete('tab');
+    window.history.replaceState(window.history.state, '', url.toString());
+  };
 
   // `/campaigns?post=1&niche=<FieldId>` (or `&category=<id>`) opens the post form preselected (used by Trending).
   useEffect(() => {
@@ -124,6 +135,19 @@ export function CampaignBoard() {
           }
         />
 
+        <div role="tablist" aria-label="Kind of campaign" className="mt-6 flex gap-1 border-b border-border">
+          {([['brand', 'Brand campaigns'], ['growth', 'Personal growth']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}
+              className={`relative -mb-px h-11 px-3 text-[14px] font-medium ${tab === id ? 'text-text' : 'text-muted hover:text-text'}`}>
+              {label}
+              {tab === id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-text" />}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'growth' && <div className="mt-6"><GrowthDiscover viewerId={status === 'ready' ? viewerId : null} onStart={() => setGrowing(true)} /></div>}
+
+        {tab === 'brand' && (<>
         {status === 'empty' && (
           <div className={`${cardClass} mt-8 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
             <p className="text-[14px] leading-[21px] text-muted">No one has added a web yet, so there is nobody to match you with. Add yours to see who is one friend away.</p>
@@ -211,6 +235,7 @@ export function CampaignBoard() {
         {load.state === 'ready' && items.length > 0 && !failed && (
           <SearchPill value={query} onChange={setQuery} onSubmit={jump} suggestions={groups.map((g) => g.label)} />
         )}
+        </>)}
       </div>
 
       {growing && viewerId && (
