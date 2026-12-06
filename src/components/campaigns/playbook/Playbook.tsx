@@ -1,11 +1,10 @@
 'use client';
 
-import { ArrowRight, Check, ExternalLink, Search } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ExternalLink, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { CampaignPlaybook, PlaybookVideo, VideoAnalysis, VideoKind } from '@/lib/api-client';
+import type { CampaignPlaybook, EditTemplateStats, PlaybookVideo, VideoAnalysis, VideoKind } from '@/lib/api-client';
 import { Button } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
-import { EditTemplateList } from '@/components/viral/EditTemplates';
 import { CopyButton } from '../bits';
 import { KIND_LABEL, cap, duration, quotedText, short, type PlaybookLoad } from './data';
 import { VideoDrawer } from './VideoDrawer';
@@ -14,8 +13,9 @@ export type ViralTab = 'videos' | 'hooks' | 'templates' | 'works';
 
 /* ---------- shared frame: the proof of what we searched and kept, plus the states ---------- */
 
-/** "Searched: … · 120 found → 96 English → 31 with 100K+ views → 12 on-topic" and what we only show. */
+/** One quiet line ("24 viral videos, picked from 150 found") that opens to show the searches, the filter steps and the rule. */
 function SearchProof({ p }: { p: CampaignPlaybook }) {
+  const [open, setOpen] = useState(false);
   const f = p.search.funnel;
   const steps = f ? [
     { n: f.found, label: 'found' },
@@ -26,26 +26,35 @@ function SearchProof({ p }: { p: CampaignPlaybook }) {
     ...(typeof f.shown === 'number' && f.shown !== (f.confirmed ?? f.onTopic) ? [{ n: f.shown, label: 'top shown' }] : []),
   ] : null;
   return (
-    <div className="flex flex-col gap-3 border-b border-border pb-5">
-      {p.search.queries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[12px] text-faint">Searched</span>
-          {p.search.queries.map((q) => (
-            <span key={q} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[12.5px]"><Search size={12} aria-hidden className="text-faint" />{q}</span>
-          ))}
+    <div className="border-b border-border pb-4">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
+        className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left text-[13px] text-muted hover:text-text">
+        <span><Check size={14} aria-hidden className="mr-1.5 inline -translate-y-px text-success" /><span className="font-mono text-text">{p.videos.length}</span> viral videos{f ? <>, picked from <span className="font-mono text-text">{f.found}</span> found</> : ''}. English, {short(p.search.minViews)}+ views, about this game.</span>
+        <span className="inline-flex items-center gap-0.5 font-medium text-text underline-offset-4 hover:underline">How we picked <ChevronDown size={14} aria-hidden className={cn('transition-transform', open && 'rotate-180')} /></span>
+      </button>
+      {open && (
+        <div className="mt-4 flex flex-col gap-3">
+          {p.search.queries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[12px] text-faint">Searched</span>
+              {p.search.queries.map((q) => (
+                <span key={q} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[12.5px]"><Search size={12} aria-hidden className="text-faint" />{q}</span>
+              ))}
+            </div>
+          )}
+          {steps && (
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" aria-label="How we filtered">
+              {steps.map((st, i) => (
+                <li key={st.label} className="flex items-center gap-2">
+                  {i > 0 && <ArrowRight size={13} aria-hidden className="text-faint" />}
+                  <span><span className={cn('font-mono tabular-nums', i === steps.length - 1 ? 'font-semibold text-text' : 'text-muted')}>{st.n}</span> <span className="text-muted">{st.label}</span></span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {p.search.matchSpec?.subject && <p className="text-[13px] text-muted">We only show: <span className="text-text">{p.search.matchSpec.subject}</span></p>}
         </div>
       )}
-      {steps && (
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" aria-label="How we filtered">
-          {steps.map((s, i) => (
-            <li key={s.label} className="flex items-center gap-2">
-              {i > 0 && <ArrowRight size={13} aria-hidden className="text-faint" />}
-              <span><span className={cn('font-mono tabular-nums', i === steps.length - 1 ? 'font-semibold text-text' : 'text-muted')}>{s.n}</span> <span className="text-muted">{s.label}</span></span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {p.search.matchSpec?.subject && <p className="line-clamp-2 text-[13px] text-muted" title={p.search.matchSpec.subject}>We only show: <span className="text-text">{p.search.matchSpec.subject}</span></p>}
     </div>
   );
 }
@@ -117,6 +126,8 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
   // "This exact game" only helps when some videos are about similar games.
   const mixed = p.videos.some((v) => v.match?.product) && p.videos.some((v) => !v.match?.product);
   const open = openId ? p.videos.find((v) => v.video.id === openId) ?? null : null;
+  // Mostly Shorts: show them tall, the way they are watched.
+  const portrait = p.videos.filter((v) => v.video.isShort).length >= p.videos.length / 2;
 
   return (
     <div>
@@ -139,8 +150,8 @@ export function VideosTab({ p, onAnalysed }: { p: CampaignPlaybook; onAnalysed: 
         </div>
       </div>
 
-      <ul className="mt-5 grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((v) => <VideoCard key={v.video.id} item={v} showProduct={mixed} onOpen={() => setOpenId(v.video.id)} />)}
+      <ul className={cn('mt-5 grid gap-x-4 gap-y-7', portrait ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        {list.map((v) => <VideoCard key={v.video.id} item={v} portrait={portrait} showProduct={mixed} onOpen={() => setOpenId(v.video.id)} />)}
       </ul>
       {open && <VideoDrawer item={open} onClose={() => setOpenId(null)} onAnalysed={onAnalysed} />}
     </div>
@@ -157,31 +168,32 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function VideoCard({ item, showProduct, onOpen }: { item: PlaybookVideo; showProduct: boolean; onOpen: () => void }) {
+function VideoCard({ item, portrait, showProduct, onOpen }: { item: PlaybookVideo; portrait: boolean; showProduct: boolean; onOpen: () => void }) {
   const v = item.video;
   const len = duration(v.durationSec);
   return (
     <li>
       <button type="button" onClick={onOpen} className="group block w-full text-left">
-        <span className="relative block aspect-video overflow-hidden rounded-[12px] bg-surface-2">
+        <span className={cn('relative block overflow-hidden rounded-[12px] bg-surface-2', portrait ? 'aspect-[9/16]' : 'aspect-video')}>
           {v.thumbnailUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={v.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
           )}
           {len && <span className="absolute bottom-2 right-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">{len}</span>}
           {showProduct && item.match?.product && <span className="absolute left-2 top-2 rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-black">This exact game</span>}
-          {item.analysis && <span className="absolute right-2 top-2 rounded-[5px] bg-black/60 px-1.5 py-0.5 text-[10.5px] text-white/90">Breakdown</span>}
+          {item.analysis && <span className="absolute bottom-2 left-2 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[11px] text-white">Breakdown</span>}
         </span>
         <span className="mt-3 flex items-baseline gap-2">
           <span className="font-mono text-[22px] font-semibold tabular-nums tracking-[-0.02em]">{short(v.latestViews)}</span>
           <span className="text-[13px] text-muted">views</span>
-          <span className="ml-auto font-mono text-[13px] tabular-nums text-muted">{short(item.viewsPerDay)}/day</span>
+          {!portrait && <span className="ml-auto font-mono text-[13px] tabular-nums text-muted">{short(item.viewsPerDay)}/day</span>}
         </span>
+        {portrait && <span className="block font-mono text-[12px] tabular-nums text-muted">{short(item.viewsPerDay)}/day</span>}
         <span className="mt-1 line-clamp-2 text-[14px] leading-[20px] group-hover:underline">{v.title ?? 'Untitled video'}</span>
         <span className="mt-1.5 flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] text-muted">
           {item.match && item.match.kind !== 'other' && <span className="shrink-0 rounded-full border border-border px-2 py-0.5">{KIND_LABEL[item.match.kind]}</span>}
           {item.match?.watched && <span className="inline-flex shrink-0 items-center gap-1 text-success" title="Our AI watched it and confirmed it matches this campaign"><Check size={12} aria-hidden />Verified</span>}
-          {v.creator?.displayName && <span className="truncate">{v.creator.displayName}</span>}
+          {!portrait && v.creator?.displayName && <span className="truncate">{v.creator.displayName}</span>}
         </span>
       </button>
     </li>
@@ -246,27 +258,122 @@ function NeedsAnalysis({ p, what, onOpenVideos }: { p: CampaignPlaybook; what: s
 
 /* ---------- Viral templates ---------- */
 
-export function TemplatesTab({ p, onOpenVideos }: { p: CampaignPlaybook; onOpenVideos: () => void }) {
+export function TemplatesTab({ p, onOpenVideos, onUse }: { p: CampaignPlaybook; onOpenVideos: () => void; onUse?: () => void }) {
+  const [showOnce, setShowOnce] = useState(false);
   if (p.templates.length === 0) return <NeedsAnalysis p={p} what="templates" onOpenVideos={onOpenVideos} />;
-  const top = Math.max(...p.templates.map((t) => t.avgViews), 1);
+  // Proven = used by 2+ videos. One-off edits are a weak signal, so they sit apart.
+  const proven = p.templates.filter((t) => t.confidence !== 'low');
+  const main = proven.length ? proven : p.templates.slice(0, 1);
+  const once = p.templates.filter((t) => !main.includes(t));
+  const analysed = p.stats.analysed;
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h3 className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">Average views by edit</h3>
-        <p className="mt-1 text-[12.5px] text-muted">Ranked by views and how many videos use it (×). One-video templates are a weaker signal.</p>
-        <ol className="mt-3 flex flex-col gap-2">
-          {p.templates.map((t, i) => (
-            <li key={t.id} className={cn('grid grid-cols-[minmax(0,200px)_1fr_56px] items-center gap-3 text-[13px]', t.confidence === 'low' && 'text-muted opacity-60')} title={t.confidence === 'low' ? 'Only one video: a weak signal' : undefined}>
-              <span className="truncate" title={t.label}>{t.label} <span className="font-mono text-faint">×{t.videos}</span></span>
-              <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><span className={cn('block h-full rounded-full', i === 0 ? 'bg-accent' : 'bg-text/40')} style={{ width: `${Math.max(3, (t.avgViews / top) * 100)}%` }} /></span>
-              <span className="text-right font-mono tabular-nums">{short(t.avgViews)}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <EditTemplateList templates={p.templates.filter((t, i) => i < 3 || t.confidence !== 'low')} limit={p.templates.length} />
+    <div className="flex flex-col gap-6">
+      <p className="text-[14px] text-muted">
+        <span className="font-medium text-text">{main.length === 1 ? 'One edit style wins here.' : `${main.length} edit styles are proven here.`}</span>{' '}
+        From {analysed} analysed {analysed === 1 ? 'video' : 'videos'}. Pick one, copy the recipe, and film it.
+      </p>
+      <ol className="flex flex-col gap-4">
+        {main.map((t, i) => <TemplateCard key={t.id} t={t} rank={i + 1} best={i === 0} onUse={onUse} />)}
+      </ol>
+      {once.length > 0 && (
+        <section className="rounded-[14px] border border-dashed border-border">
+          <button type="button" onClick={() => setShowOnce((o) => !o)} aria-expanded={showOnce}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px]">
+            <span><span className="font-medium">Seen once</span> <span className="text-muted">· {once.length} more {once.length === 1 ? 'style' : 'styles'}, one video each. Worth a try, not proven.</span></span>
+            <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-muted transition-transform', showOnce && 'rotate-180')} />
+          </button>
+          {showOnce && (
+            <ul className="divide-y divide-border border-t border-border">
+              {once.map((t) => {
+                const ex = t.examples[0];
+                return (
+                  <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
+                    <span className="min-w-0 flex-1 truncate">{t.label}</span>
+                    <span className="hidden truncate text-[12.5px] text-muted sm:block">{[t.style.layout, t.style.sound].filter(Boolean).map((x) => cap(x)).join(' · ')}</span>
+                    <span className="shrink-0 font-mono tabular-nums">{short(t.avgViews)}</span>
+                    {ex && <a href={ex.url} target="_blank" rel="noreferrer noopener" aria-label={`Watch ${ex.title}`} className="shrink-0 text-muted hover:text-text"><ExternalLink size={14} /></a>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
+}
+
+/** A template as a recipe: who it worked for (real Shorts), the numbers, then exactly how to edit it. */
+function TemplateCard({ t, rank, best, onUse }: { t: EditTemplateStats; rank: number; best: boolean; onUse?: () => void }) {
+  const st = t.style;
+  const spec: [string, string][] = [
+    ['Layout', cap(st.layout) || '–'],
+    ['Captions', cap(st.captions) || '–'],
+    ['Sound', cap(st.sound) || '–'],
+    ['Pace', typeof st.avgCutsPerMinute === 'number' ? (st.avgCutsPerMinute < 6 ? `Slow, ${Math.round(st.avgCutsPerMinute)} cuts/min` : st.avgCutsPerMinute < 20 ? `Steady, ${Math.round(st.avgCutsPerMinute)} cuts/min` : `Fast, ${Math.round(st.avgCutsPerMinute)} cuts/min`) : '–'],
+  ];
+  const extras = [st.zooms ? 'Zoom-ins on the key moment' : null, st.loops ? 'Ends where it starts, so it loops' : null].filter(Boolean) as string[];
+  const recipe = [
+    `${t.label}: edit recipe`,
+    ...spec.map(([k, v]) => `${k}: ${v}`),
+    ...extras,
+    t.notes[0] ? `Why it works: ${t.notes[0]}` : '',
+  ].filter(Boolean).join('\n');
+
+  return (
+    <li className={cn('overflow-hidden rounded-[16px] border', best ? 'border-accent/60' : 'border-border')}>
+      <div className="grid gap-5 p-5 md:grid-cols-[auto_minmax(0,1fr)]">
+        {/* the proof: real videos, tall like Shorts */}
+        <div className="flex gap-2">
+          {t.examples.slice(0, 3).map((ex) => (
+            <a key={ex.videoId} href={ex.url} target="_blank" rel="noreferrer noopener" title={ex.title}
+              className="group relative block aspect-[9/16] w-[88px] shrink-0 overflow-hidden rounded-[10px] bg-surface-2 sm:w-[96px]">
+              {ytThumb(ex.videoId) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ytThumb(ex.videoId)!} alt="" loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1.5 pt-6 font-mono text-[12px] font-semibold text-white">{short(ex.views)}</span>
+            </a>
+          ))}
+        </div>
+
+        <div className="flex min-w-0 flex-col">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[13px] text-faint">#{rank}</span>
+            <h3 className="text-[19px] font-semibold tracking-[-0.015em]">{t.label}</h3>
+            {best && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-white">Best performing</span>}
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+            <div><dt className="text-[11px] uppercase tracking-[0.06em] text-faint">Avg views</dt><dd className="font-mono text-[26px] font-semibold leading-tight tabular-nums tracking-[-0.02em]">{short(t.avgViews)}</dd></div>
+            <div><dt className="text-[11px] uppercase tracking-[0.06em] text-faint">Videos</dt><dd className="font-mono text-[26px] font-semibold leading-tight tabular-nums">{t.videos}</dd></div>
+            <div><dt className="text-[11px] uppercase tracking-[0.06em] text-faint">Per day</dt><dd className="font-mono text-[26px] font-semibold leading-tight tabular-nums text-muted">{short(t.avgViewsPerDay)}</dd></div>
+          </dl>
+          {t.notes[0] && <p className="mt-3 max-w-[640px] text-[14px] leading-[21px]">{t.notes[0]}</p>}
+        </div>
+      </div>
+
+      {/* the recipe */}
+      <div className={cn('border-t px-5 py-4', best ? 'border-accent/30 bg-accent/5' : 'border-border bg-surface-2/40')}>
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-faint">How to edit it</p>
+        <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4">
+          {spec.map(([k, v]) => (
+            <div key={k} className="min-w-0"><dt className="text-[12px] text-muted">{k}</dt><dd className="text-[14px] font-medium">{v}</dd></div>
+          ))}
+        </dl>
+        {extras.length > 0 && <p className="mt-3 text-[13px] text-muted">{extras.join(' · ')}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <CopyButton text={recipe} label="Copy recipe" />
+          {onUse && <Button size="sm" variant="secondary" onClick={onUse}>Use this for my video</Button>}
+          {t.patterns.length > 0 && <span className="ml-auto hidden text-[12px] text-faint md:block">Seen as: {t.patterns.slice(0, 2).join(', ')}</span>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ytThumb(videoId: string): string | null {
+  const id = videoId.match(/^youtube:([\w-]{6,})$/)?.[1];
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
 }
 
 /* ---------- What works ---------- */

@@ -322,6 +322,7 @@ export function CampaignPage() {
   const pb = playbook.load.state === 'ready' ? playbook.load.data : null;
   const counts: Partial<Record<Tab, number>> = pb ? { videos: pb.videos.length, hooks: pb.hooks.length, templates: pb.templates.length } : {};
   const toVideos = () => { setTab('videos'); window.scrollTo({ top: 0 }); };
+  const toJoin = () => { setTab('campaign'); window.setTimeout(() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 
   const who = status === 'ready' ? viewerId : status === 'empty' ? '' : null;
   const key = who === null ? null : `${id}|${who}`;
@@ -404,7 +405,7 @@ export function CampaignPage() {
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-mt-12 pt-6">
             {tab === 'videos' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <VideosTab p={p} onAnalysed={playbook.setAnalysis} />}</PlaybookFrame>}
             {tab === 'hooks' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <HooksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
-            {tab === 'templates' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <TemplatesTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
+            {tab === 'templates' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <TemplatesTab p={p} onOpenVideos={toVideos} onUse={toJoin} />}</PlaybookFrame>}
             {tab === 'works' && <PlaybookFrame load={playbook.load} retry={playbook.retry}>{(p) => <WorksTab p={p} onOpenVideos={toVideos} />}</PlaybookFrame>}
             {tab === 'campaign' && (<>
             <PlatformRates campaign={detail.campaign} />
