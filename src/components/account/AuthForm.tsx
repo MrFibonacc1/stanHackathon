@@ -57,7 +57,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     e.preventDefault();
     // Demo login (test / admin): a fresh walk through setup every time. No account, nothing is saved.
     if (email.trim().toLowerCase() === 'test' && password === 'admin') {
-      try { ['weft.preview', 'weft.preview.account', 'weft.preview.started'].forEach((k) => sessionStorage.removeItem(k)); } catch { /* blocked */ }
+      try { ['weft.preview', 'weft.preview.account', 'weft.preview.started'].forEach((k) => sessionStorage.removeItem(k)); sessionStorage.setItem('weft.demo', '1'); } catch { /* blocked */ }
       setBusy('email');
       router.replace('/onboarding?preview=1');
       return;

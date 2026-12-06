@@ -85,7 +85,8 @@ export function OnboardingShell({ children, steps, current, aside, theme }: {
 }
 
 function PreviewPill() {
-  const on = useSyncExternalStore(() => () => {}, isPreview, () => false);
+  // Hidden for the demo login (test / admin), so the walkthrough looks like the real thing.
+  const on = useSyncExternalStore(() => () => {}, () => isPreview() && sessionStorage.getItem('weft.demo') !== '1', () => false);
   if (!on) return null;
   return (
     <a href="/onboarding?preview=0" title="Leave preview" className="rounded-full bg-[#2B2B3A] px-3 py-1.5 text-[12px] font-semibold text-white dark:bg-white dark:text-[#2B2B3A]">
