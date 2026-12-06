@@ -29,7 +29,7 @@ export function AccountMenu({ pillClass = 'lp-pill h-10 px-4 text-[15px] md:h-11
     return (
       <>
         <Link href="/login" className={cn('hidden h-10 rounded-pill px-3 py-2 text-[15px] leading-6 sm:inline-block', linkClass ?? 'text-[var(--lp-body)] hover:text-[var(--lp-text)]')}>Sign in</Link>
-        <Link href="/signup" className={pillClass}>Get started</Link>
+        <Link href="/onboarding" className={pillClass}>Get started</Link>
       </>
     );
   }
@@ -81,7 +81,7 @@ export function SidebarAccount() {
       <div className="flex items-center gap-2 px-2 py-1.5 text-[13px]">
         <Link href="/login" className="text-muted hover:text-text">Sign in</Link>
         <span className="text-faint">·</span>
-        <Link href="/signup" className="font-medium text-accent hover:underline">Create account</Link>
+        <Link href="/onboarding" className="font-medium text-accent hover:underline">Create account</Link>
       </div>
     );
   }

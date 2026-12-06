@@ -3,7 +3,7 @@ import type { CampaignLook } from "@/components/campaigns/discoverData";
 import { FACES, type Face } from "../people";
 
 export const LINKS = {
-  start: "/signup",
+  start: "/onboarding",
   creator: "/signup?role=creator",
   brand: "/signup?role=advertiser",
   demo: "/explore?demo=1",

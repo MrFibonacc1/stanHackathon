@@ -123,7 +123,7 @@ export function SettingsPage() {
             ) : (
               <Row label="You're not signed in" hint="Sign in to save your setup and use it on any device.">
                 <ButtonLink href="/login" size="sm" variant="secondary">Sign in</ButtonLink>
-                <ButtonLink href="/signup" size="sm">Create account</ButtonLink>
+                <ButtonLink href="/onboarding" size="sm">Create account</ButtonLink>
               </Row>
             )}
           </Section>
