@@ -211,6 +211,16 @@ export function AgentChat({ variant = "page", viewerId: explicitViewer, onShowIn
     [viewerId, streaming, turns, mockFlag],
   );
 
+  // /ask?q=… (from Momo): ask it once, as soon as the viewer is known.
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (askedRef.current || !viewerId || panel) return;
+    const q = new URLSearchParams(window.location.search).get('q')?.trim();
+    if (!q) return;
+    askedRef.current = true;
+    void Promise.resolve().then(() => send(q));
+  }, [viewerId, panel, send]);
+
   const stop = () => abortRef.current?.abort();
 
   const retry = (aid: string) => {

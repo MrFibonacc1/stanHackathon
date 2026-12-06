@@ -1,11 +1,13 @@
 'use client';
 
-import { Palette, RotateCcw, Sparkles, X } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { ArrowUp, Palette, RotateCcw, Sparkles, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/components/ui/cn';
 import { MONSTER_COLORS, Monster } from './Monster';
 import { BRAND_APP, CREATOR_APP, pageTourFor, type Tour } from './tours';
+import { answer, type BuddyAction, type BuddyAnswer } from './ask';
+import { applyChoice } from '@/components/theme/theme-store';
 
 /* ---------- saved choices (this browser) ---------- */
 
@@ -119,6 +121,38 @@ export function Buddy() {
     setTour(ready); setStep(0); setPhase('tour');
   }, []);
   const modalOpen = useSyncExternalStore(subscribeModal, readModal, () => false);
+
+  // "Ask me anything": an answer plus things Momo can do for you.
+  const router = useRouter();
+  const [ask, setAsk] = useState('');
+  const [reply, setReply] = useState<BuddyAnswer | null>(null);
+  const run = useCallback((first: BuddyAction, all: BuddyAction[] = [], text = '') => {
+    let a = first;
+    if (a.type === 'point' && !firstEl(a.sel)) a = all.find((x) => x.type === 'go') ?? a;
+    const viewer = new URLSearchParams(window.location.search).get('viewer');
+    const keep = (href: string) => {
+      if (!viewer) return href;
+      const [path, hash] = href.split('#');
+      return `${path}${path.includes('?') ? '&' : '?'}viewer=${encodeURIComponent(viewer)}${hash ? `#${hash}` : ''}`;
+    };
+    if (a.type === 'go') { setPhase('rest'); router.push(keep(a.href)); }
+    else if (a.type === 'ask') { setPhase('rest'); router.push(keep(`/ask?q=${encodeURIComponent(a.q)}`)); }
+    else if (a.type === 'theme') { applyChoice(a.theme); }
+    else if (a.type === 'tour') { const t = a.which === 'page' ? pageTour : appTour; if (t) start(t); }
+    else if (a.type === 'point') {
+      const t = prepare({ id: 'point', name: 'here', steps: [{ sel: a.sel, title: a.label === 'Show me' ? 'Right here' : a.label, text }] });
+      if (t.steps.length) { setTour(t); setStep(0); setPhase('tour'); }
+    }
+  }, [router, pageTour, appTour, start]);
+  const submitAsk = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = ask.trim();
+    if (q.length < 2) return;
+    const r = answer(q, pathname.startsWith('/brand'));
+    setReply(r);
+    setAsk('');
+    if (r.doNow) run(r.actions[0], r.actions, r.reply);
+  };
 
   // Settings can replay the tour.
   useEffect(() => {
@@ -340,6 +374,22 @@ export function Buddy() {
               {phase === 'menu' && (
                 <Bubble>
                   <p className="text-[16px] font-bold">Need a hand?</p>
+                  <form onSubmit={submitAsk} className="mt-3 flex h-10 items-center gap-1 rounded-full bg-black/5 pl-4 pr-1 dark:bg-white/10">
+                    <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask me anything…" aria-label="Ask Momo" maxLength={300} autoFocus
+                      className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:opacity-60" />
+                    <button type="submit" aria-label="Ask" disabled={ask.trim().length < 2} className="grid size-8 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ background: color }}><ArrowUp size={15} /></button>
+                  </form>
+                  {reply && (
+                    <div className="mt-3 rounded-[14px] bg-black/[0.04] p-3 dark:bg-white/[0.06]">
+                      <p className="text-[14px] leading-[1.45]">{reply.reply}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {reply.actions.map((a) => (
+                          <button key={a.label + a.type} type="button" onClick={() => run(a, reply.actions, reply.reply)} className="h-8 rounded-full px-3 text-[13px] font-semibold text-white" style={{ background: color }}>{a.label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <p className="mt-2 text-[11.5px] opacity-55">Try “take me to trending”, “find me a team” or “who can introduce me to a designer?”</p>
                   {pageTour && (
                     <button type="button" onClick={() => start(pageTour)} className="mt-3 flex h-10 w-full items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-white" style={{ background: color }}>
                       <Sparkles size={15} aria-hidden />Explain this page
