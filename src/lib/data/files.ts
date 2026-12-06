@@ -20,6 +20,12 @@ const PAGE = 200;
 const OVERLAP_MS = 5_000;
 /** Don't pull again within this window (many reads in one request, or bursts of requests). */
 const MIN_SYNC_GAP_MS = 750;
+/**
+ * Within this window a read does not wait for Supabase: it serves the local copy and refreshes in the
+ * background, so the calls of one page load pay for at most one round trip. Writes on this instance are local
+ * at once; a write on another instance shows up here at most this much later.
+ */
+const FRESH_MS = Math.max(MIN_SYNC_GAP_MS, Number(process.env.WEFT_SYNC_FRESH_MS) || 3_000);
 
 export function dataDir(): string {
   return process.env.WEFT_DATA_DIR ? path.resolve(process.env.WEFT_DATA_DIR) : path.join(process.cwd(), 'data');
@@ -160,14 +166,25 @@ export async function syncData(opts: { force?: boolean } = {}): Promise<void> {
   const s = state();
   const dir = dataDir();
   if (s.syncing) { await s.syncing; if (!opts.force) return; }
-  if (!opts.force && Date.now() - (s.lastSyncAt.get(dir) ?? 0) < MIN_SYNC_GAP_MS) return;
-  s.syncing = (async () => {
-    try {
-      await pull(adminClient(), dir);
-      s.lastSyncAt.set(dir, Date.now());
-    } catch (err) {
-      console.error(`[weft data] sync from Supabase failed: ${(err as Error).message}`);
-    }
-  })();
-  try { await s.syncing; } finally { s.syncing = null; }
+  const age = Date.now() - (s.lastSyncAt.get(dir) ?? 0);
+  if (!opts.force && age < MIN_SYNC_GAP_MS) return;
+  const run = async () => {
+    if (s.syncing) return s.syncing;
+    s.syncing = (async () => {
+      try {
+        await pull(adminClient(), dir);
+        s.lastSyncAt.set(dir, Date.now());
+      } catch (err) {
+        console.error(`[weft data] sync from Supabase failed: ${(err as Error).message}`);
+      }
+    })();
+    try { await s.syncing; } finally { s.syncing = null; }
+  };
+  if (!opts.force && age < FRESH_MS) {
+    // Fresh enough to serve now; catch up after the response so the next read is current.
+    const refresh = run().catch(() => undefined);
+    try { after(() => refresh); } catch { /* scripts and tests: no request scope */ }
+    return;
+  }
+  await run();
 }
