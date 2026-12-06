@@ -59,12 +59,12 @@ export const ANALYSIS_PROMPT = [
   'hook: only the first 10 seconds. firstWords = exactly what is said in 0:00-0:10 (empty string if nobody speaks; then describe on-screen text in onScreen).',
   'delivery = how it is said: tone (e.g. deadpan, excited, whispering, sarcastic), pace (slow/normal/fast), energy (low/medium/high), and anything notable (shouting, pause, laugh).',
   'technique = the hook type, e.g. question, bold claim, shock visual, "POV", mid-action start, challenge, promise of a payoff, relatable problem.',
-  'speakers: every distinct voice in the whole video (including voice-over, off-camera voices and characters; count a person once). For each: a neutral label (e.g. "main creator", "friend off camera", "game character"), how the voice sounds, their share of speaking time in percent, and their lines with start times. Do not guess names or identities.',
+  'speakers: every distinct REAL PERSON who talks in the video (the creator, a narrator or AI voiceover, friends, an interviewer, people off camera). Count a person once. Do NOT list game characters, in-game voice lines, movie or meme audio clips, sound effects or singing in a song: put those in editing.sound instead. For each speaker: a neutral label (e.g. "main creator", "friend off camera", "voiceover narrator"), how the voice sounds, their share of speaking time in percent, and their lines with start times. Do not guess names or identities.',
   'If the speech is only music or there is no speech, return an empty speakers list and say so in summary.',
   'moments: the 3-8 moments that make the video work (funny, reveal, reaction, twist, payoff, hook), each with start/end and why it works.',
   'viralityTriggers: the likely reasons it spread (e.g. relatable situation, unexpected twist, strong reaction, rewatchable loop, trend/sound, satisfying payoff, controversy, utility), each with the evidence you saw or heard and a timestamp.',
   'scriptTakeaways: 3-5 concrete things a brand campaign video could reuse (structure, hook style, pacing), without copying the creator.',
-  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = numbered countdown; versus = two sides compared; compilation = several clips stitched; one_take = one continuous moment). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (e.g. full-screen gameplay, facecam + gameplay, split screen, talking head, acted skit), captions (none, word-by-word animated, full subtitles, big text headline), sound (game audio, voiceover, trending song, original audio, sound effects), cutsPerMinute (estimate), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
+  `editing: how the video is edited. template = the closest of: ${Object.keys(EDIT_TEMPLATES).join(', ')} (ranking = numbered countdown; versus = two sides compared; compilation = several clips stitched; one_take = one continuous moment). templateLabel = a short name for this exact pattern (e.g. "Normal players vs the pro"). layout (e.g. full-screen gameplay, facecam + gameplay, split screen, talking head, acted skit), captions (exactly one of: none, word-by-word, full subtitles, headline text, mixed), sound (game audio, voiceover, trending song, original audio, sound effects), cutsPerMinute (count the hard cuts you see, divide by the length in minutes; a single continuous clip is 0), zoomsOrPunchIns (true/false), textOnScreen (what persistent text there is), loops (does the end flow back into the start), and editingNotes (what about the edit makes it work).`,
   'Describe only what is in the video. No speculation about who the people are, their age, ethnicity or private life.',
 ].join('\n');
 
@@ -144,11 +144,22 @@ const ts = (v: unknown) => { const s = str(v, 8); const m = MMSS.exec(s.replace(
 const arr = (v: unknown) => (Array.isArray(v) ? v : []);
 const num = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : undefined);
 
+/** Free-text caption descriptions to five fixed kinds, so videos can be compared. */
+function captionKind(c: string): string {
+  const t = c.toLowerCase();
+  if (!t || /^(none|no\b)/.test(t)) return 'none';
+  if (/mixed|and/.test(t) && /headline|title|banner/.test(t) && /word|subtitle|kinetic/.test(t)) return 'mixed';
+  if (/word|kinetic|animated/.test(t)) return 'word-by-word';
+  if (/full|subtitle|closed/.test(t)) return 'full subtitles';
+  if (/headline|title|banner|big text|text overlay/.test(t)) return 'headline text';
+  return 'mixed';
+}
+
 function parseEditing(e: Record<string, unknown>): NonNullable<VideoAnalysis['editing']> {
   const t = typeof e.template === 'string' && e.template in EDIT_TEMPLATES ? e.template as EditTemplateId : 'other';
   return {
     template: t, templateLabel: str(e.templateLabel, 80) || EDIT_TEMPLATES[t],
-    layout: str(e.layout, 120), captions: str(e.captions, 120), sound: str(e.sound, 120),
+    layout: str(e.layout, 120), captions: captionKind(str(e.captions, 120)), sound: str(e.sound, 120),
     cutsPerMinute: num(e.cutsPerMinute, 0, 600),
     zoomsOrPunchIns: typeof e.zoomsOrPunchIns === 'boolean' ? e.zoomsOrPunchIns : undefined,
     textOnScreen: str(e.textOnScreen, 200) || undefined,

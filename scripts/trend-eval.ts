@@ -10,7 +10,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 for (const f of ['.env.local', '.env']) { try { process.loadEnvFile(f); } catch { /* optional */ } }
-process.env.WEFT_MIRROR = 'off'; // the evaluation never writes to the shared data
 
 import type { Campaign, MatchSpec } from '../src/lib/api-client';
 
@@ -52,6 +51,8 @@ interface Verdict { onTopic: boolean; shows: string; language: string; kind: str
   const { readViralEnv } = await import('../src/lib/viral/config');
   const { YoutubeApi, YoutubeQuota } = await import('../src/lib/viral/collectors/youtube');
   const { watchVideo } = await import('../src/lib/video-analysis');
+  const { syncData, flushData } = await import('../src/lib/data/files');
+  await syncData({ force: true }); // the shared YouTube quota ledger must be current, and our usage must be saved
   const store = getViralStore(); const now = new Date(); const env = readViralEnv();
   const quota = new YoutubeQuota(store, now);
   const api = new YoutubeApi({ store, now, fetch, env, log: () => {} }, quota, env.youtubeApiKey!);
@@ -98,4 +99,5 @@ interface Verdict { onTopic: boolean; shows: string; language: string; kind: str
   const w = tot.reduce((s, r) => s + r.watched, 0), o = tot.reduce((s, r) => s + r.ok, 0);
   console.log(`\nOVERALL precision ${w ? Math.round((o / w) * 100) : '-'}% (${o}/${w}); campaigns with <5 results: ${tot.filter((r) => r.kept < 5).length}; searches used today: ${JSON.stringify(await store.getYoutubeUsage(now))}`);
   fs.writeFileSync(path.join(CACHE, `report.${Date.now()}.json`), JSON.stringify(report, null, 1));
+  await flushData();
 })().catch((e) => { console.error('FAILED', e); process.exitCode = 1; });

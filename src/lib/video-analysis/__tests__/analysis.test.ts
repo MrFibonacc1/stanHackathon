@@ -74,7 +74,7 @@ describe('video analysis', () => {
     expect(stats.map((t) => t.id)).toEqual(['ranking', 'versus']);
     expect(stats[0]).toMatchObject({ videos: 2, avgViews: 5_000_000, totalViews: 10_000_000, avgViewsPerDay: 500_000 });
     expect(stats[0].examples[0].views).toBe(9_000_000);
-    expect(stats[0].style.captions).toBe('word-by-word animated');
+    expect(stats[0].style.captions).toBe('word-by-word');
   });
   it('turns analyses into campaign tips and script hooks', () => {
     const tips = tipsFrom('c1', [video.id]);

@@ -36,7 +36,7 @@ export const TREND_LIMITS = {
   /** At most this many videos from one channel, so one creator does not fill the list. */
   perChannel: 3,
   /** How many of the best candidates are verified by watching. */
-  verifyTop: 16,
+  verifyTop: 24,
   /** Vague-titled videos from the product's own search that are watched to decide (rescued when on-topic). */
   rescueTop: 6,
   /** Fewer true matches than this triggers one broader search for the product type. */
@@ -226,8 +226,10 @@ export async function campaignVideos(campaignId: string, limit = 20): Promise<Vi
   const m = rec.matches ?? {};
   try {
     const perDay = (v: ViralVideo) => (v.latestViews ?? 0) / Math.max(1, (Date.now() - Date.parse(v.publishedAt ?? v.firstSeenAt)) / 86_400_000);
+    // Once the top results have been watched, only watched-and-confirmed videos are shown (titles can mislead).
+    const anyWatched = Object.values(m).some((x) => x.watched);
     return (await getViralStore().listVideos())
-      .filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViews && (!m[v.id] || m[v.id].grade >= MIN_GRADE))
+      .filter((v) => ids.has(v.id) && (v.latestViews ?? 0) >= TREND_LIMITS.minViews && (!m[v.id] || m[v.id].grade >= MIN_GRADE) && (!anyWatched || m[v.id]?.watched))
       .sort((a, b) => (m[b.id]?.grade ?? 2) - (m[a.id]?.grade ?? 2) || perDay(b) - perDay(a) || (b.latestViews ?? 0) - (a.latestViews ?? 0))
       .slice(0, limit);
   } catch { return []; }
