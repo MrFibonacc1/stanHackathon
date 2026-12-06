@@ -166,7 +166,7 @@ export function CampaignStep({ session, profile, features, onFailure, prefill }:
       ...(rates[p].max ? { maxUsd: Math.round(num(rates[p].max) * 100) / 100 } : {}),
     }));
     const brandTrim = brandName.trim().slice(0, 80);
-    const body: NewAdvertiserCampaign & { brand?: string } = {
+    const body: NewAdvertiserCampaign = {
       ...(brandTrim.length >= 2 ? { brand: brandTrim } : {}),
       platformRates,
       title: title.trim().slice(0, 120),

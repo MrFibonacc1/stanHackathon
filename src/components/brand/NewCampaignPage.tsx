@@ -69,9 +69,8 @@ function NewCampaign({ session }: { session: AdvertiserSession }) {
     let msg = 'Filled in from your brief. Check and change anything below.';
     try {
       const r = await api.draftCampaign(session.advertiserId, session.token, { text: t.slice(0, 12000) });
-      const rb = (r as { brand?: string; productName?: string });
       d = {
-        brand: rb.brand ?? rb.productName ?? localDraft(t).brand,
+        brand: r.brand ?? localDraft(t).brand,
         title: r.title, brief: r.brief, category: r.category, platforms: r.platforms, deadline: r.deadline ?? null,
         ratePer1k: r.suggestedRatePer1k ?? undefined, source: r.source,
       };
