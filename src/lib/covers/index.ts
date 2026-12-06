@@ -78,21 +78,35 @@ export function imageProviderConfigured(): boolean {
 
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
-/** The image prompt: describes the campaign, never asks for text or logos (models render them badly). */
+/** A short headline for the banner: the campaign title, at most 6 words, plain characters only. */
+export function coverHeadline(title: string, brief = ''): string {
+  const t = (title || brief.split(/[.!?]/)[0] || '').replace(/["“”<>{}\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  const words = t.split(' ').filter(Boolean);
+  const cut = words.length > 6 ? words.slice(0, 6) : words;
+  // Don't end on a filler word ("... with your").
+  while (cut.length > 2 && /^(a|an|the|and|or|of|for|to|in|on|with|your|my|our|at|by|from)$/i.test(cut[cut.length - 1])) cut.pop();
+  return cut.join(' ').replace(/[,:;\-–—]+$/, '');
+}
+
+/**
+ * The image prompt: a campaign banner, not product art. A short bold headline (the campaign title) sits on top of
+ * a background scene that shows what creators will film. No logos (models draw them badly; never imitate a brand).
+ */
 export function coverPrompt(input: { title?: unknown; brief?: unknown; category?: unknown; brand?: unknown; style?: unknown }): string {
   const style = (COVER_STYLES as readonly unknown[]).includes(input.style) ? input.style as CoverStyle : 'illustration';
-  const title = clip(input.title, 120), brief = clip(input.brief, 600), category = clip(input.category, 40), brand = clip(input.brand, 80);
+  const title = clip(input.title, 120), brief = clip(input.brief, 600), category = clip(input.category, 40);
   if (title.length < 3 && brief.length < 10) throw new CoverError('Give the campaign a title or a short brief first.');
+  const headline = coverHeadline(title, brief);
   return [
-    `Wide banner image for a creator marketing campaign${category ? ` in ${category}` : ''}${brand ? ` by ${brand}` : ''}.`,
-    title ? `Campaign: "${title}".` : '',
-    brief ? `What it is about: ${brief}` : '',
+    `A wide 16:9 promotional banner for a creator video campaign${category ? ` in ${category}` : ''}.`,
+    `Headline text, large, bold and easy to read, spelled exactly: "${headline}". Add a small label above it that reads exactly: "Creator campaign".`,
+    'Put the text on the left third with strong contrast (a soft dark or light panel behind it if needed). No other words anywhere.',
+    brief ? `Background scene (behind and to the right of the text), showing friends filming short videos about this: ${brief}` : 'Background scene: friends filming a fun short video together.',
     `Style: ${STYLE_TEXT[style]}.`,
-    'No text, no letters, no logos, no watermarks. Friendly, eye-catching, suitable for all audiences.',
+    'No logos, no brand marks, no watermarks, no real people. Friendly, eye-catching, suitable for all audiences.',
   ].filter(Boolean).join(' ');
 }
 
-/** Generates a cover with OpenAI's image API (OPENAI_API_KEY) and stores it. 503 when no image key is set. */
 /** Generates a cover (Gemini image model, or OpenAI) and stores it. 503 when no image key is set. */
 export async function generateCover(input: Record<string, unknown>, f: typeof fetch = fetch): Promise<{ url: string; prompt: string }> {
   const provider = imageProvider();

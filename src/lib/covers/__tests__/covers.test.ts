@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { coverPrompt, generateCover, isOurCoverUrl, sniffImage, storeCover } from '../index';
+import { coverHeadline, coverPrompt, generateCover, isOurCoverUrl, sniffImage, storeCover } from '../index';
 import { POST as uploadRoute } from '@/app/api/covers/route';
 import { validateNewCampaign } from '../../campaigns/store';
 
@@ -48,7 +48,8 @@ describe('cover images', () => {
     process.env.OPENAI_API_KEY = 'test';
     const fake = (async (_u: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body));
-      expect(body.prompt).toContain('No text');
+      expect(body.prompt).toContain('Creator campaign');
+      expect(body.prompt).toContain('No logos');
       return new Response(JSON.stringify({ data: [{ b64_json: Buffer.from(JPG).toString('base64') }] }), { status: 200 });
     }) as typeof fetch;
     const r = await generateCover({ title: 'Speedrun our new puzzle game', category: 'gaming', style: '3d' }, fake);
@@ -68,6 +69,11 @@ describe('cover images', () => {
     const r = await generateCover({ title: 'Hide in plain sight', category: 'gaming' }, fake);
     expect(r.url).toMatch(/\/api\/covers\/ai-.*\.png$/);
     delete process.env.GEMINI_API_KEY;
+  });
+  it('the banner headline is the campaign title, at most 6 words', () => {
+    expect(coverHeadline('Hide and seek game campaign')).toBe('Hide and seek game campaign');
+    expect(coverHeadline('Hide in plain sight with your friends this winter break')).toBe('Hide in plain sight');
+    expect(coverPrompt({ title: 'Hide and seek game campaign', brief: 'Paint yourself to blend in.' })).toContain('"Hide and seek game campaign"');
   });
   it('a campaign cover must be one of our stored images', () => {
     const base = { title: 'Cover test', brand: 'X Co', brief: 'A test brief for covers', category: 'gaming', reward: '$5 per video', introBonus: 'bonus line here' };
