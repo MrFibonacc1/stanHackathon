@@ -274,7 +274,7 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   for (const q of queries) perQuery.push({ query: q, videoIds: [] });
   const { funnel, spec, sel, searched } = d;
   let reason = d.reason;
-  const { kept, grades, watchedOk } = sel;
+  const { kept, grades, watchedOk, verdicts } = sel;
   const all: string[] = [];
   const matches: Record<string, VideoMatch> = {};
   if (kept.length) {
@@ -289,7 +289,7 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     all.push(...videoIds);
     for (const x of kept) {
       const id = `youtube:${x.v.id}`;
-      matches[id] = { ...grades.get(x.v.id)!, ...(watchedOk.has(x.v.id) ? { watched: true } : {}) };
+      matches[id] = { ...grades.get(x.v.id)!, ...(watchedOk.has(x.v.id) ? { watched: true, ...(verdicts.get(x.v.id)?.shows ? { reason: verdicts.get(x.v.id)!.shows } : {}) } : {}) };
       perQuery.find((p) => p.query === x.cand.query)?.videoIds.push(id);
     }
     try { await rescore(store, { videoIds: all }, now); } catch { /* scores refresh with the next job */ }

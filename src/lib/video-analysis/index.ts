@@ -56,7 +56,7 @@ function model(): string { return process.env.GEMINI_VIDEO_MODEL?.trim() || DEFA
 export const ANALYSIS_PROMPT = [
   'You are a short-form video analyst. Watch AND listen to this whole video, then answer in the JSON schema.',
   'Use MM:SS timestamps from the start of the video. Quote speech verbatim where asked (in the original language; add an English gloss in brackets if it is not English).',
-  'hook: only the first 10 seconds. firstWords = exactly what is said in 0:00-0:10 (empty string if nobody speaks; then describe on-screen text in onScreen).',
+  'hook: only the first 10 seconds. firstWords = exactly what is said in 0:00-0:10 (empty string if nobody speaks). onScreen = what is seen in the first 10 seconds. onScreenText = the exact words of the main text overlay shown in the first 10 seconds, copied letter for letter (empty string when there is no text on screen).',
   'delivery = how it is said: tone (e.g. deadpan, excited, whispering, sarcastic), pace (slow/normal/fast), energy (low/medium/high), and anything notable (shouting, pause, laugh).',
   'technique = the hook type, e.g. question, bold claim, shock visual, "POV", mid-action start, challenge, promise of a payoff, relatable problem.',
   'speakers: every distinct REAL PERSON who talks in the video (the creator, a narrator or AI voiceover, friends, an interviewer, people off camera). Count a person once. Do NOT list game characters, in-game voice lines, movie or meme audio clips, sound effects or singing in a song: put those in editing.sound instead. For each speaker: a neutral label (e.g. "main creator", "friend off camera", "voiceover narrator"), how the voice sounds, their share of speaking time in percent, and their lines with start times. Do not guess names or identities.',
@@ -85,6 +85,7 @@ export const RESPONSE_SCHEMA = {
           required: ['tone', 'pace', 'energy'],
         },
         onScreen: { type: 'STRING' },
+        onScreenText: { type: 'STRING' },
         technique: { type: 'STRING' },
         whyItHooks: { type: 'STRING' },
       },
@@ -186,6 +187,17 @@ function parseEditing(e: Record<string, unknown>): NonNullable<VideoAnalysis['ed
   };
 }
 
+/** The exact overlay words: the model's own field, else the longest quoted part of its description (older analyses). */
+export function overlayText(text: unknown, description: unknown): string {
+  const own = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+  if (own && !/^(none|n\/a|no text)/i.test(own)) return own.slice(0, 200);
+  const quoted = [...String(description ?? '').matchAll(/["“']([^"”']{4,160})["”']/g)].map((m) => m[1].trim()).sort((a, b) => b.length - a.length)[0];
+  if (quoted) return quoted;
+  // A short description with no describing words is the overlay itself ("Average hiding spots...").
+  const d = String(description ?? '').replace(/\s+/g, ' ').trim();
+  return d && d.length <= 80 && !/\b(text|banner|caption|overlay|headline|screen|subtitles?|avatars?|reads?|reading|shows?|player|camera|gameplay|footage)\b/i.test(d) ? d : '';
+}
+
 export function parseAnalysis(raw: unknown): Omit<VideoAnalysis, 'videoId' | 'url' | 'analyzedAt' | 'model' | 'source'> {
   const d = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const h = (d.hook && typeof d.hook === 'object' ? d.hook : {}) as Record<string, unknown>;
@@ -207,6 +219,7 @@ export function parseAnalysis(raw: unknown): Omit<VideoAnalysis, 'videoId' | 'ur
       firstWords: str(h.firstWords, 600),
       delivery: { tone: str(del.tone, 80), pace: str(del.pace, 40), energy: str(del.energy, 40), notes: str(del.notes, 300) || undefined },
       onScreen: str(h.onScreen, 400),
+      ...(overlayText(h.onScreenText, h.onScreen) ? { onScreenText: overlayText(h.onScreenText, h.onScreen) } : {}),
       technique: str(h.technique, 120),
       whyItHooks: str(h.whyItHooks, 500),
     },
@@ -266,6 +279,7 @@ function inflight(): Map<string, Promise<VideoAnalysis>> {
 
 /** Older analyses stored free-text layout / captions / sound: bring them to the fixed kinds on read. */
 function normalised(a: VideoAnalysis): VideoAnalysis {
+  if (!a.hook.onScreenText) { const t = overlayText('', a.hook.onScreen); if (t) a = { ...a, hook: { ...a.hook, onScreenText: t } }; }
   if (!a.editing) return a;
   return { ...a, editing: { ...a.editing, layout: layoutKind(a.editing.layout), captions: captionKind(a.editing.captions), sound: soundKind(a.editing.sound) } };
 }
@@ -470,6 +484,7 @@ export function templateStats(analyses: VideoAnalysis[], videos: Map<string, Pic
     const cuts = list.map((x) => x.a.editing!.cutsPerMinute).filter((n): n is number => typeof n === 'number');
     out.push({
       id, label: EDIT_TEMPLATES[id], videos: list.length,
+      confidence: list.length >= 3 ? 'high' : list.length === 2 ? 'medium' : 'low',
       totalViews: views.reduce((s, n) => s + n, 0),
       avgViews: Math.round(views.reduce((s, n) => s + n, 0) / list.length),
       medianViews: Math.round(median(views)),

@@ -45,7 +45,8 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
   const rec = storedTrends(campaign.id);
   const empty = { videos: [], kinds: [], hooks: [], templates: [], triggers: [], takeaways: [], common: [], stats: { videos: 0, analysed: 0, medianViews: 0, totalViews: 0, medianLengthSec: null, avgCutsPerMinute: null, avgVoices: null } };
   if (!rec) return { campaignId: campaign.id, status: 'not_run', search: { queries: [], minViews: TREND_LIMITS.minViews }, ...empty };
-  const search = { queries: rec.queries, ...(rec.matchSpec ? { matchSpec: rec.matchSpec } : {}), ...(rec.funnel ? { funnel: rec.funnel } : {}), ...(rec.ranAt ? { ranAt: rec.ranAt } : {}), minViews: TREND_LIMITS.minViews };
+  const watchedCount = Object.values(rec.matches ?? {}).filter((m) => m.watched && m.grade >= 2).length;
+  const search = { queries: rec.queries, ...(rec.matchSpec ? { matchSpec: rec.matchSpec } : {}), ...(rec.funnel ? { funnel: { ...rec.funnel, ...(rec.funnel.confirmed == null && watchedCount ? { confirmed: watchedCount } : {}) } } : {}), ...(rec.ranAt ? { ranAt: rec.ranAt } : {}), minViews: TREND_LIMITS.minViews };
   if (rec.status === 'pending') return { campaignId: campaign.id, status: 'searching', search, ...empty };
   if (rec.status === 'skipped') return { campaignId: campaign.id, status: 'skipped', ...(rec.reason ? { reason: rec.reason } : {}), search, ...empty };
 
@@ -74,7 +75,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
     g.count++;
     g.examples.push({
       videoId: a.videoId, title: x.video.title ?? '', url: x.video.url, views: x.video.latestViews ?? 0,
-      firstWords: a.hook.firstWords, onScreen: a.hook.onScreen, why: a.hook.whyItHooks,
+      firstWords: a.hook.firstWords, onScreen: a.hook.onScreen, ...(a.hook.onScreenText ? { onScreenText: a.hook.onScreenText } : {}), why: a.hook.whyItHooks,
       delivery: [a.hook.delivery.tone, a.hook.delivery.pace && `${a.hook.delivery.pace} pace`, a.hook.delivery.energy && `${a.hook.delivery.energy} energy`].filter(Boolean).join(', '),
     });
   }
@@ -83,7 +84,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
 
   const trig = new Map<string, { trigger: string; count: number; examples: string[] }>();
   for (const a of analysed) for (const t of a.viralityTriggers) {
-    const k = t.trigger.toLowerCase();
+    const k = hookKey(t.trigger) || t.trigger.toLowerCase();
     const cur = trig.get(k) ?? trig.set(k, { trigger: cap(k), count: 0, examples: [] }).get(k)!;
     cur.count++; if (cur.examples.length < 3) cur.examples.push(t.evidence);
   }
@@ -100,6 +101,7 @@ export async function campaignPlaybook(campaign: Campaign): Promise<CampaignPlay
       videos: videos.length, analysed: analysed.length, medianViews: Math.round(median(allViews)), totalViews: allViews.reduce((a, b) => a + b, 0),
       medianLengthSec: lens.length ? Math.round(median(lens)) : null, avgCutsPerMinute: cuts.length ? Math.round(avg(cuts)) : null,
       avgVoices: analysed.length ? Math.round(avg(analysed.map((a) => a.speakerCount)) * 10) / 10 : null,
+      ...(analysed.length ? { talking: { count: analysed.filter((a) => a.speakerCount > 0).length, of: analysed.length } } : {}),
     },
   };
 }

@@ -653,7 +653,7 @@ export interface MatchSpec {
   source: 'ai' | 'keywords';
 }
 /** How well one video matches the campaign: 3 = the product itself, 2 = the same kind of product, 1 = theme only, 0 = unrelated. Only 2+ are shown. */
-export interface VideoMatch { grade: 0 | 1 | 2 | 3; kind: VideoKind; product: boolean; by: 'ai' | 'keywords'; query: string; watched?: boolean }
+export interface VideoMatch { grade: 0 | 1 | 2 | 3; kind: VideoKind; product: boolean; by: 'ai' | 'keywords'; query: string; watched?: boolean; /** One line on what the video shows, from watching it. */ reason?: string }
 
 // ---------- campaign-specific trends ----------
 
@@ -685,6 +685,8 @@ export interface EditTemplateStats {
   id: EditTemplateId;
   label: string;                  // e.g. "This vs that (normal vs pro, $1 vs $1M)"
   videos: number;
+  /** How much to trust the numbers: low = 1 video, medium = 2, high = 3 or more. */
+  confidence?: 'low' | 'medium' | 'high';
   totalViews: number;
   avgViews: number;
   medianViews: number;
@@ -708,6 +710,8 @@ export interface VideoAnalysis {
     firstWords: string;           // verbatim 0:00-0:10 ('' when nobody speaks)
     delivery: { tone: string; pace: string; energy: string; notes?: string };
     onScreen: string;
+    /** The exact words of the text overlay in the first 10 seconds, when there is one. */
+    onScreenText?: string;
     technique: string;            // e.g. "question", "mid-action start", "POV"
     whyItHooks: string;
   };
@@ -777,7 +781,7 @@ export interface HookGroup {
   technique: string;              // e.g. "Question", "Mid-action start"
   count: number;
   avgViews: number;
-  examples: Array<{ videoId: string; title: string; url: string; views: number; firstWords: string; delivery: string; onScreen: string; why: string }>;
+  examples: Array<{ videoId: string; title: string; url: string; views: number; firstWords: string; delivery: string; onScreen: string; onScreenText?: string; why: string }>;
 }
 export interface CampaignPlaybook {
   campaignId: string;
@@ -794,7 +798,7 @@ export interface CampaignPlaybook {
   takeaways: string[];
   /** What the analysed videos have in common, in plain sentences with numbers ("5 of 6 open with a question"). */
   common: string[];
-  stats: { videos: number; analysed: number; medianViews: number; totalViews: number; medianLengthSec: number | null; avgCutsPerMinute: number | null; avgVoices: number | null };
+  stats: { videos: number; analysed: number; medianViews: number; totalViews: number; medianLengthSec: number | null; avgCutsPerMinute: number | null; avgVoices: number | null; /** e.g. 4 of 12 analysed videos have someone talking. */ talking?: { count: number; of: number } };
 }
 
 // ---------- creator niche detection (connected accounts) ----------
