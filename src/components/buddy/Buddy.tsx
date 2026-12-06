@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowUp, EyeOff, RotateCcw, Shirt, Sparkles, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/components/ui/cn';
@@ -83,9 +83,9 @@ function prepare(t: Tour): Tour {
 type Phase = 'rest' | 'menu' | 'hello' | 'tour';
 
 /** Bubble with a little tail; `side` is where Momo is. */
-function Bubble({ children, className }: { children: React.ReactNode; className?: string }) {
+function Bubble({ children, compact }: { children: React.ReactNode; compact?: boolean }) {
   return (
-    <div role="dialog" aria-live="polite" className={cn('w-[280px] rounded-[22px] bg-white p-4 text-[#2B2B3A] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.35)] ring-1 ring-black/5 dark:bg-[#23232b] dark:text-white dark:ring-white/10', className)}>
+    <div role="dialog" aria-live="polite" className={cn(compact ? 'w-[244px] rounded-[18px] p-3' : 'w-[280px] rounded-[22px] p-4', 'bg-white text-[#2B2B3A] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.35)] ring-1 ring-black/5 dark:bg-[#23232b] dark:text-white dark:ring-white/10')}>
       {children}
     </div>
   );
@@ -381,40 +381,43 @@ export function Buddy() {
                 </Bubble>
               )}
               {phase === 'menu' && (
-                <Bubble>
-                  <p className="text-[16px] font-bold">Need a hand?</p>
-                  <form onSubmit={submitAsk} className="mt-3 flex h-10 items-center gap-1 rounded-full bg-black/5 pl-4 pr-1 dark:bg-white/10">
+                <Bubble compact>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[14px] font-bold">Need a hand?</p>
+                    <button type="button" onClick={() => setPhase('rest')} aria-label="Close" className="grid size-6 place-items-center rounded-full opacity-60 hover:opacity-100"><X size={14} /></button>
+                  </div>
+                  <form onSubmit={submitAsk} className="mt-2 flex h-9 items-center gap-1 rounded-full bg-black/5 pl-3 pr-1 dark:bg-white/10">
                     <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Ask me anything…" aria-label="Ask Momo" maxLength={300} autoFocus
-                      className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:opacity-60" />
-                    <button type="submit" aria-label="Ask" disabled={ask.trim().length < 2} className="grid size-8 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ background: color }}><ArrowUp size={15} /></button>
+                      className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:opacity-60" />
+                    <button type="submit" aria-label="Ask" disabled={ask.trim().length < 2} className="grid size-7 shrink-0 place-items-center rounded-full text-white disabled:opacity-40" style={{ background: color }}><ArrowUp size={14} /></button>
                   </form>
                   {reply && (
-                    <div className="mt-3 rounded-[14px] bg-black/[0.04] p-3 dark:bg-white/[0.06]">
-                      <p className="text-[14px] leading-[1.45]">{reply.reply}</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 rounded-[12px] bg-black/[0.04] p-2.5 dark:bg-white/[0.06]">
+                      <p className="text-[13px] leading-[1.4]">{reply.reply}</p>
+                      <div className="mt-2 flex flex-wrap gap-1">
                         {reply.actions.map((a) => (
-                          <button key={a.label + a.type} type="button" onClick={() => run(a, reply.actions, reply.reply)} className="h-8 rounded-full px-3 text-[13px] font-semibold text-white" style={{ background: color }}>{a.label}</button>
+                          <button key={a.label + a.type} type="button" onClick={() => run(a, reply.actions, reply.reply)} className="h-7 rounded-full px-2.5 text-[12px] font-semibold text-white" style={{ background: color }}>{a.label}</button>
                         ))}
                       </div>
                     </div>
                   )}
-                  <p className="mt-2 text-[11.5px] opacity-55">Try “take me to trending”, “find me a team” or “who can introduce me to a designer?”</p>
-                  {pageTour && (
-                    <button type="button" onClick={() => start(pageTour)} className="mt-3 flex h-10 w-full items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-white" style={{ background: color }}>
-                      <Sparkles size={15} aria-hidden />Explain this page
+                  <div className="mt-2 flex flex-col">
+                    {pageTour && (
+                      <button type="button" onClick={() => start(pageTour)} className="flex h-8 items-center gap-2 rounded-[10px] px-2 text-[13px] font-medium hover:bg-black/5 dark:hover:bg-white/10">
+                        <Sparkles size={14} aria-hidden style={{ color }} />Explain this page
+                      </button>
+                    )}
+                    <button type="button" onClick={() => start(appTour)} className="flex h-8 items-center gap-2 rounded-[10px] px-2 text-[13px] font-medium hover:bg-black/5 dark:hover:bg-white/10">
+                      <RotateCcw size={14} aria-hidden className="opacity-60" />Tour the app
                     </button>
-                  )}
-                  <button type="button" onClick={() => start(appTour)} className="mt-2 flex h-10 w-full items-center gap-2 rounded-full bg-black/5 px-4 text-[14px] font-medium hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
-                    <RotateCcw size={15} aria-hidden />Tour the whole app
-                  </button>
-                  {meId && (
-                    <Link href="/monster" onClick={() => setPhase('rest')} className="mt-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-black/5 text-[14px] font-semibold hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
-                      Dress me up · Level {me.level.level}
-                    </Link>
-                  )}
-                  <div className="mt-4 flex justify-between">
-                    <button type="button" onClick={() => { savePrefs({ hidden: true }); setPhase('rest'); }} className="text-[13px] font-medium opacity-60 hover:opacity-100">Hide Momo</button>
-                    <button type="button" onClick={() => setPhase('rest')} className="text-[13px] font-semibold">Close</button>
+                    {meId && (
+                      <Link href="/monster" onClick={() => setPhase('rest')} className="flex h-8 items-center gap-2 rounded-[10px] px-2 text-[13px] font-medium hover:bg-black/5 dark:hover:bg-white/10">
+                        <Shirt size={14} aria-hidden className="opacity-60" />Dress me up<span className="ml-auto text-[11px] opacity-55">Lv {me.level.level}</span>
+                      </Link>
+                    )}
+                    <button type="button" onClick={() => { savePrefs({ hidden: true }); setPhase('rest'); }} className="flex h-8 items-center gap-2 rounded-[10px] px-2 text-[13px] opacity-60 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10">
+                      <EyeOff size={14} aria-hidden />Hide Momo
+                    </button>
                   </div>
                 </Bubble>
               )}
