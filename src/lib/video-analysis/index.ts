@@ -484,5 +484,7 @@ export function templateStats(analyses: VideoAnalysis[], videos: Map<string, Pic
       examples: [...list].sort((x, y) => y.views - x.views).slice(0, 3).map((x) => ({ videoId: x.a.videoId, title: x.title.slice(0, 120), url: x.url, views: x.views })),
     });
   }
-  return out.sort((a, b) => b.avgViewsPerDay - a.avgViewsPerDay || b.avgViews - a.avgViews);
+  // One lucky video should not top the list: weigh the average by how many videos back it up.
+  const weight = (t: EditTemplateStats) => t.avgViewsPerDay * (t.videos / (t.videos + 1));
+  return out.filter((t) => t.id !== 'other' || out.length === 1).sort((a, b) => weight(b) - weight(a) || b.avgViews - a.avgViews);
 }

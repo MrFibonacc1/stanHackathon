@@ -267,37 +267,14 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
     return getCampaignTrends(campaign);
   }
   const store = getViralStore();
-  const quota = new YoutubeQuota(store, now);
-  const ctx = { store, now, fetch: opts.fetch ?? fetch, env, log: (m: string) => console.log(`[weft trends] ${m}`) };
-  const api = new YoutubeApi(ctx, quota, env.youtubeApiKey);
   const nicheName = viralNicheFor((campaign.category ?? 'gaming') as CampaignCategoryId) ?? undefined;
   const region = env.youtubeSearchRegions[0] ?? 'US';
-  const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
-  const perQuery: StoredTrends['perQuery'] = queries.map((q) => ({ query: q, videoIds: [] }));
-  const found = await searchCandidates(queries, campaign.category as CampaignCategoryId | undefined, { api, quota, region, publishedAfter });
-  const { funnel, pool } = found;
-  let searched = found.searched;
-  let reason = found.reason;
-
-  // Grade every candidate against what the campaign is really about, watch the best ones, keep true matches only.
-  const spec = await matchSpec(campaign);
-  let sel = await selectOnTopic(campaign, spec, pool, { verify: opts.verify !== false && geminiConfigured() });
-  // Too few true matches: one broader search for the product type itself (e.g. "dog chew toy"), then select again.
-  if (sel.kept.length < TREND_LIMITS.broadenBelow && !reason && searched > 0) {
-    const broad = clean(spec.productType).split(' ').slice(0, 4).join(' ');
-    if (broad.length >= 4 && !queries.includes(broad)) {
-      const more = await searchCandidates([broad], campaign.category as CampaignCategoryId | undefined, { api, quota, region, publishedAfter });
-      if (more.searched) {
-        queries.push(broad); perQuery.push({ query: broad, videoIds: [] }); searched += more.searched;
-        funnel.found += more.funnel.found; funnel.english += more.funnel.english; funnel.viral += more.funnel.viral;
-        for (const [id, x] of more.pool) if (!pool.has(id)) pool.set(id, x);
-        sel = await selectOnTopic(campaign, spec, pool, { verify: opts.verify !== false && geminiConfigured(), known: sel });
-      }
-      if (more.reason) reason = more.reason;
-    }
-  }
+  const perQuery: StoredTrends['perQuery'] = [];
+  const d = await discover(campaign, queries, { now, fetch: opts.fetch, verify: opts.verify });
+  for (const q of queries) perQuery.push({ query: q, videoIds: [] });
+  const { funnel, spec, sel, searched } = d;
+  let reason = d.reason;
   const { kept, grades, watchedOk } = sel;
-  funnel.onTopic = kept.length;
   const all: string[] = [];
   const matches: Record<string, VideoMatch> = {};
   if (kept.length) {
@@ -313,11 +290,51 @@ export async function runCampaignTrends(campaign: Campaign, opts: RunOptions = {
   }
   if (!reason && searched > 0 && !kept.length) reason = `No viral videos (100K+ views, in English) truly about ${spec.productType} were found in the last ${TREND_LIMITS.windowDays} days.`;
   await put(campaign.id, {
-    ...base, perQuery, videoIds: all, matches, matchSpec: spec, funnel, ranAt: now.toISOString(), updatedAt: now.toISOString(),
+    ...base, perQuery, videoIds: all, matches, matchSpec: spec, funnel: { ...funnel, confirmed: kept.filter((x) => watchedOk.has(x.v.id)).length }, ranAt: now.toISOString(), updatedAt: now.toISOString(),
     status: searched ? 'done' : 'error', ...(reason ? { reason } : {}),
     searchesUsed: searched,
   });
   return getCampaignTrends(campaign);
+}
+
+/**
+ * The whole search for one campaign, without saving anything: run the phrases, filter, grade, watch, and when
+ * fewer than `broadenBelow` true matches are left, one broader search for the product type (e.g. "dog chew toy").
+ * `queries` gains the broader phrase when it is used. Used by runCampaignTrends and the evaluation script.
+ */
+export async function discover(
+  campaign: Pick<Campaign, 'title' | 'brief' | 'brand' | 'category'>, queries: string[],
+  opts: { now?: Date; fetch?: typeof fetch; verify?: boolean } = {},
+): Promise<{ spec: NonNullable<CampaignTrends['matchSpec']>; sel: Selection; funnel: RawCandidates['funnel']; pool: RawCandidates['pool']; searched: number; reason?: string }> {
+  const now = opts.now ?? new Date();
+  const env = readViralEnv();
+  const store = getViralStore();
+  const quota = new YoutubeQuota(store, now);
+  const api = new YoutubeApi({ store, now, fetch: opts.fetch ?? fetch, env, log: (m: string) => console.log(`[weft trends] ${m}`) }, quota, env.youtubeApiKey!);
+  const region = env.youtubeSearchRegions[0] ?? 'US';
+  const publishedAfter = new Date(now.getTime() - TREND_LIMITS.windowDays * 86_400_000).toISOString();
+  const category = campaign.category as CampaignCategoryId | undefined;
+  const verify = opts.verify !== false && geminiConfigured();
+  const found = await searchCandidates(queries, category, { api, quota, region, publishedAfter });
+  const { funnel, pool } = found;
+  let searched = found.searched, reason = found.reason;
+  const spec = await matchSpec(campaign);
+  let sel = await selectOnTopic(campaign, spec, pool, { verify });
+  if (sel.kept.length < TREND_LIMITS.broadenBelow && !reason && searched > 0) {
+    const broad = clean(spec.productType).split(' ').slice(0, 4).join(' ');
+    if (broad.length >= 4 && !queries.includes(broad)) {
+      const more = await searchCandidates([broad], category, { api, quota, region, publishedAfter });
+      if (more.searched) {
+        queries.push(broad); searched += more.searched;
+        funnel.found += more.funnel.found; funnel.english += more.funnel.english; funnel.viral += more.funnel.viral;
+        for (const [id, x] of more.pool) if (!pool.has(id)) pool.set(id, x);
+        sel = await selectOnTopic(campaign, spec, pool, { verify, known: sel });
+      }
+      if (more.reason) reason = more.reason;
+    }
+  }
+  funnel.onTopic = sel.kept.length;
+  return { spec, sel, funnel, pool, searched, ...(reason ? { reason } : {}) };
 }
 
 export interface Selection {
