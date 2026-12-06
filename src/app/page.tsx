@@ -1,30 +1,27 @@
-import { BrandCampaigns } from "@/components/landing/BrandCampaigns";
+import { CampaignsShowcase } from "@/components/landing/CampaignsShowcase";
 import { FinalCta, LandingFooter } from "@/components/landing/Closing";
-import { Faces } from "@/components/landing/Faces";
-import { FriendAway } from "@/components/landing/FriendAway";
+import { Faq } from "@/components/landing/Faq";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { LandingNav } from "@/components/landing/LandingNav";
-import { NicheTicker } from "@/components/landing/NicheTicker";
-import { ViralSection } from "@/components/landing/ViralSection";
+import { Testimonials } from "@/components/landing/Testimonials";
+import { YoursSection } from "@/components/landing/YoursSection";
 import { lpBody, lpHead } from "@/components/landing/fonts";
 import "@/components/landing/landing.css";
 import { SignedInRedirect } from "@/components/account/SignedInRedirect";
 
 export default function Home() {
   return (
-    // data-theme="light": the home page stays bright in both themes.
-    <div data-theme="light" className={`weft-landing sc-home ${lpHead.variable} ${lpBody.variable} flex flex-1 flex-col`}>
+    <div className={`weft-landing ${lpHead.variable} ${lpBody.variable} flex flex-1 flex-col`}>
       <SignedInRedirect />
-      <LandingNav tone="sun" />
+      <LandingNav />
       <main className="flex flex-1 flex-col">
         <Hero />
-        <NicheTicker />
+        <Testimonials />
         <HowItWorks />
-        <FriendAway />
-        <ViralSection />
-        <BrandCampaigns />
-        <Faces />
+        <YoursSection />
+        <CampaignsShowcase />
+        <Faq />
         <FinalCta />
       </main>
       <LandingFooter />

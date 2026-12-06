@@ -1,142 +1,229 @@
-import { FileArchive, Link2 } from "lucide-react";
-import type { ReactNode } from "react";
-import { FACES, type Face } from "./people";
-import { Avatar, Container, Heading, Tag } from "./parts";
-import { Reveal } from "./Reveal";
+"use client";
 
-const STEPS: { n: string; title: string; body: string; bg: string; art: ReactNode }[] = [
+import { ArrowUp, Loader2, Mic, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/components/ui/cn";
+import { Face, RouteCard, ToolStep } from "./AppMock";
+import { MiniWeb } from "./MiniWeb";
+import { Container, Eyebrow, Heading } from "./parts";
+
+const ASK = "Someone in Toronto who makes design videos and might film with me.";
+
+function AskMock() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-4">
+      <p className="lp-head text-center text-[22px] font-semibold tracking-[-0.04em] md:text-[26px]">Who do you want to meet?</p>
+      <div className="mt-5 w-full max-w-[440px] rounded-[20px] border border-[var(--lp-hair)] bg-[var(--lp-window)] p-3 shadow-sm">
+        <p className="min-h-[44px] text-[14px] leading-[22px]">
+          {ASK}
+          <span aria-hidden className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-[var(--lp-text)]" />
+        </p>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="grid size-7 place-items-center rounded-full bg-surface-2 text-muted">
+            <Mic size={14} strokeWidth={1.75} aria-hidden />
+          </span>
+          <span className="ml-auto grid size-7 place-items-center rounded-full bg-[var(--lp-pill)] text-[var(--lp-pill-ink)]">
+            <ArrowUp size={14} strokeWidth={2} aria-hidden />
+          </span>
+        </div>
+      </div>
+      <div className="mt-4 flex max-w-[460px] flex-wrap justify-center gap-2">
+        {["An investor who backs creators", "A brand manager at a coffee company", "Someone from my school in VC"].map((s) => (
+          <span key={s} className="rounded-pill border border-[var(--lp-hair)] bg-[var(--lp-window)] px-3 py-1.5 text-[12.5px] text-[var(--lp-body)]">
+            {s}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const PEOPLE = [
+  { name: "Valentina Ruiz", role: "Design lead · Framekit", chips: ["Same city", "Both follow @typewolf"], hop: "2 steps", hit: true },
+  { name: "Jonah Mercer", role: "Motion designer · freelance", chips: ["Same school"], hop: "3 steps" },
+  { name: "Lea Fournier", role: "Creative director · Northbound", chips: ["Ex-Shopify"], hop: "2 steps" },
+  { name: "Kenji Watanabe", role: "YouTuber · design tutorials", chips: ["Design topics"], hop: "3 steps" },
+];
+
+function SearchMock() {
+  return (
+    <div className="flex h-full flex-col justify-center gap-2.5 px-4 md:px-12">
+      {PEOPLE.map((p, i) => (
+        <div
+          key={p.name}
+          className={cn(
+            "lp-in flex items-center gap-3 rounded-xl border bg-[var(--lp-window)] p-3",
+            p.hit ? "border-accent shadow-[0_0_0_3px_var(--accent-soft)]" : "border-[var(--lp-hair)]",
+          )}
+          style={{ animationDelay: `${i * 90}ms` }}
+        >
+          <Face name={p.name} tone={i + 1} size={34} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-semibold">{p.name}</p>
+            <p className="truncate text-[12px] text-muted">{p.role}</p>
+          </div>
+          <div className="hidden gap-1 sm:flex">
+            {p.chips.map((c) => (
+              <span key={c} className="rounded-pill bg-surface-2 px-2 py-0.5 text-[11px] text-[var(--lp-body)]">
+                {c}
+              </span>
+            ))}
+          </div>
+          <span className={cn("num shrink-0 text-[11.5px]", p.hit ? "text-accent" : "text-faint")}>{p.hop}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IntroMock() {
+  return (
+    <div className="relative h-full overflow-hidden">
+      <MiniWeb className="absolute inset-0 h-full w-full" />
+      <div className="absolute bottom-4 left-4 right-4 rounded-xl border border-[var(--lp-hair)] bg-[var(--lp-window)] p-3 shadow-md sm:left-auto sm:w-[300px]">
+        <p className="text-[11.5px] font-medium text-muted">Intro draft · for Priya to send</p>
+        <p className="mt-1.5 text-[13px] leading-[19px]">
+          Hey Valentina! My friend Maya makes design videos in Toronto and would love to film one with you. Mind if I connect you two?
+        </p>
+        <div className="mt-2.5 flex gap-2">
+          <span className="lp-pill h-7 px-3 text-[12px]">Copy</span>
+          <span className="inline-flex h-7 items-center rounded-pill border border-[var(--lp-hair)] px-3 text-[12px]">Edit</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const STEPS: { label: string; title: string; body: string; mock: ReactNode }[] = [
   {
-    n: "1",
-    title: "Drop in your exports",
-    body: "Your LinkedIn and Instagram downloads. It takes about a minute.",
-    bg: "var(--peach-soft)",
-    art: <Exports />,
+    label: "Ask",
+    title: "Find anyone in a sentence.",
+    body: "Say who you want to meet, the way you'd tell a friend. A role, a city, a brand, a vibe.",
+    mock: <AskMock />,
   },
   {
-    n: "2",
-    title: "See your web",
-    body: "Friends, friends of friends, and the warmest path to anyone.",
-    bg: "var(--sky-soft)",
-    art: <Web />,
+    label: "Search",
+    title: "Stan Campaigns searches your whole web.",
+    body: "Everyone you know and everyone they know, across LinkedIn and Instagram, ranked by how warm the route is.",
+    mock: <SearchMock />,
   },
   {
-    n: "3",
-    title: "Team up and film",
-    body: "Join a brand campaign with a creator one friend away.",
-    bg: "var(--pink-soft)",
-    art: <Pair />,
+    label: "Introduce",
+    title: "One friend makes the intro.",
+    body: "See the exact path, who can vouch for you, and an intro they can send in one tap.",
+    mock: <IntroMock />,
   },
 ];
+
+function Chat({ step }: { step: number }) {
+  return (
+    <div className="flex h-[520px] flex-col overflow-hidden rounded-[20px] border border-[var(--lp-hair)] bg-[var(--lp-window)] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)]">
+      <div className="flex items-center gap-1 border-b border-[var(--lp-hair)] px-3 py-2.5">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[12.5px] font-medium">
+          <Sparkles size={13} strokeWidth={1.75} aria-hidden /> Ask Stan
+        </span>
+        <span className="ml-auto rounded-pill border border-[var(--lp-hair)] px-2 py-0.5 text-[11px] text-muted">Your web</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2.5 overflow-hidden p-3.5">
+        <p className="ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-surface-2 px-3 py-2 text-[13px] leading-[19px]">{ASK}</p>
+        {step === 0 && (
+          <p key="t" className="lp-in flex items-center gap-2 text-[12.5px] text-muted">
+            <Loader2 size={13} className="animate-spin" aria-hidden /> Reading your web…
+          </p>
+        )}
+        {step >= 1 && (
+          <div key="s" className="lp-in space-y-1.5">
+            <ToolStep label="Searched your web" meta="14 people" />
+            <ToolStep label="Matched on city + topics" meta="4 strong" />
+            {step >= 2 && <ToolStep label="Found the warmest path" meta="2 steps" />}
+          </div>
+        )}
+        {step === 1 && (
+          <p key="r" className="lp-in flex items-center gap-2 text-[12.5px] text-muted">
+            <Loader2 size={13} className="animate-spin" aria-hidden /> Ranking routes…
+          </p>
+        )}
+        {step >= 2 && (
+          <div key="a" className="lp-in space-y-2.5">
+            <p className="text-[13px] leading-[19px] text-muted">
+              <span className="text-[var(--lp-text)]">Valentina Ruiz is your best match.</span> Priya worked with her for four years. I
+              drafted the intro.
+            </p>
+            <RouteCard />
+          </div>
+        )}
+        <div className="mt-auto flex items-center gap-2 rounded-xl border border-[var(--lp-hair)] py-1.5 pl-3 pr-1.5">
+          <span className="flex-1 text-[12px] text-faint">Ask for another change…</span>
+          <span className="grid size-6 place-items-center rounded-full bg-[var(--lp-pill)] text-[var(--lp-pill-ink)]">
+            <ArrowUp size={12} strokeWidth={2} aria-hidden />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function HowItWorks() {
+  const [active, setActive] = useState(0);
+  const refs = useRef<(HTMLElement | null)[]>([]);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.step));
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <Container id="how" label="how-title" className="pt-28 md:pt-36">
-      <div className="flex flex-col items-start gap-5">
-        <Tag className="bg-[var(--mint)]">How it works</Tag>
-        <Heading id="how-title">Three steps from &ldquo;who do I know?&rdquo; to your next collab.</Heading>
-      </div>
-      <ol className="mt-12 grid gap-5 md:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.n}>
-            <Reveal delay={i * 110} className="h-full">
-              <div className="sc-soft flex h-full flex-col overflow-hidden p-6 shadow-[4px_5px_0_var(--ink)] md:p-7" style={{ background: s.bg }}>
-                <span className="lp-head grid size-11 place-items-center rounded-full border-2 border-[var(--ink)] bg-white text-[20px] font-extrabold">{s.n}</span>
-                <h3 className="mt-5 text-[26px] font-extrabold leading-[30px] tracking-[-0.03em]">{s.title}</h3>
-                <p className="mt-2 text-[16px] leading-[24px] text-[var(--lp-body)]">{s.body}</p>
-                <div className="mt-6 flex flex-1 items-end" aria-hidden>{s.art}</div>
+    <Container id="how" label="how-title" className="mt-36 md:mt-44">
+      <Eyebrow>How it works</Eyebrow>
+      <Heading id="how-title" className="mt-3">
+        You ask. Stan Campaigns finds the way.
+      </Heading>
+
+      <div className="mt-12 grid gap-6 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px]">
+        <ol className="space-y-6">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.label}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              data-step={i}
+              className="overflow-hidden rounded-[20px] border border-[var(--lp-hair)] bg-[var(--lp-window)] p-2"
+            >
+              <div className="h-[340px] overflow-hidden lp-card rounded-[14px] md:h-[400px]">{s.mock}</div>
+              <div className="px-4 pb-5 pt-4 md:px-5">
+                <p className="text-[13px] font-medium text-[var(--lp-muted)]">
+                  <span className="num mr-2">{String(i + 1).padStart(2, "0")}</span>
+                  {s.label}
+                </p>
+                <h3 className="mt-1.5 text-[22px] font-semibold leading-7 tracking-[-0.03em] md:text-[24px]">{s.title}</h3>
+                <p className="mt-1.5 max-w-[520px] text-[15px] leading-[23px] text-[var(--lp-body)]">{s.body}</p>
               </div>
-            </Reveal>
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+        <div className="hidden md:block">
+          <div className="sticky top-28">
+            <Chat step={active} />
+            <div className="mt-3 flex justify-center gap-1.5" aria-hidden>
+              {STEPS.map((s, i) => (
+                <span
+                  key={s.label}
+                  className={cn("h-1.5 rounded-full transition-all duration-300", i === active ? "w-6 bg-[var(--lp-text)]" : "w-1.5 bg-[var(--lp-hair)]")}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </Container>
-  );
-}
-
-function Exports() {
-  return (
-    <div className="w-full space-y-2.5">
-      {[
-        { name: "linkedin-export.zip", c: "var(--sky)" },
-        { name: "instagram-export.zip", c: "var(--pink)" },
-      ].map((f, i) => (
-        <div key={f.name} className="sc-sticker flex items-center gap-3 px-3 py-2.5" style={{ rotate: `${i ? 1.5 : -1.5}deg` }}>
-          <span className="grid size-9 place-items-center rounded-xl border-2 border-[var(--ink)]" style={{ background: f.c }}>
-            <FileArchive size={17} strokeWidth={2.25} />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{f.name}</span>
-          <span className="text-[12px] font-bold text-[var(--lp-muted)]">done</span>
-        </div>
-      ))}
-      <div className="sc-sticker px-3 py-2.5">
-        <div className="flex justify-between text-[13px] font-bold">
-          <span>Mapping your people</span>
-          <span>1,284</span>
-        </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-[var(--ink)] bg-white">
-          <div className="h-full w-[82%] rounded-full bg-[var(--mint)]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const RING: { f: Face; x: number; y: number }[] = [
-  { f: FACES.mateo, x: 60, y: 46 },
-  { f: FACES.lena, x: 250, y: 38 },
-  { f: FACES.sam, x: 268, y: 150 },
-  { f: FACES.jordan, x: 40, y: 160 },
-];
-
-function Web() {
-  const you = { x: 150, y: 100 };
-  const far = { x: 18, y: 104 };
-  return (
-    <div className="relative mx-auto aspect-[300/210] w-full max-w-[320px]">
-      <svg viewBox="0 0 300 210" className="absolute inset-0 size-full" fill="none">
-        {RING.map((r) => (
-          <line key={r.f.photo} x1={you.x} y1={you.y} x2={r.x} y2={r.y} stroke="var(--ink)" strokeWidth="2" opacity="0.25" />
-        ))}
-        <path d={`M${you.x} ${you.y} L60 46 L${far.x + 4} ${far.y}`} stroke="var(--hot)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="sc-dash" />
-        {[
-          [250, 38, 292, 10],
-          [268, 150, 296, 196],
-          [40, 160, 10, 200],
-        ].map(([a, b, c, d]) => (
-          <line key={`${a}${b}`} x1={a} y1={b} x2={c} y2={d} stroke="var(--ink)" strokeWidth="2" opacity="0.18" />
-        ))}
-      </svg>
-      {RING.map((r) => (
-        <Pin key={r.f.photo} x={r.x} y={r.y}><Avatar face={r.f} size={40} decorative /></Pin>
-      ))}
-      <Pin x={far.x} y={far.y}><Avatar face={FACES.omar} size={34} decorative className="border-[var(--hot)]" /></Pin>
-      <Pin x={you.x} y={you.y}>
-        <span className="lp-head grid size-14 place-items-center rounded-full border-2 border-[var(--ink)] bg-[var(--sun)] text-[15px] font-extrabold shadow-[3px_3px_0_var(--ink)]">You</span>
-      </Pin>
-    </div>
-  );
-}
-
-function Pin({ x, y, children }: { x: number; y: number; children: ReactNode }) {
-  return (
-    <span className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${(x / 300) * 100}%`, top: `${(y / 210) * 100}%` }}>
-      {children}
-    </span>
-  );
-}
-
-function Pair() {
-  return (
-    <div className="sc-sticker w-full p-4">
-      <div className="flex items-center justify-center">
-        <Avatar face={FACES.zoe} size={72} decorative />
-        <span className="z-10 -mx-3 grid size-9 place-items-center rounded-full border-2 border-[var(--ink)] bg-[var(--sun)]">
-          <Link2 size={16} strokeWidth={2.5} />
-        </span>
-        <Avatar face={FACES.kofi} size={72} decorative />
-      </div>
-      <p className="lp-head mt-3 text-center text-[19px] font-extrabold tracking-[-0.02em]">Zoe + Kofi</p>
-      <p className="text-center text-[13px] font-semibold text-[var(--lp-body)]">via Ana · Glow week campaign</p>
-    </div>
   );
 }

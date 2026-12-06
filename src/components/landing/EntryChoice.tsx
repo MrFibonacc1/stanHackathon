@@ -26,7 +26,7 @@ const CARDS = [
     Icon: Sparkles,
     who: "I'm a creator",
     title: "Build your web, get matched to brand collabs",
-    points: ["Map everyone you know and the warmest path to anyone", "Join brand campaigns with a collaborator one friend away", "Teams split the estimated reward evenly, intros earn a bonus"],
+    points: ["Map everyone you know and the warmest path to anyone", "Join brand campaigns with a collaborator one friend away", "Teams split rewards evenly, first-timers get a bonus"],
     cta: "Build your web",
   },
   {

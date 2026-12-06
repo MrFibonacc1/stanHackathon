@@ -20,7 +20,7 @@ export default function StartPage() {
           How do you use Stan Campaigns?
         </h1>
         <p className="animate-rise mx-auto mt-4 max-w-[520px] text-center text-[16px] leading-[25px] text-[var(--lp-body)] [animation-delay:80ms]">
-          Creators build their web and team up on brand collabs. Brands learn their niche and fund campaigns.
+          Creators build their web and join brand collabs. Brands learn their niche and fund campaigns.
         </p>
         <div className="animate-rise mt-10 [animation-delay:160ms] md:mt-14">
           <EntryCards />
