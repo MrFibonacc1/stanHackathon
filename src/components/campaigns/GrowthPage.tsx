@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import {
   api, type CollabIdea, type GrowthCampaign, type GrowthMatch, type ViralVideo,
 } from '@/lib/api-client';
@@ -181,6 +182,7 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
   match: GrowthMatch; rank: number; campaignId: string; viewer: PersonId; exploreHref: string; onIdeas: (m: GrowthMatch) => void;
 }) {
   const [messaging, setMessaging] = useState(false);
+  const [showIdeas, setShowIdeas] = useState(false);
   const [more, setMore] = useState<{ state: 'idle' | 'loading' } | { state: 'error'; message: string }>({ state: 'idle' });
   const role = roleLine(match.partner);
   const viaMutual = match.hop === 2 && match.mutual;
@@ -246,14 +248,22 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
         <ButtonLink href={exploreHref} variant="ghost" prefetch={false} className="sm:ml-auto"><WebIcon /> See in web</ButtonLink>
       </div>
 
-      <div className="mt-6 border-t border-border pt-5">
+      <div className="mt-5 border-t border-border pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-[15px] font-semibold leading-[20px]">Ideas to film with {firstName(match.partner.name)}</h4>
-          <Button variant="secondary" size="sm" onClick={moreIdeas} disabled={more.state === 'loading'}>
-            {more.state === 'loading' ? <Spinner size={13} /> : <SparkIcon size={14} />}
-            {more.state === 'loading' ? 'Thinking' : 'More ideas'}
-          </Button>
+          <button type="button" onClick={() => setShowIdeas((o) => !o)} aria-expanded={showIdeas}
+            className="-ml-2 inline-flex h-9 items-center gap-2 rounded-full px-2 text-[14px] font-semibold hover:bg-surface-2">
+            <SparkIcon size={14} />Ideas to film with {firstName(match.partner.name)}
+            <span className="font-mono text-[12px] font-normal text-faint">{match.ideas.length}</span>
+            <ChevronDown size={15} aria-hidden className={`text-muted transition-transform ${showIdeas ? 'rotate-180' : ''}`} />
+          </button>
+          {showIdeas && (
+            <Button variant="secondary" size="sm" onClick={moreIdeas} disabled={more.state === 'loading'}>
+              {more.state === 'loading' ? <Spinner size={13} /> : <SparkIcon size={14} />}
+              {more.state === 'loading' ? 'Thinking' : 'More ideas'}
+            </Button>
+          )}
         </div>
+        {showIdeas && (<>
         {more.state === 'error' && (
           <p role="alert" className="mt-2 flex items-start gap-2 text-[13px] leading-[18px] text-danger"><AlertIcon className="mt-px shrink-0" />{more.message}</p>
         )}
@@ -264,6 +274,7 @@ function MatchCard({ match, rank, campaignId, viewer, exploreHref, onIdeas }: {
             {match.ideas.map((idea, i) => <IdeaCard key={idea.id} idea={idea} partnerName={match.partner.name} index={i} />)}
           </ol>
         )}
+        </>)}
       </div>
 
       {messaging && <MessageDialog match={match} viewer={viewer} onClose={() => setMessaging(false)} />}
