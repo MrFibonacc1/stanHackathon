@@ -1,13 +1,5 @@
 import type { Metadata } from "next";
-import { FinalCta, LandingFooter } from "@/components/landing/Closing";
-import { ForBrands } from "@/components/landing/ForBrands";
-import { Hero } from "@/components/landing/Hero";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { LandingNav } from "@/components/landing/LandingNav";
-import { Testimonials } from "@/components/landing/Testimonials";
-import { lpBody, lpHead } from "@/components/landing/fonts";
-import "@/components/landing/landing.css";
-import { SignedInRedirect } from "@/components/account/SignedInRedirect";
+import { Landing } from "@/components/landing/Landing";
 
 export const metadata: Metadata = {
   title: { absolute: "Stan Match: brand campaigns with a collaborator one friend away" },
@@ -15,18 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return (
-    <div data-theme="light" className={`weft-landing ${lpHead.variable} ${lpBody.variable} flex flex-1 flex-col`}>
-      <SignedInRedirect />
-      <LandingNav />
-      <main className="flex flex-1 flex-col overflow-x-clip">
-        <Hero />
-        <Testimonials />
-        <HowItWorks />
-        <ForBrands />
-        <FinalCta />
-      </main>
-      <LandingFooter />
-    </div>
-  );
+  return <Landing />;
 }

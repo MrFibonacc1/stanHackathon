@@ -49,7 +49,8 @@ export const colorValue = (id: string) => MONSTER_COLORS.find((c) => c.id === id
 
 /** True while another pop-up (aria-modal dialog) is open. */
 function readModal(): boolean {
-  return !!document.querySelector('[aria-modal="true"]:not([data-momo])');
+  // Only a visible one: pages Next keeps in the background stay in the page, hidden.
+  return [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-momo])')].some((el) => el.getClientRects().length > 0);
 }
 function subscribeModal(cb: () => void) {
   const mo = new MutationObserver(cb);
