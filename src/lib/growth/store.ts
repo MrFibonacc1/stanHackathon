@@ -62,6 +62,11 @@ export function listGrowthByOwner(ownerId: PersonId): GrowthCampaign[] {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 }
 
+/** Every growth campaign, newest first. */
+export function listAllGrowth(): GrowthCampaign[] {
+  return readAll().map((x) => x.campaign).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+}
+
 export function deleteGrowth(id: string): boolean {
   const items = readAll();
   const next = items.filter((x) => x.campaign.id !== id);

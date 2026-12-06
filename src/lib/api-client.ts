@@ -979,6 +979,16 @@ export interface GrowthCampaign {
   source: 'ai' | 'template';
 }
 
+/** A growth campaign as shown to everyone on Discover (unpaid: people team up to grow each other). No private matches. */
+export interface GrowthSummary {
+  id: string; createdAt: string; owner: PersonLite; category: CampaignCategoryId; platforms: CampaignPlatform[];
+  goal?: string; followerGoal?: number;
+  /** People who have joined its group (the owner first once they form one). */
+  members: PersonLite[];
+  openSpots: number;              // of 4
+  mine: boolean; joined: boolean; invited: boolean;
+}
+
 // ---------- advertisers and teams ----------
 export type AccountRole = 'creator' | 'advertiser';
 export interface Advertiser {
@@ -1452,6 +1462,8 @@ export const api = {
   createGrowthCampaign: (body: GrowthCampaignRequest) =>
     request<GrowthCampaign>('/api/growth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   growthCampaigns: (viewer: PersonId) => request<GrowthCampaign[]>('/api/growth' + qs({ viewer })),
+  /** Everyone's growth campaigns for the Discover tab, newest first. */
+  discoverGrowth: (viewer?: PersonId, category?: CampaignCategoryId) => request<GrowthSummary[]>('/api/growth/discover' + qs({ viewer, category })),
   growthCampaign: (id: string) => request<GrowthCampaign>(`/api/growth/${encodeURIComponent(id)}`),
   /** New ideas for one partner in a growth campaign (replaces that partner's ideas). */
   growthIdeas: (id: string, viewer: PersonId, partner: PersonId, token?: string) =>

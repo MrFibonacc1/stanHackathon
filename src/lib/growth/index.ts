@@ -1,17 +1,18 @@
 // Growth campaigns (docs/plan/growth-campaigns.md): a creator starts one, Weft finds the people they are most
 // compatible with for a collab and gives each pair 2-3 viral video ideas. Server only.
-import type { CampaignCategoryId, CampaignPlatform, GrowthCampaign, GrowthCampaignRequest, GrowthMatch } from '../api-client';
+import type { CampaignCategoryId, CampaignPlatform, GrowthCampaign, GrowthSummary, GrowthCampaignRequest, GrowthMatch } from '../api-client';
 import { aiEnabled } from '../ai';
 import type { GraphIndex } from '../graph';
 import { resolveId } from '../graph/traverse';
 import { StoreError, checkMember, getStore, type MemberCheck } from '../store';
+import { readTeams } from '../teams/store';
 import { getViralStore, type ViralStore } from '../viral/store';
 import { GROWTH_PLATFORMS, emptyHistory, generateIdeas, isGrowthPlatform, loadVideoPool, type IdeaContext, type IdeaHistory, type VideoPool } from './ideas';
 import { buildGrowthIntro } from './intro';
 import {
   DEFAULT_PARTNER_LIMIT, MAX_PARTNER_LIMIT, type GrowthReach, callName, findGrowthPartners, isCategoryId, knownCategories, personLite, resolveCategory, toMatch,
 } from './match';
-import { isGrowthId, listGrowthByOwner, loadGrowth, newGrowthId, saveGrowth, type StoredGrowth } from './store';
+import { isGrowthId, listAllGrowth, listGrowthByOwner, loadGrowth, newGrowthId, saveGrowth, type StoredGrowth } from './store';
 
 export class GrowthError extends StoreError {
   constructor(message: string, status = 400) { super(message, status); this.name = 'GrowthError'; }
@@ -164,6 +165,39 @@ export async function listGrowthCampaigns(viewerRaw: string | null | undefined):
 }
 
 export { isGrowthId };
+
+export const GROWTH_DISCOVER_LIMIT = 60;
+const GROUP_SPOTS = 4;
+
+/**
+ * Everyone's growth campaigns for the Discover tab, newest first. Unpaid: people team up to grow each other.
+ * Only the public part: who started it, the niche, goal and platforms, and who is in its group. The owner's
+ * matches, paths and message drafts stay private.
+ */
+export async function discoverGrowthCampaigns(viewerRaw?: string | null, categoryRaw?: string | null): Promise<GrowthSummary[]> {
+  const index = await getStore().getIndex();
+  const viewerId = viewerRaw ? resolveId(index, viewerRaw.trim().toLowerCase()) : undefined;
+  const category = isCategoryId(categoryRaw) ? categoryRaw : undefined;
+  const teams = readTeams();
+  const out: GrowthSummary[] = [];
+  for (const g of listAllGrowth()) {
+    if (category && g.category !== category) continue;
+    if (!index.people.get(g.owner.id)) continue; // the owner left
+    const group = teams.find((t) => t.campaignId === g.id && t.joined.some((j) => j.person === t.roster[0]));
+    const joined = group ? group.joined.map((j) => j.person) : [];
+    const members = joined.map((id) => index.people.get(id)).filter((p): p is NonNullable<typeof p> => !!p).map(personLite);
+    out.push({
+      id: g.id, createdAt: g.createdAt, owner: g.owner, category: g.category, platforms: g.platforms,
+      ...(g.goal ? { goal: g.goal } : {}), ...(g.followerGoal ? { followerGoal: g.followerGoal } : {}),
+      members, openSpots: Math.max(0, GROUP_SPOTS - Math.max(1, group?.roster.length ?? 1)),
+      mine: !!viewerId && g.owner.id === viewerId,
+      joined: !!viewerId && joined.includes(viewerId),
+      invited: !!viewerId && !!group && group.roster.includes(viewerId) && !joined.includes(viewerId),
+    });
+    if (out.length >= GROWTH_DISCOVER_LIMIT) break;
+  }
+  return out;
+}
 
 export function getGrowthCampaign(id: string): GrowthCampaign | null {
   return isGrowthId(id) ? loadGrowth(id)?.campaign ?? null : null;
