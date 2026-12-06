@@ -21,6 +21,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
   const [panel, setPanel] = useState<'match' | 'invite' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showFit, setShowFit] = useState(false);
   const token = memberToken(viewerId);
 
   const load = useCallback(() => {
@@ -63,7 +64,17 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
           <h2 id="group-title" className="text-[15px] font-semibold">Your group</h2>
           <p className="text-[13px] text-muted">{others.filter((m) => m.status !== 'invited').length + 1} of {max}. {iLead ? 'People join when they accept your invite.' : `${firstName(group?.members.find((m) => m.status === 'leader')?.person.name ?? 'The leader')} leads this group and sends the invites.`}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {group?.compatibility && (
+            <button type="button" onClick={() => setShowFit((o) => !o)} aria-expanded={showFit}
+              className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-left hover:bg-surface-2" title="How well this group fits together">
+              <ScoreRing score={group.compatibility.score} muted={group.compatibility.label === 'Early'} />
+              <span className="leading-tight">
+                <span className="block text-[13px] font-semibold">{group.compatibility.label === 'Early' ? 'Invite people to see your fit' : group.compatibility.label}</span>
+                <span className="block text-[11.5px] text-muted">Group compatibility</span>
+              </span>
+            </button>
+          )}
           <Button size="sm" onClick={() => setPanel(panel === 'match' ? null : 'match')} disabled={full || !iLead} aria-expanded={panel === 'match'}>
             <Sparkles size={14} aria-hidden />Find match
           </Button>
@@ -88,7 +99,7 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
           }
           const pending = m.status === 'invited';
           return (
-            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? 'Pending' : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
+            <Spot key={m.person.id} label={firstName(m.person.name)} sub={pending ? (typeof m.compatibilityIfAdded === 'number' && group?.compatibility && group.compatibility.label !== 'Early' ? `Pending · ${m.compatibilityIfAdded - group.compatibility.score >= 0 ? '+' : ''}${m.compatibilityIfAdded - group.compatibility.score} fit` : 'Pending') : m.videoRole?.label ?? (m.status === 'leader' ? 'Leader' : 'In the group')} muted={pending}>
               <span className="relative block rounded-full">
                 <span className={cn('block rounded-full', pending ? 'glow-pending' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}>
                   <span className={cn('block rounded-full transition-opacity', pending && 'opacity-45')}><Monogram name={m.person.name} size={56} /></span>
@@ -108,6 +119,21 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
         })}
       </ol>
 
+      {showFit && group?.compatibility && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="text-[14px]">{group.compatibility.summary}</p>
+          <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {group.compatibility.parts.map((pt) => (
+              <li key={pt.key}>
+                <div className="flex items-baseline justify-between gap-3 text-[13px]"><span className="font-medium">{pt.label}</span><span className="font-mono tabular-nums">{Math.round(pt.score)}</span></div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={cn('h-full rounded-full', pt.score >= 75 ? 'bg-success' : pt.score >= 60 ? 'bg-accent' : 'bg-warning')} style={{ width: `${Math.max(3, Math.min(100, pt.score))}%` }} /></div>
+                <p className="mt-1 text-[12px] leading-[17px] text-muted">{pt.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
 
       {panel === 'match' && <MatchPanel campaignId={campaignId} viewerId={viewerId} taken={taken} busy={busy} onInvite={invite} onClose={() => setPanel(null)} />}
@@ -116,12 +142,27 @@ export function GroupStrip({ campaignId, viewerId, viewerName }: { campaignId: s
   );
 }
 
+/** A small ring filled to the score, number in the middle. */
+function ScoreRing({ score, muted }: { score: number; muted?: boolean }) {
+  const r = 17, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, score));
+  const color = muted ? 'var(--faint)' : v >= 75 ? 'var(--success)' : v >= 60 ? 'var(--accent)' : 'var(--warning)';
+  return (
+    <span className="relative grid size-10 shrink-0 place-items-center">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="20" cy="20" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="4" />
+        <circle cx="20" cy="20" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} />
+      </svg>
+      <span className="font-mono text-[12px] font-semibold tabular-nums">{muted ? '–' : Math.round(v)}</span>
+    </span>
+  );
+}
+
 function Spot({ label, sub, muted, children }: { label: string; sub?: string; muted?: boolean; children: React.ReactNode }) {
   return (
     <li className="flex w-[72px] flex-col items-center gap-1.5 text-center">
       {children}
       <span className={cn('w-full truncate text-[13px] font-medium', muted && 'text-muted')}>{label}</span>
-      {sub && <span className="-mt-1 w-full truncate text-[11px] text-muted">{sub}</span>}
+      {sub && <span className="-mt-1 w-full text-[11px] leading-[14px] text-muted">{sub}</span>}
     </li>
   );
 }
