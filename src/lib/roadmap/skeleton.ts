@@ -1,6 +1,7 @@
 // The factual skeleton of a reach roadmap: pure, no I/O, no AI. Spec: docs/plan/lenses-and-roadmap.md section 2.
 // Every person, link and video in the output comes from the index or the viral niches passed in; the
 // template wording only states what that data shows (who is linked to whom, how, what both share).
+import { schoolGuessed } from '../graph/schools';
 import type { FieldId, Person, PersonId } from '../types';
 import type { PersonLite, Roadmap, RoadmapStage, RoadmapStep, RoadmapStepKind } from '../api-client';
 import type { GraphIndex, Step } from '../graph/types';
@@ -162,7 +163,7 @@ function sharedThings(index: GraphIndex, a: PersonId, b: PersonId): string[] {
     if (!m) continue;
     const h = l.hub;
     const text = h.kind === 'company' ? (l.current && m.current ? `both work at ${h.label}` : `both worked at ${h.label}`)
-      : h.kind === 'school' ? `both went to ${h.label}`
+      : h.kind === 'school' ? (schoolGuessed(index.people, h.label, a, b) ? `both have ties to ${h.label}` : `both went to ${h.label}`)
       : h.kind === 'degree' ? `both studied ${h.label}`
       : h.kind === 'interest' ? `a shared interest in ${h.label}`
       : h.kind === 'follows' ? `both follow ${h.label}`

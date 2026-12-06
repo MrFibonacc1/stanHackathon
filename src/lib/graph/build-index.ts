@@ -9,6 +9,7 @@ import {
   mergeSignals, tieFromStrength, validDate,
 } from './strength';
 import type { LiContext } from './strength';
+import { knownSchools, schoolFromCompany } from './schools';
 
 function earlier(a: string | undefined, b: string | undefined): string | undefined {
   const ta = validDate(a);
@@ -277,6 +278,16 @@ export function buildIndex(uploads: Upload[], version: number, now: number = Dat
       if (!handle || ownerIds.has(resolve(igKey(handle)))) continue;
       join(o.id, 'follows', `@${handle}`, true, 'self');
     }
+  }
+  // School inferred from a contact's company ("University of Waterloo" as their employer): see schools.ts.
+  const schools = knownSchools(owners.flatMap((o) => (o.upload.data.linkedin?.education ?? []).map((e) => e.school ?? '')));
+  const selfSchooled = new Set(owners.filter((o) => (o.upload.data.linkedin?.education ?? []).length > 0).map((o) => o.id));
+  for (const p of people.values()) {
+    if (hasSelfPositions.has(p.id) || selfSchooled.has(p.id)) continue;
+    const school = schoolFromCompany(p.company, schools);
+    if (!school) continue;
+    join(p.id, 'school', school, true, 'inferred');
+    p.schoolInferred = school;
   }
   for (const p of people.values()) {
     if (!hasSelfPositions.has(p.id)) join(p.id, 'company', p.company, true, 'contact_row');

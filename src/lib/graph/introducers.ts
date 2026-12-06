@@ -1,4 +1,5 @@
 // "Who should make the intro?" Ranks the viewer's own contacts by how well they can reach a target.
+import { schoolGuessed } from './schools';
 import type { IntroducerRank, PersonId } from '../types';
 import type { GraphIndex, Step } from './types';
 import { FIELD_LABELS } from '../taxonomy';
@@ -43,7 +44,9 @@ function targetReason(index: GraphIndex, steps: Step[], targetName: string): str
     case 'ig_followed_by': return `${targetName} follows them on Instagram`;
     case 'attr': {
       const hub = step.hub;
-      if (hub?.kind === 'school') return `went to ${hub.label} like ${targetName}`;
+      if (hub?.kind === 'school') {
+        return schoolGuessed(index.people, hub.label, step.from, step.to) ? `has ties to ${hub.label} like ${targetName}` : `went to ${hub.label} like ${targetName}`;
+      }
       if (hub?.kind === 'company') {
         return step.bothCurrent === false ? `worked at ${hub.label} like ${targetName}` : `works with ${targetName} at ${hub.label}`;
       }

@@ -13,6 +13,7 @@
 //            k = how many stronger things of the same kind came before
 //   reach  = warmth of the warmest path through friends (LinkedIn connections and mutual follows only):
 //            sqrt(path score) at 2 hops, 0.6 * sqrt(path score) at 3 hops, 0 otherwise.
+import { schoolGuessed } from './schools';
 import type { MatchQuery, PersonLite, PersonMatch, SharedKind, SharedThing } from '../api-client';
 import type { Hub, Person, PersonId } from '../types';
 import type { GraphIndex } from './types';
@@ -71,9 +72,9 @@ function platformsOf(p: Person): PersonMatch['platforms'] {
   return out;
 }
 
-function phrase(kind: SharedKind, labels: string): string {
+function phrase(kind: SharedKind, labels: string, inferred = false): string {
   switch (kind) {
-    case 'school': return `went to ${labels}`;
+    case 'school': return inferred ? `have ties to ${labels}` : `went to ${labels}`;
     case 'company': return `work at ${labels}`;
     case 'past_company': return `have worked at ${labels}`;
     case 'degree': return `studied ${labels}`;
@@ -86,9 +87,9 @@ function phrase(kind: SharedKind, labels: string): string {
 
 function reasonFor(shared: SharedThing[], hops: number | null, via: PersonLite | undefined): string {
   const [a, b] = shared;
-  const what = !b ? phrase(a.kind, a.label)
-    : a.kind === b.kind ? phrase(a.kind, `${a.label} and ${b.label}`)
-    : `${phrase(a.kind, a.label)} and ${phrase(b.kind, b.label)}`;
+  const what = !b ? phrase(a.kind, a.label, a.inferred)
+    : a.kind === b.kind ? phrase(a.kind, `${a.label} and ${b.label}`, a.inferred || b.inferred)
+    : `${phrase(a.kind, a.label, a.inferred)} and ${phrase(b.kind, b.label, b.inferred)}`;
   if (via && hops === 2) return `You both ${what}, and ${via.name} can introduce you.`;
   if (via) return `You both ${what}, and ${via.name} is the first friend on the way to them.`;
   return `You both ${what}, but no friend links you yet.`;
@@ -119,7 +120,7 @@ export function findMatches(
     const key = `${sharedKind}|${hub.id}`;
     const weight = WEIGHT[sharedKind] * specificity(hub);
     const prev = c.things.get(key);
-    if (!prev || weight > prev.weight) c.things.set(key, { thing: { kind: sharedKind, label: hub.label }, weight });
+    if (!prev || weight > prev.weight) c.things.set(key, { thing: { kind: sharedKind, label: hub.label, ...(sharedKind === 'school' && schoolGuessed(index.people, hub.label, viewerId, c.id) ? { inferred: true } : {}) }, weight });
   };
   for (const link of index.personHubs.get(viewerId) ?? []) {
     const hub = link.hub;

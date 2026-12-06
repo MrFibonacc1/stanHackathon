@@ -66,6 +66,7 @@ function personNode(p: Person, hop: number | null, val: number, profile?: Viewer
   const node: GraphNode = {
     id: p.id, kind: 'person', label: p.name, hop, val,
     isUploader: p.isUploader, company: p.company, position: p.position, fields: p.fields,
+    ...(p.schoolInferred ? { schoolInferred: p.schoolInferred } : {}),
   };
   const contact = profile?.byId.get(p.id);
   if (contact) {

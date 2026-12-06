@@ -87,7 +87,7 @@ function card(ctx: ToolContext, p: Person, extra: Record<string, unknown> = {}) 
     company: p.company,
     instagram: handle(p),
     fields: p.fields.map((f) => FIELD_LABELS[f]),
-    schools: hubLabels(ctx, p.id, ['school']).slice(0, 3),
+    schools: hubLabels(ctx, p.id, ['school']).filter((s) => s !== p.schoolInferred).slice(0, 3),
     hop: route?.hops ?? null,
     onWeft: p.isUploader,
     ...(friend ? { introducer: { id: friend.id, name: friend.name, route: chainOf(route!) } } : {}),

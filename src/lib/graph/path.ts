@@ -1,4 +1,5 @@
 // Warmest and shortest paths, hop summaries and the sentences that explain them.
+import { schoolGuessed } from './schools';
 import type { HopSummary, PathResult, PathStep, PersonId, WebId } from '../types';
 import type { GraphIndex, SearchResult, SearchState, Step, TraverseWeb } from './types';
 import {
@@ -182,7 +183,7 @@ function linkSentence(index: GraphIndex, step: Step, viewerId: PersonId): string
       const kind = step.hub?.kind;
       const shared =
         kind === 'company' ? (step.bothCurrent === false ? 'have worked at the same company' : 'share an employer')
-        : kind === 'school' ? 'went to the same school'
+        : kind === 'school' ? (schoolGuessed(index.people, step.hub?.label, step.from, step.to) ? 'have a school in common' : 'went to the same school')
         : kind === 'degree' ? 'studied the same subject'
         : kind === 'interest' ? 'share an interest'
         : kind === 'follows' ? 'follow the same account'

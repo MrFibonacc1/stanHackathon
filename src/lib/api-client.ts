@@ -156,7 +156,8 @@ export interface CampaignScript {
 
 // ---------- combined matches (LinkedIn + Instagram) ----------
 export type SharedKind = 'school' | 'company' | 'past_company' | 'degree' | 'field' | 'topic' | 'follows' | 'niche';
-export interface SharedThing { kind: SharedKind; label: string }
+/** `inferred`: a school tie guessed from where someone works. Say "ties to", never "went to". */
+export interface SharedThing { kind: SharedKind; label: string; inferred?: boolean }
 export interface PersonMatch {
   person: PersonLite;
   score: number;                  // 0..1

@@ -7,6 +7,7 @@
 //   reachability  = already know them (hop 1) or one friend away (hop 2, mutual named). Further out: excluded.
 //   audience fit  = Instagram followers seen, similar size counts more, so neither side only gives.
 // Every path is built by the engine and checked before a partner can be returned; never the viewer.
+import { schoolGuessed } from '../graph/schools';
 import { CAMPAIGN_CATEGORIES, type CampaignCategoryId, type GrowthMatch, type PersonalityFit, type PersonLite } from '../api-client';
 import { fitFields, nicheFit, verifyMatchPath } from '../campaigns/match';
 import { creditBoost, creditScoresForSync } from '../credit';
@@ -178,7 +179,7 @@ const SHARED_WEIGHT: Record<string, number> = {
 };
 const specificity = (hub: Hub) => 1 / (1 + 0.5 * Math.log10(Math.max(1, hub.size)));
 
-interface SharedHit { kind: string; label: string; weight: number }
+interface SharedHit { kind: string; label: string; weight: number; guessed?: boolean }
 
 /** Everything the viewer shares with each other person, by walking the viewer's own hubs once. */
 function sharedHubs(index: GraphIndex, viewerId: PersonId, keep: Set<PersonId>): Map<PersonId, SharedHit[]> {
@@ -193,7 +194,7 @@ function sharedHubs(index: GraphIndex, viewerId: PersonId, keep: Set<PersonId>):
       if (weight <= 0) continue;
       let list = out.get(m.personId);
       if (!list) out.set(m.personId, (list = []));
-      list.push({ kind, label: hub.label, weight });
+      list.push({ kind, label: hub.label, weight, ...(kind === 'school' && schoolGuessed(index.people, hub.label, viewerId, m.personId) ? { guessed: true } : {}) });
     }
   }
   for (const list of out.values()) list.sort((a, b) => b.weight - a.weight || a.label.localeCompare(b.label));
@@ -347,7 +348,7 @@ function sharedReason(hits: SharedHit[]): string | null {
   switch (top.kind) {
     case 'company': return `You both work at ${labels}`;
     case 'past_company': return `You have both worked at ${labels}`;
-    case 'school': return `You both went to ${labels}`;
+    case 'school': return useful.some((h) => h.kind === 'school' && h.guessed) ? `You both have ties to ${labels}` : `You both went to ${labels}`;
     case 'degree': return `You both studied ${labels}`;
     case 'interest': return `You both list ${labels}`;
     case 'follows': return `You both follow ${labels}`;

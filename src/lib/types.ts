@@ -39,6 +39,8 @@ export interface Person {
   fields: FieldId[];            // inferred, max 2
   seniority?: Seniority;
   seenBy: PersonId[];           // uploaders whose data mentions this person
+  /** A school guessed from the company on their LinkedIn row (not from their own education): never state it as fact. */
+  schoolInferred?: string;
 }
 
 export interface Hub { id: HubId; kind: HubKind; label: string; size: number }
@@ -140,6 +142,8 @@ export interface GraphNode {
   val: number;                  // render size
   isUploader?: boolean;
   company?: string; position?: string; fields?: FieldId[];
+  /** People only: the school guessed from their company ("school inferred from their job"). */
+  schoolInferred?: string;
   hubKind?: HubKind; size?: number;          // hubs
   ownerId?: PersonId; hiddenCount?: number;  // clusters: "+4,212 more"
   role?: NetworkRole;           // viewer's direct contacts only

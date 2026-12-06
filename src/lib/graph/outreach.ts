@@ -1,6 +1,7 @@
 // Outreach queue: who to reach next. Mixes the viewer's own contacts worth reaching now (weak-tie bridges
 // first, then dormant ties worth re-activating) with 2nd-degree people behind a solid introducer.
 // Every person, introducer and edge named here is read straight from the index; nothing is inferred.
+import { schoolGuessed } from './schools';
 import type { OutreachTarget } from '../api-client';
 import type { FieldId, LiSignals, Person, PersonId } from '../types';
 import type { GraphIndex, Step } from './types';
@@ -52,12 +53,14 @@ function lapsed(index: GraphIndex, profile: ViewerProfile, c: DirectContact): st
 }
 
 /** A shared company or school with the viewer, for openers. */
-function sharedGroup(index: GraphIndex, viewerId: PersonId, otherId: PersonId): { kind: 'company' | 'school'; label: string } | null {
+function sharedGroup(index: GraphIndex, viewerId: PersonId, otherId: PersonId): { kind: 'company' | 'school'; label: string; guessed?: boolean } | null {
   const mine = index.personHubs.get(viewerId) ?? [];
   const theirs = index.personHubs.get(otherId) ?? [];
   for (const kind of ['company', 'school'] as const) {
     for (const l of mine) {
-      if (l.hub.kind === kind && theirs.some((t) => t.hub === l.hub)) return { kind, label: l.hub.label };
+      if (l.hub.kind === kind && theirs.some((t) => t.hub === l.hub)) {
+        return { kind, label: l.hub.label, guessed: kind === 'school' && schoolGuessed(index.people, l.hub.label, viewerId, otherId) };
+      }
     }
   }
   return null;
@@ -109,7 +112,7 @@ function directOpener(index: GraphIndex, profile: ViewerProfile, c: DirectContac
   const y = c.step.via === 'li' ? yearOf(c.step.since) : null;
   const group = sharedGroup(index, profile.viewerId, p.id);
   const context =
-    group ? (group.kind === 'school' ? `we both went to ${group.label}` : `we have ${group.label} in common`)
+    group ? (group.kind === 'school' && !group.guessed ? `we both went to ${group.label}` : `we have ${group.label} in common`)
     : y ? `we connected here in ${y}`
     : c.step.via === 'li' ? 'we are connected here'
     : 'we follow each other';

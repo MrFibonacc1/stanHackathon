@@ -18,7 +18,9 @@ beforeAll(async () => {
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 function expectOnlyKnownNames(text: string, f: DraftFacts) {
   const allowed = new Set([f.viewer.name, f.target.name, f.introducer?.name]);
-  const strangers = allNames.filter((n) => !allowed.has(n) && text.includes(n));
+  // A name inside an allowed longer name ("Grace Tan" in "Grace Tanaka") is not a stranger.
+  const known = [...allowed].filter((x): x is string => !!x);
+  const strangers = allNames.filter((n) => !allowed.has(n) && text.includes(n) && !known.some((k) => k.includes(n)));
   expect(strangers).toEqual([]);
   // First names too: every capitalised first name from the web that shows up must belong to one of the three.
   const firsts = new Set([f.viewer, f.target, f.introducer].flatMap((p) => (p ? p.name.split(/\s+/) : [])));

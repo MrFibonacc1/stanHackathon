@@ -1,5 +1,6 @@
 // Outreach message drafts. Facts come only from the web index (who the people are, how they are
 // linked, what they share). The template is the default; the AI rewrite gets the same facts and nothing else.
+import { schoolGuessed } from '../graph/schools';
 import type { DraftKind, DraftRequest } from '../api-client';
 import { getPath, getPerson, rankIntroducers, type GraphIndex } from '../graph';
 import { FIELD_LABELS } from '../taxonomy';
@@ -47,12 +48,13 @@ function yearOf(since?: string): string | undefined {
   const t = Date.parse(since);
   return Number.isNaN(t) ? undefined : String(new Date(t).getUTCFullYear());
 }
-function link(step: PathStep): DraftLink {
+function link(step: PathStep, index: GraphIndex): DraftLink {
+  const guessed = step.hub?.kind === 'school' && schoolGuessed(index.people, step.hub.label, step.from, step.to);
   const y = yearOf(step.since);
   return {
     via: step.via, label: step.label,
     ...(y ? { sinceYear: y } : {}),
-    ...(step.hub ? { hubKind: step.hub.kind, hubLabel: step.hub.label } : {}),
+    ...(step.hub ? { hubKind: guessed ? 'school_tie' : step.hub.kind, hubLabel: step.hub.label } : {}),
   };
 }
 function stepBetween(steps: PathStep[], a: PersonId, b: PersonId): PathStep | undefined {
@@ -65,7 +67,8 @@ function sharedBetween(index: GraphIndex, a: Person, b: Person): DraftFacts['sha
     const hub = mine.get(l.hub.id);
     if (!hub) continue;
     if (hub.kind === 'company' && !out.company) out.company = hub.label;
-    if (hub.kind === 'school' && !out.school) out.school = hub.label;
+    // A school guessed from someone's workplace is not a fact about them, so it never reaches a draft.
+    if (hub.kind === 'school' && !out.school && !schoolGuessed(index.people, hub.label, a.id, b.id)) out.school = hub.label;
   }
   const field = a.fields.find((f) => b.fields.includes(f));
   if (field) out.field = FIELD_LABELS[field];
@@ -106,14 +109,14 @@ export function buildDraftFacts(index: GraphIndex, viewerId: PersonId, req: Pick
         const p = getPath(index, introducer.id, target.id, 'all');
         if (p.found && p.hops === 1) onward = { ...p.steps[0], label: p.steps[0].via === 'li' ? p.steps[0].label : `linked to ${target.name}` };
       }
-      if (first) facts.viewerToIntroducer = link(first);
-      if (onward) facts.introducerToTarget = link(onward);
+      if (first) facts.viewerToIntroducer = link(first, index);
+      if (onward) facts.introducerToTarget = link(onward, index);
     } else {
       kind = directSocial ? 'reconnect' : 'direct'; // nobody to ask: write to the person directly
       facts.kind = kind;
     }
   }
-  if (kind !== 'intro_request' && direct) facts.viewerToTarget = link(direct);
+  if (kind !== 'intro_request' && direct) facts.viewerToTarget = link(direct, index);
   return facts;
 }
 
@@ -134,6 +137,7 @@ function knowsClause(target: DraftPerson, l?: DraftLink): string {
   if (l.via === 'li') return `I saw that you're connected to ${who}`;
   if (l.via === 'attr') {
     if (l.hubKind === 'school' && l.hubLabel) return `I saw that you and ${target.name} both went to ${l.hubLabel}, and I'm hoping to reach ${target.first}`;
+    if (l.hubKind === 'school_tie' && l.hubLabel) return `I saw that you and ${target.name} both have ties to ${l.hubLabel}, and I'm hoping to reach ${target.first}`;
     if (l.hubKind === 'company' && l.hubLabel) return `I saw that you and ${target.name} both have ${l.hubLabel} in common, and I'm hoping to reach ${target.first}`;
     return `I'm hoping to reach ${who}, and I think you may be able to help`;
   }
