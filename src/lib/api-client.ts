@@ -1084,8 +1084,20 @@ export interface CampaignTeam {
 }
 
 // ---------- campaign groups (invite up to 3 people; a group is the campaign team once people accept) ----------
+/** A credit score (300-850) as a reliability level from 0 to 1000. */
+export function reliabilityLevel(creditScore: number): number {
+  return Math.max(0, Math.min(1000, Math.round(((creditScore - 300) / 550) * 1000)));
+}
+/** The colour for a reliability level: red at 0, through amber, to green at 1000. */
+export function reliabilityColor(level: number): string {
+  const hue = Math.round((Math.max(0, Math.min(1000, level)) / 1000) * 130);
+  return `hsl(${hue} 80% 50%)`;
+}
 export interface GroupMember {
   person: PersonLite;
+  /** Reliability level, 0 (red) to 1000 (green), from the credit score. Colour it with reliabilityColor(). */
+  level: number;
+  creditScore: number;
   status: 'leader' | 'joined' | 'invited';
   invitedAt?: string;
   videoRole?: VideoRole;
@@ -1122,7 +1134,7 @@ export interface MatchPrefs {
 export interface MatchPrefsOptions { schools: string[]; companies: string[]; city?: string }
 export interface MatchPrefsResult { prefs: MatchPrefs; options: MatchPrefsOptions }
 
-export interface GroupSuggestion { person: PersonLite; score: number; reason: string; /** Saved match preferences this person meets, e.g. ["Near you"]. */ prefHits?: string[]; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
+export interface GroupSuggestion { person: PersonLite; score: number; reason: string; /** Saved match preferences this person meets, e.g. ["Near you"]. */ prefHits?: string[]; /** Reliability level 0-1000, as on GroupMember. */ level?: number; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
 
 export type VideoRoleId = 'host' | 'hype' | 'skeptic' | 'reactor' | 'storyteller' | 'wildcard';
 export interface VideoRole { id: VideoRoleId; label: string; why: string }

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Campaign } from '../../api-client';
+import { reliabilityColor, reliabilityLevel, type Campaign } from '../../api-client';
 import { teamView } from '..';
 import { groupSuggestions, groupView, inviteToGroup, removeFromGroup, respondToGroup } from '../group';
 import { readTeams, teamsFile } from '../store';
@@ -107,5 +107,16 @@ describe('campaign groups', () => {
     expect([...first].sort((a, b) => b.score - a.score).map((s) => s.person.id)).toEqual(first.map((s) => s.person.id));
     await inviteToGroup(c, LENA, undefined, first[0].person.id);
     expect((await groupSuggestions(c, LENA)).suggestions.some((s) => s.person.id === first[0].person.id)).toBe(false);
+  });
+
+  it('gives every member a reliability level from 0 to 1000', async () => {
+    const g = await inviteToGroup(c, LENA, undefined, MAYA);
+    for (const m of g.members) {
+      expect(m.level).toBe(reliabilityLevel(m.creditScore));
+      expect(m.level).toBeGreaterThanOrEqual(0);
+      expect(m.level).toBeLessThanOrEqual(1000);
+    }
+    expect([reliabilityLevel(300), reliabilityLevel(850), reliabilityLevel(100)]).toEqual([0, 1000, 0]);
+    expect([reliabilityColor(0), reliabilityColor(1000)]).toEqual(['hsl(0 80% 50%)', 'hsl(130 80% 50%)']);
   });
 });

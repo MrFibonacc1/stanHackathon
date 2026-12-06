@@ -5,6 +5,7 @@
 // POST /api/campaigns/[id]/group/invite|respond|remove
 // GET  /api/campaigns/[id]/group/suggest?viewer  -> groupSuggestions ("Find match")
 // NO MONEY MOVES: a spot only holds a promised payout on paper, like any team.
+import { reliabilityLevel } from '../api-client';
 import type { Campaign, CampaignGroup, GroupCompatibility, GroupMember, GroupSuggestion, PersonLite } from '../api-client';
 import { videoRoleBonus } from '../personality/roles';
 import type { GraphIndex } from '../graph';
@@ -130,11 +131,13 @@ export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { 
   const leader = team.roster[0];
   const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
   const roles = team.roster.length > 1 ? castRoles(team.roster, team.roster.map((id) => lite(index, id).name)) : [];
+  const credit = await safeScores(await creditSource(), team.roster);
   const members: GroupMember[] = team.roster.map((id, i) => {
     const fit = id === vid ? null : fitBetween(profiles.get(vid), profiles.get(id));
     const invitedAt = team.invited?.find((x) => x.person === id)?.at;
     return {
       person: lite(index, id),
+      level: reliabilityLevel(credit.get(id) ?? 600), creditScore: credit.get(id) ?? 600,
       status: id === leader ? 'leader' as const : joinedOn(team, id) ? 'joined' as const : 'invited' as const,
       ...(invitedAt ? { invitedAt } : {}),
       ...(roles[i] ? { videoRole: roles[i] } : {}),
@@ -142,7 +145,6 @@ export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { 
     };
   });
   const joinedIds = team.roster.filter((id) => joinedOn(team, id));
-  const credit = await safeScores(await creditSource(), team.roster);
   const compat = groupCompatibility(campaign, index, joinedIds, credit);
   for (const m of members) if (m.status === 'invited') m.compatibilityIfAdded = groupCompatibility(campaign, index, [...joinedIds, m.person.id], credit).score;
   const order = { leader: 0, joined: 1, invited: 2 } as const;
@@ -286,7 +288,7 @@ export async function groupSuggestions(campaign: Campaign, viewerRaw: unknown, l
         person: lite(index, id), score: Math.round(score * 100), reason,
         ...(p.prefHits ? { prefHits: p.prefHits } : {}),
         ...(role ? { videoRole: role } : {}),
-        ...(scores.has(id) ? { creditScore: scores.get(id)! } : {}),
+        ...(scores.has(id) ? { creditScore: scores.get(id)!, level: reliabilityLevel(scores.get(id)!) } : {}),
         reach: p.hop === 1 ? 'Direct contact' : `Through ${callName(p.mutual!)}`,
       };
     })
