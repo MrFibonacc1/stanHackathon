@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { readIdentity, type UploaderSummary } from "@/lib/api-client";
+import { api, readIdentity, type UploaderSummary } from "@/lib/api-client";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/components/ui/cn";
 import { rememberViewer, useRememberedViewer } from "./viewerMemory";
@@ -44,6 +44,8 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
   const [myId, setMyId] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  // Only the site owner's account may view the web as someone else (checked on the server with their token).
+  const [canSwitch, setCanSwitch] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -53,9 +55,15 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
     loadUploaders()
       .then((list) => {
         if (!alive) return;
-        const me = readIdentity()?.uploaderId ?? null;
+        const ident = readIdentity();
+        const me = ident?.uploaderId ?? null;
         setMyId(me && list.some((u) => u.id === me) ? me : null);
         setLoad({ status: "ready", list });
+        if (ident?.uploaderId && ident.deleteToken) {
+          api.canSwitchViewer(ident.uploaderId, ident.deleteToken)
+            .then((r) => alive && setCanSwitch(r.canSwitchViewer))
+            .catch(() => undefined);
+        }
       })
       .catch(() => alive && setLoad({ status: "error" }));
     return () => {
@@ -76,14 +84,15 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
   const list = useMemo(() => (load.status === "ready" ? load.list : []), [load]);
   const viewerId = useMemo(() => {
     if (!list.length) return null;
-    for (const id of [picked, fromUrl, remembered, myId]) if (id && list.some((u) => u.id === id)) return id;
+    if (!canSwitch && myId) return myId; // signed in, not the owner: always yourself
+    for (const id of canSwitch ? [picked, fromUrl, remembered, myId] : []) if (id && list.some((u) => u.id === id)) return id;
     return list[0].id;
-  }, [list, picked, fromUrl, remembered, myId]);
+  }, [list, picked, fromUrl, remembered, myId, canSwitch]);
 
   // A persona in the URL becomes the remembered one, so links without ?viewer= keep it.
   useEffect(() => {
-    if (fromUrl && list.some((u) => u.id === fromUrl)) rememberViewer(fromUrl);
-  }, [fromUrl, list]);
+    if (canSwitch && fromUrl && list.some((u) => u.id === fromUrl)) rememberViewer(fromUrl);
+  }, [fromUrl, list, canSwitch]);
   const viewer = list.find((u) => u.id === viewerId) ?? null;
   const isMe = viewer !== null && viewer.id === myId;
 
@@ -109,6 +118,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
 
   const choose = (id: string) => {
     setOpen(false);
+    if (!canSwitch) return;
     btnRef.current?.focus();
     if (id === viewerId) return;
     setPicked(id);
@@ -143,7 +153,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
       <button
         ref={btnRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (canSwitch || !myId) && setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -160,7 +170,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
           <span className="block truncate text-[14px] font-medium leading-[18px] text-text">{viewer?.name}</span>
           <span className="block truncate text-[12px] leading-4 text-muted">{isMe ? "You" : "Viewing as"}</span>
         </span>
-        <ChevronsUpDown size={16} strokeWidth={1.75} className={cn("shrink-0 text-faint", rail && "rail:hidden")} aria-hidden />
+        {(canSwitch || !myId) && <ChevronsUpDown size={16} strokeWidth={1.75} className={cn("shrink-0 text-faint", rail && "rail:hidden")} aria-hidden />}
       </button>
 
       {open && (
@@ -173,8 +183,8 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
             "animate-[fade_140ms_ease-out_both]",
           )}
         >
-          <p className="px-2.5 pb-1.5 pt-1 text-[12px] font-medium text-muted">View the web as</p>
-          <div className="max-h-[280px] overflow-y-auto">
+          {canSwitch && <p className="px-2.5 pb-1.5 pt-1 text-[12px] font-medium text-muted">View the web as</p>}
+          {canSwitch && <div className="max-h-[280px] overflow-y-auto">
             {list.map((u) => {
               const on = u.id === viewerId;
               const mine = u.id === myId;
@@ -202,7 +212,7 @@ export function ViewerSwitcher({ rail = false }: { rail?: boolean }) {
                 </button>
               );
             })}
-          </div>
+          </div>}
           {!myId && (
             <Link
               href="/upload"

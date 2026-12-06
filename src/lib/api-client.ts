@@ -1608,6 +1608,9 @@ export const api = {
   /** Optional and anonymous to the person rated. The reply carries `feedbackBonus`: credit the rater earned for it. */
   rate: (campaignId: string, body: { from: string; token?: string; to: string; stars: 1 | 2 | 3 | 4 | 5; note?: string; tags?: RatingTag[] }) =>
     request<Rating>(`/api/campaigns/${encodeURIComponent(campaignId)}/rate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  /** True only for the site owner's account (checked with their token): they alone may "view the web as" others. */
+  canSwitchViewer: (uploader: PersonId, token: string) =>
+    request<{ canSwitchViewer: boolean }>('/api/me' + qs({ uploader }), { headers: { 'x-weft-token': token } }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader }), { method: 'DELETE', headers: { 'x-weft-token': token } }),
 };
