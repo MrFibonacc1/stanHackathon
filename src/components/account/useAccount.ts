@@ -35,6 +35,11 @@ export function isPreview(): boolean {
   } catch { return false; }
 }
 
+/** The demo login (test / admin): a preview where every step can be skipped and nothing touches real data. */
+export function isDemo(): boolean {
+  try { return isPreview() && sessionStorage.getItem('weft.demo') === '1'; } catch { return false; }
+}
+
 function nextFor(a: Account): Account['next'] {
   if (a.onboarded) return a.role === 'advertiser' ? '/brand/dashboard' : '/home';
   return a.role === 'creator' ? '/onboarding/creator' : a.role === 'advertiser' ? '/onboarding/brand' : '/onboarding';

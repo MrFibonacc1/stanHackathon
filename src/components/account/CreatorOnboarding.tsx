@@ -15,7 +15,7 @@ import { readInstagramExport, MAX_POSTS } from '@/components/niche/instagramImpo
 import { AccountsUnavailable, ErrorLine, Loading, OnboardingShell, PickTile, StepCard, StepNav, StepTitle } from './OnboardingShell';
 import { PersonalityStep, type PersonalitySummary } from './PersonalityStep';
 import { useAccount } from './useAccount';
-import { accountApi } from './useAccount';
+import { accountApi, isDemo } from './useAccount';
 
 const STEPS = ['Connect', 'Your profile', 'Your goals', 'Personality'] as const;
 
@@ -138,6 +138,7 @@ const fmt = (n?: number) => (typeof n === 'number' ? (n >= 10_000 ? `${Math.roun
 function ConnectStep({ account, name, onFound, onNext, saving, error }: {
   account: Account; name?: string; onFound: (a: Account, found: Partial<Answers>) => Promise<void>; onNext: () => void; saving: boolean; error: string | null;
 }) {
+  const [demo] = useState(isDemo);
   const [phase, setPhase] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
 
@@ -156,7 +157,7 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
         }
       }
     };
-    try { a = await linkWithRetry(); }
+    try { a = await linkWithRetry(); }  // preview-safe: in demo this only updates the local copy
     catch (err) { setPhase(null); setLinkError(err instanceof Error ? err.message : 'Linking failed. Try again.'); throw err; }
 
     const found: Partial<Answers> = {
@@ -191,7 +192,7 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
     await onFound(a, found);
   };
 
-  if (account.member) {
+  if (account.member && !demo) {
     return (
       <StepCard art={<ConnectScene />} tone="rose">
         <StepTitle eyebrow="Step 1 of 4" title="You're connected" sub={`Your web is linked as ${account.member.name}. Next, check what we found.`} />
@@ -215,6 +216,11 @@ function ConnectStep({ account, name, onFound, onNext, saving, error }: {
         </div>
       ) : (
         <QuickConnect defaultName={name} onDone={handle} />
+      )}
+      {demo && !phase && (
+        <div className="mt-3 flex justify-center">
+          <button type="button" onClick={onNext} disabled={saving} className="text-[14px] font-medium text-muted underline-offset-4 hover:text-text hover:underline">Skip for now</button>
+        </div>
       )}
       {(linkError || error) && <div className="mt-4"><ErrorLine>{linkError ?? error}</ErrorLine></div>}
     </StepCard>
@@ -249,6 +255,7 @@ function PlatformDot({ c, label }: { c: string; label: string }) {
 }
 
 function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
+  const [demo] = useState(isDemo);
   const [adding, setAdding] = useState<null | 'tiktok' | 'youtube'>(null);
   const h = data.handles ?? {};
   const niche = CAMPAIGN_CATEGORIES.find((c) => c.id === data.niche);
@@ -342,7 +349,7 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
           )}
         </div>
       </div>
-      <StepNav onBack={onBack} onNext={onNext} nextLabel="Looks right" disabled={!ok} hint="Pick your niche to continue." saving={saving} error={error} />
+      <StepNav onBack={onBack} onNext={onNext} nextLabel="Looks right" disabled={!ok && !demo} hint="Pick your niche to continue." saving={saving} error={error} />
     </StepCard>
   );
 }
@@ -350,6 +357,7 @@ function ReviewStep({ data, patch, onBack, onNext, saving, error }: { data: Answ
 /* ---------- 3. goals: one question, big tiles ---------- */
 
 function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answers; patch: (p: Partial<Answers>) => void; onBack: () => void; onNext: () => void; saving: boolean; error: string | null }) {
+  const [demo] = useState(isDemo);
   const picked = data.lookingFor ?? [];
   const toggle = (g: string) => patch({ lookingFor: picked.includes(g) ? picked.filter((x) => x !== g) : [...picked, g] });
   return (
@@ -360,7 +368,7 @@ function GoalsStep({ data, patch, onBack, onNext, saving, error }: { data: Answe
           <PickTile key={label} on={picked.includes(label)} onClick={() => toggle(label)} icon={<Icon size={20} strokeWidth={1.75} aria-hidden />} label={label} />
         ))}
       </div>
-      <StepNav onBack={onBack} onNext={onNext} disabled={picked.length === 0} saving={saving} error={error} />
+      <StepNav onBack={onBack} onNext={onNext} disabled={picked.length === 0 && !demo} saving={saving} error={error} />
     </StepCard>
   );
 }

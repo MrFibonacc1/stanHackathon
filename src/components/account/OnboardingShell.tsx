@@ -2,7 +2,7 @@
 
 import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { isPreview } from './useAccount';
+import { isDemo, isPreview } from './useAccount';
 import { Wordmark } from '@/components/shell/Wordmark';
 import { ButtonLink, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -86,7 +86,7 @@ export function OnboardingShell({ children, steps, current, aside, theme }: {
 
 function PreviewPill() {
   // Hidden for the demo login (test / admin), so the walkthrough looks like the real thing.
-  const on = useSyncExternalStore(() => () => {}, () => isPreview() && sessionStorage.getItem('weft.demo') !== '1', () => false);
+  const on = useSyncExternalStore(() => () => {}, () => isPreview() && !isDemo(), () => false);
   if (!on) return null;
   return (
     <a href="/onboarding?preview=0" title="Leave preview" className="rounded-full bg-[#2B2B3A] px-3 py-1.5 text-[12px] font-semibold text-white dark:bg-white dark:text-[#2B2B3A]">

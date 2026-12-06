@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { isDemo } from './useAccount';
 import { ApiError, api, readIdentity, writeIdentity } from '@/lib/api-client';
 import { finalizeUpload, parseFiles, type ParseSummary, type PartialUpload } from '@/lib/parsers';
 import { Spinner } from '@/components/ui';
@@ -46,6 +47,7 @@ export function QuickConnect({ defaultName, onDone }: {
   defaultName?: string;
   onDone: (identity: { uploaderId: string; deleteToken: string; name: string }, found: UploadFound) => Promise<void>;
 }) {
+  const [demo] = useState(isDemo);
   const [files, setFiles] = useState<Record<Platform, File[]>>({ linkedin: [], instagram: [] });
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [reading, setReading] = useState<string | null>(null);
@@ -93,6 +95,17 @@ export function QuickConnect({ defaultName, onDone }: {
     setBusy(true);
     setError(null);
     try {
+      if (demo) {
+        // Demo login: show what we found, but upload nothing.
+        const linkedin = liSlug ? `https://www.linkedin.com/in/${liSlug}` : typedLi ? typed : undefined;
+        const sm = parsed.summary;
+        await onDone({ uploaderId: 'demo', deleteToken: '', name }, {
+          headline: sm.guess.headline, location: sm.guess.location, linkedin, instagram: igUser ?? (!typedLi && typed ? typed : undefined),
+          connections: sm.linkedin?.connections, followers: sm.instagram?.followers, following: sm.instagram?.following,
+          topics: sm.igTopics, instagramFiles: [],
+        });
+        return;
+      }
       const linkedin = liSlug ? `https://www.linkedin.com/in/${liSlug}` : typedLi ? typed : undefined;
       const instagram = igUser ?? (!typedLi && typed ? typed : undefined);
       const payload = finalizeUpload(parsed.partial, { name, linkedin, instagram, headline: g.headline, location: g.location });

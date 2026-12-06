@@ -2,6 +2,7 @@
 
 import { ExternalLink, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { isDemo } from './useAccount';
 import { api, readIdentity, type PersonalityProfile, type PersonalityTest, type StoredIdentity } from '@/lib/api-client';
 import { Button, Spinner } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -38,7 +39,9 @@ export function PersonalityStep({ member, onBack, onSkip, onDone, saving, error 
   saving: boolean;
   error: string | null;
 }) {
-  const [who] = useState(() => member ?? readIdentity());
+  // The demo login never saves a result (and never reads your real identity from this browser).
+  const [demo] = useState(isDemo);
+  const [who] = useState(() => (demo ? null : member ?? readIdentity()));
   const [test, setTest] = useState<PersonalityTest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('test');
@@ -245,12 +248,12 @@ export function PersonalityStep({ member, onBack, onSkip, onDone, saving, error 
         )}
       </div>
 
-      {(sendError || (!who && test)) && <div className="mt-4"><ErrorLine>{sendError ?? 'Connect your account first to save a result.'}</ErrorLine></div>}
+      {(sendError || (!who && test && !demo)) && <div className="mt-4"><ErrorLine>{sendError ?? 'Connect your account first to save a result.'}</ErrorLine></div>}
       <StepNav
         onBack={isTest && page > 0 ? () => goPage(page - 1) : onBack}
-        onNext={() => { if (next.saves) void submit(); else goPage(page + 1); }}
+        onNext={() => { if (next.saves) { if (demo) onSkip(); else void submit(); } else goPage(page + 1); }}
         nextLabel={sending ? 'Working it out…' : next.label}
-        disabled={!test || !next.ok || sending || (!who && next.saves)}
+        disabled={!test || (!next.ok && !demo) || sending || (!who && next.saves && !demo)}
         hint={isTest ? 'Answer every statement to continue.' : null}
         saving={saving}
         error={error}
