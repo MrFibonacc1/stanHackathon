@@ -1162,6 +1162,30 @@ export interface WebSearchResult {
   /** True when nobody met every part of the question, so people who meet some of it are shown. */
   partial: boolean;
 }
+// ---------- your monster (saved to the account) ----------
+export type MonsterHorns = 'classic' | 'antenna' | 'bunny' | 'none';
+export type MonsterEyes = 'round' | 'sleepy' | 'star';
+export type MonsterPattern = 'spots' | 'stripes' | 'none';
+export type MonsterSlot = 'hat' | 'face' | 'neck';
+export type MonsterAccessoryId = 'cap' | 'beanie' | 'headphones' | 'party' | 'crown' | 'glasses' | 'shades' | 'monocle' | 'bowtie' | 'scarf' | 'medal';
+export interface MonsterLook { color: string; horns: MonsterHorns; eyes: MonsterEyes; pattern: MonsterPattern; wear: Partial<Record<MonsterSlot, MonsterAccessoryId>> }
+/** Accessories and the level each unlocks at (the server checks these on save). */
+export const MONSTER_ACCESSORIES: { id: MonsterAccessoryId; slot: MonsterSlot; label: string; level: number }[] = [
+  { id: 'cap', slot: 'hat', label: 'Cap', level: 1 },
+  { id: 'beanie', slot: 'hat', label: 'Beanie', level: 1 },
+  { id: 'glasses', slot: 'face', label: 'Glasses', level: 1 },
+  { id: 'bowtie', slot: 'neck', label: 'Bow tie', level: 1 },
+  { id: 'headphones', slot: 'hat', label: 'Headphones', level: 2 },
+  { id: 'scarf', slot: 'neck', label: 'Scarf', level: 2 },
+  { id: 'shades', slot: 'face', label: 'Shades', level: 3 },
+  { id: 'party', slot: 'hat', label: 'Party hat', level: 3 },
+  { id: 'monocle', slot: 'face', label: 'Monocle', level: 4 },
+  { id: 'medal', slot: 'neck', label: 'Medal', level: 4 },
+  { id: 'crown', slot: 'hat', label: 'Crown', level: 5 },
+];
+/** Monster levels by credit score. */
+export const MONSTER_LEVELS = [{ level: 1, from: 0 }, { level: 2, from: 600 }, { level: 3, from: 660 }, { level: 4, from: 720 }, { level: 5, from: 780 }] as const;
+
 export interface GroupJoinRequest { id: string; person: PersonLite; at: string; note?: string; level?: number; fit?: { score: number; reason: string } }
 export interface CampaignGroup {
   campaignId: string;
@@ -1460,6 +1484,9 @@ export const api = {
     request<WebSearchResult>('/api/web-search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ viewer, ...body }) }),
   /** The members you fit best (personality, niche, shared things, reach, your saved preferences). */
   closestMatches: (viewer: PersonId, limit = 12) => request<PersonMatch[]>('/api/matches' + qs({ viewer, limit, members: 1 })),
+  /** Anyone's saved monster (public); null when they never saved one. */
+  monster: (person: PersonId) => request<{ look: MonsterLook | null }>('/api/monster' + qs({ person })),
+  saveMonster: (body: { viewer: PersonId; token?: string; look: MonsterLook }) => request<{ look: MonsterLook }>('/api/monster', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   matchPrefs: (viewer: PersonId, token?: string) => request<MatchPrefsResult>('/api/match-prefs' + qs({ viewer }), tokenHeader(token)),
   saveMatchPrefs: (body: { viewer: PersonId; token?: string; prefs: MatchPrefs }) => request<MatchPrefsResult>('/api/match-prefs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   meetList: (viewer: PersonId, token?: string) => request<MeetList>('/api/circle/meet' + qs({ viewer }), tokenHeader(token)),
