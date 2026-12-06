@@ -1,16 +1,16 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, LayoutDashboard, Wallet } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, LayoutDashboard, Wallet } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   CAMPAIGN_CATEGORIES, api,
   type AdvertiserSession, type BusinessProfile, type Campaign, type CampaignCategoryId, type CampaignPlatform,
   type NewAdvertiserCampaign, type PayoutModel, type ViralFeature,
 } from '@/lib/api-client';
-import { Button, ButtonLink, Card, Input, PillButton } from '@/components/ui';
+import { Button, ButtonLink, Card, Input } from '@/components/ui';
 import { CoverPicker, type CoverValue } from '@/components/campaigns/CoverPicker';
 import { cn } from '@/components/ui/cn';
-import { Field, InlineError, Notice, areaClass, selectClass } from './bits';
+import { Field, InlineError, areaClass, selectClass } from './bits';
 import { FeatureCard } from './FeaturesStep';
 import { classify, compact, money, tok, type Failure } from './session';
 
@@ -22,6 +22,20 @@ const PLATFORMS: { id: CampaignPlatform; label: string }[] = [
 ];
 
 type Team = '1' | '2' | '3' | '4' | '5' | 'auto';
+type RateRow = { on: boolean; rate: string; min: string; max: string };
+
+function RateInput({ label, short, value, disabled, onChange }: { label: string; short: string; value: string; disabled: boolean; onChange: (v: string) => void }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] text-muted sm:hidden">{short}</span>
+      <span className={cn('flex h-10 items-center rounded-md border border-border bg-surface px-2.5 focus-within:border-accent', disabled && 'opacity-50')}>
+        <span className="pr-1 text-faint">$</span>
+        <input aria-label={label} inputMode="decimal" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}
+          className="w-full min-w-0 bg-transparent text-[14px] tabular-nums outline-none" />
+      </span>
+    </label>
+  );
+}
 
 const num = (s: string) => {
   const n = Number(s.replace(/[$,\s]/g, ''));
@@ -64,11 +78,20 @@ export function CampaignStep({ session, profile, features, onFailure }: {
   const [title, setTitle] = useState('');
   const [brief, setBrief] = useState(() => (features[0] ? `${features[0].campaignHook}` : ''));
   const [category, setCategory] = useState<CampaignCategoryId>(profile?.category ?? 'food');
-  const [platforms, setPlatforms] = useState<CampaignPlatform[]>(['tiktok', 'instagram']);
+  const [rates, setRates] = useState<Record<CampaignPlatform, RateRow>>({
+    tiktok: { on: true, rate: '2', min: '5', max: '500' },
+    instagram: { on: true, rate: '2', min: '5', max: '500' },
+    youtube: { on: false, rate: '2', min: '5', max: '500' },
+    x: { on: false, rate: '1', min: '5', max: '250' },
+  });
+  const platforms = PLATFORMS.filter((p) => rates[p.id].on).map((p) => p.id);
+  const [advanced, setAdvanced] = useState(false);
+  const setRate = (p: CampaignPlatform, patch: Partial<RateRow>) => setRates((r) => ({ ...r, [p]: { ...r[p], ...patch } }));
   const [budget, setBudget] = useState('3000');
-  const [model, setModel] = useState<PayoutModel>('fixed_per_creator');
+  // Per-view payout by default; a fixed amount per creator is an advanced option.
+  const [fixedOn, setFixedOn] = useState(false);
+  const model: PayoutModel = fixedOn ? 'fixed_per_creator' : 'per_1k_views';
   const [fixed, setFixed] = useState('1000');
-  const [rate, setRate] = useState('2');
   const [team, setTeam] = useState<Team>('1');
   const [deadline, setDeadline] = useState('');
   const [minCredit, setMinCredit] = useState('');
@@ -81,23 +104,30 @@ export function CampaignStep({ session, profile, features, onFailure }: {
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   const b = num(budget);
-  const per = model === 'fixed_per_creator' ? num(fixed) : num(rate);
+  const topRate = Math.max(0, ...platforms.map((p) => num(rates[p].rate)).filter((n) => n > 0));
+  const per = model === 'fixed_per_creator' ? num(fixed) : topRate;
   const summary = useMemo(() => planSummary(b, model, per, team), [b, model, per, team]);
-
-  const togglePlatform = (p: CampaignPlatform) =>
-    setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
 
   const validate = (): string | null => {
     if (title.trim().length < 3) return 'Give the campaign a title.';
     if (brief.trim().length < 20) return 'Write a short brief for creators (at least 20 characters).';
-    if (!platforms.length) return 'Pick at least one platform.';
+    if (!platforms.length) return 'Turn on at least one platform.';
+    for (const p of platforms) {
+      const r = rates[p];
+      const label = PLATFORMS.find((x) => x.id === p)?.label;
+      if (!(num(r.rate) > 0) || num(r.rate) > 1000) return `${label}: set a rate per 1,000 views between $0.01 and $1,000.`;
+      if (r.min && !(num(r.min) >= 0)) return `${label}: the minimum must be a number.`;
+      if (r.max && !(num(r.max) > 0)) return `${label}: the maximum must be more than $0.`;
+      if (r.min && r.max && num(r.min) > num(r.max)) return `${label}: the minimum is more than the maximum.`;
+      if (r.max && num(r.max) > b) return `${label}: the maximum per creator is more than the whole budget.`;
+    }
     if (!(b >= 50)) return 'Set a budget of at least $50.';
     if (b > 1_000_000) return 'Budgets above $1,000,000 are not supported in the demo.';
     if (model === 'fixed_per_creator') {
       if (!(per > 0)) return 'Set how much each creator gets.';
       if (per > b) return 'The amount per creator is more than the whole budget.';
       if (team !== '1' && team !== 'auto' && per * Number(team) > b) return `A team of ${team} at ${money(per)} each costs ${money(per * Number(team))}, more than the whole budget.`;
-    } else if (!(per > 0) || per > 1000) return 'Set a rate per 1,000 views between $0.01 and $1,000.';
+    }
     if (minCredit) {
       const m = num(minCredit);
       if (!(m >= 300 && m <= 850)) return 'A minimum credit score must be between 300 and 850.';
@@ -111,14 +141,23 @@ export function CampaignStep({ session, profile, features, onFailure }: {
     if (coverBusy) return;
     const problem = validate();
     if (problem) return setError(problem);
-    const body: NewAdvertiserCampaign = {
+    const platformRates = platforms.map((p) => ({
+      platform: p,
+      ratePer1k: Math.round(num(rates[p].rate) * 100) / 100,
+      ...(rates[p].min ? { minUsd: Math.round(num(rates[p].min) * 100) / 100 } : {}),
+      ...(rates[p].max ? { maxUsd: Math.round(num(rates[p].max) * 100) / 100 } : {}),
+    }));
+    // platformRates: per-platform rate, min and max per creator (the server keeps ratePer1k as the headline rate).
+    const body: NewAdvertiserCampaign & { platformRates?: typeof platformRates } = {
+      platformRates,
       title: title.trim().slice(0, 120),
       brief: brief.trim().slice(0, 1500),
       category,
       platforms,
       budget: Math.round(b * 100) / 100,
       payoutModel: model,
-      ...(model === 'fixed_per_creator' ? { fixedPerCreator: Math.round(per * 100) / 100 } : { ratePer1k: Math.round(per * 100) / 100 }),
+      ratePer1k: Math.round(topRate * 100) / 100,
+      ...(model === 'fixed_per_creator' ? { fixedPerCreator: Math.round(per * 100) / 100 } : {}),
       teamSize: team === 'auto' ? 'auto' : Number(team),
       ...(deadline ? { deadline } : {}),
       ...(minCredit ? { minCreditScore: Math.round(num(minCredit)) } : {}),
@@ -175,7 +214,7 @@ export function CampaignStep({ session, profile, features, onFailure }: {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <form onSubmit={submit} noValidate className="mx-auto mt-8 grid max-w-[820px] gap-5">
       <div className="flex min-w-0 flex-col gap-5">
         <Card className="flex flex-col gap-4 sm:p-7">
           <h2 className="text-[18px] font-semibold tracking-[-0.02em]">The campaign</h2>
@@ -186,6 +225,15 @@ export function CampaignStep({ session, profile, features, onFailure }: {
                 placeholder="Show a slow morning routine built around our beans…" />
             )}
           </Field>
+          {features.length > 0 && (
+            <div className="-mt-1 flex flex-wrap items-center gap-2">
+              <span className="text-[12px] text-muted">Use a hook:</span>
+              {features.slice(0, 3).map((f) => (
+                <button key={f.id} type="button" onClick={() => setBrief(f.campaignHook)}
+                  className="rounded-full border border-border px-3 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-text">{f.title}</button>
+              ))}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Category">
               {(id) => (
@@ -196,14 +244,6 @@ export function CampaignStep({ session, profile, features, onFailure }: {
             </Field>
             <Input label="Deadline (optional)" type="date" min={today} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
           </div>
-          <fieldset>
-            <legend className="mb-2 text-[13px] font-medium">Platforms</legend>
-            <div className="flex flex-wrap gap-2">
-              {PLATFORMS.map((p) => (
-                <PillButton key={p.id} size="sm" selected={platforms.includes(p.id)} onClick={() => togglePlatform(p.id)}>{p.label}</PillButton>
-              ))}
-            </div>
-          </fieldset>
         </Card>
 
         <Card className="flex flex-col gap-4 sm:p-7">
@@ -222,96 +262,83 @@ export function CampaignStep({ session, profile, features, onFailure }: {
           />
         </Card>
 
-        <Card className="flex flex-col gap-4 sm:p-7">
+        <Card className="flex flex-col gap-5 sm:p-7">
           <h2 className="text-[18px] font-semibold tracking-[-0.02em]">Budget and payout</h2>
           <Input label="Total budget" prefix="$" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} hint="A fixed amount for the whole campaign." />
+
           <fieldset>
-            <legend className="mb-2 text-[13px] font-medium">How creators are paid</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([
-                ['fixed_per_creator', 'Fixed amount per creator', 'Each creator gets a set amount, teammates included.'],
-                ['per_1k_views', 'Per 1,000 views', 'Pay for reach until the budget runs out.'],
-              ] as const).map(([id, label, sub]) => (
-                <label key={id} className={cn(
-                  'flex cursor-pointer gap-3 rounded-md border p-3.5 transition-colors duration-150',
-                  model === id ? 'border-primary bg-surface-2' : 'border-border hover:bg-surface-2',
-                )}>
-                  <input type="radio" name="payout" value={id} checked={model === id} onChange={() => setModel(id)} className="mt-1 accent-[var(--primary)]" />
-                  <span className="min-w-0">
-                    <span className="block text-[14px] font-medium">{label}</span>
-                    <span className="block text-[13px] leading-[18px] text-muted">{sub}</span>
-                  </span>
-                </label>
-              ))}
+            <legend className="text-[13px] font-medium">Rates per platform</legend>
+            <p className="mt-0.5 text-[13px] text-muted">Turn on the platforms you want. Set what you pay per 1,000 views, and the least and most one creator can earn.</p>
+            <div className="mt-3 overflow-hidden rounded-[14px] border border-border">
+              <div className="hidden grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))] gap-3 border-b border-border bg-surface-2/60 px-4 py-2 text-[12px] font-medium text-muted sm:grid">
+                <span>Platform</span><span>Per 1K views</span><span>Min per creator</span><span>Max per creator</span>
+              </div>
+              {PLATFORMS.map((p) => {
+                const r = rates[p.id];
+                return (
+                  <div key={p.id} className={cn('grid grid-cols-3 gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))] sm:items-center', !r.on && 'bg-surface-2/30')}>
+                    <label className="col-span-3 flex cursor-pointer items-center gap-2.5 sm:col-span-1">
+                      <input type="checkbox" checked={r.on} onChange={(e) => setRate(p.id, { on: e.target.checked })} className="size-4 accent-[var(--primary)]" />
+                      <span className={cn('text-[14px] font-medium', !r.on && 'text-muted')}>{p.label}</span>
+                    </label>
+                    <RateInput label={`${p.label} rate per 1,000 views`} short="Per 1K" value={r.rate} disabled={!r.on} onChange={(v) => setRate(p.id, { rate: v })} />
+                    <RateInput label={`${p.label} minimum per creator`} short="Min" value={r.min} disabled={!r.on} onChange={(v) => setRate(p.id, { min: v })} />
+                    <RateInput label={`${p.label} maximum per creator`} short="Max" value={r.max} disabled={!r.on} onChange={(v) => setRate(p.id, { max: v })} />
+                  </div>
+                );
+              })}
             </div>
           </fieldset>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {model === 'fixed_per_creator' ? (
-              <Input label="Per creator" prefix="$" inputMode="decimal" value={fixed} onChange={(e) => setFixed(e.target.value)} />
-            ) : (
-              <Input label="Rate per 1,000 views" prefix="$" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+
+          <div className="rounded-[14px] border border-border">
+            <button type="button" onClick={() => setAdvanced((v) => !v)} aria-expanded={advanced}
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] font-medium">
+              Advanced settings
+              <ChevronDown size={16} aria-hidden className={cn('text-muted transition-transform', advanced && 'rotate-180')} />
+            </button>
+            {advanced && (
+              <div className="flex flex-col gap-4 border-t border-border px-4 pb-4 pt-4">
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <input type="checkbox" checked={fixedOn} onChange={(e) => setFixedOn(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
+                  <span>
+                    <span className="block text-[14px] font-medium">Pay a fixed amount per creator instead</span>
+                    <span className="block text-[13px] text-muted">Each creator gets a set amount, teammates included, no matter the views.</span>
+                  </span>
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {fixedOn && <Input label="Per creator" prefix="$" inputMode="decimal" value={fixed} onChange={(e) => setFixed(e.target.value)} />}
+                  <Field label="Team size per campaign spot" hint={team === 'auto' ? 'We pick 1-5 from what is trending in the niche.' : team === '1' ? 'One creator per spot.' : 'Each teammate earns on their own terms.'}>
+                    {(id) => (
+                      <select id={id} value={team} onChange={(e) => setTeam(e.target.value as Team)} className={selectClass}>
+                        <option value="1">Solo creators</option>
+                        {[2, 3, 4, 5].map((n) => <option key={n} value={String(n)}>Teams of {n}</option>)}
+                        <option value="auto">Auto (let trends decide)</option>
+                      </select>
+                    )}
+                  </Field>
+                </div>
+                <Input
+                  label="Minimum creator credit score (optional)"
+                  inputMode="numeric"
+                  value={minCredit}
+                  onChange={(e) => setMinCredit(e.target.value)}
+                  placeholder="e.g. 650"
+                  hint="300-850. New creators start at 600. Everyone still sees the campaign."
+                />
+              </div>
             )}
-            <Field label="Team size" hint={team === 'auto' ? 'We pick 1-5 from what is trending in the niche.' : team === '1' ? 'One creator per spot.' : 'Each teammate gets the per-creator amount.'}>
-              {(id) => (
-                <select id={id} value={team} onChange={(e) => setTeam(e.target.value as Team)} className={selectClass}>
-                  <option value="1">Solo creators</option>
-                  {[2, 3, 4, 5].map((n) => <option key={n} value={String(n)}>Teams of {n}</option>)}
-                  <option value="auto">Auto (let trends decide)</option>
-                </select>
-              )}
-            </Field>
           </div>
-          <Input
-            label="Minimum creator credit score (optional)"
-            inputMode="numeric"
-            value={minCredit}
-            onChange={(e) => setMinCredit(e.target.value)}
-            placeholder="e.g. 650"
-            hint="300-850. New creators start at 600. Everyone still sees the campaign."
-          />
+
+          {error && <InlineError>{error}</InlineError>}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="lg" disabled={busy || coverBusy}>
+              {busy ? 'Creating…' : coverBusy ? 'Finishing the cover…' : 'Create campaign'}
+            </Button>
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-muted"><Wallet size={14} aria-hidden />No money moves yet. Budgets are commitments.</span>
+          </div>
         </Card>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-        <Card padded={false} className="p-5">
-          <p className="label-caps">Summary</p>
-          <p className="mt-2 text-[17px] font-semibold leading-6 tracking-[-0.015em]" aria-live="polite">
-            {summary ?? <span className="text-faint">Set a budget and payout</span>}
-          </p>
-          {platforms.length > 0 && (
-            <p className="mt-2 text-[13px] text-muted">
-              On {platforms.map((p) => PLATFORMS.find((x) => x.id === p)?.label).join(', ')}
-              {deadline ? ` · until ${new Date(deadline + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
-            </p>
-          )}
-          {error && <div className="mt-4"><InlineError>{error}</InlineError></div>}
-          <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy || coverBusy}>
-            {busy ? 'Creating…' : coverBusy ? 'Finishing the cover…' : 'Create campaign'}
-          </Button>
-        </Card>
-        <Notice icon={<Wallet />}>
-          <strong className="font-medium text-text">No money moves yet. No card details.</strong> Budgets are commitments for the demo.
-        </Notice>
-        {features.length > 0 && (
-          <div>
-            <p className="label-caps mb-2">Pairs well with</p>
-            <ul className="flex flex-col gap-2">
-              {features.slice(0, 3).map((f) => (
-                <li key={f.id}>
-                  <button
-                    type="button"
-                    onClick={() => setBrief(f.campaignHook)}
-                    className="w-full rounded-md border border-border bg-surface px-3.5 py-2.5 text-left text-[13px] leading-[18px] shadow-sm hover:bg-surface-2"
-                  >
-                    <span className="block font-medium text-text">{f.title}</span>
-                    <span className="mt-0.5 block text-muted">Use its hook as the brief</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </aside>
     </form>
   );
 }
