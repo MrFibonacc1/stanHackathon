@@ -5,10 +5,11 @@
 // POST /api/campaigns/[id]/group/invite|respond|remove
 // GET  /api/campaigns/[id]/group/suggest?viewer  -> groupSuggestions ("Find match")
 // NO MONEY MOVES: a spot only holds a promised payout on paper, like any team.
-import type { Campaign, CampaignGroup, GroupMember, GroupSuggestion, PersonLite } from '../api-client';
+import type { Campaign, CampaignGroup, GroupCompatibility, GroupMember, GroupSuggestion, PersonLite } from '../api-client';
+import { videoRoleBonus } from '../personality/roles';
 import type { GraphIndex } from '../graph';
 import { resolveId } from '../graph/traverse';
-import { callName } from '../growth/match';
+import { callName, categoryDef, nicheCompat } from '../growth/match';
 import { allProfiles, compatibility, fitBetween } from '../personality';
 import { checkMember, getStore } from '../store';
 import type { Person, PersonId } from '../types';
@@ -49,6 +50,71 @@ function checkOpen(campaign: Campaign, now: Date): void {
 
 const joinedOn = (t: TeamRecord, id: PersonId) => t.joined.some((j) => j.person === id);
 
+/**
+ * How well a set of people fits one campaign together, 0-100: personality (30%), on-camera parts (20%),
+ * niche match with the campaign (25%), how well they know each other (15%), credit (10%).
+ */
+export function groupCompatibility(campaign: Campaign, index: GraphIndex, ids: PersonId[], credit: Map<PersonId, number>): GroupCompatibility {
+  const profiles = (() => { try { return allProfiles(); } catch { return new Map(); } })();
+  const names = ids.map((id) => lite(index, id).name.split(/\s+/)[0]);
+  const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const pairs: Array<[number, number]> = [];
+  for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) pairs.push([a, b]);
+  const solo = ids.length < 2;
+
+  const bf = ids.map((id) => profiles.get(id)?.bigFive);
+  const known = bf.filter((x): x is NonNullable<typeof x> => !!x);
+  const fits = pairs.filter(([a, b]) => bf[a] && bf[b]).map(([a, b]) => ({ a, b, fit: compatibility([bf[a]!, bf[b]!]) }));
+  const missing = ids.length - known.length;
+  const best = [...fits].sort((x, y) => y.fit - x.fit)[0];
+  const personality = {
+    key: 'personality' as const, label: 'Personality', score: fits.length ? clamp(avg(fits.map((f) => f.fit)) * 100) : 50,
+    note: solo ? 'Add people to see how your personalities fit.'
+      : !fits.length ? 'Not enough personality tests taken yet to compare.'
+      : `${names[best.a]} and ${names[best.b]} fit best${missing ? `; ${missing} ${missing === 1 ? 'person has' : 'people have'} not taken the test` : ''}.`,
+  };
+
+  const roleNames = ids.length > 1 ? castRoles(ids, ids.map((id) => lite(index, id).name)).map((r) => r.label.toLowerCase()) : [];
+  const roles = {
+    key: 'roles' as const, label: 'On-camera parts', score: known.length >= 2 ? clamp(55 + videoRoleBonus(known) * 220) : 50,
+    note: solo ? 'On your own you play every part.' : known.length >= 2 ? `Parts that play off each other: ${roleNames.join(', ')}.` : 'Parts are a first guess until more people take the personality test.',
+  };
+
+  const category = campaignCategory(index, ids[0], campaign);
+  const nf = ids.map((id) => { const p = index.people.get(id); return p ? nicheCompat(index, p, category).fit : 0; });
+  const inNiche = nf.filter((x) => x >= 0.8).length;
+  const niche = {
+    key: 'niche' as const, label: 'Niche match', score: clamp(avg(nf) * 100),
+    note: `${inNiche} of ${ids.length} make ${categoryDef(category).label.toLowerCase()} content or work in that field.`,
+  };
+
+  const cache = new Map<PersonId, Set<PersonId>>();
+  const ties = pairs.map(([a, b]) => pairCompat(index, ids[a], ids[b], '' as PersonId, cache));
+  const direct = ties.filter((t) => t === 1).length;
+  const reach = {
+    key: 'reach' as const, label: 'Know each other', score: solo ? 50 : clamp(avg(ties.map((t) => (t === 1 ? 100 : t >= 0.9 ? 70 : 35)))),
+    note: solo ? 'Just you so far.' : `${direct} of ${pairs.length} ${pairs.length === 1 ? 'pair is' : 'pairs are'} directly connected.`,
+  };
+
+  const scores = ids.map((id) => credit.get(id) ?? 600);
+  const mean = Math.round(avg(scores));
+  const min = typeof campaign.minCreditScore === 'number' ? campaign.minCreditScore : null;
+  const creditPart = {
+    key: 'credit' as const, label: 'Credit', score: clamp(((mean - 450) / 350) * 100),
+    note: min !== null ? `Average credit score ${mean}; the campaign asks for ${min}.` : `Average credit score ${mean}.`,
+  };
+
+  const parts = [personality, roles, niche, reach, creditPart];
+  const weights = { personality: 0.3, roles: 0.2, niche: 0.25, reach: 0.15, credit: 0.1 };
+  const score = clamp(parts.reduce((s2, p) => s2 + p.score * weights[p.key], 0));
+  const label: GroupCompatibility['label'] = solo ? 'Early' : score >= 75 ? 'Great fit' : score >= 60 ? 'Good fit' : 'Mixed';
+  const ranked = [...parts].sort((a, b) => b.score - a.score);
+  const summary = solo ? 'Invite people to see how well your group fits this campaign.'
+    : `${label === 'Mixed' ? 'A mixed fit' : `A ${label.toLowerCase()}`} for this campaign: strongest on ${ranked[0].label.toLowerCase()}, weakest on ${ranked[ranked.length - 1].label.toLowerCase()}.`;
+  return { score, label, parts, summary };
+}
+
 /** The viewer's group for a campaign (the team they joined) and the invites waiting for them. */
 export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { index?: GraphIndex } = {}): Promise<CampaignGroup> {
   const index = deps.index ?? (await getStore().getIndex());
@@ -75,9 +141,13 @@ export async function groupView(campaign: Campaign, viewerRaw: unknown, deps: { 
       ...(fit ? { fit: { score: Math.round(fit.score * 100), reason: fit.reason } } : {}),
     };
   });
+  const joinedIds = team.roster.filter((id) => joinedOn(team, id));
+  const credit = await safeScores(await creditSource(), team.roster);
+  const compat = groupCompatibility(campaign, index, joinedIds, credit);
+  for (const m of members) if (m.status === 'invited') m.compatibilityIfAdded = groupCompatibility(campaign, index, [...joinedIds, m.person.id], credit).score;
   const order = { leader: 0, joined: 1, invited: 2 } as const;
   members.sort((a, b) => order[a.status] - order[b.status]);
-  return { campaignId: campaign.id, groupId: team.id, leaderId: leader, maxSize: GROUP_MAX, members, invitesForMe };
+  return { campaignId: campaign.id, groupId: team.id, leaderId: leader, maxSize: GROUP_MAX, members, invitesForMe, compatibility: compat };
 }
 
 /** The leader invites someone. Forms the group (the viewer joins the campaign as its leader) when there is none. */

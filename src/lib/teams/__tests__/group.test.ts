@@ -86,6 +86,20 @@ describe('campaign groups', () => {
     expect(readTeams()).toEqual([]);
   });
 
+  it('scores the group: Early alone, five weighted parts once people join, and what an invite would add', async () => {
+    const g = await inviteToGroup(c, LENA, undefined, MAYA);
+    expect(g.compatibility).toMatchObject({ label: 'Early' });
+    expect(g.compatibility!.parts.map((p) => p.key)).toEqual(['personality', 'roles', 'niche', 'reach', 'credit']);
+    expect(g.members[1].compatibilityIfAdded).toBeGreaterThanOrEqual(0);
+    const joined = await respondToGroup(c, MAYA, undefined, g.groupId, true);
+    const k = joined.compatibility!;
+    expect(['Great fit', 'Good fit', 'Mixed']).toContain(k.label);
+    expect(k.score).toBe(g.members[1].compatibilityIfAdded);
+    expect(k.parts.every((p) => p.score >= 0 && p.score <= 100 && p.note.length > 0)).toBe(true);
+    expect(k.summary).toMatch(/for this campaign/);
+    expect(joined.members.every((m) => m.compatibilityIfAdded === undefined)).toBe(true);
+  });
+
   it('Find match suggests reachable members, best first, never people already in or invited', async () => {
     const first = (await groupSuggestions(c, LENA)).suggestions;
     expect(first.length).toBeGreaterThan(0);

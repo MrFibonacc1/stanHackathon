@@ -1065,6 +1065,14 @@ export interface GroupMember {
   videoRole?: VideoRole;
   /** Personality fit with the viewer, 0-100, and one line on why. */
   fit?: { score: number; reason: string };
+  /** Invited people only: the group's compatibility score if they join. */
+  compatibilityIfAdded?: number;
+}
+export interface GroupCompatibility {
+  score: number;                  // 0-100
+  label: 'Great fit' | 'Good fit' | 'Mixed' | 'Early';   // Early = only the leader so far
+  parts: Array<{ key: 'personality' | 'roles' | 'niche' | 'reach' | 'credit'; label: string; score: number; note: string }>;
+  summary: string;                // one plain sentence
 }
 export interface GroupInvite { groupId: string; from: PersonLite; campaignId: string; invitedAt: string }
 export interface CampaignGroup {
@@ -1074,6 +1082,8 @@ export interface CampaignGroup {
   maxSize: number;                // 4: the leader plus 3
   members: GroupMember[];         // leader first, then joined, then invited
   invitesForMe: GroupInvite[];    // invites waiting for the viewer on this campaign
+  /** Over the leader and joined members (pending invites excluded). Absent when there is no group. */
+  compatibility?: GroupCompatibility;
 }
 export interface GroupSuggestion { person: PersonLite; score: number; reason: string; videoRole?: VideoRole; creditScore?: number; /** "Direct contact" | "Through Maya" */ reach?: string }
 
