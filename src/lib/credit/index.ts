@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { CampaignOutcome, CreditScore, Rating } from '../api-client';
+import { RATING_TAGS, type CampaignOutcome, type CreditScore, type MyFeedback, type Rating, type RatingTag } from '../api-client';
 import { requireAdvertiser } from '../advertisers/store';
 import { isSeedAdvertiserId } from '../advertisers/seed';
 import { getCampaign } from '../campaigns/store';
@@ -357,6 +357,9 @@ export async function recordRating(campaignIdRaw: string, body: unknown, now: nu
     throw new CreditError('You can only rate people who were on your team for this campaign.', 403);
   }
   guardDemoBrand(from, tokenOf(body), to);
+  if (body.tags !== undefined && body.tags !== null && !Array.isArray(body.tags)) throw new CreditError('"tags" must be a list.');
+  const tags = [...new Set((Array.isArray(body.tags) ? body.tags : []).filter((t): t is RatingTag => (RATING_TAGS as readonly unknown[]).includes(t)))];
+  if (Array.isArray(body.tags) && tags.length !== new Set(body.tags).size) throw new CreditError(`Tags must be from: ${RATING_TAGS.join(', ')}.`);
 
   return locked(() => {
     const data = loadCredit();
@@ -368,10 +371,41 @@ export async function recordRating(campaignIdRaw: string, body: unknown, now: nu
       id: `rate_${randomBytes(9).toString('base64url')}`,
       campaignId: campaign.id, from, to, stars: stars as Rating['stars'],
       ...(note ? { note } : {}),
+      ...(tags.length ? { tags } : {}),
       createdAt: new Date(now).toISOString(),
     };
+    const effect = () => getCreditScore(from, now).factors.find((f) => f.key === 'feedback')?.effect ?? 0;
+    const before = effect();
     data.ratings.push(rec);
     saveCredit(data);
-    return publicRating(rec);
+    return { ...publicRating(rec), feedbackBonus: Math.max(0, effect() - before) };
   });
+}
+
+/**
+ * GET /api/credit/feedback?viewer: the reviews a member received, without names. Notes (and the campaign they
+ * were for) are held back until there are 2 or more reviews, so a lone note cannot be traced; order is random.
+ */
+export async function myFeedback(viewerRaw: unknown, token: unknown): Promise<MyFeedback> {
+  if (typeof viewerRaw !== 'string' || !viewerRaw.trim()) throw new CreditError('Missing "viewer".');
+  const me = authenticate(canonicalSubject(viewerRaw.trim().toLowerCase()), typeof token === 'string' && token.trim() ? token.trim() : undefined);
+  const received = allRecords().ratings.filter((r) => r.to === me && r.from !== me);
+  const withNotes = received.filter((r) => r.note);
+  const show = received.length >= 2;
+  const notes: MyFeedback['notes'] = [];
+  if (show) {
+    for (const r of withNotes) {
+      const c = await getCampaign(r.campaignId).catch(() => null);
+      notes.push({ stars: r.stars, note: r.note!, campaignTitle: c?.title ?? 'A campaign', at: r.createdAt.slice(0, 10) });
+    }
+    for (let i = notes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [notes[i], notes[j]] = [notes[j], notes[i]]; }
+  }
+  const counts = new Map<RatingTag, number>();
+  if (show) for (const r of received) for (const t of r.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return {
+    count: received.length,
+    avgStars: received.length ? Math.round((received.reduce((s, r) => s + r.stars, 0) / received.length) * 10) / 10 : null,
+    notes, hidden: show ? 0 : withNotes.length,
+    tags: [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+  };
 }

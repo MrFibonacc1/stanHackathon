@@ -1092,7 +1092,7 @@ export interface VideoRole { id: VideoRoleId; label: string; why: string }
 
 export type CreditBand = 'New' | 'Building' | 'Good' | 'Great' | 'Excellent';
 export interface CreditFactor {
-  key: 'campaigns' | 'performance' | 'reliability' | 'ratings' | 'network' | 'tenure' | 'payments' | 'vouches';
+  key: 'campaigns' | 'performance' | 'reliability' | 'ratings' | 'network' | 'tenure' | 'payments' | 'vouches' | 'feedback';
   label: string;
   effect: number;                 // points this factor adds (+) or takes away (-) from the 600 start
   detail: string;                 // plain words, e.g. "3 campaigns completed"
@@ -1122,7 +1122,20 @@ export interface Rating {
   to: string;
   stars: 1 | 2 | 3 | 4 | 5;
   note?: string;                  // max 280
+  tags?: RatingTag[];
   createdAt: string;
+  /** Only in the reply to api.rate: credit points the rater just earned for leaving this review (0 once capped). */
+  feedbackBonus?: number;
+}
+export const RATING_TAGS = ['on_time', 'great_on_camera', 'good_ideas', 'easy_to_work_with', 'hard_to_reach', 'missed_deadline'] as const;
+export type RatingTag = (typeof RATING_TAGS)[number];
+/** Reviews a member received. Anonymous: never who wrote them. Notes are held back until there are 2 or more reviews. */
+export interface MyFeedback {
+  count: number;
+  avgStars: number | null;
+  notes: Array<{ stars: 1 | 2 | 3 | 4 | 5; note: string; campaignTitle: string; at: string }>;   // at = day only (YYYY-MM-DD), random order
+  hidden: number;                 // notes held back until there are 2+ reviews
+  tags: Array<{ tag: RatingTag; count: number }>;
 }
 
 export interface StoredIdentity { uploaderId: PersonId; deleteToken: string; name?: string }
@@ -1428,7 +1441,10 @@ export const api = {
   credit: (subject: string) => request<CreditScore>('/api/credit' + qs({ subject })),
   completeCampaign: (campaignId: string, advertiserId: string, token: string | undefined, outcome: Omit<CampaignOutcome, 'id' | 'campaignId' | 'recordedAt'>) =>
     request<CampaignOutcome>(`/api/campaigns/${encodeURIComponent(campaignId)}/complete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ advertiserId, token, ...outcome }) }),
-  rate: (campaignId: string, body: { from: string; token?: string; to: string; stars: 1 | 2 | 3 | 4 | 5; note?: string }) =>
+  /** Reviews you received, without names. */
+  myFeedback: (viewer: PersonId, token?: string) => request<MyFeedback>('/api/credit/feedback' + qs({ viewer }), tokenHeader(token)),
+  /** Optional and anonymous to the person rated. The reply carries `feedbackBonus`: credit the rater earned for it. */
+  rate: (campaignId: string, body: { from: string; token?: string; to: string; stars: 1 | 2 | 3 | 4 | 5; note?: string; tags?: RatingTag[] }) =>
     request<Rating>(`/api/campaigns/${encodeURIComponent(campaignId)}/rate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   deleteMe: (uploader: PersonId, token: string) =>
     request<{ ok: boolean }>('/api/me' + qs({ uploader }), { method: 'DELETE', headers: { 'x-weft-token': token } }),

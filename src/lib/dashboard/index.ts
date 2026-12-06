@@ -134,7 +134,7 @@ export async function creatorDashboard(viewerRaw: unknown, token: unknown, now =
   }
   for (const v of vouchesAbout) n.push({ id: `${v.id}:vouch`, kind: 'vouch', at: v.createdAt, actionable: false, href: '/credit', text: `${v.from.name} vouched for you${v.note ? `: "${v.note}"` : '.'}` });
   for (const rt of ratings.filter((x) => x.to === id && !('seed' in x && x.seed))) {
-    n.push({ id: `${rt.id}:rating`, kind: 'rating', at: rt.createdAt, actionable: false, href: '/credit', text: `${nameOf(rt.from)} rated you ${rt.stars}/5 after a campaign.` });
+    n.push({ id: `${rt.id}:rating`, kind: 'rating', at: rt.createdAt, actionable: false, href: '/credit', text: 'You got a new review after a campaign. Reviews are anonymous.' });
   }
   for (const t of teamRecords) {
     const c = campaigns.find((x) => x.campaignId === t.campaignId);

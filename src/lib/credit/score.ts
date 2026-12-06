@@ -34,6 +34,8 @@ export const CREDIT = {
   network: { joinedMax: 15, introsMax: 10, scale: 3 },
   /** Vouches from direct connections: diminishing returns, capped. */
   vouches: { max: 30, scale: 3 },
+  /** Leaving a review after a completed campaign: a small thank-you, capped. */
+  feedback: { per: 3, max: 15 },
   tenure: { max: 15, fullDays: 365 },
   bands: { newBelow: 620, building: 650, good: 700, great: 750 },
 } as const;
@@ -145,6 +147,17 @@ function tenureFactor(since: string | undefined, hasHistory: boolean, now: numbe
   };
 }
 
+/** "Gives feedback": +3 for each review the subject left on a completed campaign, at most +15. */
+function feedbackFactor(input: ScoreInput, now: number): CreditFactor {
+  const done = new Set(input.outcomes.filter((o) => o.completed).map((o) => o.campaignId));
+  const given = input.ratings.filter((r) => r.from === input.subject && r.to !== input.subject && done.has(r.campaignId) && Date.parse(r.createdAt) <= now).length;
+  return {
+    key: 'feedback', label: 'Gives feedback',
+    effect: Math.min(CREDIT.feedback.max, given * CREDIT.feedback.per),
+    detail: given ? `Left ${plural(given, 'review')} after campaigns.` : 'Leaving a review after a campaign adds a little. Reviews are optional and anonymous.',
+  };
+}
+
 function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor[]; hasHistory: boolean } {
   const mine = input.outcomes.filter((o) => o.creator === input.subject);
   const received = input.ratings.filter((r) => r.to === input.subject && r.from !== input.subject);
@@ -233,6 +246,7 @@ function creatorFactors(input: ScoreInput, now: number): { factors: CreditFactor
       : 'No vouches yet. Mutual connections can vouch when they approve an intro.',
   });
 
+  factors.push(feedbackFactor(input, now));
   factors.push(tenureFactor(input.since, hasHistory, now));
   return { factors, hasHistory };
 }
@@ -255,6 +269,7 @@ function advertiserFactors(input: ScoreInput, now: number): { factors: CreditFac
     },
     ratingsFactor(received, now, 'creators who worked with them'),
     { key: 'payments', label: 'Payments', effect: 0, detail: 'Payouts are not live yet, so payment history is neutral for now.' },
+    feedbackFactor(input, now),
     tenureFactor(input.since, hasHistory, now),
   ];
   return { factors, hasHistory };

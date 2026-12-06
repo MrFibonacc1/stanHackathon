@@ -41,11 +41,11 @@ describe('scoring rules', () => {
     const s = creditScore(input(), NOW);
     expect(s).toMatchObject({ subject: ME, kind: 'creator', score: 600, band: 'New' });
     expect(s.factors.every((f) => f.effect === 0)).toBe(true);
-    expect(s.factors.map((f) => f.key)).toEqual(['campaigns', 'performance', 'reliability', 'ratings', 'network', 'vouches', 'tenure']);
+    expect(s.factors.map((f) => f.key)).toEqual(['campaigns', 'performance', 'reliability', 'ratings', 'network', 'vouches', 'feedback', 'tenure']);
     expect(s.history).toEqual([{ at: new Date(NOW).toISOString(), score: 600 }]);
     const adv = creditScore(input({ subject: 'adv:new', kind: 'advertiser' }), NOW);
     expect(adv).toMatchObject({ score: 600, band: 'New' });
-    expect(adv.factors.map((f) => f.key)).toEqual(['campaigns', 'ratings', 'payments', 'tenure']);
+    expect(adv.factors.map((f) => f.key)).toEqual(['campaigns', 'ratings', 'payments', 'feedback', 'tenure']);
   });
 
   it('never lowers the score for completing one more campaign, with diminishing returns', () => {
@@ -315,6 +315,18 @@ describe('complete and rate', () => {
     expect(loadCredit().ratings).toHaveLength(4);
   });
 
+  it('gives the reviewer +3 per review on a completed campaign, capped at +15', () => {
+    const fb = (n2: number, done = true) => {
+      const outcomes = Array.from({ length: n2 }, (_, i) => outcome({ campaignId: `fb${i}`, creator: 'li:someone-else', completed: done }));
+      const ratings = Array.from({ length: n2 }, (_, i) => rating({ campaignId: `fb${i}`, from: ME, to: 'li:someone-else' }));
+      return computeScore(input({ outcomes, ratings }), NOW).factors.find((f) => f.key === 'feedback')!;
+    };
+    expect(fb(0)).toMatchObject({ effect: 0, label: 'Gives feedback' });
+    expect(fb(2)).toMatchObject({ effect: 6, detail: 'Left 2 reviews after campaigns.' });
+    expect(fb(9).effect).toBe(15);
+    expect(fb(2, false).effect).toBe(0);                 // the campaign was not completed
+  });
+
   it('keeps the completed outcome after a later rating (complete then rate keeps both effects)', async () => {
     const before = (await getScore(LENA)).body.score;
     const done = await post(completeRoute, campaign.id, { advertiserId: brand.advertiserId, token: brand.token, creator: LENA, completed: true, onTime: true, views: 40_000 });
@@ -322,7 +334,8 @@ describe('complete and rate', () => {
     const afterComplete = (await getScore(LENA)).body.score;
     expect(afterComplete).toBeGreaterThan(before);
     expect((await post(rateRoute, campaign.id, { from: LENA, to: brand.advertiserId, stars: 5 })).status).toBe(201);
-    expect((await getScore(LENA)).body.score).toBe(afterComplete);
+    // Leaving a review after a completed campaign adds a little to the reviewer's own score.
+    expect((await getScore(LENA)).body.score).toBeGreaterThanOrEqual(afterComplete);
     const data = loadCredit();
     expect(data.outcomes.some((o) => o.id === done.body.id)).toBe(true);
     expect(data.ratings.some((r) => r.from === LENA && r.to === brand.advertiserId)).toBe(true);
