@@ -7,7 +7,6 @@ import { Button, ButtonLink, Spinner } from '@/components/ui';
 import { AlertIcon, CheckIcon } from '@/components/ui/icons';
 import type { PersonId } from '@/lib/types';
 import { CreditBadge } from '@/components/credit/CreditBadge';
-import { ArchetypePill, FitLine } from '@/components/personality/Personality';
 import { creditHref, useCredit } from '@/components/credit/useCredit';
 import { AfterCampaign } from './AfterCampaign';
 import { CampaignIdeas } from './CampaignIdeas';
@@ -165,14 +164,16 @@ export function TeamCard({ campaign, viewerId, viewerName }: { campaign: Campaig
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-[15px] font-semibold leading-[20px]">{you ? `${m.name} (you)` : m.name}</span>
                     <CreditBadge subject={m.id} viewer={viewerId} />
-                    <ArchetypePill person={m.id} />
+                    {m.videoRole && (
+                      <span className="inline-flex h-[22px] items-center rounded-full bg-accent/10 px-2 text-[11px] font-medium text-accent" title="Their part on camera">{m.videoRole.label}</span>
+                    )}
                     {m.joined && (
                       <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-success/12 px-2 text-[11px] font-medium text-success"><CheckIcon size={11} />Joined</span>
                     )}
                   </div>
                   {roleLine(m) && <p className="truncate text-[13px] leading-[18px] text-muted">{roleLine(m)}</p>}
                   <p className="text-[12px] leading-[17px] text-faint"><Connection viewerId={viewerId} member={m} /></p>
-                  {!you && <FitLine a={viewerId} b={m.id} className="mt-0.5" />}
+                  {m.videoRole && <p className="mt-0.5 text-[12px] leading-[17px] text-muted">{m.videoRole.why}</p>}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pl-[52px] sm:shrink-0 sm:justify-end sm:pl-0">
